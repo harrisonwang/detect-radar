@@ -5,7 +5,6 @@
   import RadarCard from './report/RadarCard.svelte';
   import DiagnosisCard from './report/DiagnosisCard.svelte';
   import IdentityCard from './report/IdentityCard.svelte';
-  import TerminalCompareCard from './report/TerminalCompareCard.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ReadoutCard from './report/ReadoutCard.svelte';
   import FeedbackCard from './report/FeedbackCard.svelte';
@@ -82,10 +81,16 @@
   let revealTimers: number[] = [];
   let lastSignals: ScanSignals | null = null;
 
-  let compareOpen = $state(false);
+  const detectDefaultCmdOS = (): 'unix' | 'windows' => {
+    if (typeof navigator === 'undefined') return 'unix';
+    return /Windows/i.test(navigator.userAgent || '') ? 'windows' : 'unix';
+  };
+
   let compareStatus = $state<CompareUIStatus>('idle');
   let compareSession = $state<CompareSession | null>(null);
   let compareUrl = $state('');
+  let compareCmdOS = $state<'unix' | 'windows'>(detectDefaultCmdOS());
+  let compareAutoCopied = $state(false);
   let compareExpiresAtMs = 0;
   let compareRemainingSec = $state(0);
   let compareError = $state<string | null>(null);
@@ -98,6 +103,16 @@
       ? compareSession
       : null,
   );
+
+  function buildCompareCommand(url: string, os: 'unix' | 'windows'): string {
+    return `${os === 'windows' ? 'curl.exe' : 'curl'} -s ${url}`;
+  }
+
+  function resolveCompareUrl(created: { code: string; url: string }): string {
+    return typeof window !== 'undefined' && !api.API_BASE.startsWith('http')
+      ? `${window.location.origin}/c/${created.code}`
+      : created.url;
+  }
 
   function stopCompareTimers() {
     if (comparePollTimer !== null) {
@@ -113,10 +128,10 @@
   function resetCompareState() {
     compareToken++;
     stopCompareTimers();
-    compareOpen = false;
     compareStatus = 'idle';
     compareSession = null;
     compareUrl = '';
+    compareAutoCopied = false;
     compareExpiresAtMs = 0;
     compareRemainingSec = 0;
     compareError = null;
@@ -125,7 +140,7 @@
   function scheduleComparePoll(code: string, token: number) {
     if (comparePollTimer !== null) window.clearTimeout(comparePollTimer);
     comparePollTimer = window.setTimeout(async () => {
-      if (token !== compareToken || !compareOpen || compareStatus !== 'waiting') return;
+      if (token !== compareToken || compareStatus !== 'waiting') return;
       if (compareExpiresAtMs > 0 && Date.now() >= compareExpiresAtMs) {
         stopCompareTimers();
         compareStatus = 'expired';
@@ -160,22 +175,55 @@
     }, 2500);
   }
 
+  async function copyCompareText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function startCompare() {
     const token = ++compareToken;
     stopCompareTimers();
-    compareOpen = true;
     compareStatus = 'creating';
     compareSession = null;
     compareUrl = '';
+    compareAutoCopied = false;
     compareError = null;
+
+    const createPromise = api.createCompareSession(report?.meta.scanId, locale);
+    let copiedViaItem = false;
+    let clipboardWritePromise: Promise<boolean> | null = null;
+
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      const cmdBlobPromise = createPromise.then((created) => {
+        const cmd = buildCompareCommand(resolveCompareUrl(created), compareCmdOS);
+        return new Blob([cmd], { type: 'text/plain' });
+      });
+      clipboardWritePromise = navigator.clipboard
+        .write([new ClipboardItem({ 'text/plain': cmdBlobPromise })])
+        .then(() => true)
+        .catch(() => false);
+    }
+
     try {
-      const created = await api.createCompareSession(report?.meta.scanId, locale);
+      const created = await createPromise;
       if (token !== compareToken) return;
+      const url = resolveCompareUrl(created);
+
+      if (clipboardWritePromise) {
+        copiedViaItem = await clipboardWritePromise;
+      }
+      if (!copiedViaItem) {
+        copiedViaItem = await copyCompareText(buildCompareCommand(url, compareCmdOS));
+      }
+      if (token !== compareToken) return;
+
       compareSession = created;
-      compareUrl =
-        typeof window !== 'undefined' && !api.API_BASE.startsWith('http')
-          ? `${window.location.origin}/c/${created.code}`
-          : created.url;
+      compareUrl = url;
+      compareAutoCopied = copiedViaItem;
       compareExpiresAtMs = Date.now() + Math.max(1, created.ttl_seconds) * 1000;
       compareRemainingSec = Math.max(0, created.ttl_seconds);
       compareStatus = 'waiting';
@@ -202,33 +250,29 @@
         err instanceof api.ApiError && err.status === 429
           ? m.home.identity.terminalCompare.limited
           : m.home.identity.terminalCompare.failed;
+      showToast(compareError, 'error');
     }
   }
 
-  function handleToggleCompare() {
-    if (compareOpen) {
-      compareOpen = false;
-      if (compareStatus === 'waiting') {
-        compareToken++;
-        stopCompareTimers();
-        compareStatus = 'idle';
-      }
-      return;
+  async function handleCopyCompareCommand() {
+    if (!compareUrl) return;
+    const ok = await copyCompareText(buildCompareCommand(compareUrl, compareCmdOS));
+    compareAutoCopied = ok;
+    showToast(ok ? m.home.identity.terminalCompare.commandCopied : m.common.copyFailedShort, ok ? 'ok' : 'error');
+  }
+
+  async function handleChangeCompareOS(next: 'unix' | 'windows') {
+    if (compareCmdOS === next) return;
+    compareCmdOS = next;
+    if (compareUrl) {
+      const ok = await copyCompareText(buildCompareCommand(compareUrl, next));
+      compareAutoCopied = ok;
+      if (ok) showToast(m.home.identity.terminalCompare.commandCopied);
     }
-    if (compareStatus === 'completed' && compareSession?.terminal && compareSession.comparison) {
-      compareOpen = true;
-      return;
-    }
-    void startCompare();
   }
 
   function handleCloseCompare() {
-    compareOpen = false;
-    if (compareStatus === 'waiting') {
-      compareToken++;
-      stopCompareTimers();
-      compareStatus = 'idle';
-    }
+    resetCompareState();
   }
 
   let scanStageLabel = $derived(m.home.stages[scanStage] ?? m.home.stages.complete);
@@ -453,7 +497,7 @@
       if (e.persisted) runScan('auto');
     };
     const onVisibilityChange = () => {
-      if (!document.hidden && compareOpen && compareStatus === 'waiting' && compareSession?.code) {
+      if (!document.hidden && compareStatus === 'waiting' && compareSession?.code) {
         scheduleComparePoll(compareSession.code, compareToken);
       }
     };
@@ -627,27 +671,18 @@
           active={activeDimension === 'identity'}
           onToggleReveal={toggleReveal}
           onCopyFeedback={showToast}
-          {compareOpen}
-          onToggleCompare={handleToggleCompare}
+          {compareStatus}
+          {compareSession}
+          {compareUrl}
+          {compareCmdOS}
+          {compareAutoCopied}
+          {compareRemainingSec}
+          onStartCompare={startCompare}
+          onChangeCompareOS={handleChangeCompareOS}
+          onCopyCompareCommand={handleCopyCompareCommand}
+          onCloseCompare={handleCloseCompare}
         />
       </div>
-
-      {#if compareOpen}
-        <div class="mb-6">
-          <TerminalCompareCard
-            {locale}
-            status={compareStatus}
-            session={compareSession}
-            {compareUrl}
-            remainingSec={compareRemainingSec}
-            error={compareError}
-            revealed={ipRevealed}
-            onRefresh={startCompare}
-            onClose={handleCloseCompare}
-            onCopyFeedback={showToast}
-          />
-        </div>
-      {/if}
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <ReadoutCard

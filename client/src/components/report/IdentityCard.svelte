@@ -1,7 +1,9 @@
 <script lang="ts">
   import { getMessages, type Locale } from '../../i18n';
+  import { formatCompareLocation, formatCompareOperator, formatCompareUsageType } from '../../lib/comparePresentation';
+  import { maskIP } from '../../lib/ipDisplay';
   import type { IdentityReadout, RTTReadout, SignalState } from '../../lib/report';
-  import type { ConnectionCharacteristic } from '../../lib/types';
+  import type { CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
   import { stateVar, stateSoft } from '../../lib/report';
   import ExitIPAddress from './ExitIPAddress.svelte';
 
@@ -16,8 +18,16 @@
     active?: boolean;
     onToggleReveal?: () => void;
     onCopyFeedback?: (message: string) => void;
-    compareOpen?: boolean;
-    onToggleCompare?: () => void;
+    compareStatus?: CompareUIStatus;
+    compareSession?: CompareSession | null;
+    compareUrl?: string;
+    compareCmdOS?: 'unix' | 'windows';
+    compareAutoCopied?: boolean;
+    compareRemainingSec?: number;
+    onStartCompare?: () => void;
+    onChangeCompareOS?: (next: 'unix' | 'windows') => void;
+    onCopyCompareCommand?: () => void;
+    onCloseCompare?: () => void;
   }
   let {
     locale = 'zh-CN',
@@ -30,18 +40,83 @@
     active = false,
     onToggleReveal,
     onCopyFeedback,
-    compareOpen = false,
-    onToggleCompare,
+    compareStatus = 'idle',
+    compareSession = null,
+    compareUrl = '',
+    compareCmdOS = 'unix',
+    compareAutoCopied = false,
+    compareRemainingSec = 0,
+    onStartCompare,
+    onChangeCompareOS,
+    onCopyCompareCommand,
+    onCloseCompare,
   }: Props = $props();
 
   let m = $derived(getMessages(locale));
   let idCopy = $derived(m.home.identity);
   let tcCopy = $derived(idCopy.terminalCompare);
-  let showCompareTrigger = $derived(Boolean(onToggleCompare && !isScanning && !idle && identity.present));
+  let showCompareTrigger = $derived(Boolean(onStartCompare && !isScanning && !idle && identity.present));
+
+  let cmdPopoverOpen = $state(false);
+  let compareAnchorEl = $state<HTMLDivElement | null>(null);
+
+  let displayCommand = $derived(
+    compareUrl ? `${compareCmdOS === 'windows' ? 'curl.exe' : 'curl'} -s ${compareUrl}` : '',
+  );
+  let completedDiff = $derived(
+    compareStatus === 'completed' && compareSession?.terminal && compareSession.comparison
+      ? compareSession.comparison
+      : null,
+  );
+  let completedTerminal = $derived(completedDiff ? (compareSession?.terminal ?? null) : null);
+  let isCompareMatched = $derived(completedDiff?.state === 'same_ip');
+  let isCompareDiverged = $derived(Boolean(completedDiff && completedTerminal && completedDiff.state !== 'same_ip'));
+  let isCompareSplit = $derived(completedDiff?.state === 'different_exit');
+
+  let divergedNote = $derived.by(() => {
+    if (!completedDiff) return '';
+    const reasonKey = completedDiff.reason as keyof typeof tcCopy.hint;
+    const base = tcCopy.hint[reasonKey] ?? '';
+    if (!base) return '';
+    if (completedDiff.mtu_asymmetry && completedDiff.browser_est_mtu && completedDiff.terminal_est_mtu) {
+      return `${base}${tcCopy.mtuDiffSuffix(completedDiff.browser_est_mtu, completedDiff.terminal_est_mtu)}`;
+    }
+    return base;
+  });
+
+  $effect(() => {
+    if (compareStatus !== 'waiting') {
+      cmdPopoverOpen = false;
+    } else if (!compareAutoCopied && compareUrl) {
+      cmdPopoverOpen = true;
+    }
+  });
+
+  function formatCountdown(sec: number): string {
+    const safe = Math.max(0, Math.floor(sec));
+    const min = Math.floor(safe / 60);
+    const rem = safe % 60;
+    return `${min}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function formatPlaceOp(ep: CompareEndpoint): string {
+    const loc = formatCompareLocation(ep, locale);
+    const op = formatCompareOperator(ep, locale);
+    const asn = ep.asn ? ` (${ep.asn})` : '';
+    return `${loc} · ${op}${asn}`;
+  }
+
+  function formatTypeMtu(ep: CompareEndpoint): string {
+    const parts = [formatCompareUsageType(ep, locale)];
+    if (ep.connection?.est_mtu) {
+      parts.push(tcCopy.mtuLabel(ep.connection.est_mtu));
+    }
+    return parts.join(' · ');
+  }
 
   const ms = (x: number) => x.toFixed(1);
 
-  function flag(code: string): string {
+  function flag(code?: string): string {
     if (!code || code.length !== 2) return '';
     const cc = code.toUpperCase();
     if (!/^[A-Z]{2}$/.test(cc)) return '';
@@ -146,35 +221,167 @@
 
 <svelte:window
   onclick={(e) => {
-    if (connTipPinned && connHelpEl && !connHelpEl.contains(e.target as Node)) {
+    const target = e.target as Node;
+    if (connTipPinned && connHelpEl && !connHelpEl.contains(target)) {
       connTipPinned = false;
+    }
+    if (cmdPopoverOpen && compareAnchorEl && !compareAnchorEl.contains(target)) {
+      cmdPopoverOpen = false;
     }
   }}
   onkeydown={(e) => {
-    if (e.key === 'Escape' && (connTipPinned || connTipHovered)) {
-      connTipPinned = false;
-      connTipHovered = false;
+    if (e.key === 'Escape') {
+      if (connTipPinned || connTipHovered) {
+        connTipPinned = false;
+        connTipHovered = false;
+      }
+      if (cmdPopoverOpen) {
+        cmdPopoverOpen = false;
+      }
     }
   }}
 />
 
 <div class="glass-card rounded-xl p-6" class:scan-focus={active}>
-  <header class="flex flex-wrap items-center justify-between gap-2 mb-5">
+  <header class="relative flex flex-wrap items-center justify-between gap-2 mb-5">
     <div class="flex items-center gap-2.5 min-w-0">
       <i class="fa-solid fa-id-card text-(--slate-400)"></i>
       <p class="text-sm font-semibold text-white tracking-wide">{idCopy.title}</p>
     </div>
+
     <div class="flex items-center gap-2.5 shrink-0">
       {#if showCompareTrigger}
-        <button
-          type="button"
-          class="terminal-compare-trigger"
-          aria-expanded={compareOpen}
-          onclick={() => onToggleCompare?.()}
-        >
-          <i class="fa-solid fa-terminal text-[11px]" aria-hidden="true"></i>
-          <span>{tcCopy.trigger}</span>
-        </button>
+        <div class="tc-anchor" bind:this={compareAnchorEl}>
+          {#if compareStatus === 'creating'}
+            <div class="tc-charm is-listening" role="status" aria-live="polite">
+              <span class="tc-sonar-dot" aria-hidden="true"></span>
+              <span>{tcCopy.creating}</span>
+            </div>
+          {:else if compareStatus === 'waiting'}
+            <div class="tc-listening-group" role="status" aria-live="polite">
+              <button
+                type="button"
+                class="tc-listening-trigger"
+                aria-expanded={cmdPopoverOpen}
+                onclick={(e) => {
+                  e.stopPropagation();
+                  cmdPopoverOpen = !cmdPopoverOpen;
+                }}
+              >
+                <span class="tc-sonar-dot" aria-hidden="true"></span>
+                <span class="hidden sm:inline">
+                  {compareAutoCopied ? tcCopy.listeningCopied : tcCopy.listeningManual}
+                </span>
+                <span class="sm:hidden">
+                  {compareAutoCopied ? tcCopy.listeningCopiedCompact : tcCopy.listeningManualCompact}
+                </span>
+                {#if compareRemainingSec > 0}
+                  <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(compareRemainingSec)}</span>
+                {/if}
+                <i
+                  class="fa-solid fa-chevron-down text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
+                  aria-hidden="true"
+                ></i>
+              </button>
+              <button
+                type="button"
+                class="tc-listening-close"
+                aria-label={tcCopy.close}
+                onclick={() => onCloseCompare?.()}
+              >
+                <i class="fa-solid fa-xmark text-[11px]" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            {#if cmdPopoverOpen && displayCommand}
+              <div class="tc-cmd-popover" role="dialog" aria-label={tcCopy.trigger}>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-[11px] text-(--slate-400)">
+                    {compareAutoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}
+                  </span>
+                  <div
+                    class="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950/80 p-0.5 shrink-0"
+                    role="group"
+                    aria-label={tcCopy.osSwitchAria}
+                  >
+                    {#each ([['unix', tcCopy.osUnix], ['windows', tcCopy.osWindows]] as const) as [key, label]}
+                      <button
+                        type="button"
+                        onclick={() => onChangeCompareOS?.(key)}
+                        class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer {compareCmdOS === key
+                          ? 'bg-slate-800 text-white'
+                          : 'text-(--slate-500) hover:text-slate-200'}"
+                      >{label}</button>
+                    {/each}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="tc-popover-cmd"
+                  onclick={() => onCopyCompareCommand?.()}
+                  title={tcCopy.copyCommand}
+                >
+                  <code>{displayCommand}</code>
+                  <span class="tc-popover-copy">
+                    <i class="{compareAutoCopied ? 'fa-solid fa-check' : 'fa-regular fa-copy'} text-[10px]" aria-hidden="true"></i>
+                    <span>{compareAutoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
+                  </span>
+                </button>
+              </div>
+            {/if}
+          {:else if compareStatus === 'completed'}
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                class="tc-subtle-btn"
+                onclick={() => onStartCompare?.()}
+                title={tcCopy.charmTooltip}
+              >
+                <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
+                <span class="hidden sm:inline">{tcCopy.recompare}</span>
+                <span class="sm:hidden">{tcCopy.recompareShort}</span>
+              </button>
+              <button
+                type="button"
+                class="tc-icon-close"
+                aria-label={tcCopy.close}
+                onclick={() => onCloseCompare?.()}
+              >
+                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+              </button>
+            </div>
+          {:else if compareStatus === 'expired' || compareStatus === 'error'}
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                class="tc-charm"
+                onclick={() => onStartCompare?.()}
+              >
+                <i class="fa-solid fa-rotate-right text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+                <span>{compareStatus === 'expired' ? tcCopy.expiredShort : tcCopy.failedShort}</span>
+              </button>
+              <button
+                type="button"
+                class="tc-icon-close"
+                aria-label={tcCopy.close}
+                onclick={() => onCloseCompare?.()}
+              >
+                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+              </button>
+            </div>
+          {:else}
+            <button
+              type="button"
+              class="tc-charm"
+              title={tcCopy.charmTooltip}
+              onclick={() => onStartCompare?.()}
+            >
+              <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
+              <span>{tcCopy.trigger}</span>
+              <i class="fa-regular fa-copy text-[11px] text-(--slate-400) ml-0.5" aria-hidden="true"></i>
+            </button>
+          {/if}
+        </div>
       {/if}
       <span class="dot" style="background:{stateVar(identity.state)}; --_soft:{stateSoft(identity.state)}"></span>
     </div>
@@ -195,16 +402,28 @@
   {:else}
     <div class:scan-settle={settled}>
       <div class="flex flex-col md:flex-row gap-6">
-        <div class="md:w-[30%] md:border-r border-slate-800 md:pr-6 flex flex-col justify-center min-w-0">
+        <div
+          class="md:w-[30%] md:border-r border-slate-800 md:pr-6 flex flex-col justify-center min-w-0"
+          class:tc-ip-matched={isCompareMatched}
+        >
           <div class="text-xs text-(--slate-500) mb-1.5">{m.common.exitIP}</div>
           <ExitIPAddress {locale} ip={identity.ip} {revealed} {onToggleReveal} {onCopyFeedback} />
-          <div class="mt-3.5">
+          <div class="mt-3.5 flex flex-wrap items-center gap-2">
             <span
               class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md"
               style="color:{stateVar(usageBadgeState)}; background:{stateSoft(usageBadgeState)}"
             >
               <i class="fa-solid {typeIcon(identity.ipType)}"></i>{identity.usageLabel}
             </span>
+            {#if isCompareMatched}
+              <span
+                class="tc-matched-badge"
+                title={tcCopy.matchedTooltip(completedTerminal?.connection?.est_mtu)}
+              >
+                <span class="dot" style="width:6px; height:6px; background:var(--sig); --_soft:transparent" aria-hidden="true"></span>
+                <span>{tcCopy.matchedBadge}</span>
+              </span>
+            {/if}
           </div>
         </div>
 
@@ -283,6 +502,35 @@
           {#each identity.exposure as e}
             <span class="text-[10px] font-mono px-1.5 py-0.5 rounded" style="color:var(--warn); background:var(--warn-soft)">{e}</span>
           {/each}
+        </div>
+      {/if}
+
+      {#if isCompareDiverged && completedTerminal}
+        <div class="mt-5 pt-4 border-t border-slate-800 scan-settle">
+          <div class="tc-inline-diff" class:is-split={isCompareSplit}>
+            <div class="tc-inline-main">
+              <div class="tc-inline-label">
+                <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
+                <span>{tcCopy.terminalExitLabel}</span>
+                <span class="tc-inline-tag" class:is-leak={isCompareSplit}>
+                  {isCompareSplit ? tcCopy.splitTag : tcCopy.sameNetTag}
+                </span>
+              </div>
+              <div class="tc-inline-data">
+                <span
+                  class="font-mono text-sm font-semibold break-all"
+                  style="color:{isCompareSplit ? 'var(--leak)' : '#ffffff'}"
+                >
+                  {#if flag(completedTerminal.country)}<span class="mr-1 emoji">{flag(completedTerminal.country)}</span>{/if}{revealed ? completedTerminal.ip : maskIP(completedTerminal.ip)}
+                </span>
+                <span class="text-xs text-(--slate-300) break-words">{formatPlaceOp(completedTerminal)}</span>
+                <span class="text-xs font-mono text-(--slate-400) shrink-0">{formatTypeMtu(completedTerminal)}</span>
+              </div>
+            </div>
+            {#if divergedNote}
+              <p class="tc-inline-note">{divergedNote}</p>
+            {/if}
+          </div>
         </div>
       {/if}
 

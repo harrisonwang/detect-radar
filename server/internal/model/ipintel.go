@@ -11,6 +11,15 @@ type LocalizedGeo struct {
 	ISP         string `json:"isp,omitempty"`
 }
 
+type TCPConnectionInfo struct {
+	PeerMSS        int    `json:"peer_mss,omitempty"`
+	EstMTU         int    `json:"est_mtu,omitempty"`
+	ServerMTU      int    `json:"server_mtu,omitempty"`
+	MTUClamped     bool   `json:"mtu_clamped,omitempty"`
+	IPVersion      int    `json:"ip_version,omitempty"`
+	Characteristic string `json:"characteristic,omitempty"`
+}
+
 type IPIntel struct {
 	IP          string        `json:"ip"`
 	Hostname    string        `json:"hostname,omitempty"`
@@ -43,8 +52,9 @@ type IPIntel struct {
 	DetectMethod  string   `json:"detect_method,omitempty"`
 	NeedsDeepScan bool     `json:"needs_deep_scan,omitempty"`
 	RDNS          string   `json:"rdns,omitempty"`
-	FraudScore    int      `json:"fraud_score"`
-	HumanRatio    *float64 `json:"human_ratio,omitempty"`
+	FraudScore    int                `json:"fraud_score"`
+	HumanRatio    *float64           `json:"human_ratio,omitempty"`
+	Connection    *TCPConnectionInfo `json:"connection,omitempty"`
 
 	Source    string    `json:"source"`
 	Tier      string    `json:"tier"`

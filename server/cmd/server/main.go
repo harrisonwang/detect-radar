@@ -34,6 +34,7 @@ type Services struct {
 	STUN        *service.STUNService
 	Reputation  *service.ReputationService
 	RTTProbes   *service.RTTProbeStore
+	Compare     *service.CompareService
 	Journal     *service.Journal
 }
 
@@ -97,6 +98,7 @@ func main() {
 	dnsTapService := service.NewDNSTapService(cfg.DNS.Domain, dnsService)
 	stunService := service.NewSTUNService()
 	rttProbes := service.NewRTTProbeStore()
+	compareService := service.NewCompareService()
 
 	services := &Services{
 		IPIntel:     ipIntelService,
@@ -106,12 +108,14 @@ func main() {
 		DNSTap:      dnsTapService,
 		STUN:        stunService,
 		RTTProbes:   rttProbes,
+		Compare:     compareService,
 		Scan:        service.NewScanService(ipIntelService, consistencyService, reputationService, cfg.RTT.ServerLat, cfg.RTT.ServerLon, journal),
 		Journal:     journal,
 	}
 
 	dnsService.SetScanService(services.Scan)
 	services.Scan.SetRTTProbeStore(rttProbes)
+	defer compareService.Close()
 	defer rttProbes.Close()
 	defer dnsService.Close()
 	defer services.Scan.Close()
@@ -244,6 +248,12 @@ func setupRoutes(app *fiber.App, services *Services) {
 
 	webrtcHandler := handler.NewWebRTCHandler(services.IPIntel)
 	api.Post("/leaks/webrtc/assessment", webrtcHandler.Assess)
+
+	compareHandler := handler.NewCompareHandler(services.Compare, services.IPIntel, services.Scan)
+	api.Post("/compare", compareHandler.CreateSession)
+	api.Get("/compare/:code", compareHandler.GetSession)
+	api.Get("/compare/:code/terminal", compareHandler.SubmitTerminal)
+	app.Get("/c/:code", compareHandler.SubmitTerminal)
 }
 
 func initInfrastructure(cfg *config.Config) *Infrastructure {

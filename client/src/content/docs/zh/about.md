@@ -45,6 +45,7 @@ WebRTC 是浏览器自带的音视频直连功能，有时会绕开代理透出�
 - **泄露**：IPv6 经跨地区接入网运营商直连；或 IPv4 为机房/代理出口，而 IPv6 经不同 ASN 的本机接入网运营商直连。
 - **未泄露**：只通 IPv4 或只通 IPv6；同地区直连双栈；或 IPv6 走机房/分流节点（如 WARP）。
 - **无法判断**：IPv4 与 IPv6 两条线路均未连通，或跨地区/代理出口下 IPv6 归属类型未分类。
+- **链路 MTU 佐证**：当 IPv4 与 IPv6 探测节点均观测到未封顶的估算 MTU 且一侧低于 `1492`、另一侧不低于 `1492`（差值 ≥ 20）时，页面会额外给出双栈封装不一致的传输层佐证，但不改变上述泄露判定口径。
 
 <h2 id="connection">连接特征怎么判断（试运行）</h2>
 
@@ -85,9 +86,19 @@ curl -s https://4.detectradar.com
 curl -s https://6.detectradar.com
 ```
 
-命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`）；需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`isp` 为普通宽带，`hosting` 为机房，`unknown` 为未知），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
+命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），并附带服务端观测到的当前 TCP 连接估算 MTU（无应用层延迟差）；需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`isp` 为普通宽带，`hosting` 为机房，`unknown` 为未知），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
 
-### 2. 终端检测 DNS 出口
+### 2. 浏览器与终端双端出口对比
+
+怀疑浏览器走了代理但终端仍在直连（或反之）时，可在[首页](/)「网络身份」卡片点击「对比终端出口」，生成一个 5 分钟有效的一次性短码并在终端执行：
+
+```bash
+curl -s https://detectradar.com/c/<配对码>
+```
+
+终端会直接输出双端 IP、归属地、ASN、类型、估算 MTU 差异与常见分流排查提示，结果同步回传至当前浏览器页面，并支持随报告文字与分享图一并导出（IP 自动脱敏）。
+
+### 3. 终端检测 DNS 出口
 
 ```bash
 # 1. 创建一次性探测域名
@@ -103,6 +114,6 @@ curl -s "https://detectradar.com/api/v1/leaks/dns/<id>"
 
 单测未绑定 `scan_id` 时，若未捕获到解析记录 `assessment.state` 为 `unobserved`，捕获到记录但未绑定出口时为 `unknown`；可把 `dns_servers` 和当前出口对照，或提交 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 给 `POST /api/v1/leaks/dns/assessment` 拿标准结论（`exit.network` 取 `/api/v1/ip` 的 `isp`/`org`，`exit.type` 填 `access` / `hosting` / `proxy`，`resolvers` 填 `dns_servers`）。
 
-### 3. 让 AI 助手自动排查
+### 4. 让 AI 助手自动排查
 
-把 <span class="break-all">[https://detectradar.com/SKILL.md](/SKILL.md)</span> 发给 Antigravity、Claude Code 或 Codex，就能自动跑完上面的检查。终端接口免鉴权并按 IP 限流（请勿高频轮询），且测不到浏览器 WebRTC、时区语言与指纹，排查网页环境请直接打开首页检测。
+把 <span class="break-all">[https://detectradar.com/SKILL.md](/SKILL.md)</span> 发给 Antigravity、Claude Code 或 Codex，就能自动跑完上面的检查。终端接口免鉴权并按 IP 限流（请勿高频轮询），且测不到网页端应用延迟差、浏览器 WebRTC、时区语言与指纹，排查网页环境请直接打开首页检测。

@@ -102,6 +102,28 @@ ${ROBOTS_NOINDEX_HEADER}
         proxy_read_timeout 30s;
     }
 
+    location ^~ /c/ {
+        proxy_pass http://127.0.0.1:8080/c/;
+        add_header Strict-Transport-Security "max-age=63072000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-TCP-RTT    $tcpinfo_rtt;
+        proxy_set_header X-TCP-RTTVAR $tcpinfo_rttvar;
+        proxy_set_header X-Client-Port $remote_port;
+        proxy_set_header X-Server-Addr $server_addr;
+        proxy_set_header X-Server-Port $server_port;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 15s;
+        proxy_read_timeout 15s;
+    }
+
     location ^~ /_astro/ {
         try_files $uri =404;
         add_header Strict-Transport-Security "max-age=63072000" always;
@@ -175,6 +197,11 @@ ${ROBOTS_NOINDEX_HEADER}
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-TCP-RTT    $tcpinfo_rtt;
+        proxy_set_header X-TCP-RTTVAR $tcpinfo_rttvar;
+        proxy_set_header X-Client-Port $remote_port;
+        proxy_set_header X-Server-Addr $server_addr;
+        proxy_set_header X-Server-Port $server_port;
         proxy_connect_timeout 5s;
         proxy_send_timeout 15s;
         proxy_read_timeout 15s;
@@ -189,6 +216,11 @@ ${ROBOTS_NOINDEX_HEADER}
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-TCP-RTT    $tcpinfo_rtt;
+        proxy_set_header X-TCP-RTTVAR $tcpinfo_rttvar;
+        proxy_set_header X-Client-Port $remote_port;
+        proxy_set_header X-Server-Addr $server_addr;
+        proxy_set_header X-Server-Port $server_port;
         proxy_connect_timeout 5s;
         proxy_send_timeout 15s;
         proxy_read_timeout 15s;

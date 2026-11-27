@@ -14,11 +14,40 @@ import (
 )
 
 type IPIntelHandler struct {
-	svc *service.IPIntelService
+	svc        *service.IPIntelService
+	inspectTCP func(*fiber.Ctx) *service.TCPConnMeta
 }
 
 func NewIPIntelHandler(svc *service.IPIntelService) *IPIntelHandler {
-	return &IPIntelHandler{svc: svc}
+	return &IPIntelHandler{
+		svc:        svc,
+		inspectTCP: inspectRequestTCPConnection,
+	}
+}
+
+func inspectRequestTCPConnection(c *fiber.Ctx) *service.TCPConnMeta {
+	if !c.IsProxyTrusted() {
+		return nil
+	}
+	clientIP := strings.TrimSpace(c.Get("X-Real-IP"))
+	if clientIP == "" {
+		clientIP = c.IP()
+	}
+	if meta, ok := service.InspectTCPConnection(clientIP, c.Get("X-Client-Port"), c.Get("X-Server-Addr"), c.Get("X-Server-Port")); ok {
+		return &meta
+	}
+	return nil
+}
+
+func (h *IPIntelHandler) inspectConnection(c *fiber.Ctx, intel *model.IPIntel) *model.TCPConnectionInfo {
+	if intel == nil || intel.UsageType == "private" {
+		return nil
+	}
+	fn := h.inspectTCP
+	if fn == nil {
+		fn = inspectRequestTCPConnection
+	}
+	return service.BuildTCPConnectionInfo(fn(c), intel)
 }
 
 func privateIPResponse(ip string) *model.IPIntel {
@@ -72,7 +101,9 @@ func (h *IPIntelHandler) GetMyIPIntel(c *fiber.Ctx) error {
 
 	setNoStoreHeaders(c)
 
-	return c.JSON(service.ProjectIPIntel(intel, util.ResolveLang(c)))
+	projected := service.ProjectIPIntel(intel, util.ResolveLang(c))
+	projected.Connection = h.inspectConnection(c, intel)
+	return c.JSON(projected)
 }
 
 func (h *IPIntelHandler) GetMyIPText(c *fiber.Ctx) error {
@@ -91,7 +122,59 @@ func (h *IPIntelHandler) GetMyIPText(c *fiber.Ctx) error {
 	}
 
 	projected := service.ProjectIPIntel(intel, lang)
+	projected.Connection = h.inspectConnection(c, intel)
 	return c.SendString(formatIPIntelText(projected, lang))
+}
+
+func formatTCPConnectionCharacteristic(code, lang string) string {
+	if lang == util.LangEN {
+		switch code {
+		case service.ConnCharPPPoE:
+			return "PPPoE"
+		case service.ConnCharLowMTU:
+			return "Low MTU link"
+		case service.ConnCharSuspectedTunneling:
+			return "Suspected tunneling"
+		default:
+			return ""
+		}
+	}
+	switch code {
+	case service.ConnCharPPPoE:
+		return "PPPoE 特征"
+	case service.ConnCharLowMTU:
+		return "低 MTU 链路"
+	case service.ConnCharSuspectedTunneling:
+		return "疑似隧道封装"
+	default:
+		return ""
+	}
+}
+
+func formatTCPConnectionSummary(conn *model.TCPConnectionInfo, lang string) string {
+	if conn == nil || conn.EstMTU <= 0 {
+		return ""
+	}
+	var notes []string
+	if conn.PeerMSS > 0 {
+		notes = append(notes, fmt.Sprintf("MSS %d", conn.PeerMSS))
+	}
+	if conn.MTUClamped {
+		if lang == util.LangEN {
+			notes = append(notes, "server link ceiling")
+		} else {
+			notes = append(notes, "探测节点封顶")
+		}
+	} else if label := formatTCPConnectionCharacteristic(conn.Characteristic, lang); label != "" {
+		notes = append(notes, label)
+	}
+	if len(notes) == 0 {
+		return fmt.Sprintf("%d", conn.EstMTU)
+	}
+	if lang == util.LangEN {
+		return fmt.Sprintf("%d (%s)", conn.EstMTU, strings.Join(notes, " · "))
+	}
+	return fmt.Sprintf("%d（%s）", conn.EstMTU, strings.Join(notes, " · "))
 }
 
 func formatIPIntelText(intel *model.IPIntel, lang string) string {
@@ -114,6 +197,9 @@ func formatIPIntelText(intel *model.IPIntel, lang string) string {
 			fmt.Fprintf(&b, "ISP / Org:     %s\n", operator)
 		}
 		fmt.Fprintf(&b, "Type:          %s\n", formatIntelTypeLine(intel, lang))
+		if summary := formatTCPConnectionSummary(intel.Connection, lang); summary != "" {
+			fmt.Fprintf(&b, "Est. MTU:      %s\n", summary)
+		}
 		if intel.HumanRatio != nil {
 			pct := math.Max(0, math.Min(100, *intel.HumanRatio))
 			fmt.Fprintf(&b, "Human Traffic: %.1f%% (Cloudflare Radar 30d ASN)\n", pct)
@@ -135,6 +221,9 @@ func formatIPIntelText(intel *model.IPIntel, lang string) string {
 	}
 
 	fmt.Fprintf(&b, "类型:     %s\n", formatIntelTypeLine(intel, lang))
+	if summary := formatTCPConnectionSummary(intel.Connection, lang); summary != "" {
+		fmt.Fprintf(&b, "估算 MTU: %s\n", summary)
+	}
 
 	if intel.HumanRatio != nil {
 		pct := math.Max(0, math.Min(100, *intel.HumanRatio))

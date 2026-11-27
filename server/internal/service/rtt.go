@@ -212,6 +212,34 @@ func deriveConnectionCharacteristics(out model.RTTAnalysis, intel *model.IPIntel
 	return nil
 }
 
+func BuildTCPConnectionInfo(meta *TCPConnMeta, intel *model.IPIntel) *model.TCPConnectionInfo {
+	if meta == nil || meta.PeerMSS <= 0 || meta.EstMTU <= 0 {
+		return nil
+	}
+	info := &model.TCPConnectionInfo{
+		PeerMSS:    meta.PeerMSS,
+		EstMTU:     meta.EstMTU,
+		ServerMTU:  meta.ServerMTU,
+		MTUClamped: meta.MTUClamped,
+		IPVersion:  meta.IPVersion,
+	}
+	if !meta.MTUClamped {
+		isMobile := intel != nil && (intel.IsMobile || intel.UsageTypeRaw == "mobile")
+		isHosting := intel != nil && (intel.IsHosting || intel.InferUsageType() == "hosting")
+		switch {
+		case meta.EstMTU == pppoeEstMTU:
+			info.Characteristic = ConnCharPPPoE
+		case meta.EstMTU < pppoeEstMTU && !isMobile:
+			if isHosting {
+				info.Characteristic = ConnCharSuspectedTunneling
+			} else {
+				info.Characteristic = ConnCharLowMTU
+			}
+		}
+	}
+	return info
+}
+
 func haversineKM(lat1, lon1, lat2, lon2 float64) float64 {
 	const r = 6371.0
 	la1 := lat1 * math.Pi / 180

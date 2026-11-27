@@ -1,0 +1,38 @@
+import { getMessages, type Locale } from '../i18n';
+import type { CompareEndpoint } from './types';
+
+export function formatCompareLocation(ep: CompareEndpoint | null | undefined, locale: Locale): string {
+  if (!ep) return getMessages(locale).common.unavailable;
+  if (ep.usage_type === 'private' || ep.country === 'LOCAL') {
+    return locale === 'en' ? 'Private Network' : '内网地址';
+  }
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of [ep.country_name, ep.region, ep.city]) {
+    const part = (raw ?? '').trim();
+    if (!part) continue;
+    const key = part.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parts.push(part);
+  }
+  const joined = parts.join(locale === 'en' ? ', ' : ' · ');
+  if (joined) return joined;
+  return (ep.country ?? '').trim() || getMessages(locale).common.unknownLocation;
+}
+
+export function formatCompareOperator(ep: CompareEndpoint | null | undefined, locale: Locale): string {
+  if (!ep) return getMessages(locale).common.unknownNetwork;
+  const op = (ep.isp || ep.org || '').trim();
+  return op || getMessages(locale).common.unknownNetwork;
+}
+
+export function formatCompareUsageType(ep: CompareEndpoint | null | undefined, locale: Locale): string {
+  const u = getMessages(locale).common.usageType;
+  if (!ep) return u.unknown;
+  if (ep.usage_type === 'private') return locale === 'en' ? 'Private' : '内网地址';
+  if (ep.is_hosting || ep.usage_type === 'hosting') return u.datacenter;
+  if (ep.is_mobile) return u.mobile;
+  if (ep.usage_type === 'isp') return u.residential;
+  return u.unknown;
+}

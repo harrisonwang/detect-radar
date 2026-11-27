@@ -1,11 +1,12 @@
 import { getMessages, joinList, localePath, type Locale } from '../i18n';
+import { formatCompareLocation, formatCompareOperator, formatCompareUsageType } from './comparePresentation';
 import { dnsProvider } from './dnsPresentation';
 import { canonicalIP, sameIP, sameIPv6Prefix64 } from './ip';
 import { maskIP, maskIPsInText } from './ipDisplay';
 import type { ReportModel, ReadoutRow } from './report';
-import type { DNSExit, DNSVerdict } from './types';
+import type { CompareSession, DNSExit, DNSVerdict } from './types';
 import type { WebRTCVerdictReason, WebRTCVerdictState } from './webrtcCheck';
-import type { IPv6VerdictReason, IPv6VerdictState, StackExit } from './ipv6Check';
+import { ipv6MTUAsymmetry, type IPv6VerdictReason, type IPv6VerdictState, type StackExit } from './ipv6Check';
 
 const SITE_ORIGIN = 'https://detectradar.com';
 
@@ -86,7 +87,11 @@ function formatHomeIPv6Leak(row: ReadoutRow, locale: Locale): string {
   return s.ipv6None;
 }
 
-export function formatHomeShareText(report: ReportModel, locale: Locale = 'zh-CN'): string {
+export function formatHomeShareText(
+  report: ReportModel,
+  locale: Locale = 'zh-CN',
+  terminalCompare?: CompareSession | null,
+): string {
   const m = getMessages(locale);
   const s = m.home.shareText;
   const pipe = locale === 'en' ? ' | ' : '｜';
@@ -146,6 +151,22 @@ export function formatHomeShareText(report: ReportModel, locale: Locale = 'zh-CN
     .filter((r) => r.key !== 'hardware' && r.state !== 'coherent')
     .map((r) => `${r.label}${locale === 'en' ? ': ' : ''}${r.value}`);
   lines.push(kv(s.fpLabel, fpAbnormal.length > 0 ? fpAbnormal.join(pipe) : m.home.diagnosis.noIssues, locale));
+
+  if (terminalCompare?.status === 'completed' && terminalCompare.terminal && terminalCompare.comparison) {
+    const tc = m.home.identity.terminalCompare;
+    const reasonKey = terminalCompare.comparison.reason as keyof typeof tc.verdict;
+    const verdictText = tc.verdict[reasonKey] ?? tc.verdict.missing_endpoint;
+    const term = terminalCompare.terminal;
+    const termParts = [
+      formatCompareLocation(term, locale),
+      formatCompareOperator(term, locale),
+      term.asn,
+      formatCompareUsageType(term, locale),
+      term.connection?.est_mtu ? `MTU ${term.connection.est_mtu}` : undefined,
+    ];
+    const termSummary = `${s.terminalSidePrefix} ${formatExitLine(term.ip, termParts, [], locale)}`;
+    lines.push(kv(s.terminalCompareLabel, `${verdictText}${pipe}${termSummary}`, locale));
+  }
 
   lines.push(kv(s.retestLabel, `${SITE_ORIGIN}${localePath('/', locale)}`, locale));
   return maskIPsInPlainText(lines.join('\n'));
@@ -336,6 +357,7 @@ export function formatIPv6ShareText(data: IPv6ShareTextInput, locale: Locale = '
         data.v4.network ? data.v4NetworkName : '',
         data.v4.asn,
         data.v4TypeLabel,
+        data.v4.connection?.est_mtu ? `MTU ${data.v4.connection.est_mtu}` : '',
       ]
     : [];
   lines.push(kv(s.v4Label, data.v4?.ip ? formatExitLine(data.v4.ip, v4Parts, [], locale) : p.unreachableShort, locale));
@@ -346,10 +368,16 @@ export function formatIPv6ShareText(data: IPv6ShareTextInput, locale: Locale = '
       data.v6.network ? data.v6NetworkName : '',
       data.v6.asn,
       data.v6TypeLabel,
+      data.v6.connection?.est_mtu ? `MTU ${data.v6.connection.est_mtu}` : '',
     ];
     lines.push(kv(s.v6Label, formatExitLine(data.v6.ip, v6Parts, [], locale), locale));
   } else {
     lines.push(kv(s.v6Label, data.v4?.ip ? p.v6Unreachable : p.unreachableShort, locale));
+  }
+
+  const mtuAsym = ipv6MTUAsymmetry(data.v4, data.v6);
+  if (mtuAsym) {
+    lines.push(`- ${cleanPeriod(p.mtuAsymmetryNote(mtuAsym.v4MTU, mtuAsym.v6MTU))}`);
   }
 
   if (data.comparisonSummary) {

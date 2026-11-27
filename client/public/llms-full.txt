@@ -36,7 +36,7 @@
 ### 3. WebRTC、DNS 与 IPv6 泄露
 
 - **WebRTC**：在浏览器本地通过自建同域 RFC 5389 UDP STUN 服务（`stun:<domain>:3478`，免第三方 Google STUN 依赖、避免直连阻断与分流路径偏差）收集 ICE 候选；同 IP 与同 IPv6 `/64` 前缀在本地直接比对，出现不同公网 IP 时通过服务端纯本地库（`POST /api/v1/leaks/webrtc/assessment`，不留存）核对国家/地区与 ASN/运营商归属，页面状态词固定为 `泄露`、`未泄露`、`无法判断`。跨国家/地区（区分大陆与港澳台）、跨运营商/ASN 或代理/机房出口下暴露的非同网公网 IP（含纯 IPv4 代理漏出原生 IPv6）判为 `泄露`（`reason: "public-leak"`）；当页面走直连接入网出口（`access`）而 WebRTC 候选均为代理/机房节点（`hosting`/`proxy`）时，同样判为 `泄露` 并返回 `reason: "reverse-split"` 与反向分流专属指引（首页 `POST /api/v1/scans` 与 `GET /api/v1/scans/:id` 亦通过可选字段 `analysis.privacy.webrtc.reason` 透出）。同 IP、同 IPv6 `/64` 临时隐私地址、同归属 IPv4/IPv6 双栈、直连非机房同运营商 ASN 的 CGNAT 多出口、仅返回 mDNS（`*.local`）或内网地址（在专项页判 `未泄露`，首页概览标记为 `无法判断` 以提示存在局域网候选），以及已禁用 WebRTC 均不判泄露；缺少出口或归属信息无法比对时判为 `无法判断`。
-- **IPv6**：首页与 `/ipv6-leak-test/` 均并发探测纯 IPv4 节点（`4.detectradar.com`）与纯 IPv6 节点（`6.detectradar.com`），不依赖 WebRTC 接口，即使彻底禁用 WebRTC 也能独立检测。页面状态词固定为 `泄露`、`未泄露`、`无法判断`；当 IPv6 经与 IPv4 不同地区（中国大陆与港澳台分开算）的接入网运营商直连，或 IPv4 走机房/代理而 IPv6 走不同 ASN 的同地区接入网运营商直连时判为 `泄露`；仅连通 IPv4、仅连通 IPv6、同地区直连双栈及机房/WARP 双栈分流均判为 `未泄露`；双栈均未连通或跨区/代理下 IPv6 归属未分类时判为 `无法判断`。
+- **IPv6**：首页与 `/ipv6-leak-test/` 均并发探测纯 IPv4 节点（`4.detectradar.com`）与纯 IPv6 节点（`6.detectradar.com`），不依赖 WebRTC 接口，即使彻底禁用 WebRTC 也能独立检测。页面状态词固定为 `泄露`、`未泄露`、`无法判断`；当 IPv6 经与 IPv4 不同地区（中国大陆与港澳台分开算）的接入网运营商直连，或 IPv4 走机房/代理而 IPv6 走不同 ASN 的同地区接入网运营商直连时判为 `泄露`；仅连通 IPv4、仅连通 IPv6、同地区直连双栈及机房/WARP 双栈分流均判为 `未泄露`；双栈均未连通或跨区/代理下 IPv6 归属未分类时判为 `无法判断`。当双栈均观测到未封顶估算 MTU 且一侧低于 `1492`、另一侧不低于 `1492`（差值 ≥ 20）时，页面展示传输层 MTU 差异佐证（不改变固定判定口径）。
 - **DNS 泄露判断标准（Policy v3）**：
   - 每次测试均生成独立随机子域名，不受历史 DNS 缓存影响。
   - **泄露**：测到了与出口 IP 不同地区（中国大陆与港澳台分开算）的接入网运营商本地 DNS（`cross-region-isp`）；或当前出口为机房/代理，却测到了不同 ASN 的同地区接入网运营商 DNS（`proxy-isp-bypass`）。
@@ -53,7 +53,8 @@
 
 ## 3. 终端查询与 AI Agent 集成（SKILL.md）
 
-- **查终端当前出口**：命令行直接执行 `curl -s https://detectradar.com`（英文摘要可用 `https://detectradar.com/en/` 或 `?lang=en`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要；需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh` / `?lang=en`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）和 `tier`。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
+- **查终端当前出口**：命令行直接执行 `curl -s https://detectradar.com`（英文摘要可用 `https://detectradar.com/en/` 或 `?lang=en`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要（含服务端观测到的当前 TCP 连接估算 MTU）；需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh` / `?lang=en`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）、`tier` 及可选 `connection`（`peer_mss`、`est_mtu`、`server_mtu`、`mtu_clamped`、`ip_version`、`characteristic`）。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
+- **浏览器 vs 终端双端对比**：网页端通过 `POST /api/v1/compare` 生成 5 分钟有效的一次性短码（仅记录当前连接真实出口，不接受任意第三方 IP）；终端执行 `curl -s https://detectradar.com/c/<code>`（亦支持 `GET /api/v1/compare/<code>/terminal`）后，服务端实时比对双端出口与估算 MTU 并返回纯文本结论，网页端经 `GET /api/v1/compare/<code>` 自动回显并可导出至分享文字与分享图。
 - **终端 3 步 DNS 探测**：`POST https://detectradar.com/api/v1/leaks/dns` 获取 `id` 与 `test_domain` → `dig +short "r1.<test_domain>"` 触发真实解析 → `GET https://detectradar.com/api/v1/leaks/dns/<id>` 获取实际捕获到的 `dns_servers`（无查询到达时 `assessment.state` 为 `unobserved`，未绑定 `scan_id` 时为 `unknown`；可对照出口判断，或将 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 提交至 `POST /api/v1/leaks/dns/assessment`，其中 `exit.type` 为 `access` / `hosting` / `proxy`）。
 - **Agent 技能文件**：https://detectradar.com/SKILL.md （英文版 https://detectradar.com/en/SKILL.md，纯文本 Markdown，供 Antigravity、Claude Code、Codex 等直接读取）。
 
@@ -62,7 +63,7 @@
 ## 4. 能力边界与隐私保护
 
 - 只分析发起检测的当前连接，不提供任意 IP 查询，也不根据单个 IP 猜测连接用途。
-- 终端命令仅能观测终端进程的出口 IP 与 DNS，无法检测网页端的连接特征（延迟差与估算 MTU）、浏览器 WebRTC、时区/语言一致性及浏览器指纹。
+- 终端命令可观测终端进程的出口 IP、估算 MTU 与 DNS，无法检测网页端应用层延迟差、浏览器 WebRTC、时区/语言一致性及浏览器指纹。
 - “未见明显异常”只代表本次检测没有命中已知矛盾或暴露项，不代表在任何第三方平台上一定安全或不会被风控拦截。
 - Canvas 绘图结果在浏览器本地计算为不可逆哈希值后再提交（不上传原始画面）；Audio 仅检查原生接口是否被改写；WebGL 仅提交显卡渲染器型号原文用于与操作系统比对。
 - 右上角「分享」支持「复制文字」与「保存图片」，均在浏览器本地完成且自动隐藏完整 IP。

@@ -8,8 +8,8 @@ description: Run zero-signup terminal exit IP (IPv4/IPv6), residential vs. datac
 Designed for AI coding agents with terminal access (Antigravity, Claude Code, Codex, OpenClaw, etc.). Zero installation, zero API keys required.
 Chinese version: https://detectradar.com/SKILL.md
 
-- **What this checks**: Current terminal exit IP (IPv4 / IPv6), region / ISP / ASN, residential vs. datacenter classification, Cloudflare Radar 30-day ASN human traffic ratio, and real recursive DNS resolvers.
-- **What this cannot check**: Arbitrary third-party IP addresses, or web-scan connection characteristics (RTT delta and estimated MTU), browser-side WebRTC, timezone/language consistency, and browser fingerprints.
+- **What this checks**: Current terminal exit IP (IPv4 / IPv6), region / ISP / ASN, residential vs. datacenter classification, Cloudflare Radar 30-day ASN human traffic ratio, server-observed TCP estimated MTU characteristics, real recursive DNS resolvers, and browser-vs-terminal pairing (`/c/<code>`) when a user provides a pairing code.
+- **What this cannot check**: Arbitrary third-party IP addresses, or browser-side HTTP RTT delta, WebRTC, timezone/language consistency, and browser fingerprints.
 
 ---
 
@@ -65,6 +65,7 @@ Note: Standalone probes return `assessment.state: "unobserved"` if no queries ar
 | --- | --- |
 | `usage_type` | Strictly one of three values: `isp` (residential/mobile), `hosting` (cloud/datacenter), `unknown` — **never** `datacenter` |
 | `human_ratio` | Cloudflare Radar 30-day **ASN-level** HTTP human traffic percentage (`0–100`); network background context only, **not** an individual IP score; omitted when unavailable |
+| `connection` | Optional per-TCP-connection observation (`peer_mss`, `est_mtu` via `MSS+40`/`MSS+60`, `mtu_clamped`, and single-link `characteristic`: `pppoe` / `low_mtu` / `suspected_tunneling`); no HTTP RTT delta is measured here, and an empty characteristic does not prove a direct path |
 | `is_vpn` / `is_proxy` | Default requests use fast local `L1+L2` (or reuse an existing 24h deep-scan cache entry for the same IP); `false` only means not flagged locally and does not guarantee a non-proxy IP. Append `&deep=true` only when needed (subject to global daily quota with automatic local fallback) |
 | **DNS Leak** | **Policy v3**: Flagged as a leak when a local ISP resolver (`network_type == "access"`) is observed in a different region than the exit IP (Mainland China, HK, MO, TW treated as distinct regions), **or** when a datacenter/proxy exit leaks to a local ISP resolver on a different ASN. Same-region direct ISP traffic, public DNS (Cloudflare, Google, Quad9, OpenDNS, NextDNS, Control D, AdGuard, Mullvad DNS, AliDNS, DNSPod, etc.), and datacenter resolvers are **not** leaks |
 | **IPv6 Leak** | Flagged as a leak when IPv6 connects directly through an ISP in a different region than IPv4 (Mainland China, HK, MO, TW treated as distinct regions), **or** when IPv4 exits via a datacenter/proxy while IPv6 connects directly via a local ISP on a different ASN. IPv4-only, IPv6-only, same-region direct dual-stack, and datacenter/WARP split routing are **not** leaks |

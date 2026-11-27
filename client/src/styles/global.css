@@ -305,3 +305,174 @@ body {
     user-select: none;
   }
 }
+
+.conn-char-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--line);
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--slate-300);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.terminal-compare-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--slate-400);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.terminal-compare-trigger:hover,
+.terminal-compare-trigger:focus-visible {
+  color: var(--slate-200);
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(30, 41, 59, 0.85);
+}
+.terminal-compare-trigger[aria-expanded="true"] {
+  color: white;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: var(--space-800);
+}
+.terminal-compare-trigger:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 2px;
+}
+
+.tc-cmd-bar {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(2, 6, 23, 0.72);
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.tc-cmd-bar:hover,
+.tc-cmd-bar:focus-visible {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(2, 6, 23, 0.88);
+}
+.tc-cmd-bar code {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--slate-200);
+  word-break: break-all;
+}
+.tc-copy-chip {
+  flex: none;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(30, 41, 59, 0.8);
+  color: var(--slate-200);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.tc-cmd-bar:hover .tc-copy-chip,
+.tc-copy-chip:hover {
+  background: var(--slate-700);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.tc-diff-head {
+  display: none;
+}
+.tc-diff-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.65rem 0;
+  min-width: 0;
+}
+.tc-diff-row + .tc-diff-row {
+  border-top: 1px solid var(--line);
+}
+.tc-side-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--slate-500);
+}
+.tc-ip {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.tc-network {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.tc-meta {
+  font-size: 0.75rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@media (min-width: 40rem) {
+  .tc-cmd-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .tc-cmd-bar code {
+    overflow-x: auto;
+    white-space: nowrap;
+    word-break: normal;
+    scrollbar-width: thin;
+  }
+  .tc-copy-chip {
+    align-self: center;
+  }
+  .tc-diff-grid {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(9.5rem, 1.15fr) minmax(0, 1.65fr) minmax(8.5rem, auto);
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .tc-diff-head {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.6875rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    color: var(--slate-500);
+  }
+  .tc-diff-row {
+    padding: 0.65rem 0;
+  }
+  .tc-meta {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

@@ -10,6 +10,7 @@
     compareIPv6,
     getIPv6Status,
     ipv6History,
+    ipv6MTUAsymmetry,
     ipv6VerdictNote,
     measureIPv6,
     stackRegionLabel,
@@ -46,6 +47,7 @@
   );
   let verdict = $derived(current?.verdict);
   let verdictNote = $derived(current && verdict ? ipv6VerdictNote(verdict, current.v4, current.v6, locale) : '');
+  let mtuAsym = $derived(current ? ipv6MTUAsymmetry(current.v4, current.v6) : null);
   let status = $derived(verdict ? statusMap[verdict.state] : statusMap.unknown);
 
   onMount(() => {
@@ -193,6 +195,17 @@
           <span class="badge">{m.ipv6.page.badgeSplit}</span>
         {/if}
         {#if networkType}<span class="badge">{networkType}</span>{/if}
+        {#if exit.connection?.est_mtu}
+          <span
+            class="badge font-mono"
+            title={m.home.identity.rttMtuTooltip(
+              exit.connection.peer_mss ?? null,
+              exit.connection.ip_version ?? (family === 'v6' ? 6 : 4),
+              exit.connection.mtu_clamped,
+              exit.connection.server_mtu ?? null,
+            )}
+          >{m.ipv6.page.mtuLabel(exit.connection.est_mtu)}</span>
+        {/if}
         {#if exit.asn}<span class="font-mono">{exit.asn}</span>{/if}
         {#if typeof exit.latencyMs === 'number'}<span class="font-mono">{exit.latencyMs} ms</span>{/if}
       </div>
@@ -275,6 +288,9 @@
           </p>
           {#if verdictNote}
             <p class="diagnosis-note">{verdictNote}</p>
+          {/if}
+          {#if mtuAsym}
+            <p class="diagnosis-note mtu-corroboration">{m.ipv6.page.mtuAsymmetryNote(mtuAsym.v4MTU, mtuAsym.v6MTU)}</p>
           {/if}
         </header>
 
@@ -613,6 +629,10 @@
     color: var(--leak);
     background: var(--leak-soft);
     border-color: transparent;
+  }
+  .mtu-corroboration {
+    color: var(--slate-400);
+    font-size: 0.8125rem;
   }
   .progress-track {
     height: 0.1875rem;

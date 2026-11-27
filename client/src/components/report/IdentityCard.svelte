@@ -16,6 +16,8 @@
     active?: boolean;
     onToggleReveal?: () => void;
     onCopyFeedback?: (message: string) => void;
+    compareOpen?: boolean;
+    onToggleCompare?: () => void;
   }
   let {
     locale = 'zh-CN',
@@ -28,10 +30,14 @@
     active = false,
     onToggleReveal,
     onCopyFeedback,
+    compareOpen = false,
+    onToggleCompare,
   }: Props = $props();
 
   let m = $derived(getMessages(locale));
   let idCopy = $derived(m.home.identity);
+  let tcCopy = $derived(idCopy.terminalCompare);
+  let showCompareTrigger = $derived(Boolean(onToggleCompare && !isScanning && !idle && identity.present));
 
   const ms = (x: number) => x.toFixed(1);
 
@@ -60,7 +66,7 @@
           ? idCopy.fraudHigh
           : idCopy.fraudCritical,
   );
-  let fraudColor = $derived(identity.fraudScore >= 50 ? 'var(--leak)' : identity.fraudScore >= 25 ? 'var(--warn)' : 'var(--sig)');
+  let fraudColor = $derived(identity.fraudScore >= 50 ? 'var(--leak)' : 'var(--slate-400)');
 
   let humanPct = $derived(
     typeof identity.humanRatio === 'number' && Number.isFinite(identity.humanRatio)
@@ -70,9 +76,6 @@
   let botPct = $derived(humanPct != null ? Math.round((100 - humanPct) * 10) / 10 : null);
   let humanWord = $derived(
     humanPct == null ? '' : humanPct >= 70 ? idCopy.humanHigh : humanPct >= 40 ? idCopy.humanMid : idCopy.humanLow,
-  );
-  let humanColor = $derived(
-    humanPct == null ? 'var(--unknown)' : humanPct >= 70 ? 'var(--sig)' : humanPct >= 40 ? 'var(--warn)' : 'var(--leak)',
   );
   let asnDisplay = $derived.by(() => {
     const raw = (identity.asn ?? '').trim();
@@ -123,20 +126,20 @@
     connTipHovered = false;
   });
 
-  function charStyle(c: ConnectionCharacteristic): { color: string; bg: string; icon: string } {
+  function charIcon(c: ConnectionCharacteristic): string {
     switch (c) {
       case 'no_obvious_anomalies':
-        return { color: 'var(--sig)', bg: 'var(--sig-soft)', icon: 'fa-circle-check' };
+        return 'fa-circle-check';
       case 'pppoe':
-        return { color: 'var(--info)', bg: 'var(--info-soft)', icon: 'fa-plug' };
+        return 'fa-plug';
       case 'low_mtu':
-        return { color: 'var(--info)', bg: 'var(--info-soft)', icon: 'fa-compress' };
+        return 'fa-compress';
       case 'suspected_tunneling':
-        return { color: 'var(--warn)', bg: 'var(--warn-soft)', icon: 'fa-layer-group' };
+        return 'fa-layer-group';
       case 'suspected_proxy_relay':
-        return { color: 'var(--warn)', bg: 'var(--warn-soft)', icon: 'fa-route' };
+        return 'fa-route';
       default:
-        return { color: 'var(--unknown)', bg: 'var(--unknown-soft)', icon: 'fa-circle-question' };
+        return 'fa-circle-question';
     }
   }
 </script>
@@ -156,12 +159,25 @@
 />
 
 <div class="glass-card rounded-xl p-6" class:scan-focus={active}>
-  <header class="flex items-center justify-between mb-5">
-    <div class="flex items-center gap-2.5">
-      <i class="fa-solid fa-id-card text-(--radar-400)"></i>
+  <header class="flex flex-wrap items-center justify-between gap-2 mb-5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <i class="fa-solid fa-id-card text-(--slate-400)"></i>
       <p class="text-sm font-semibold text-white tracking-wide">{idCopy.title}</p>
     </div>
-    <span class="dot" style="background:{stateVar(identity.state)}; --_soft:{stateSoft(identity.state)}"></span>
+    <div class="flex items-center gap-2.5 shrink-0">
+      {#if showCompareTrigger}
+        <button
+          type="button"
+          class="terminal-compare-trigger"
+          aria-expanded={compareOpen}
+          onclick={() => onToggleCompare?.()}
+        >
+          <i class="fa-solid fa-terminal text-[11px]" aria-hidden="true"></i>
+          <span>{tcCopy.trigger}</span>
+        </button>
+      {/if}
+      <span class="dot" style="background:{stateVar(identity.state)}; --_soft:{stateSoft(identity.state)}"></span>
+    </div>
   </header>
 
   {#if isScanning && !settled}
@@ -233,7 +249,7 @@
             </div>
             <div class="text-sm flex flex-wrap items-center gap-1.5 sm:whitespace-nowrap">
               <span class="dot" style="background:{identity.blacklist.length ? 'var(--leak)' : 'var(--sig)'}; --_soft:transparent"></span>
-              <span style="color:{identity.blacklist.length ? 'var(--leak)' : 'var(--sig)'}">{identity.blacklist.length ? idCopy.blacklistHit(identity.blacklist.length) : idCopy.blacklistClean}</span>
+              <span style="color:{identity.blacklist.length ? 'var(--leak)' : 'var(--slate-200)'}">{identity.blacklist.length ? idCopy.blacklistHit(identity.blacklist.length) : idCopy.blacklistClean}</span>
             </div>
           </div>
 
@@ -248,10 +264,9 @@
               <span class="text-[10px] text-(--slate-600)">{idCopy.humanTrafficPeriod}</span>
             </div>
             {#if humanPct != null}
-              <div class="text-sm flex flex-wrap items-center gap-x-1.5 sm:whitespace-nowrap">
-                <span class="dot" style="background:{humanColor}; --_soft:transparent"></span>
+              <div class="text-sm flex flex-wrap items-baseline gap-x-1 sm:whitespace-nowrap">
                 <span class="tnum text-(--slate-200)">{pct(humanPct)}%</span>
-                <span style="color:{humanColor}">({humanWord})</span>
+                <span class="text-(--slate-400)">({humanWord})</span>
               </div>
             {:else}
               <div class="text-sm text-(--slate-500)">{idCopy.humanNoData}</div>
@@ -295,32 +310,23 @@
             {#if rtt.deltaMS != null}
               <div title={idCopy.rttDeltaTooltip}>
                 <span class="text-xs text-(--slate-500)">{idCopy.rttDelta}</span>
-                <span
-                  class={hasProxyRelay ? 'text-sm tnum ml-1.5' : 'text-sm text-(--slate-200) tnum ml-1.5'}
-                  style={hasProxyRelay ? 'color:var(--warn)' : undefined}
-                >{hasProxyRelay && rtt.deltaMS > 0 ? `+${ms(rtt.deltaMS)}` : ms(rtt.deltaMS)}</span>
+                <span class="text-sm text-(--slate-200) tnum ml-1.5">{hasProxyRelay && rtt.deltaMS > 0 ? `+${ms(rtt.deltaMS)}` : ms(rtt.deltaMS)}</span>
                 <span class="text-xs text-(--slate-600)">ms</span>
               </div>
             {/if}
             {#if rtt.estMTU != null}
               <div title={idCopy.rttMtuTooltip(rtt.peerMSS ?? null, rtt.ipVersion ?? null, rtt.mtuClamped, rtt.serverMTU ?? null)}>
                 <span class="text-xs text-(--slate-500)">{idCopy.rttMtu}</span>
-                <span
-                  class={hasTunneling || hasPPPoE || hasLowMTU ? 'text-sm tnum ml-1.5' : 'text-sm text-(--slate-200) tnum ml-1.5'}
-                  style={hasTunneling ? 'color:var(--warn)' : hasPPPoE || hasLowMTU ? 'color:var(--info)' : undefined}
-                >{rtt.estMTU}</span>
+                <span class="text-sm text-(--slate-200) tnum ml-1.5">{rtt.estMTU}</span>
               </div>
             {/if}
           </div>
           {#if chars.length}
             <div class="relative mt-3 flex flex-wrap items-center gap-1.5" bind:this={connHelpEl}>
               {#each chars as c}
-                {@const st = charStyle(c)}
-                <span
-                  class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-md"
-                  style="color:{st.color}; background:{st.bg}"
-                >
-                  <i class="fa-solid {st.icon} text-[10px]"></i>{idCopy.connChar[c]}
+                <span class="conn-char-pill">
+                  <i class="fa-solid {charIcon(c)} text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+                  <span>{idCopy.connChar[c]}</span>
                 </span>
               {/each}
               {#if connNote}

@@ -5,6 +5,7 @@
   import RadarCard from './report/RadarCard.svelte';
   import DiagnosisCard from './report/DiagnosisCard.svelte';
   import IdentityCard from './report/IdentityCard.svelte';
+  import TerminalCompareCard from './report/TerminalCompareCard.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ReadoutCard from './report/ReadoutCard.svelte';
   import FeedbackCard from './report/FeedbackCard.svelte';
@@ -22,7 +23,7 @@
   import { buildReport, type ReportModel, type IdentityReadout } from '../lib/report';
   import { renderShareCard } from '../lib/shareCard';
   import { copyShareText, formatHomeShareText } from '../lib/shareSummary';
-  import type { ScanRequest, ScanScenario } from '../lib/types';
+  import type { CompareSession, CompareUIStatus, ScanRequest, ScanScenario } from '../lib/types';
 
   interface Props {
     locale?: Locale;
@@ -80,6 +81,155 @@
   let revealedKeys = $state<DimensionKey[]>([]);
   let revealTimers: number[] = [];
   let lastSignals: ScanSignals | null = null;
+
+  let compareOpen = $state(false);
+  let compareStatus = $state<CompareUIStatus>('idle');
+  let compareSession = $state<CompareSession | null>(null);
+  let compareUrl = $state('');
+  let compareExpiresAtMs = 0;
+  let compareRemainingSec = $state(0);
+  let compareError = $state<string | null>(null);
+  let comparePollTimer: number | null = null;
+  let compareTickTimer: number | null = null;
+  let compareToken = 0;
+
+  let completedCompare = $derived(
+    compareSession?.status === 'completed' && compareSession.terminal && compareSession.comparison
+      ? compareSession
+      : null,
+  );
+
+  function stopCompareTimers() {
+    if (comparePollTimer !== null) {
+      window.clearTimeout(comparePollTimer);
+      comparePollTimer = null;
+    }
+    if (compareTickTimer !== null) {
+      window.clearInterval(compareTickTimer);
+      compareTickTimer = null;
+    }
+  }
+
+  function resetCompareState() {
+    compareToken++;
+    stopCompareTimers();
+    compareOpen = false;
+    compareStatus = 'idle';
+    compareSession = null;
+    compareUrl = '';
+    compareExpiresAtMs = 0;
+    compareRemainingSec = 0;
+    compareError = null;
+  }
+
+  function scheduleComparePoll(code: string, token: number) {
+    if (comparePollTimer !== null) window.clearTimeout(comparePollTimer);
+    comparePollTimer = window.setTimeout(async () => {
+      if (token !== compareToken || !compareOpen || compareStatus !== 'waiting') return;
+      if (compareExpiresAtMs > 0 && Date.now() >= compareExpiresAtMs) {
+        stopCompareTimers();
+        compareStatus = 'expired';
+        compareRemainingSec = 0;
+        return;
+      }
+      if (document.hidden) {
+        scheduleComparePoll(code, token);
+        return;
+      }
+      try {
+        const next = await api.getCompareSession(code, locale);
+        if (token !== compareToken) return;
+        compareSession = next;
+        if (next.status === 'completed' && next.terminal && next.comparison) {
+          stopCompareTimers();
+          compareStatus = 'completed';
+          trackEvent('terminal-compare-completed', { state: next.comparison.state });
+          return;
+        }
+        scheduleComparePoll(code, token);
+      } catch (err) {
+        if (token !== compareToken) return;
+        if (err instanceof api.ApiError && err.status === 404) {
+          stopCompareTimers();
+          compareStatus = 'expired';
+          compareRemainingSec = 0;
+          return;
+        }
+        scheduleComparePoll(code, token);
+      }
+    }, 2500);
+  }
+
+  async function startCompare() {
+    const token = ++compareToken;
+    stopCompareTimers();
+    compareOpen = true;
+    compareStatus = 'creating';
+    compareSession = null;
+    compareUrl = '';
+    compareError = null;
+    try {
+      const created = await api.createCompareSession(report?.meta.scanId, locale);
+      if (token !== compareToken) return;
+      compareSession = created;
+      compareUrl =
+        typeof window !== 'undefined' && !api.API_BASE.startsWith('http')
+          ? `${window.location.origin}/c/${created.code}`
+          : created.url;
+      compareExpiresAtMs = Date.now() + Math.max(1, created.ttl_seconds) * 1000;
+      compareRemainingSec = Math.max(0, created.ttl_seconds);
+      compareStatus = 'waiting';
+      trackEvent('terminal-compare-start', { page: 'home' });
+
+      compareTickTimer = window.setInterval(() => {
+        if (token !== compareToken || compareStatus !== 'waiting') {
+          stopCompareTimers();
+          return;
+        }
+        const left = Math.max(0, Math.ceil((compareExpiresAtMs - Date.now()) / 1000));
+        compareRemainingSec = left;
+        if (left <= 0) {
+          stopCompareTimers();
+          compareStatus = 'expired';
+        }
+      }, 1000);
+
+      scheduleComparePoll(created.code, token);
+    } catch (err) {
+      if (token !== compareToken) return;
+      compareStatus = 'error';
+      compareError =
+        err instanceof api.ApiError && err.status === 429
+          ? m.home.identity.terminalCompare.limited
+          : m.home.identity.terminalCompare.failed;
+    }
+  }
+
+  function handleToggleCompare() {
+    if (compareOpen) {
+      compareOpen = false;
+      if (compareStatus === 'waiting') {
+        compareToken++;
+        stopCompareTimers();
+        compareStatus = 'idle';
+      }
+      return;
+    }
+    if (compareStatus === 'completed' && compareSession?.terminal && compareSession.comparison) {
+      compareOpen = true;
+      return;
+    }
+    void startCompare();
+  }
+
+  function handleCloseCompare() {
+    compareOpen = false;
+    if (compareStatus === 'waiting') {
+      compareToken++;
+      stopCompareTimers();
+      compareStatus = 'idle';
+    }
+  }
 
   let scanStageLabel = $derived(m.home.stages[scanStage] ?? m.home.stages.complete);
   let displayStageLabel = $derived(
@@ -193,6 +343,7 @@
   async function runScan(mode: 'auto' | 'manual' | 'retest' = 'retest') {
     if (mode === 'retest') trackEvent('scan-retest', { page: 'home' });
     else trackEvent('scan-start', { page: 'home', trigger: mode });
+    resetCompareState();
     isScanning = true;
     scanError = null;
     dnsPending = true;
@@ -301,10 +452,18 @@
     const onPageShow = (e: PageTransitionEvent) => {
       if (e.persisted) runScan('auto');
     };
+    const onVisibilityChange = () => {
+      if (!document.hidden && compareOpen && compareStatus === 'waiting' && compareSession?.code) {
+        scheduleComparePoll(compareSession.code, compareToken);
+      }
+    };
     window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       revealTimers.forEach((timer) => window.clearTimeout(timer));
+      stopCompareTimers();
       window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   });
 
@@ -340,6 +499,7 @@
       const blob = await renderShareCard(report, {
         riskLabel: riskText(report.riskLevel),
         locale,
+        terminalCompare: completedCompare,
       });
       captureProgress = 100;
       let clipboardOk = false;
@@ -373,7 +533,7 @@
   async function handleCopyText() {
     if (!report || isScanning) return;
     trackEvent('share-copy-text', { page: 'home' });
-    showToast(await copyShareText(formatHomeShareText(report, locale), locale));
+    showToast(await copyShareText(formatHomeShareText(report, locale, completedCompare), locale));
   }
 </script>
 
@@ -467,8 +627,27 @@
           active={activeDimension === 'identity'}
           onToggleReveal={toggleReveal}
           onCopyFeedback={showToast}
+          {compareOpen}
+          onToggleCompare={handleToggleCompare}
         />
       </div>
+
+      {#if compareOpen}
+        <div class="mb-6">
+          <TerminalCompareCard
+            {locale}
+            status={compareStatus}
+            session={compareSession}
+            {compareUrl}
+            remainingSec={compareRemainingSec}
+            error={compareError}
+            revealed={ipRevealed}
+            onRefresh={startCompare}
+            onClose={handleCloseCompare}
+            onCopyFeedback={showToast}
+          />
+        </div>
+      {/if}
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <ReadoutCard

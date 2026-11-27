@@ -1044,8 +1044,11 @@ function drawStackColumn(
     if (exit.asn) {
       drawText(ctx, exit.asn, mx, midY + 146, { font: font(12.5, 400, MONO), color: C.slate400 });
     }
-    if (typeof exit.latencyMs === 'number') {
-      drawText(ctx, sh.probeLatency(exit.latencyMs), x, midY + 186, {
+    const footParts: string[] = [];
+    if (typeof exit.latencyMs === 'number') footParts.push(sh.probeLatency(exit.latencyMs));
+    if (exit.connection?.est_mtu) footParts.push(`MTU ${exit.connection.est_mtu}`);
+    if (footParts.length > 0) {
+      drawText(ctx, footParts.join(' · '), x, midY + 186, {
         font: font(12.5, 400, MONO),
         color: C.slate500,
       });

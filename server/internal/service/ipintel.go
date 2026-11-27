@@ -168,6 +168,10 @@ func cloneIntel(src *model.IPIntel) *model.IPIntel {
 		g := *src.GeoEN
 		cp.GeoEN = &g
 	}
+	if src.Connection != nil {
+		conn := *src.Connection
+		cp.Connection = &conn
+	}
 	return &cp
 }
 

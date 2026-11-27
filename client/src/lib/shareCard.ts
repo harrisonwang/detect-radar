@@ -1,6 +1,8 @@
 import { getMessages, type Locale } from "../i18n";
-import { maskIPsInText } from "./ipDisplay";
+import { formatCompareLocation, formatCompareOperator, formatCompareUsageType } from "./comparePresentation";
+import { maskIP, maskIPsInText } from "./ipDisplay";
 import type { ReportModel, SignalState, Severity } from "./report";
+import type { CompareSession } from "./types";
 
 const W = 1440;
 const H = 1080;
@@ -150,19 +152,19 @@ function text(
   ctx.fillText(s, x, y);
 }
 
-function drawBackground(ctx: CanvasRenderingContext2D) {
+function drawBackground(ctx: CanvasRenderingContext2D, height = H) {
   ctx.fillStyle = C.bg;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, height);
 
   ctx.strokeStyle = C.grid;
   ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 40) {
     ctx.beginPath();
     ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, H);
+    ctx.lineTo(x + 0.5, height);
     ctx.stroke();
   }
-  for (let y = 0; y <= H; y += 40) {
+  for (let y = 0; y <= height; y += 40) {
     ctx.beginPath();
     ctx.moveTo(0, y + 0.5);
     ctx.lineTo(W, y + 0.5);
@@ -173,13 +175,13 @@ function drawBackground(ctx: CanvasRenderingContext2D) {
   glow1.addColorStop(0, "rgba(34, 197, 94, 0.10)");
   glow1.addColorStop(1, "rgba(34, 197, 94, 0)");
   ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, height);
 
-  const glow2 = ctx.createRadialGradient(W, H, 0, W, H, 700);
+  const glow2 = ctx.createRadialGradient(W, height, 0, W, height, 700);
   glow2.addColorStop(0, "rgba(37, 99, 235, 0.10)");
   glow2.addColorStop(1, "rgba(37, 99, 235, 0)");
   ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, height);
 }
 
 function drawRadar(
@@ -260,6 +262,7 @@ function drawRadar(
 export interface ShareCardOptions {
   riskLabel: string;
   locale?: Locale;
+  terminalCompare?: CompareSession | null;
 }
 
 export async function renderShareCard(
@@ -274,13 +277,22 @@ export async function renderShareCard(
   const idCopy = m.home.identity;
   const sevs = sevMeta(locale);
 
+  const compare =
+    opts.terminalCompare?.status === "completed" &&
+    opts.terminalCompare.terminal &&
+    opts.terminalCompare.comparison
+      ? opts.terminalCompare
+      : null;
+  const compareStripH = compare ? 64 : 0;
+  const canvasH = H + (compare ? compareStripH + 20 : 0);
+
   const canvas = document.createElement("canvas");
   canvas.width = W * SCALE;
-  canvas.height = H * SCALE;
+  canvas.height = canvasH * SCALE;
   const ctx = canvas.getContext("2d")!;
   ctx.scale(SCALE, SCALE);
 
-  drawBackground(ctx);
+  drawBackground(ctx, canvasH);
 
   let y = PAD + 8;
   text(ctx, "Detect", PAD, y, { font: font(28, 700, MONO), color: C.white });
@@ -518,19 +530,14 @@ export async function renderShareCard(
     {
       label: idCopy.fraudScore,
       value: `${report.identity.fraudScore}/100${lp}${fraudTag}${rp}`,
-      color:
-        report.identity.fraudScore >= 50
-          ? C.leak
-          : report.identity.fraudScore >= 25
-            ? C.warn
-            : C.sig,
+      color: report.identity.fraudScore >= 50 ? C.leak : C.slate200,
     },
     {
       label: idCopy.blacklist,
       value: report.identity.blacklist.length
         ? idCopy.blacklistHit(report.identity.blacklist.length)
         : idCopy.blacklistClean,
-      color: report.identity.blacklist.length ? C.leak : C.sig,
+      color: report.identity.blacklist.length ? C.leak : C.slate200,
     },
     {
       label: idCopy.humanTrafficShort,
@@ -538,14 +545,7 @@ export async function renderShareCard(
         humanPct != null
           ? `${fmtPct(humanPct)}%${lp}${humanTag}${rp}`
           : idCopy.humanNoData,
-      color:
-        humanPct == null
-          ? C.slate500
-          : humanPct >= 70
-            ? C.sig
-            : humanPct >= 40
-              ? C.warn
-              : C.leak,
+      color: humanPct == null ? C.slate500 : C.slate200,
     },
   ];
   const colsX = PAD + (locale === "en" ? 452 : 430);
@@ -599,6 +599,15 @@ export async function renderShareCard(
     if (rtt.clientMinMS != null) item(idCopy.rttLatency, rtt.clientMinMS);
     if (rtt.serverTCPMS != null) item(idCopy.rttTcp, rtt.serverTCPMS);
     if (rtt.deltaMS != null) item(idCopy.rttDelta, rtt.deltaMS);
+    if (rtt.estMTU != null) {
+      ctx.font = font(13);
+      text(ctx, idCopy.rttMtu, rx, ly, { font: font(13), color: C.slate500 });
+      rx += ctx.measureText(idCopy.rttMtu).width + 9;
+      const mtuVal = String(rtt.estMTU);
+      ctx.font = font(15, 500, MONO);
+      text(ctx, mtuVal, rx, ly, { font: font(15, 500, MONO), color: C.slate200 });
+      rx += ctx.measureText(mtuVal).width + 24;
+    }
 
     text(ctx, idCopy.rttBeta, W - PAD - 28, ly, {
       font: font(11),
@@ -607,8 +616,55 @@ export async function renderShareCard(
     });
   }
 
-  const detY = idY + idH + 20;
-  const detH = H - detY - PAD - 34;
+  let nextY = idY + idH + 20;
+  if (compare && compare.terminal && compare.comparison) {
+    const tc = idCopy.terminalCompare;
+    const diff = compare.comparison;
+    const reasonKey = diff.reason as keyof typeof tc.verdict;
+    const verdictLabel = tc.verdict[reasonKey] ?? tc.verdict.missing_endpoint;
+    const cmpColor =
+      diff.state === "same_ip"
+        ? C.sig
+        : diff.state === "different_exit"
+          ? C.leak
+          : C.unknown;
+    const cmpSoft =
+      diff.state === "same_ip"
+        ? C.sigSoft
+        : diff.state === "different_exit"
+          ? C.leakSoft
+          : C.unknownSoft;
+
+    panel(ctx, PAD, nextY, W - PAD * 2, compareStripH);
+    const cy = nextY + compareStripH / 2;
+    let tx = PAD + 28;
+    ctx.font = font(12, 400, MONO);
+    text(ctx, sc.terminalCompareTitle, tx, cy, { font: font(12, 400, MONO), color: C.slate500 });
+    tx += ctx.measureText(sc.terminalCompareTitle).width + 18;
+    tx += chip(ctx, tx, cy, verdictLabel, cmpColor, cmpSoft, 12) + 18;
+
+    const term = compare.terminal;
+    const termDetail = [
+      maskIP(term.ip),
+      formatCompareLocation(term, locale),
+      formatCompareOperator(term, locale),
+      term.asn,
+      formatCompareUsageType(term, locale),
+      term.connection?.est_mtu ? `MTU ${term.connection.est_mtu}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const maxDetailW = W - PAD - 28 - tx;
+    ctx.font = font(13, 500, MONO);
+    text(ctx, truncate(ctx, `${tc.terminalLabel}: ${termDetail}`, maxDetailW), tx, cy, {
+      font: font(13, 500, MONO),
+      color: C.slate200,
+    });
+    nextY += compareStripH + 20;
+  }
+
+  const detY = nextY;
+  const detH = canvasH - detY - PAD - 34;
   const detW = (W - PAD * 2 - 40) / 3;
   const detStart = 68;
   const detStep = 33;
@@ -666,12 +722,12 @@ export async function renderShareCard(
     });
   });
 
-  dot(ctx, PAD + 4, H - PAD + 18, C.radar, C.sigSoft);
-  text(ctx, locale === "en" ? "detectradar.com/en/" : "detectradar.com", PAD + 18, H - PAD + 18, {
+  dot(ctx, PAD + 4, canvasH - PAD + 18, C.radar, C.sigSoft);
+  text(ctx, locale === "en" ? "detectradar.com/en/" : "detectradar.com", PAD + 18, canvasH - PAD + 18, {
     font: font(15, 600, MONO),
     color: C.slate200,
   });
-  text(ctx, sc.footerTagline, W - PAD, H - PAD + 18, {
+  text(ctx, sc.footerTagline, W - PAD, canvasH - PAD + 18, {
     font: font(12.5),
     color: C.slate500,
     align: "right",

@@ -8,6 +8,15 @@ export interface DiagnosisItem {
   code?: string;
 }
 
+export interface TCPConnectionInfo {
+  peer_mss?: number;
+  est_mtu?: number;
+  server_mtu?: number;
+  mtu_clamped?: boolean;
+  ip_version?: number;
+  characteristic?: ConnectionCharacteristic;
+}
+
 export interface NetworkIdentity {
   ip: string;
   country: string;
@@ -26,6 +35,7 @@ export interface NetworkIdentity {
   confidence?: number;
   detect_method?: string;
   human_ratio?: number;
+  connection?: TCPConnectionInfo;
   source?: string;
   tier?: string;
   fetched_at?: string;
@@ -292,4 +302,65 @@ export interface WebRTCAssessmentResponse {
   };
   exit?: WebRTCNetworkInfo;
   candidates: WebRTCNetworkInfo[];
+}
+
+export type CompareUIStatus = 'idle' | 'creating' | 'waiting' | 'completed' | 'expired' | 'error';
+
+export type CompareState = 'same_ip' | 'same_network' | 'different_exit' | 'inconclusive';
+
+export type CompareReason =
+  | 'exact_match'
+  | 'same_ipv6_prefix'
+  | 'dual_stack_same_network'
+  | 'same_asn_different_ip'
+  | 'browser_proxy_terminal_direct'
+  | 'terminal_proxy_browser_direct'
+  | 'different_region'
+  | 'different_network'
+  | 'private_ip'
+  | 'missing_endpoint';
+
+export interface CompareEndpoint {
+  ip: string;
+  country?: string;
+  country_name?: string;
+  region?: string;
+  city?: string;
+  isp?: string;
+  org?: string;
+  asn?: string;
+  usage_type: string;
+  is_hosting?: boolean;
+  is_mobile?: boolean;
+  has_proxy?: boolean;
+  connection?: TCPConnectionInfo;
+  observed_at: string;
+}
+
+export interface CompareDiff {
+  state: CompareState;
+  reason: CompareReason;
+  same_ip: boolean;
+  same_region: boolean;
+  same_asn: boolean;
+  mtu_asymmetry?: boolean;
+  browser_est_mtu?: number;
+  terminal_est_mtu?: number;
+}
+
+export interface CompareSession {
+  code: string;
+  lang: 'zh' | 'en';
+  status: 'waiting' | 'completed';
+  created_at: string;
+  expires_at: string;
+  ttl_seconds: number;
+  browser: CompareEndpoint;
+  terminal?: CompareEndpoint;
+  comparison?: CompareDiff;
+}
+
+export interface CreateCompareResponse extends CompareSession {
+  url: string;
+  command: string;
 }

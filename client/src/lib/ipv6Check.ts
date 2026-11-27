@@ -1,7 +1,7 @@
 import { apiLang, detectClientLocale, getMessages, type Locale } from '../i18n';
 import { browserExit, dnsProvider, dnsRegion } from './dnsPresentation';
 import { recentHistory, type RecentHistory } from './recentHistory';
-import type { DNSExit, IPIntel } from './types';
+import type { DNSExit, IPIntel, TCPConnectionInfo } from './types';
 
 const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
 
@@ -52,6 +52,7 @@ export interface StackExit extends DNSExit {
   isHosting?: boolean;
   usageType?: string;
   latencyMs?: number;
+  connection?: TCPConnectionInfo;
 }
 
 export interface IPv6Progress {
@@ -141,7 +142,21 @@ function toStackExit(info: IPIntel, latencyMs?: number): StackExit {
     isHosting,
     usageType: info.usage_type || undefined,
     latencyMs,
+    ...(info.connection?.est_mtu ? { connection: info.connection } : {}),
   };
+}
+
+export function ipv6MTUAsymmetry(
+  v4: StackExit | null | undefined,
+  v6: StackExit | null | undefined,
+): { v4MTU: number; v6MTU: number } | null {
+  const c4 = v4?.connection;
+  const c6 = v6?.connection;
+  if (!c4?.est_mtu || !c6?.est_mtu || c4.mtu_clamped || c6.mtu_clamped) return null;
+  const v4Low = c4.est_mtu < 1492;
+  const v6Low = c6.est_mtu < 1492;
+  if (v4Low === v6Low || Math.abs(c4.est_mtu - c6.est_mtu) < 20) return null;
+  return { v4MTU: c4.est_mtu, v6MTU: c6.est_mtu };
 }
 
 class StackProbeError extends Error {

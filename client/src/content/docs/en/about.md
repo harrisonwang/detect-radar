@@ -45,6 +45,7 @@ Both the [IPv6 Leak Test](/en/ipv6-leak-test/) and the home diagnostic probe ded
 - **Leak detected**: IPv6 connects directly via a cross-region ISP, or IPv4 uses a datacenter/proxy exit while IPv6 bypasses it via a local ISP on a different ASN.
 - **No leak**: IPv4-only or IPv6-only connectivity, same-region direct dual-stack, or datacenter/WARP split routing.
 - **Inconclusive**: Neither IPv4 nor IPv6 probe endpoints were reachable, or IPv6 exited in another region/alongside a proxy with an unclassified network type.
+- **Transport MTU corroboration**: When both IPv4 and IPv6 probes observe unclamped estimated MTUs where one stack is below `1492` and the other is `1492` or above (gap ≥ 20), an additional transport-layer note is shown as corroborating evidence without changing the leak rules above.
 
 <h2 id="connection">How Connection Characteristics Work (Beta)</h2>
 
@@ -85,9 +86,19 @@ curl -s "https://4.detectradar.com/?lang=en"
 curl -s "https://6.detectradar.com/?lang=en"
 ```
 
-CLI requests return a concise plain-text summary. For structured JSON, request `/api/v1/ip?lang=en` (also available on `4.detectradar.com` and `6.detectradar.com`). `usage_type` is strictly `isp`, `hosting`, or `unknown`, with `Cache-Control: no-store`. Default requests use fast local databases; append `&deep=true` for deep proxy checks (subject to a global daily quota with automatic local fallback).
+CLI requests return a concise plain-text summary including server-observed TCP estimated MTU when available (without HTTP RTT delta). For structured JSON, request `/api/v1/ip?lang=en` (also available on `4.detectradar.com` and `6.detectradar.com`, with optional `connection` metadata for `peer_mss`, `est_mtu`, and link characteristic). `usage_type` is strictly `isp`, `hosting`, or `unknown`, with `Cache-Control: no-store`. Default requests use fast local databases; append `&deep=true` for deep proxy checks (subject to a global daily quota with automatic local fallback).
 
-### 2. Test Terminal DNS Resolvers
+### 2. Compare Browser vs. Terminal Egress
+
+When troubleshooting why your browser and terminal route through different exits, click **Compare Terminal** in the Network Identity card on the [home page](/en/) to generate a 5-minute one-time pairing code and run:
+
+```bash
+curl -s https://detectradar.com/c/<code>
+```
+
+Your terminal receives an immediate plain-text comparison of both IPs, regions, ASNs, network types, MTU differences, and common split-tunnel causes, while the browser page updates automatically and includes the comparison in exported share summaries and cards (with IPs masked).
+
+### 3. Test Terminal DNS Resolvers
 
 ```bash
 # 1. Create a one-time probe subdomain
@@ -103,6 +114,6 @@ curl -s "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"
 
 Standalone probes (not bound to a `scan_id`) return `assessment.state: "unobserved"` when no queries arrive, or `"unknown"` when resolvers are observed without a bound exit; compare `dns_servers` against your exit IP or submit `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` to `POST /api/v1/leaks/dns/assessment` (`exit.network` from `/api/v1/ip` `isp`/`org`, `exit.type`: `"access"` | `"hosting"` | `"proxy"`, `resolvers` from `dns_servers`).
 
-### 3. Let an AI Agent Run the Check
+### 4. Let an AI Agent Run the Check
 
-Share <span class="break-all">[https://detectradar.com/en/SKILL.md](/en/SKILL.md)</span> with Antigravity, Claude Code, or Codex to automate terminal egress, IPv6, and DNS checks. CLI endpoints are unauthenticated and rate-limited per IP (avoid polling). They cannot observe browser WebRTC, timezone/language, or fingerprints — use the web app for browser checks.
+Share <span class="break-all">[https://detectradar.com/en/SKILL.md](/en/SKILL.md)</span> with Antigravity, Claude Code, or Codex to automate terminal egress, IPv6, and DNS checks. CLI endpoints are unauthenticated and rate-limited per IP (avoid polling). They cannot observe browser-side HTTP RTT delta, WebRTC, timezone/language, or fingerprints — use the web app for browser checks.

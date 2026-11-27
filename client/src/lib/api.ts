@@ -9,6 +9,8 @@ import type {
   DNSAssessmentResult,
   WebRTCAssessmentResponse,
   IPIntel,
+  CompareSession,
+  CreateCompareResponse,
 } from './types';
 
 const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
@@ -141,5 +143,27 @@ export const assessWebRTCCandidates = (publicIPs: string[], locale?: Locale) =>
     '/leaks/webrtc/assessment',
     { method: 'POST', body: JSON.stringify({ public_ips: publicIPs }) },
     6000,
+    locale,
+  );
+
+export const createCompareSession = (scanId?: string, locale?: Locale) =>
+  request<CreateCompareResponse>(
+    '/compare',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        lang: apiLang(locale ?? detectClientLocale()),
+        ...(scanId ? { scan_id: scanId } : {}),
+      }),
+    },
+    10_000,
+    locale,
+  );
+
+export const getCompareSession = (code: string, locale?: Locale) =>
+  request<CompareSession>(
+    `/compare/${encodeURIComponent(code)}`,
+    { cache: 'no-store' },
+    8000,
     locale,
   );

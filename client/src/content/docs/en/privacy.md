@@ -16,7 +16,7 @@ Recent exits on the home page (`localStorage`) as well as the last two successfu
 
 ## Split-Routing Check ("What Sites See")
 
-Only when you explicitly click **Check Split** on the home Network Identity card does your browser send credential-free public echo requests directly to the listed third-party endpoints (`chatgpt.com`, `claude.ai`, `www.perplexity.ai`, `x.com`, `1.1.1.1`, `www.cloudflare-cn.com`, `myip.ipip.net`) to read the exit IP each site observes (each endpoint receives your request under its own privacy policy). No third-party split-routing requests are made unless you click the button, and those results stay in browser memory without being uploaded to DetectRadar servers.
+Only when you explicitly click **Check Split** on the home Network Identity card does your browser send credential-free public echo requests directly to the listed third-party endpoints (`perfops.byte-test.com`, `necaptcha.nosdn.127.net`, `myip.ipip.net`, `chatgpt.com`, `claude.ai`, `grok.com`, `www.perplexity.ai`, `linux.do`, `www.nodeseek.com`, `www.v2ex.com`, `www.producthunt.com`, `registry.npmjs.org`, `checkip.amazonaws.com`, `www.notion.so`, `www.paypal.com`, `wise.com`, `x.com`, `gateway.discord.gg`, `www.okx.com`, `coinbase.com`, `polymarket.com`) to read the exit IP each site observes (each endpoint receives your request under its own privacy policy). No third-party split-routing requests are made unless you click the button, and those results stay in browser memory without being uploaded to DetectRadar servers.
 
 ## Feedback
 

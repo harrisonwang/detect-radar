@@ -22,7 +22,7 @@ import type {
 } from "./types";
 
 import { browserExit, DNS_POLICY_VERSION, dnsProvider, dnsVerdictNote, getDnsStatus } from "./dnsPresentation";
-import { isIPv6Address, sameIP } from "./ip";
+import { canonicalIP, isIPv6Address, sameIP } from "./ip";
 import { maskIP } from "./ipDisplay";
 
 export type SignalState = "coherent" | "contradiction" | "leak" | "unknown";
@@ -62,6 +62,11 @@ export interface ReadoutRow {
 export interface IdentityReadout {
   ip: string;
   masked: string;
+  secondaryIp?: string;
+  secondaryMasked?: string;
+  secondaryFamily?: "IPv4" | "IPv6";
+  secondaryLeaked?: boolean;
+  stackPreference?: "ipv4" | "ipv6";
   geo: string;
   countryCode: string;
   asn: string;
@@ -675,6 +680,21 @@ export function buildReport(
   const scenario: ScanScenario = resp.scenario === "daily" ? "daily" : "strict";
   const groups = buildGroups(resp.dimensions ?? [], locale);
   const identity = buildIdentity(a.identity, resp.server_data.ip_intel, locale);
+  const primaryIp = canonicalIP(identity.ip);
+  const primaryIsV6 = isIPv6Address(primaryIp);
+  const collectorIpv6 = collectors.leaks.ipv6?.data;
+  const observedV4 = !primaryIsV6 ? primaryIp : canonicalIP(collectorIpv6?.ipv4_address);
+  const observedV6 = primaryIsV6
+    ? primaryIp
+    : canonicalIP(collectorIpv6?.ipv6_address || a.privacy.ipv6.address);
+  if (observedV4 && observedV6 && !sameIP(observedV4, observedV6)) {
+    const secIp = primaryIsV6 ? observedV4 : observedV6;
+    identity.secondaryIp = secIp;
+    identity.secondaryMasked = maskIP(secIp);
+    identity.secondaryFamily = primaryIsV6 ? "IPv4" : "IPv6";
+    identity.secondaryLeaked = !primaryIsV6 && a.privacy.ipv6.status === "danger";
+    identity.stackPreference = primaryIsV6 ? "ipv6" : "ipv4";
+  }
   const exit = resp.server_data.ip_intel ? browserExit(resp.server_data.ip_intel) : null;
   const idGroup = groups.find((g) => g.key === "identity");
   if (idGroup) identity.state = idGroup.state;

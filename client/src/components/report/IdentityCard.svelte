@@ -77,6 +77,19 @@
   let compareTipHovered = $state(false);
   let compareBadgeEl = $state<HTMLDivElement | null>(null);
   let compareTipOpen = $derived(compareTipPinned || compareTipHovered);
+  let stackTipPinned = $state(false);
+  let stackTipHovered = $state(false);
+  let stackTipOpen = $derived(stackTipPinned || stackTipHovered);
+
+  async function copySecondaryIP() {
+    if (!identity.secondaryIp) return;
+    try {
+      await navigator.clipboard.writeText(identity.secondaryIp);
+      onCopyFeedback?.(m.common.ipCopied);
+    } catch {
+      onCopyFeedback?.(m.common.copyFailedShort);
+    }
+  }
 
   let displayCommand = $derived(
     compareUrl ? `${compareCmdOS === 'windows' ? 'curl.exe' : 'curl'} -s ${compareUrl}` : '',
@@ -118,8 +131,11 @@
   $effect(() => {
     void compareStatus;
     void compareSession;
+    void identity;
     compareTipPinned = false;
     compareTipHovered = false;
+    stackTipPinned = false;
+    stackTipHovered = false;
   });
 
   function formatCountdown(sec: number): string {
@@ -259,6 +275,9 @@
     if (compareTipPinned && compareBadgeEl && !compareBadgeEl.contains(target)) {
       compareTipPinned = false;
     }
+    if (stackTipPinned && compareBadgeEl && !compareBadgeEl.contains(target)) {
+      stackTipPinned = false;
+    }
     if (cmdPopoverOpen && compareAnchorEl && !compareAnchorEl.contains(target)) {
       cmdPopoverOpen = false;
     }
@@ -272,6 +291,10 @@
       if (compareTipPinned || compareTipHovered) {
         compareTipPinned = false;
         compareTipHovered = false;
+      }
+      if (stackTipPinned || stackTipHovered) {
+        stackTipPinned = false;
+        stackTipHovered = false;
       }
       if (cmdPopoverOpen) {
         cmdPopoverOpen = false;
@@ -467,6 +490,34 @@
         >
           <div class="text-xs text-(--slate-500) mb-1.5">{m.common.exitIP}</div>
           <ExitIPAddress {locale} ip={identity.ip} {revealed} {onToggleReveal} {onCopyFeedback} />
+          {#if identity.secondaryIp && identity.secondaryFamily}
+            {@const secAddr = revealed ? identity.secondaryIp : (identity.secondaryMasked ?? maskIP(identity.secondaryIp))}
+            {@const secAction = revealed ? m.common.ipMask : m.common.ipReveal}
+            <div class="mt-2 flex min-w-0 items-center gap-2">
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-white/10 bg-slate-900/70 text-(--slate-400) shrink-0">
+                {identity.secondaryFamily}
+              </span>
+              <button
+                type="button"
+                class="min-w-0 break-all text-left font-mono text-xs sm:text-sm font-medium hover:text-(--radar-400) transition-colors cursor-pointer"
+                style="color:{identity.secondaryLeaked ? 'var(--leak)' : 'var(--slate-300)'}"
+                onclick={onToggleReveal}
+                title={secAction}
+                aria-label={`${identity.secondaryFamily}: ${secAddr}`}
+              >{secAddr}</button>
+              {#if onCopyFeedback}
+                <button
+                  type="button"
+                  class="shrink-0 text-(--slate-500) hover:text-(--radar-400) transition-colors cursor-pointer"
+                  onclick={copySecondaryIP}
+                  title={m.common.copyFullIP}
+                  aria-label={m.common.copyAction}
+                >
+                  <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
+                </button>
+              {/if}
+            </div>
+          {/if}
           <div class="relative mt-3.5 flex flex-wrap items-center gap-2" bind:this={compareBadgeEl}>
             <span
               class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md"
@@ -474,6 +525,42 @@
             >
               <i class="fa-solid {typeIcon(identity.ipType)}"></i>{identity.usageLabel}
             </span>
+            {#if identity.stackPreference}
+              <button
+                type="button"
+                class="tc-result-pill is-neutral"
+                aria-expanded={stackTipOpen}
+                aria-describedby={stackTipOpen ? 'stack-pref-tip' : undefined}
+                onpointerenter={(e) => {
+                  if (e.pointerType !== 'touch') {
+                    compareTipHovered = false;
+                    stackTipHovered = true;
+                  }
+                }}
+                onpointerleave={(e) => {
+                  if (e.pointerType !== 'touch') stackTipHovered = false;
+                }}
+                onfocus={(e) => {
+                  if (e.currentTarget.matches(':focus-visible')) stackTipHovered = true;
+                }}
+                onblur={() => {
+                  stackTipHovered = false;
+                }}
+                onclick={(e) => {
+                  e.stopPropagation();
+                  compareTipPinned = false;
+                  stackTipPinned = !stackTipPinned;
+                  if (!stackTipPinned) stackTipHovered = false;
+                }}
+              >
+                <span>{idCopy.stackPref[identity.stackPreference]}</span>
+              </button>
+              {#if stackTipOpen && !compareTipOpen}
+                <div id="stack-pref-tip" role="tooltip" class="tc-result-tip">
+                  {identity.stackPreference === 'ipv6' ? idCopy.stackPref.tipIpv6 : idCopy.stackPref.tipIpv4}
+                </div>
+              {/if}
+            {/if}
             {#if completedDiff && completedTerminal}
               <button
                 type="button"

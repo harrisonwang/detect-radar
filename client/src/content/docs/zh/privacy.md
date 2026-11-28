@@ -16,7 +16,7 @@ dateModified: "2026-11-28"
 
 ## 分流检测（各网站看到的你）
 
-仅当你主动点击首页「网络身份」卡片上的「检测分流」按钮时，你的浏览器才会直接向对应第三方站点（`chatgpt.com`、`claude.ai`、`www.perplexity.ai`、`x.com`、`1.1.1.1`、`www.cloudflare-cn.com`、`myip.ipip.net`）发起不携带凭据的公开回显请求，以读取各站点看到的当前出口 IP（相关站点将按其各自隐私政策接收该次请求）。未点击时不会发起任何第三方分流探测请求，分流结果仅在当前浏览器内存展示，不上传至 DetectRadar 服务器。
+仅当你主动点击首页「网络身份」卡片上的「检测分流」按钮时，你的浏览器才会直接向对应第三方端点（`perfops.byte-test.com`、`necaptcha.nosdn.127.net`、`myip.ipip.net`、`chatgpt.com`、`claude.ai`、`grok.com`、`www.perplexity.ai`、`linux.do`、`www.nodeseek.com`、`www.v2ex.com`、`www.producthunt.com`、`registry.npmjs.org`、`checkip.amazonaws.com`、`www.notion.so`、`www.paypal.com`、`wise.com`、`x.com`、`gateway.discord.gg`、`www.okx.com`、`coinbase.com`、`polymarket.com`）发起不携带凭据的公开回显请求，以读取各站点看到的当前出口 IP（相关站点将按其各自隐私政策接收该次请求）。未点击时不会发起任何第三方分流探测请求，分流结果仅在当前浏览器内存展示，不上传至 DetectRadar 服务器。
 
 ## 问题反馈
 

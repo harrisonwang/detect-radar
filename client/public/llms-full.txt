@@ -21,7 +21,7 @@
 
 ### 1. 当前出口 IP
 
-- 展示归属地、ASN、运营商和网络类型（区分普通家庭或办公宽带住宅 IP 与云服务器、托管机房 IP）。
+- 展示归属地、ASN、运营商和网络类型（区分普通家庭或办公宽带住宅 IP 与云服务器、托管机房 IP；双栈均连通时同时展示 IPv4 与 IPv6 出口并标注浏览器 `IPv4 优先` / `IPv6 优先`）。
 - 综合 IP2Location / DB-IP 离线库、ip2region（中国大陆）、云厂商网段、托管 ASN 与全球接入网 ASN 数据库、Team Cymru 实时 BGP 与 rDNS 反向解析识别机房与接入网属性。
 - 展示 Cloudflare Radar 近 30 天所属 ASN 维度的人类流量占比（经 Redis 缓存 24 小时，仅反映所属网段整体构成，非单个 IP 评分）。
 - 检查公开黑名单（Spamhaus / SpamCop / Barracuda / DroneBL）、Tor 出口列表和第三方信誉信息（前端页面不展示端口扫描/暴露标签，绝不主动探测用户端口）。

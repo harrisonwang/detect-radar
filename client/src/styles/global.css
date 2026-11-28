@@ -843,11 +843,19 @@ body {
   stroke-linejoin: round;
   transition: stroke 0.16s ease, stroke-width 0.16s ease, opacity 0.16s ease;
 }
+.sr-connector .sr-junction {
+  fill: rgba(148, 163, 184, 0.6);
+  transition: fill 0.16s ease, opacity 0.16s ease;
+}
 .sr-connector.is-active path {
   stroke: rgba(248, 250, 252, 0.92);
   stroke-width: 1.85;
 }
-.sr-connector.is-dimmed path {
+.sr-connector.is-active .sr-junction {
+  fill: rgba(248, 250, 252, 0.95);
+}
+.sr-connector.is-dimmed path,
+.sr-connector.is-dimmed .sr-junction {
   opacity: 0.32;
 }
 
@@ -859,6 +867,10 @@ body {
   justify-content: center;
   align-items: flex-start;
   gap: 0.75rem;
+}
+.sr-origins.is-spread {
+  justify-content: space-between;
+  padding-block: 0.15rem;
 }
 
 .sr-origin-pill {

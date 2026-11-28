@@ -51,11 +51,16 @@
     }),
   );
 
-  let allBranches = $derived<SplitGroup[]>([
-    ...view.groups,
-    ...(view.terminalGroup ? [view.terminalGroup] : []),
-  ]);
+  // Planar non-crossing order: browser-only groups -> failed (browser) -> shared terminal group -> terminal-only group
+  let browserOnlyGroups = $derived<SplitGroup[]>(view.groups.filter((g) => !g.terminalJoined));
+  let sharedTerminalGroups = $derived<SplitGroup[]>(view.groups.filter((g) => g.terminalJoined));
   let hasTerminal = $derived(Boolean(terminal?.ip));
+  let totalDesktopRows = $derived(
+    browserOnlyGroups.length +
+      (view.failed.length > 0 ? 1 : 0) +
+      sharedTerminalGroups.length +
+      (view.terminalGroup ? 1 : 0),
+  );
 
   interface ActiveFocus {
     id: string;
@@ -83,6 +88,7 @@
     dashed: boolean;
     d: string;
     arrow: string;
+    junction?: { x: number; y: number };
   }
 
   let svgW = $state(0);
@@ -189,6 +195,20 @@
     ].join(' ');
   }
 
+  function elbowUpToJunction(x0: number, y0: number, jx: number, jy: number, x1: number): string {
+    const dy = jy - y0;
+    const r = Math.min(6, Math.abs(dy) / 2, Math.max(2, (jx - x0) / 2));
+    const sy = dy > 0 ? 1 : -1;
+    return [
+      `M ${x0} ${y0}`,
+      `L ${jx - r} ${y0}`,
+      `Q ${jx} ${y0} ${jx} ${y0 + sy * r}`,
+      `L ${jx} ${jy}`,
+      `M ${jx} ${jy}`,
+      `L ${x1} ${jy}`,
+    ].join(' ');
+  }
+
   function arrowPath(x1: number, y1: number): string {
     return `M ${x1 - 5} ${y1 - 3.5} L ${x1} ${y1} L ${x1 - 5} ${y1 + 3.5}`;
   }
@@ -214,6 +234,7 @@
     const tx = tRect ? Math.round(tRect.right - gRect.left + 4) : bx;
     const ty = tRect ? Math.round(tRect.top + tRect.height / 2 - gRect.top) : by;
 
+    const originRight = Math.max(bx, tx);
     const headEls = graphEl.querySelectorAll<HTMLElement>('[data-sr-head]');
     const nextLines: ConnectorLine[] = [];
 
@@ -226,7 +247,10 @@
       const hRect = headEl.getBoundingClientRect();
       const hx = Math.round(hRect.left - gRect.left - 5);
       const hy = Math.round(hRect.top + hRect.height / 2 - gRect.top);
-      const trunkX = Math.round(bx + Math.max(16, (hx - bx) * 0.45));
+
+      const gap = Math.max(36, hx - originRight);
+      const browserTrunkX = Math.round(originRight + gap * 0.58);
+      const termTrunkX = Math.round(originRight + gap * 0.28);
 
       if (fromBrowser) {
         nextLines.push({
@@ -234,20 +258,38 @@
           branchKey: bKey,
           origin: 'browser',
           dashed: isDashed,
-          d: orthogonalPath(bx, by, hx, hy, trunkX),
+          d: orthogonalPath(bx, by, hx, hy, browserTrunkX),
           arrow: arrowPath(hx, hy),
         });
       }
+
       if (fromTerminal && tRect) {
-        const termTrunkX = fromBrowser ? Math.min(hx - 10, trunkX + 12) : trunkX;
-        nextLines.push({
-          key: `t:${bKey}`,
-          branchKey: bKey,
-          origin: 'terminal',
-          dashed: false,
-          d: orthogonalPath(tx, ty, hx, hy, termTrunkX),
-          arrow: arrowPath(hx, hy),
-        });
+        if (fromBrowser) {
+          // Shared exit at bottom of browser rows: merge cleanly at (browserTrunkX, hy) without crossing
+          const d =
+            ty > hy + 2
+              ? elbowUpToJunction(tx, ty, browserTrunkX, hy, hx)
+              : `${orthogonalPath(tx, ty, browserTrunkX, hy, termTrunkX)} L ${hx} ${hy}`;
+          nextLines.push({
+            key: `t:${bKey}`,
+            branchKey: bKey,
+            origin: 'terminal',
+            dashed: false,
+            d,
+            arrow: arrowPath(hx, hy),
+            junction: { x: browserTrunkX, y: hy },
+          });
+        } else {
+          // Separate terminal exit strictly below all browser rows: stay on termTrunkX (< browserTrunkX)
+          nextLines.push({
+            key: `t:${bKey}`,
+            branchKey: bKey,
+            origin: 'terminal',
+            dashed: false,
+            d: orthogonalPath(tx, ty, hx, hy, termTrunkX),
+            arrow: arrowPath(hx, hy),
+          });
+        }
       }
     });
 
@@ -324,17 +366,68 @@
     <svg class="sr-brand-svg" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true">
       <path d="M8 2.3v11.4M2.3 8h11.4M4 4l8 8M12 4l-8 8" />
     </svg>
+  {:else if leaf.targetId === 'grok'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="5" />
+      <path d="M3.2 12.8 12.8 3.2" />
+    </svg>
   {:else if leaf.targetId === 'perplexity'}
     <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">
       <path d="M8 2.2v11.6M3.2 4.5L8 8l4.8-3.5v7L8 8l-4.8 3.5z" />
+    </svg>
+  {:else if leaf.targetId === 'bytedance'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <path d="M3.2 5.2v6.6M6.4 3.4v9.2M9.6 6.2v5.4M12.8 4.2v8.2" />
+    </svg>
+  {:else if leaf.targetId === 'netease'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.3" />
+      <path d="M6.2 9.8a2.1 2.1 0 1 1 3.3-1.7c0 1.4-1.1 2.4-2.4 2.4" />
+    </svg>
+  {:else if leaf.targetId === 'npm'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2.5" y="4.2" width="11" height="7.6" rx="1" />
+      <path d="M6 11.8V7h2.5v4.8" />
+    </svg>
+  {:else if leaf.targetId === 'aws'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 2.4 13 5.2v5.6L8 13.6 3 10.8V5.2L8 2.4Z" />
+      <path d="M3 5.2 8 8l5-2.8M8 8v5.6" />
+    </svg>
+  {:else if leaf.targetId === 'notion'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="2.6" width="10" height="10.8" rx="1.5" />
+      <path d="M6 10.8V5.2l4 5.6V5.2" />
+    </svg>
+  {:else if leaf.targetId === 'linuxdo' || leaf.targetId === 'nodeseek' || leaf.targetId === 'v2ex'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2.3" y="3" width="11.4" height="10" rx="2" />
+      <path d="m5.2 6.4 1.9 1.6-1.9 1.6M8.6 9.8h2.2" />
+    </svg>
+  {:else if leaf.targetId === 'producthunt'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.5" />
+      <path d="M6.4 10.8V5.3h2.1a1.65 1.65 0 0 1 0 3.3H6.4" />
+    </svg>
+  {:else if leaf.targetId === 'paypal' || leaf.targetId === 'wise'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2.2" y="3.8" width="11.6" height="8.4" rx="1.6" />
+      <path d="M2.2 6.8h11.6M5 9.8h2.4" />
+    </svg>
+  {:else if leaf.targetId === 'okx' || leaf.targetId === 'coinbase' || leaf.targetId === 'polymarket'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 2.3 13.2 8 8 13.7 2.8 8 8 2.3Z" />
+      <circle cx="8" cy="8" r="1.6" />
     </svg>
   {:else if leaf.targetId === 'x'}
     <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
       <path d="M9.3 6.9 13.5 2h-1L8.8 6.2 5.9 2H2.5l4.4 6.4L2.5 13.5h1l3.9-4.5 3.1 4.5h3.4L9.3 6.9Zm-1.4 1.6-.4-.6L4 2.8h1.5l2.9 4.1.4.6 3.7 5.3H11L7.9 8.5Z" />
     </svg>
-  {:else if leaf.targetId === 'cloudflare' || leaf.targetId === 'cfcn'}
+  {:else if leaf.targetId === 'discord'}
     <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">
-      <path d="M4.2 11.8h7.9a2.5 2.5 0 0 0 .4-4.96A3.8 3.8 0 0 0 5.1 5.9a2.8 2.8 0 0 0-.9 5.9Z" />
+      <path d="M4.2 4.4c2.4-1 5.2-1 7.6 0 .9 2.1 1.2 4.3.9 6.6-1 .8-2.1 1.3-3.2 1.6l-.6-1.1c-.6.1-1.2.1-1.8 0l-.6 1.1c-1.1-.3-2.2-.8-3.2-1.6-.3-2.3 0-4.5.9-6.6Z" />
+      <circle cx="6.3" cy="8.2" r="0.8" fill="currentColor" stroke="none" />
+      <circle cx="9.7" cy="8.2" r="0.8" fill="currentColor" stroke="none" />
     </svg>
   {:else}
     <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
@@ -342,6 +435,50 @@
       <path d="M2.6 8h10.8M8 2.5c1.7 1.6 1.7 9.4 0 11M8 2.5c-1.7 1.6-1.7 9.4 0 11" />
     </svg>
   {/if}
+{/snippet}
+
+{#snippet desktopBranchRow(g: SplitGroup)}
+  {@const fromBrowser = view.groups.some((bg) => bg.key === g.key)}
+  {@const branchActive = activeFocus?.branchKey === g.key}
+  {@const branchDimmed = Boolean(activeFocus) && !branchActive}
+  <div class="sr-branch" class:is-dimmed={branchDimmed}>
+    <button
+      type="button"
+      class="sr-exit-head"
+      class:is-active={branchActive}
+      data-sr-head={g.key}
+      data-sr-browser={fromBrowser}
+      data-sr-terminal={g.terminalJoined}
+      data-sr-dashed="false"
+      onpointerenter={(e) => enterFocus(focusForGroup(g), e.currentTarget, e.pointerType)}
+      onpointerleave={(e) => leaveFocus(focusForGroup(g), e.pointerType)}
+      onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
+    >
+      {#if countryFlag(g.countryCode)}
+        <span class="emoji">{countryFlag(g.countryCode)}</span>
+      {/if}
+      <span class="font-medium text-(--slate-200)">{g.place}</span>
+    </button>
+
+    <div class="sr-leaves">
+      {#each g.leaves as leaf (leaf.key)}
+        {@const lf = focusForLeaf(g, leaf)}
+        {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `group:${g.key}`}
+        <button
+          type="button"
+          class="sr-leaf-pill"
+          class:is-active={leafSelected}
+          class:is-self={leaf.kind === 'self'}
+          onpointerenter={(e) => enterFocus(lf, e.currentTarget, e.pointerType)}
+          onpointerleave={(e) => leaveFocus(lf, e.pointerType)}
+          onclick={(e) => togglePin(lf, e.currentTarget, e)}
+        >
+          {@render siteMark(leaf)}
+          <span>{leaf.label}</span>
+        </button>
+      {/each}
+    </div>
+  </div>
 {/snippet}
 
 <div class="sr-stage" bind:this={stageEl}>
@@ -392,12 +529,15 @@
             {#if line.arrow}
               <path d={line.arrow} fill="none" />
             {/if}
+            {#if line.junction}
+              <circle class="sr-junction" cx={line.junction.x} cy={line.junction.y} r="2" />
+            {/if}
           </g>
         {/each}
       </svg>
     {/if}
 
-    <div class="sr-origins">
+    <div class="sr-origins" class:is-spread={hasTerminal && totalDesktopRows >= 2}>
       <div class="sr-origin-pill" class:is-active={highlightBrowser} bind:this={browserOriginEl}>
         <i class="fa-regular fa-window-maximize text-[10px] text-(--slate-400)" aria-hidden="true"></i>
         <span>{s.browser}</span>
@@ -411,48 +551,8 @@
     </div>
 
     <div class="sr-branches">
-      {#each allBranches as g (g.key)}
-        {@const fromBrowser = view.groups.some((bg) => bg.key === g.key)}
-        {@const branchActive = activeFocus?.branchKey === g.key}
-        {@const branchDimmed = Boolean(activeFocus) && !branchActive}
-        <div class="sr-branch" class:is-dimmed={branchDimmed}>
-          <button
-            type="button"
-            class="sr-exit-head"
-            class:is-active={branchActive}
-            data-sr-head={g.key}
-            data-sr-browser={fromBrowser}
-            data-sr-terminal={g.terminalJoined}
-            data-sr-dashed="false"
-            onpointerenter={(e) => enterFocus(focusForGroup(g), e.currentTarget, e.pointerType)}
-            onpointerleave={(e) => leaveFocus(focusForGroup(g), e.pointerType)}
-            onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
-          >
-            {#if countryFlag(g.countryCode)}
-              <span class="emoji">{countryFlag(g.countryCode)}</span>
-            {/if}
-            <span class="font-medium text-(--slate-200)">{g.place}</span>
-          </button>
-
-          <div class="sr-leaves">
-            {#each g.leaves as leaf (leaf.key)}
-              {@const lf = focusForLeaf(g, leaf)}
-              {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `group:${g.key}`}
-              <button
-                type="button"
-                class="sr-leaf-pill"
-                class:is-active={leafSelected}
-                class:is-self={leaf.kind === 'self'}
-                onpointerenter={(e) => enterFocus(lf, e.currentTarget, e.pointerType)}
-                onpointerleave={(e) => leaveFocus(lf, e.pointerType)}
-                onclick={(e) => togglePin(lf, e.currentTarget, e)}
-              >
-                {@render siteMark(leaf)}
-                <span>{leaf.label}</span>
-              </button>
-            {/each}
-          </div>
-        </div>
+      {#each browserOnlyGroups as g (g.key)}
+        {@render desktopBranchRow(g)}
       {/each}
 
       {#if view.failed.length > 0}
@@ -486,6 +586,14 @@
             {/each}
           </div>
         </div>
+      {/if}
+
+      {#each sharedTerminalGroups as g (g.key)}
+        {@render desktopBranchRow(g)}
+      {/each}
+
+      {#if view.terminalGroup}
+        {@render desktopBranchRow(view.terminalGroup)}
       {/if}
     </div>
   </div>

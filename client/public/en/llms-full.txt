@@ -21,7 +21,7 @@
 
 ### 1. Exit IP Intelligence
 
-- Reports geolocation, ASN, ISP/organization, and network classification (`isp` / `hosting` / `unknown`).
+- Reports geolocation, ASN, ISP/organization, and network classification (`isp` / `hosting` / `unknown`; when both IPv4 and IPv6 are reachable, displays both exits alongside an `IPv4 preferred` / `IPv6 preferred` badge).
 - Combines offline IP2Location / DB-IP databases, ip2region, cloud provider CIDR & hosting ASN tables, curated global residential/mobile ISP ASNs, live Team Cymru BGP lookups, and rDNS heuristics.
 - Displays Cloudflare Radar 30-day ASN-level HTTP human traffic ratio (cached 24h in Redis; reflects overall ASN background, not a single-IP score).
 - Checks public DNSBL blocklists (Spamhaus, SpamCop, Barracuda, DroneBL), Tor exit lists, and external proxy/VPN intelligence during web scans (open-port exposure tags are hidden in the web UI; DetectRadar never actively probes user ports; `GET /api/v1/ip?deep=true` checks external proxy/VPN intelligence).

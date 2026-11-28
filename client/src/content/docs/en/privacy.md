@@ -5,14 +5,18 @@ description: "DetectRadar Privacy Policy explaining diagnostic telemetry, local 
 canonical: "/en/privacy/"
 locale: "en"
 pageType: "static"
-dateModified: "2026-11-26"
+dateModified: "2026-11-28"
 ---
 
 ## Diagnostic Data
 
 We process your exit IP, browser environment metadata, and network leak test signals to generate your report, and retain diagnostic telemetry records to debug false positives and improve accuracy. Canvas rendering output is submitted only as an irreversible local hash (raw pixels are never uploaded); Audio checks inspect only whether native methods appear overridden, and WebGL submits the GPU renderer string solely to check OS consistency.
 
-The dedicated DNS, WebRTC, and IPv6 leak test pages store the last two successful runs locally in your browser (IndexedDB) so you can compare results before and after configuration changes.
+Recent exits on the home page (`localStorage`) as well as the last two successful runs on the dedicated DNS, WebRTC, and IPv6 leak test pages (`IndexedDB`) are stored locally inside your browser only so you can compare configuration changes, and can be cleared at any time.
+
+## Split-Routing Check ("What Sites See")
+
+Only when you explicitly click **Check Split** on the home Network Identity card does your browser send credential-free public echo requests directly to the listed third-party endpoints (`chatgpt.com`, `claude.ai`, `www.perplexity.ai`, `x.com`, `1.1.1.1`, `www.cloudflare-cn.com`, `myip.ipip.net`) to read the exit IP each site observes (each endpoint receives your request under its own privacy policy). No third-party split-routing requests are made unless you click the button, and those results stay in browser memory without being uploaded to DetectRadar servers.
 
 ## Feedback
 

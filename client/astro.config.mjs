@@ -16,7 +16,7 @@ const SITEMAP_META = {
   '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-11-27' },
   '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-11-28' },
   '/contact/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
-  '/privacy/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
+  '/privacy/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-28' },
   '/terms/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
 };
 

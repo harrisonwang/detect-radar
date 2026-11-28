@@ -32,6 +32,7 @@
   } from '../lib/scanHistory';
   import { renderShareCard } from '../lib/shareCard';
   import { copyShareText, formatHomeShareText } from '../lib/shareSummary';
+  import { runSplitProbes, type SplitResults, type SplitStatus } from '../lib/splitRoute';
   import type { CompareSession, CompareUIStatus, ScanRequest, ScanScenario } from '../lib/types';
 
   interface Props {
@@ -112,6 +113,38 @@
   let comparePollTimer: number | null = null;
   let compareTickTimer: number | null = null;
   let compareToken = 0;
+
+  let splitStatus = $state<SplitStatus>('idle');
+  let splitResults = $state<SplitResults>({});
+  let splitFinishedAt = $state<number | null>(null);
+  let splitToken = 0;
+
+  function resetSplitState() {
+    splitToken++;
+    splitStatus = 'idle';
+    splitResults = {};
+    splitFinishedAt = null;
+  }
+
+  async function startSplitCheck() {
+    const token = ++splitToken;
+    splitResults = {};
+    splitFinishedAt = null;
+    splitStatus = 'running';
+    trackEvent('split-check-start', { page: 'home' });
+    await runSplitProbes((res) => {
+      if (token !== splitToken) return;
+      splitResults = { ...splitResults, [res.id]: res };
+    });
+    if (token !== splitToken) return;
+    splitFinishedAt = Date.now();
+    splitStatus = 'done';
+    trackEvent('split-check-done', { page: 'home' });
+  }
+
+  function handleCloseSplit() {
+    resetSplitState();
+  }
 
   let completedCompare = $derived(
     compareSession?.status === 'completed' && compareSession.terminal && compareSession.comparison
@@ -403,6 +436,7 @@
     if (mode === 'retest') trackEvent('scan-retest', { page: 'home' });
     else trackEvent('scan-start', { page: 'home', trigger: mode });
     resetCompareState();
+    resetSplitState();
     isScanning = true;
     scanError = null;
     dnsPending = true;
@@ -737,6 +771,11 @@
           onChangeCompareOS={handleChangeCompareOS}
           onCopyCompareCommand={handleCopyCompareCommand}
           onCloseCompare={handleCloseCompare}
+          {splitStatus}
+          {splitResults}
+          {splitFinishedAt}
+          onStartSplit={startSplitCheck}
+          onCloseSplit={handleCloseSplit}
         />
       </div>
 

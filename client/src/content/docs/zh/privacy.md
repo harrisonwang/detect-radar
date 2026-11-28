@@ -5,14 +5,18 @@ description: "DetectRadar 隐私政策：说明出口 IP 与浏览器环境诊�
 canonical: "/privacy/"
 locale: "zh-CN"
 pageType: "static"
-dateModified: "2026-11-26"
+dateModified: "2026-11-28"
 ---
 
 ## 检测数据
 
 我们收集出口 IP、浏览器环境信息和网络泄露检测结果，用于生成报告，并保存检测记录以供排查问题和改进检测。Canvas 绘图结果仅在浏览器本地计算为不可逆哈希后提交（不上传原始画面）；Audio 仅核对原生方法是否被改写，WebGL 仅提交显卡渲染器型号用于核对操作系统。
 
-DNS、WebRTC 与 IPv6 专项检测页会在当前浏览器本地保留最近两次成功的结果，方便比较变化。
+首页最近测过的出口记录以及 DNS、WebRTC、IPv6 专项检测页的最近两次成功结果，均仅保存在你当前浏览器本地（`localStorage` / `IndexedDB`），方便比较变化，可随时清空。
+
+## 分流检测（各网站看到的你）
+
+仅当你主动点击首页「网络身份」卡片上的「检测分流」按钮时，你的浏览器才会直接向对应第三方站点（`chatgpt.com`、`claude.ai`、`www.perplexity.ai`、`x.com`、`1.1.1.1`、`www.cloudflare-cn.com`、`myip.ipip.net`）发起不携带凭据的公开回显请求，以读取各站点看到的当前出口 IP（相关站点将按其各自隐私政策接收该次请求）。未点击时不会发起任何第三方分流探测请求，分流结果仅在当前浏览器内存展示，不上传至 DetectRadar 服务器。
 
 ## 问题反馈
 

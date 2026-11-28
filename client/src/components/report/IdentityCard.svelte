@@ -3,9 +3,11 @@
   import { formatCompareLocation, formatCompareOperator, formatCompareUsageType } from '../../lib/comparePresentation';
   import { maskIP } from '../../lib/ipDisplay';
   import type { IdentityReadout, RTTReadout, SignalState } from '../../lib/report';
+  import type { SplitResults, SplitStatus } from '../../lib/splitRoute';
   import type { CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
   import { stateVar, stateSoft } from '../../lib/report';
   import ExitIPAddress from './ExitIPAddress.svelte';
+  import SplitRouteStage from './SplitRouteStage.svelte';
 
   interface Props {
     locale?: Locale;
@@ -28,6 +30,11 @@
     onChangeCompareOS?: (next: 'unix' | 'windows') => void;
     onCopyCompareCommand?: () => void;
     onCloseCompare?: () => void;
+    splitStatus?: SplitStatus;
+    splitResults?: SplitResults;
+    splitFinishedAt?: number | null;
+    onStartSplit?: () => void;
+    onCloseSplit?: () => void;
   }
   let {
     locale = 'zh-CN',
@@ -50,12 +57,19 @@
     onChangeCompareOS,
     onCopyCompareCommand,
     onCloseCompare,
+    splitStatus = 'idle',
+    splitResults = {},
+    splitFinishedAt = null,
+    onStartSplit,
+    onCloseSplit,
   }: Props = $props();
 
   let m = $derived(getMessages(locale));
   let idCopy = $derived(m.home.identity);
   let tcCopy = $derived(idCopy.terminalCompare);
+  let splitCopy = $derived(idCopy.split);
   let showCompareTrigger = $derived(Boolean(onStartCompare && !isScanning && !idle && identity.present));
+  let showSplitTrigger = $derived(Boolean(onStartSplit && !isScanning && !idle && identity.present));
 
   let cmdPopoverOpen = $state(false);
   let compareAnchorEl = $state<HTMLDivElement | null>(null);
@@ -273,7 +287,27 @@
       <p class="text-sm font-semibold text-white tracking-wide">{idCopy.title}</p>
     </div>
 
-    <div class="flex items-center gap-2.5 shrink-0">
+    <div class="flex items-center gap-2 shrink-0">
+      {#if showSplitTrigger}
+        {#if splitStatus === 'running'}
+          <div class="tc-charm is-listening" role="status" aria-live="polite">
+            <span class="tc-sonar-dot" aria-hidden="true"></span>
+            <span class="hidden sm:inline">{splitCopy.running}</span>
+            <span class="sm:hidden">{splitCopy.runningCompact}</span>
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="tc-charm"
+            title={splitCopy.triggerTooltip}
+            onclick={() => onStartSplit?.()}
+          >
+            <i class="fa-solid fa-code-branch text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+            <span class="hidden sm:inline">{splitCopy.trigger}</span>
+            <span class="sm:hidden">{splitCopy.triggerCompact}</span>
+          </button>
+        {/if}
+      {/if}
       {#if showCompareTrigger}
         <div class="tc-anchor" bind:this={compareAnchorEl}>
           {#if compareStatus === 'creating'}
@@ -401,8 +435,9 @@
               onclick={() => onStartCompare?.()}
             >
               <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-              <span>{tcCopy.trigger}</span>
-              <i class="fa-regular fa-copy text-[11px] text-(--slate-400) ml-0.5" aria-hidden="true"></i>
+              <span class="hidden sm:inline">{tcCopy.trigger}</span>
+              <span class="sm:hidden">{tcCopy.triggerCompact}</span>
+              <i class="fa-regular fa-copy text-[11px] text-(--slate-400) ml-0.5 hidden sm:inline" aria-hidden="true"></i>
             </button>
           {/if}
         </div>
@@ -564,6 +599,22 @@
           {#each identity.flags as f}
             <span class="text-[10px] font-mono px-1.5 py-0.5 rounded" style="color:var(--leak); background:var(--leak-soft)">{f}</span>
           {/each}
+        </div>
+      {/if}
+
+      {#if splitStatus !== 'idle'}
+        <div class="mt-5 pt-4 border-t border-slate-800 min-w-0 scan-settle">
+          <SplitRouteStage
+            {locale}
+            status={splitStatus}
+            results={splitResults}
+            finishedAt={splitFinishedAt}
+            {identity}
+            terminal={completedTerminal}
+            {revealed}
+            onRetest={onStartSplit}
+            onClose={onCloseSplit}
+          />
         </div>
       {/if}
 

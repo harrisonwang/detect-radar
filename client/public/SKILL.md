@@ -9,7 +9,7 @@ description: 用 DetectRadar 免费接口排查终端出口 IP（IPv4/IPv6）、
 English version: https://detectradar.com/en/SKILL.md
 
 - **能测什么**：当前终端的出口 IP（IPv4 / IPv6）、地区/运营商/ASN、宽带还是机房、所属 ASN 近 30 天人类流量占比、TCP 估算 MTU 链路特征、实际使用的 DNS 服务器，以及配合网页端一次性短码（`/c/<code>`）对比浏览器与终端出口差异。
-- **测不到什么**：不能查任意第三方 IP；也测不到网页端应用层延迟差、浏览器 WebRTC、时区/语言一致性和指纹。
+- **测不到什么**：不能查任意第三方 IP；也测不到网页端多站点分流视图（各网站看到的你）、应用层延迟差、浏览器 WebRTC、时区/语言一致性和指纹。
 
 ---
 

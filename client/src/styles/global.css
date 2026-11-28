@@ -813,3 +813,292 @@ body {
     flex-shrink: 0;
   }
 }
+
+.sr-stage {
+  position: relative;
+  min-width: 0;
+}
+
+.sr-desktop-graph {
+  display: none;
+}
+
+.sr-mobile-tree {
+  display: block;
+  min-width: 0;
+}
+
+.sr-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}
+
+.sr-connector path {
+  stroke: rgba(148, 163, 184, 0.34);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.16s ease, stroke-width 0.16s ease, opacity 0.16s ease;
+}
+.sr-connector.is-active path {
+  stroke: rgba(248, 250, 252, 0.92);
+  stroke-width: 1.85;
+}
+.sr-connector.is-dimmed path {
+  opacity: 0.32;
+}
+
+.sr-origins {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.sr-origin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.24rem 0.62rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.85);
+  color: var(--slate-200);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.sr-origin-pill.is-active {
+  border-color: rgba(248, 250, 252, 0.45);
+  background: rgba(30, 41, 59, 0.95);
+  color: white;
+}
+
+.sr-branches {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.sr-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.42rem;
+  min-width: 0;
+  transition: opacity 0.16s ease;
+}
+.sr-branch.is-dimmed {
+  opacity: 0.48;
+}
+
+.sr-exit-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.68);
+  color: var(--slate-200);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.sr-exit-head:hover,
+.sr-exit-head:focus-visible,
+.sr-exit-head.is-active {
+  border-color: rgba(248, 250, 252, 0.4);
+  background: rgba(30, 41, 59, 0.92);
+  color: white;
+}
+.sr-exit-head.is-muted {
+  cursor: default;
+  border-style: dashed;
+  color: var(--slate-400);
+}
+
+.sr-leaves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sr-leaf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.16rem 0.52rem;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: rgba(148, 163, 184, 0.07);
+  color: var(--slate-300);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.sr-leaf-pill:hover,
+.sr-leaf-pill:focus-visible,
+.sr-leaf-pill.is-active {
+  border-color: rgba(248, 250, 252, 0.42);
+  background: rgba(148, 163, 184, 0.18);
+  color: white;
+}
+.sr-leaf-pill.is-self {
+  border-color: rgba(74, 222, 128, 0.25);
+}
+.sr-leaf-pill.is-muted {
+  border-style: dashed;
+  color: var(--slate-400);
+}
+.sr-leaf-pill:focus-visible,
+.sr-exit-head:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline-offset: 2px;
+}
+
+.sr-pending-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  border: 1px dashed rgba(148, 163, 184, 0.18);
+  color: var(--slate-500);
+  font-size: 0.6875rem;
+}
+
+.sr-brand-svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  opacity: 0.82;
+}
+.sr-leaf-pill:hover .sr-brand-svg,
+.sr-leaf-pill.is-active .sr-brand-svg {
+  opacity: 1;
+}
+
+.sr-self-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--sig);
+  flex: none;
+}
+
+.sr-hollow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--slate-400);
+  flex: none;
+}
+
+.sr-tree-group {
+  min-width: 0;
+}
+.sr-tree-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--slate-300);
+}
+.sr-tree-children {
+  margin-left: 0.45rem;
+  padding-left: 0.9rem;
+  margin-top: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.sr-tree-item {
+  position: relative;
+  min-width: 0;
+}
+.sr-tree-item::before {
+  content: "";
+  position: absolute;
+  left: -0.9rem;
+  top: -0.5rem;
+  bottom: -0.65rem;
+  border-left: 1px solid rgba(148, 163, 184, 0.28);
+}
+.sr-tree-item.is-last::before {
+  bottom: auto;
+  height: 1.25rem;
+}
+.sr-tree-item::after {
+  content: "";
+  position: absolute;
+  left: -0.9rem;
+  top: 0.75rem;
+  width: 0.7rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.28);
+}
+.sr-tree-item.is-dashed::after {
+  border-top-style: dashed;
+}
+
+.sr-tip {
+  position: absolute;
+  z-index: 40;
+  width: max-content;
+  max-width: min(24rem, 100%);
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(8, 15, 31, 0.97);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--slate-300);
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 40rem) {
+  .sr-mobile-tree {
+    display: none;
+  }
+  .sr-desktop-graph {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 3.75rem;
+    align-items: stretch;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sr-leaf-in {
+    from { opacity: 0; transform: translateY(2px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .sr-leaf-pill {
+    animation: sr-leaf-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}

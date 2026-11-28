@@ -187,14 +187,10 @@ func deriveConnectionCharacteristics(out model.RTTAnalysis, intel *model.IPIntel
 
 	var tags []string
 	if haveMTU && !out.MTUClamped {
-		if out.EstMTU == pppoeEstMTU {
+		if out.EstMTU == pppoeEstMTU && !isHosting {
 			tags = append(tags, ConnCharPPPoE)
-		} else if out.EstMTU < pppoeEstMTU && !isMobile {
-			if isHosting || hasProxyRelay {
-				tags = append(tags, ConnCharSuspectedTunneling)
-			} else {
-				tags = append(tags, ConnCharLowMTU)
-			}
+		} else if out.EstMTU < pppoeEstMTU && !isMobile && (isHosting || hasProxyRelay) {
+			tags = append(tags, ConnCharSuspectedTunneling)
 		}
 	}
 	if hasProxyRelay {
@@ -227,14 +223,10 @@ func BuildTCPConnectionInfo(meta *TCPConnMeta, intel *model.IPIntel) *model.TCPC
 		isMobile := intel != nil && (intel.IsMobile || intel.UsageTypeRaw == "mobile")
 		isHosting := intel != nil && (intel.IsHosting || intel.InferUsageType() == "hosting")
 		switch {
-		case meta.EstMTU == pppoeEstMTU:
+		case meta.EstMTU == pppoeEstMTU && !isHosting:
 			info.Characteristic = ConnCharPPPoE
-		case meta.EstMTU < pppoeEstMTU && !isMobile:
-			if isHosting {
-				info.Characteristic = ConnCharSuspectedTunneling
-			} else {
-				info.Characteristic = ConnCharLowMTU
-			}
+		case meta.EstMTU < pppoeEstMTU && !isMobile && isHosting:
+			info.Characteristic = ConnCharSuspectedTunneling
 		}
 	}
 	return info

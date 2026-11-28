@@ -2,6 +2,7 @@
   import { getMessages, localePath, type Locale } from '../../i18n';
   import type { ReportModel, Severity } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
+  import type { ScanDiff } from '../../lib/scanHistory';
   import { specialistToolFromHref, trackEvent } from '../../lib/analytics';
 
   interface Props {
@@ -9,6 +10,9 @@
     report: ReportModel | null;
     isScanning?: boolean;
     active?: boolean;
+    scanDiff?: ScanDiff | null;
+    historyCount?: number;
+    onOpenHistory?: () => void;
     onCopyPromo?: (code: string) => void;
     onStart?: () => void;
   }
@@ -18,10 +22,123 @@
     'ipv6-leak': '/ipv6-leak-test/',
   };
 
-  let { locale = 'zh-CN', report, isScanning = false, active = false, onCopyPromo, onStart }: Props = $props();
+  let {
+    locale = 'zh-CN',
+    report,
+    isScanning = false,
+    active = false,
+    scanDiff = null,
+    historyCount = 0,
+    onOpenHistory,
+    onCopyPromo,
+    onStart,
+  }: Props = $props();
 
   let msg = $derived(getMessages(locale));
   let d = $derived(msg.home.diagnosis);
+  let h = $derived(msg.home.history);
+
+  function shortFindingName(id: string): string {
+    const map = d.findingShort as Record<string, string>;
+    return map[id] ?? id;
+  }
+
+  function prioritizeFindings(ids: string[]): string[] {
+    return [...ids].sort((a, b) => {
+      const al = a.endsWith('-leak') ? 0 : 1;
+      const bl = b.endsWith('-leak') ? 0 : 1;
+      return al - bl;
+    });
+  }
+
+  function formatFindingList(ids: string[]): string {
+    const sep = locale === 'en' ? ', ' : '、';
+    return prioritizeFindings(ids).slice(0, 2).map(shortFindingName).join(sep);
+  }
+
+  function shortPlace(geo?: string): string {
+    if (!geo || geo === '—') return '';
+    return geo.split('·')[0].trim();
+  }
+
+  let diffView = $derived.by(() => {
+    if (!scanDiff || !report) return null;
+    if (!scanDiff.hasMeaningfulChange) {
+      return { kind: 'same' as const };
+    }
+    const resolved = prioritizeFindings(scanDiff.resolvedFindings);
+    const added = prioritizeFindings(scanDiff.newFindings);
+    const active = report.findings.filter((f) => f.severity !== 'info');
+    const activeSorted = [...active].sort((a, b) => (a.severity === 'leak' ? 0 : 1) - (b.severity === 'leak' ? 0 : 1));
+
+    const prevPlace = shortPlace(scanDiff.prev.geo);
+    const curPlace = shortPlace(report.identity.geo);
+    const exitNote = scanDiff.ipChanged
+      ? prevPlace && curPlace && prevPlace !== curPlace
+        ? `${prevPlace} → ${curPlace}`
+        : h.exitSwitched
+      : '';
+
+    if (resolved.length > 0 && added.length === 0) {
+      let afterText = d.noIssues;
+      let afterColor = 'var(--sig)';
+      if (activeSorted.length === 1) {
+        afterText = shortFindingName(activeSorted[0].id);
+        afterColor = activeSorted[0].severity === 'leak' ? 'var(--leak)' : 'var(--warn)';
+      } else if (activeSorted.length > 1) {
+        afterText = h.remainingMore(shortFindingName(activeSorted[0].id), activeSorted.length);
+        afterColor = activeSorted.some((f) => f.severity === 'leak') ? 'var(--leak)' : 'var(--warn)';
+      }
+      return {
+        kind: 'transition' as const,
+        strike: true,
+        beforeText: formatFindingList(resolved),
+        afterText,
+        afterColor,
+        exitNote,
+      };
+    }
+
+    if (added.length > 0) {
+      if (resolved.length > 0) {
+        return {
+          kind: 'transition' as const,
+          strike: true,
+          beforeText: formatFindingList(resolved),
+          afterText: formatFindingList(added),
+          afterColor: 'var(--leak)',
+          exitNote,
+        };
+      }
+      if (scanDiff.prev.findingIds.length === 0) {
+        return {
+          kind: 'transition' as const,
+          strike: false,
+          beforeText: d.noIssues,
+          afterText: formatFindingList(added),
+          afterColor: 'var(--leak)',
+          exitNote,
+        };
+      }
+      return {
+        kind: 'single' as const,
+        text: h.added(formatFindingList(added)),
+        color: 'var(--leak)',
+        exitNote,
+      };
+    }
+
+    if (scanDiff.scoreDelta >= 10) {
+      return { kind: 'single' as const, text: h.riskBetter, color: 'var(--sig)', exitNote };
+    }
+    if (scanDiff.scoreDelta <= -10) {
+      return { kind: 'single' as const, text: h.riskWorse, color: 'var(--leak)', exitNote };
+    }
+    if (exitNote) {
+      return { kind: 'single' as const, text: exitNote, color: 'var(--slate-300)', exitNote: '' };
+    }
+    return { kind: 'same' as const };
+  });
 
   let sevMap = $derived<Record<Severity, { color: string; soft: string; label: string; icon: string }>>({
     leak: { color: 'var(--leak)', soft: 'var(--leak-soft)', label: d.sev.leak, icon: 'fa-triangle-exclamation' },
@@ -87,9 +204,8 @@
                   {:else}
                     <span class="text-sm text-(--slate-200) leading-snug wrap-anywhere">{f.title}</span>
                   {/if}
-                  <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{f.fact}</span>
-                  {#if f.fix && f.severity !== 'info'}
-                    <span class="text-xs text-(--slate-500) block mt-0.5 leading-relaxed wrap-anywhere">{d.fixPrefix}{f.fix}</span>
+                  {#if f.fact}
+                    <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{f.fact}</span>
                   {/if}
                 </div>
               </li>
@@ -97,6 +213,51 @@
           </ul>
         {/if}
       </div>
+
+      {#if diffView || historyCount >= 2}
+        <div class="history-diff-bar">
+          <div class="history-diff-text">
+            {#if diffView}
+              <span class="history-diff-label">
+                <i class="fa-solid fa-arrow-right-arrow-left text-[10px]" aria-hidden="true"></i>
+                <span>{h.comparedPrev}</span>
+              </span>
+              {#if diffView.kind === 'same'}
+                <span class="text-(--slate-400)">{h.noChange}</span>
+              {:else if diffView.kind === 'transition'}
+                <span class="history-diff-flow">
+                  {#if diffView.strike}
+                    <s>{diffView.beforeText}</s>
+                  {:else}
+                    <span>{diffView.beforeText}</span>
+                  {/if}
+                  <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                  <strong style="color:{diffView.afterColor}">{diffView.afterText}</strong>
+                </span>
+                {#if diffView.exitNote}
+                  <span class="history-diff-meta">{diffView.exitNote}</span>
+                {/if}
+              {:else}
+                <strong class="font-semibold" style="color:{diffView.color}">{diffView.text}</strong>
+                {#if diffView.exitNote}
+                  <span class="history-diff-meta">{diffView.exitNote}</span>
+                {/if}
+              {/if}
+            {/if}
+          </div>
+
+          {#if onOpenHistory && historyCount >= 2}
+            <button
+              type="button"
+              class="history-open-btn"
+              onclick={onOpenHistory}
+            >
+              <i class="fa-solid fa-clock-rotate-left text-[10px]" aria-hidden="true"></i>
+              <span>{h.openBoard(historyCount)}</span>
+            </button>
+          {/if}
+        </div>
+      {/if}
 
       {#if partnerEnabled}
         <div class="mt-5 pt-4 border-t border-slate-800 flex items-start gap-2.5">

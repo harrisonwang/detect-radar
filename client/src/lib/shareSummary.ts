@@ -112,9 +112,6 @@ export function formatHomeShareText(
   if (report.identity.present) {
     const extraTags: string[] = [];
     if (report.identity.blacklist.length > 0) extraTags.push(s.blacklistTag);
-    if (report.identity.openPorts.length > 0 && report.identity.exposure.some((t) => t.startsWith('open_proxy_port:'))) {
-      extraTags.push(s.openProxyTag);
-    }
     const geo = report.identity.geo && report.identity.geo !== '—' ? report.identity.geo : '';
     const asn = report.identity.asn && report.identity.asn !== '—' ? report.identity.asn : '';
     const usage = report.identity.status === 'ready' ? report.identity.usageLabel : '';

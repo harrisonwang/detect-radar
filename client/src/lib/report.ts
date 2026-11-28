@@ -298,15 +298,6 @@ function buildFindings(
       fix: f.datacenter.fix,
     });
   }
-  if (a.identity.open_proxy_port) {
-    push({
-      id: "open-proxy-port",
-      severity: "contradiction",
-      title: f.openProxyPort.title,
-      fact: f.openProxyPort.fact,
-      fix: f.openProxyPort.fix,
-    });
-  }
   if (a.identity.fraud_score > 50) {
     push({
       id: "fraud-score",

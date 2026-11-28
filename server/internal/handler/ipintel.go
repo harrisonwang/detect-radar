@@ -130,22 +130,18 @@ func formatTCPConnectionCharacteristic(code, lang string) string {
 	if lang == util.LangEN {
 		switch code {
 		case service.ConnCharPPPoE:
-			return "PPPoE"
-		case service.ConnCharLowMTU:
-			return "Low MTU link"
+			return "Likely residential"
 		case service.ConnCharSuspectedTunneling:
-			return "Suspected tunneling"
+			return "Suspected VPN"
 		default:
 			return ""
 		}
 	}
 	switch code {
 	case service.ConnCharPPPoE:
-		return "PPPoE 特征"
-	case service.ConnCharLowMTU:
-		return "低 MTU 链路"
+		return "疑似家宽"
 	case service.ConnCharSuspectedTunneling:
-		return "疑似隧道封装"
+		return "疑似 VPN"
 	default:
 		return ""
 	}

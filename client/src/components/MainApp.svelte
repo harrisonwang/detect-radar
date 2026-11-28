@@ -5,6 +5,7 @@
   import RadarCard from './report/RadarCard.svelte';
   import DiagnosisCard from './report/DiagnosisCard.svelte';
   import IdentityCard from './report/IdentityCard.svelte';
+  import HistoryDrawer from './report/HistoryDrawer.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ReadoutCard from './report/ReadoutCard.svelte';
   import FeedbackCard from './report/FeedbackCard.svelte';
@@ -20,6 +21,15 @@
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
   import { buildReport, type ReportModel, type IdentityReadout } from '../lib/report';
+  import {
+    buildSnapshot,
+    clearScanHistory,
+    computeScanDiff,
+    loadScanHistory,
+    removeScanSnapshot,
+    upsertScanSnapshot,
+    type ScanSnapshot,
+  } from '../lib/scanHistory';
   import { renderShareCard } from '../lib/shareCard';
   import { copyShareText, formatHomeShareText } from '../lib/shareSummary';
   import type { CompareSession, CompareUIStatus, ScanRequest, ScanScenario } from '../lib/types';
@@ -80,6 +90,11 @@
   let revealedKeys = $state<DimensionKey[]>([]);
   let revealTimers: number[] = [];
   let lastSignals: ScanSignals | null = null;
+  let scanHistory = $state<ScanSnapshot[]>([]);
+  let historyOpen = $state(false);
+
+  let currentSnapshot = $derived(report && !isScanning ? buildSnapshot(report) : null);
+  let scanDiff = $derived(computeScanDiff(currentSnapshot, scanHistory));
 
   const detectDefaultCmdOS = (): 'unix' | 'windows' => {
     if (typeof navigator === 'undefined') return 'unix';
@@ -412,6 +427,10 @@
       completeStage('analysis');
       scanStage = 'complete';
       isScanning = false;
+      if (report) {
+        const snap = buildSnapshot(report);
+        if (snap) scanHistory = upsertScanSnapshot(scanHistory, snap);
+      }
     } catch (err) {
       const msg = friendlyError(err);
       scanError = msg;
@@ -458,6 +477,8 @@
       const updated = await api.getScan(currentId, next, locale);
       if (token !== scenarioSwitchToken || report?.meta.scanId !== currentId) return;
       report = buildReport(updated, signals.collectors, locale);
+      const snap = buildSnapshot(report);
+      if (snap) scanHistory = upsertScanSnapshot(scanHistory, snap);
     } catch (err) {
       if (token !== scenarioSwitchToken) return;
       if (err instanceof api.ApiError && err.status === 404) {
@@ -479,7 +500,37 @@
     ipRevealed = !ipRevealed;
   }
 
+  let distinctHistoryCount = $derived(new Set(scanHistory.map((s) => s.ip)).size);
+
+  function handleRemoveHistory(id: string) {
+    scanHistory = removeScanSnapshot(scanHistory, id);
+  }
+
+  function handleClearHistory() {
+    scanHistory = clearScanHistory();
+    historyOpen = false;
+  }
+
+  function handleGlobalKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape' && historyOpen) {
+      historyOpen = false;
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const target = e.target as HTMLElement | null;
+    if (target) {
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
+    }
+    if (e.key.toLowerCase() === 'r' && !isScanning) {
+      e.preventDefault();
+      historyOpen = false;
+      void runScan('retest');
+    }
+  }
+
   onMount(() => {
+    scanHistory = loadScanHistory();
     try {
       if (window.localStorage.getItem(SCENARIO_KEY) === 'daily') {
         scenario = 'daily';
@@ -581,6 +632,8 @@
   }
 </script>
 
+<svelte:window onkeydown={handleGlobalKeydown} />
+
 <AppHeader
   {locale}
   onCopyText={handleCopyText}
@@ -641,6 +694,9 @@
           report={report}
           isScanning={isScanning}
           active={activeDimension === 'identity'}
+          {scanDiff}
+          historyCount={distinctHistoryCount}
+          onOpenHistory={() => (historyOpen = true)}
           onCopyPromo={handleCopyPromo}
           onStart={() => runScan('manual')}
         />
@@ -728,6 +784,17 @@
 </main>
 
 <ReportToast bind:this={toast} suppressed={isCapturing} />
+
+<HistoryDrawer
+  {locale}
+  open={historyOpen}
+  history={scanHistory}
+  currentScanId={report?.meta.scanId ?? ''}
+  revealed={ipRevealed}
+  onClose={() => (historyOpen = false)}
+  onRemove={handleRemoveHistory}
+  onClear={handleClearHistory}
+/>
 
 {#if isCapturing}
   <div class="fixed inset-0 z-50 pointer-events-none">

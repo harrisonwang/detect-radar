@@ -59,6 +59,10 @@
 
   let cmdPopoverOpen = $state(false);
   let compareAnchorEl = $state<HTMLDivElement | null>(null);
+  let compareTipPinned = $state(false);
+  let compareTipHovered = $state(false);
+  let compareBadgeEl = $state<HTMLDivElement | null>(null);
+  let compareTipOpen = $derived(compareTipPinned || compareTipHovered);
 
   let displayCommand = $derived(
     compareUrl ? `${compareCmdOS === 'windows' ? 'curl.exe' : 'curl'} -s ${compareUrl}` : '',
@@ -70,10 +74,15 @@
   );
   let completedTerminal = $derived(completedDiff ? (compareSession?.terminal ?? null) : null);
   let isCompareMatched = $derived(completedDiff?.state === 'same_ip');
-  let isCompareDiverged = $derived(Boolean(completedDiff && completedTerminal && completedDiff.state !== 'same_ip'));
   let isCompareSplit = $derived(completedDiff?.state === 'different_exit');
+  let comparePillTone = $derived<'sig' | 'leak' | 'neutral'>(
+    isCompareMatched ? 'sig' : isCompareSplit ? 'leak' : 'neutral',
+  );
+  let comparePillLabel = $derived(
+    isCompareMatched ? tcCopy.matchedBadge : isCompareSplit ? tcCopy.splitBadge : tcCopy.sameNetBadge,
+  );
 
-  let divergedNote = $derived.by(() => {
+  let compareTipNote = $derived.by(() => {
     if (!completedDiff) return '';
     const reasonKey = completedDiff.reason as keyof typeof tcCopy.hint;
     const base = tcCopy.hint[reasonKey] ?? '';
@@ -90,6 +99,13 @@
     } else if (!compareAutoCopied && compareUrl) {
       cmdPopoverOpen = true;
     }
+  });
+
+  $effect(() => {
+    void compareStatus;
+    void compareSession;
+    compareTipPinned = false;
+    compareTipHovered = false;
   });
 
   function formatCountdown(sec: number): string {
@@ -164,41 +180,44 @@
   );
   const pct = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
-  let chars = $derived(rtt?.characteristics ?? []);
-  let hasPPPoE = $derived(chars.includes('pppoe'));
-  let hasLowMTU = $derived(chars.includes('low_mtu'));
-  let hasTunneling = $derived(chars.includes('suspected_tunneling'));
+  let rawChars = $derived(rtt?.characteristics ?? []);
+  let chars = $derived.by(() => {
+    const filtered = rawChars.filter((c) => c !== 'low_mtu');
+    if (filtered.length > 0) return filtered;
+    return rawChars.length > 0 ? (['no_obvious_anomalies'] as ConnectionCharacteristic[]) : [];
+  });
   let hasProxyRelay = $derived(chars.includes('suspected_proxy_relay'));
-  let hasNoAnomalies = $derived(chars.includes('no_obvious_anomalies'));
-  let hasInconclusive = $derived(chars.includes('inconclusive'));
 
-  let connTipPinned = $state(false);
-  let connTipHovered = $state(false);
-  let connTipOpen = $derived(connTipPinned || connTipHovered);
+  let connTipPinned = $state<ConnectionCharacteristic | null>(null);
+  let connTipHovered = $state<ConnectionCharacteristic | null>(null);
+  let activeConnChar = $derived<ConnectionCharacteristic | null>(connTipPinned ?? connTipHovered);
   let connHelpEl = $state<HTMLDivElement | null>(null);
 
-  let connNote = $derived.by(() => {
-    if (!rtt) return '';
-    if (hasPPPoE && hasProxyRelay) return idCopy.connCharNote.pppoe_proxy;
-    if (hasTunneling && hasProxyRelay) return idCopy.connCharNote.tunnel_proxy;
-    if (hasPPPoE) return idCopy.connCharNote.pppoe;
-    if (hasTunneling) return idCopy.connCharNote.suspected_tunneling;
-    if (hasLowMTU) return idCopy.connCharNote.low_mtu;
-    if (hasProxyRelay) return idCopy.connCharNote.suspected_proxy_relay;
-    if (hasNoAnomalies) {
-      return rtt.mtuClamped && rtt.serverMTU
-        ? idCopy.connCharNote.no_obvious_anomalies_clamped(rtt.serverMTU)
-        : idCopy.connCharNote.no_obvious_anomalies;
+  function noteForChar(c: ConnectionCharacteristic): string {
+    switch (c) {
+      case 'pppoe':
+        return idCopy.connCharNote.pppoe;
+      case 'suspected_tunneling':
+        return idCopy.connCharNote.suspected_tunneling;
+      case 'suspected_proxy_relay':
+        return idCopy.connCharNote.suspected_proxy_relay;
+      case 'no_obvious_anomalies':
+        return rtt?.mtuClamped && rtt?.serverMTU
+          ? idCopy.connCharNote.no_obvious_anomalies_clamped
+          : idCopy.connCharNote.no_obvious_anomalies;
+      case 'inconclusive':
+        return idCopy.connCharNote.inconclusive;
+      default:
+        return '';
     }
-    if (hasInconclusive) return idCopy.connCharNote.inconclusive;
-    return '';
-  });
+  }
+
+  let activeConnNote = $derived(activeConnChar ? noteForChar(activeConnChar) : '');
 
   $effect(() => {
     void rtt;
-    void connNote;
-    connTipPinned = false;
-    connTipHovered = false;
+    connTipPinned = null;
+    connTipHovered = null;
   });
 
   function charIcon(c: ConnectionCharacteristic): string {
@@ -206,11 +225,9 @@
       case 'no_obvious_anomalies':
         return 'fa-circle-check';
       case 'pppoe':
-        return 'fa-plug';
-      case 'low_mtu':
-        return 'fa-compress';
+        return 'fa-house';
       case 'suspected_tunneling':
-        return 'fa-layer-group';
+        return 'fa-shield-halved';
       case 'suspected_proxy_relay':
         return 'fa-route';
       default:
@@ -223,7 +240,10 @@
   onclick={(e) => {
     const target = e.target as Node;
     if (connTipPinned && connHelpEl && !connHelpEl.contains(target)) {
-      connTipPinned = false;
+      connTipPinned = null;
+    }
+    if (compareTipPinned && compareBadgeEl && !compareBadgeEl.contains(target)) {
+      compareTipPinned = false;
     }
     if (cmdPopoverOpen && compareAnchorEl && !compareAnchorEl.contains(target)) {
       cmdPopoverOpen = false;
@@ -232,8 +252,12 @@
   onkeydown={(e) => {
     if (e.key === 'Escape') {
       if (connTipPinned || connTipHovered) {
-        connTipPinned = false;
-        connTipHovered = false;
+        connTipPinned = null;
+        connTipHovered = null;
+      }
+      if (compareTipPinned || compareTipHovered) {
+        compareTipPinned = false;
+        compareTipHovered = false;
       }
       if (cmdPopoverOpen) {
         cmdPopoverOpen = false;
@@ -408,21 +432,62 @@
         >
           <div class="text-xs text-(--slate-500) mb-1.5">{m.common.exitIP}</div>
           <ExitIPAddress {locale} ip={identity.ip} {revealed} {onToggleReveal} {onCopyFeedback} />
-          <div class="mt-3.5 flex flex-wrap items-center gap-2">
+          <div class="relative mt-3.5 flex flex-wrap items-center gap-2" bind:this={compareBadgeEl}>
             <span
               class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md"
               style="color:{stateVar(usageBadgeState)}; background:{stateSoft(usageBadgeState)}"
             >
               <i class="fa-solid {typeIcon(identity.ipType)}"></i>{identity.usageLabel}
             </span>
-            {#if isCompareMatched}
-              <span
-                class="tc-matched-badge"
-                title={tcCopy.matchedTooltip(completedTerminal?.connection?.est_mtu)}
+            {#if completedDiff && completedTerminal}
+              <button
+                type="button"
+                class="tc-result-pill is-{comparePillTone}"
+                aria-expanded={compareTipOpen}
+                aria-describedby={compareTipOpen ? 'tc-result-tip' : undefined}
+                onpointerenter={(e) => {
+                  if (e.pointerType !== 'touch') compareTipHovered = true;
+                }}
+                onpointerleave={(e) => {
+                  if (e.pointerType !== 'touch') compareTipHovered = false;
+                }}
+                onfocus={(e) => {
+                  if (e.currentTarget.matches(':focus-visible')) compareTipHovered = true;
+                }}
+                onblur={() => {
+                  compareTipHovered = false;
+                }}
+                onclick={(e) => {
+                  e.stopPropagation();
+                  compareTipPinned = !compareTipPinned;
+                  if (!compareTipPinned) compareTipHovered = false;
+                }}
               >
-                <span class="dot" style="width:6px; height:6px; background:var(--sig); --_soft:transparent" aria-hidden="true"></span>
-                <span>{tcCopy.matchedBadge}</span>
-              </span>
+                <span class="tc-result-dot" aria-hidden="true"></span>
+                <span>{comparePillLabel}</span>
+              </button>
+              {#if compareTipOpen}
+                <div id="tc-result-tip" role="tooltip" class="tc-result-tip">
+                  <div class="tc-result-tip-head">
+                    <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
+                    <span class="text-(--slate-400)">{tcCopy.terminalExitLabel}</span>
+                    <span
+                      class="font-mono font-semibold break-all"
+                      style="color:{isCompareSplit ? 'var(--leak)' : '#ffffff'}"
+                    >
+                      {#if flag(completedTerminal.country)}<span class="mr-1 emoji">{flag(completedTerminal.country)}</span>{/if}{revealed ? completedTerminal.ip : maskIP(completedTerminal.ip)}
+                    </span>
+                  </div>
+                  <div class="tc-result-tip-meta">
+                    <span>{formatPlaceOp(completedTerminal)}</span>
+                    <span class="text-(--slate-600)">·</span>
+                    <span class="font-mono">{formatTypeMtu(completedTerminal)}</span>
+                  </div>
+                  {#if compareTipNote}
+                    <p class="tc-result-tip-note">{compareTipNote}</p>
+                  {/if}
+                </div>
+              {/if}
             {/if}
           </div>
         </div>
@@ -494,43 +559,11 @@
         </div>
       </div>
 
-      {#if identity.flags.length || identity.exposure.length}
+      {#if identity.flags.length}
         <div class="mt-3 flex flex-wrap gap-1.5">
           {#each identity.flags as f}
             <span class="text-[10px] font-mono px-1.5 py-0.5 rounded" style="color:var(--leak); background:var(--leak-soft)">{f}</span>
           {/each}
-          {#each identity.exposure as e}
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded" style="color:var(--warn); background:var(--warn-soft)">{e}</span>
-          {/each}
-        </div>
-      {/if}
-
-      {#if isCompareDiverged && completedTerminal}
-        <div class="mt-5 pt-4 border-t border-slate-800 scan-settle">
-          <div class="tc-inline-diff" class:is-split={isCompareSplit}>
-            <div class="tc-inline-main">
-              <div class="tc-inline-label">
-                <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-                <span>{tcCopy.terminalExitLabel}</span>
-                <span class="tc-inline-tag" class:is-leak={isCompareSplit}>
-                  {isCompareSplit ? tcCopy.splitTag : tcCopy.sameNetTag}
-                </span>
-              </div>
-              <div class="tc-inline-data">
-                <span
-                  class="font-mono text-sm font-semibold break-all"
-                  style="color:{isCompareSplit ? 'var(--leak)' : '#ffffff'}"
-                >
-                  {#if flag(completedTerminal.country)}<span class="mr-1 emoji">{flag(completedTerminal.country)}</span>{/if}{revealed ? completedTerminal.ip : maskIP(completedTerminal.ip)}
-                </span>
-                <span class="text-xs text-(--slate-300) break-words">{formatPlaceOp(completedTerminal)}</span>
-                <span class="text-xs font-mono text-(--slate-400) shrink-0">{formatTypeMtu(completedTerminal)}</span>
-              </div>
-            </div>
-            {#if divergedNote}
-              <p class="tc-inline-note">{divergedNote}</p>
-            {/if}
-          </div>
         </div>
       {/if}
 
@@ -572,44 +605,39 @@
           {#if chars.length}
             <div class="relative mt-3 flex flex-wrap items-center gap-1.5" bind:this={connHelpEl}>
               {#each chars as c}
-                <span class="conn-char-pill">
-                  <i class="fa-solid {charIcon(c)} text-[10px] text-(--slate-400)" aria-hidden="true"></i>
-                  <span>{idCopy.connChar[c]}</span>
-                </span>
-              {/each}
-              {#if connNote}
+                {@const isOpen = activeConnChar === c}
                 <button
                   type="button"
-                  class="conn-help-btn"
-                  aria-label={idCopy.connCharHelpLabel}
-                  aria-expanded={connTipOpen}
-                  aria-describedby={connTipOpen ? 'conn-char-tip' : undefined}
+                  class="conn-char-pill"
+                  aria-expanded={isOpen}
+                  aria-describedby={isOpen && activeConnNote ? 'conn-char-tip' : undefined}
                   onpointerenter={(e) => {
-                    if (e.pointerType !== 'touch') connTipHovered = true;
+                    if (e.pointerType !== 'touch') connTipHovered = c;
                   }}
                   onpointerleave={(e) => {
-                    if (e.pointerType !== 'touch') connTipHovered = false;
+                    if (e.pointerType !== 'touch' && connTipHovered === c) connTipHovered = null;
                   }}
                   onfocus={(e) => {
-                    if (e.currentTarget.matches(':focus-visible')) connTipHovered = true;
+                    if (e.currentTarget.matches(':focus-visible')) connTipHovered = c;
                   }}
                   onblur={() => {
-                    connTipHovered = false;
+                    if (connTipHovered === c) connTipHovered = null;
                   }}
                   onclick={(e) => {
                     e.stopPropagation();
-                    const next = !connTipPinned;
+                    const next = connTipPinned === c ? null : c;
                     connTipPinned = next;
-                    if (!next) connTipHovered = false;
+                    if (!next) connTipHovered = null;
                   }}
                 >
-                  <i class="fa-solid fa-circle-question text-[12px]" aria-hidden="true"></i>
+                  <i class="fa-solid {charIcon(c)} text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+                  <span>{idCopy.connChar[c]}</span>
                 </button>
-                {#if connTipOpen}
-                  <div id="conn-char-tip" role="tooltip" class="conn-help-tip">
-                    {connNote}
-                  </div>
-                {/if}
+              {/each}
+              {#if activeConnNote}
+                <div id="conn-char-tip" role="tooltip" class="conn-help-tip">
+                  {activeConnNote}
+                </div>
               {/if}
             </div>
           {/if}

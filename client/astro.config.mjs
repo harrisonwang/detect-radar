@@ -13,6 +13,7 @@ const SITEMAP_META = {
   '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-28' },
   '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-26' },
   '/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-27' },
+  '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-28' },
   '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-11-27' },
   '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-11-28' },
   '/contact/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
@@ -73,7 +74,6 @@ export default defineConfig({
               const fileUrl = new URL(fileName, dir);
               let xml = await readFile(fileUrl, 'utf8');
               xml = xml
-                .replace(/^<\?xml version="1\.0" encoding="UTF-8"\?>/, '<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/css" href="/sitemap.css"?>')
                 .replace(/\s+xmlns:news="[^"]*"/g, '')
                 .replace(/\s+xmlns:image="[^"]*"/g, '')
                 .replace(/\s+xmlns:video="[^"]*"/g, '')

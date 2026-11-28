@@ -1,0 +1,35 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SplitRoutingCheckPage from '../components/SplitRoutingCheckPage.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
+import SiteFooter from '../components/SiteFooter.svelte';
+import { getMessages, localePath, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale);
+---
+
+<Layout
+  title={m.seo.split.title}
+  canonical={localePath('/split-routing-test/', locale)}
+  locale={locale}
+  ogImage={locale === 'en' ? '/og-default-en.png' : '/og-default.png'}
+  description={m.seo.split.description}
+  pageType="tool"
+  appName={m.seo.split.appName}
+  featureList={m.seo.split.features}
+  dateModified="2026-11-28"
+>
+  <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
+    <ReportBackdrop />
+    <SplitRoutingCheckPage client:load {locale} />
+    <noscript>
+      <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.split.noscript}</p>
+    </noscript>
+    <SiteFooter {locale} />
+  </div>
+</Layout>

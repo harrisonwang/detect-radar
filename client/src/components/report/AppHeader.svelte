@@ -3,7 +3,7 @@
   import { getMessages, localePath, switchLocalePath, type Locale } from '../../i18n';
 
   interface Props {
-    page?: 'home' | 'dns' | 'webrtc' | 'ipv6' | 'static';
+    page?: 'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'static';
     locale?: Locale;
     currentPath?: string;
     onCopyText?: () => void;
@@ -30,6 +30,7 @@
     dns: '/dns-leak-test/',
     webrtc: '/webrtc-leak-test/',
     ipv6: '/ipv6-leak-test/',
+    split: '/split-routing-test/',
   };
 
   let m = $derived(getMessages(locale));
@@ -159,6 +160,16 @@
           data-umami-event-source={page === 'static' ? 'nav' : undefined}
           data-umami-event-locale={page === 'static' ? locale : undefined}
         >{m.nav.ipv6}</a>
+        <a
+          href={localePath('/split-routing-test/', locale)}
+          aria-current={page === 'split' ? 'page' : undefined}
+          onclick={() => handleToolNavClick('split')}
+          data-umami-event={page === 'static' ? 'tool-open' : undefined}
+          data-umami-event-from={page === 'static' ? 'static' : undefined}
+          data-umami-event-to={page === 'static' ? 'split' : undefined}
+          data-umami-event-source={page === 'static' ? 'nav' : undefined}
+          data-umami-event-locale={page === 'static' ? locale : undefined}
+        >{m.nav.split}</a>
       </nav>
 
       <div class="report-actions">
@@ -170,11 +181,11 @@
         {/if}
 
         <div class="icon-actions">
-          {#if page !== 'static' && (ready || !isScanning || page === 'dns' || page === 'webrtc' || page === 'ipv6')}
+          {#if page !== 'static' && (ready || !isScanning || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
             <button type="button" onclick={onRescan} disabled={isScanning} class="hbtn" title={m.nav.rescan} aria-label={m.nav.rescan}>
               <i class="fa-solid fa-rotate-right text-sm" aria-hidden="true"></i>
             </button>
-            {#if canShare && (ready || page === 'dns' || page === 'webrtc' || page === 'ipv6')}
+            {#if canShare && (ready || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
               <div class="share-wrap" bind:this={shareWrap}>
                 <button
                   type="button"

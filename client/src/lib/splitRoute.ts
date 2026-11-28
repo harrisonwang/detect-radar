@@ -1,8 +1,8 @@
 import { countryName, getMessages, type Locale } from '../i18n';
 import { formatCompareLocation, formatCompareOperator } from './comparePresentation';
+import { dnsProvider, normalizeGeoBucket } from './dnsPresentation';
 import { canonicalIP, isIPv6Address } from './ip';
-import type { IdentityReadout } from './report';
-import type { CompareEndpoint } from './types';
+import type { CompareEndpoint, IPIntel } from './types';
 
 export type SplitCategory =
   | 'domestic'
@@ -11,7 +11,10 @@ export type SplitCategory =
   | 'dev'
   | 'payment'
   | 'social'
-  | 'crypto';
+  | 'crypto'
+  | 'prediction';
+
+export type SplitRowKey = 'site' | SplitCategory;
 
 export type SplitTargetId =
   | 'bytedance'
@@ -28,8 +31,8 @@ export type SplitTargetId =
   | 'npm'
   | 'aws'
   | 'notion'
-  | 'paypal'
   | 'wise'
+  | 'lemonsqueezy'
   | 'x'
   | 'discord'
   | 'okx'
@@ -48,7 +51,6 @@ interface SplitTarget {
 }
 
 export const SPLIT_TARGETS: readonly SplitTarget[] = [
-  // 国内日常
   {
     id: 'bytedance',
     category: 'domestic',
@@ -64,12 +66,10 @@ export const SPLIT_TARGETS: readonly SplitTarget[] = [
     headers: ['cdn-user-ip'],
   },
   { id: 'ipip', category: 'domestic', kind: 'ipip', url: 'https://myip.ipip.net/json' },
-  // AI 服务
   { id: 'chatgpt', category: 'ai', kind: 'cftrace', url: 'https://chatgpt.com/cdn-cgi/trace' },
   { id: 'claude', category: 'ai', kind: 'cftrace', url: 'https://claude.ai/cdn-cgi/trace' },
   { id: 'grok', category: 'ai', kind: 'cftrace', url: 'https://grok.com/cdn-cgi/trace' },
   { id: 'perplexity', category: 'ai', kind: 'cftrace', url: 'https://www.perplexity.ai/cdn-cgi/trace' },
-  // 技术社区
   { id: 'linuxdo', category: 'community', kind: 'cftrace', url: 'https://linux.do/cdn-cgi/trace' },
   { id: 'nodeseek', category: 'community', kind: 'cftrace', url: 'https://www.nodeseek.com/cdn-cgi/trace' },
   { id: 'v2ex', category: 'community', kind: 'cftrace', url: 'https://www.v2ex.com/cdn-cgi/trace' },
@@ -80,7 +80,6 @@ export const SPLIT_TARGETS: readonly SplitTarget[] = [
     url: 'https://www.producthunt.com/cdn-cgi/trace',
     fallbackUrl: 'https://producthunt.com/cdn-cgi/trace',
   },
-  // 开发效率
   { id: 'npm', category: 'dev', kind: 'cftrace', url: 'https://registry.npmjs.org/cdn-cgi/trace' },
   { id: 'aws', category: 'dev', kind: 'plainip', url: 'https://checkip.amazonaws.com/' },
   {
@@ -90,18 +89,16 @@ export const SPLIT_TARGETS: readonly SplitTarget[] = [
     url: 'https://www.notion.so/cdn-cgi/trace',
     fallbackUrl: 'https://notion.so/cdn-cgi/trace',
   },
-  // 支付风控
-  { id: 'paypal', category: 'payment', kind: 'cftrace', url: 'https://www.paypal.com/cdn-cgi/trace' },
   { id: 'wise', category: 'payment', kind: 'cftrace', url: 'https://wise.com/cdn-cgi/trace' },
-  // 社媒与加密
+  { id: 'lemonsqueezy', category: 'payment', kind: 'cftrace', url: 'https://www.lemonsqueezy.com/cdn-cgi/trace' },
   { id: 'x', category: 'social', kind: 'cftrace', url: 'https://x.com/cdn-cgi/trace' },
   { id: 'discord', category: 'social', kind: 'cftrace', url: 'https://gateway.discord.gg/cdn-cgi/trace' },
   { id: 'okx', category: 'crypto', kind: 'cftrace', url: 'https://www.okx.com/cdn-cgi/trace' },
   { id: 'coinbase', category: 'crypto', kind: 'cftrace', url: 'https://coinbase.com/cdn-cgi/trace' },
-  { id: 'polymarket', category: 'crypto', kind: 'cftrace', url: 'https://polymarket.com/cdn-cgi/trace' },
+  { id: 'polymarket', category: 'prediction', kind: 'cftrace', url: 'https://polymarket.com/cdn-cgi/trace' },
 ];
 
-const CATEGORY_ORDER: SplitCategory[] = [
+export const CATEGORY_ORDER: readonly SplitCategory[] = [
   'domestic',
   'ai',
   'community',
@@ -109,9 +106,15 @@ const CATEGORY_ORDER: SplitCategory[] = [
   'payment',
   'social',
   'crypto',
+  'prediction',
 ];
+
+const TARGET_CAT_MAP = new Map<SplitTargetId, SplitCategory>(SPLIT_TARGETS.map((t) => [t.id, t.category]));
+
 const PROBE_TIMEOUT_MS = 6000;
 const PROBE_CONCURRENCY = 6;
+const BASELINE_STORAGE_KEY = 'detectradar:split:baseline:v1';
+const LAST_STORAGE_KEY = 'detectradar:split:last:v1';
 
 export interface SplitPlace {
   country: string;
@@ -126,15 +129,32 @@ export interface SplitProbeResult {
   ip?: string;
   country?: string;
   place?: SplitPlace;
+  latencyMs?: number;
 }
 
 export type SplitResults = Partial<Record<SplitTargetId, SplitProbeResult>>;
+
+export interface SelfExitInput {
+  ip: string;
+  countryCode: string;
+  place: string;
+  asn: string;
+  latencyMs?: number;
+}
 
 export interface SplitLeaf {
   key: string;
   label: string;
   kind: 'site' | 'self' | 'terminal';
   targetId?: SplitTargetId;
+  category?: SplitCategory;
+  latencyMs?: number;
+}
+
+export interface SplitCategoryRow {
+  key: SplitRowKey;
+  label: string;
+  leaves: SplitLeaf[];
 }
 
 export interface SplitGroup {
@@ -146,7 +166,9 @@ export interface SplitGroup {
   isSelf: boolean;
   isIPv6: boolean;
   terminalJoined: boolean;
+  avgLatencyMs?: number;
   leaves: SplitLeaf[];
+  rows: SplitCategoryRow[];
 }
 
 export interface SplitView {
@@ -156,7 +178,39 @@ export interface SplitView {
   pending: SplitLeaf[];
   done: number;
   total: number;
-  summary: string;
+  exitCount: number;
+}
+
+export interface SplitTargetRecord {
+  ip: string;
+  country: string;
+  place: string;
+  ok: boolean;
+}
+
+export interface SplitSnapshot {
+  time: number;
+  exitCount: number;
+  targets: Record<string, SplitTargetRecord>;
+}
+
+export interface SplitDrift {
+  key: string;
+  label: string;
+  kind: 'switched' | 'failed' | 'recovered';
+  prevCountry: string;
+  prevPlace: string;
+  prevIp: string;
+  currCountry: string;
+  currPlace: string;
+  currIp: string;
+}
+
+export interface SplitDiff {
+  changes: SplitDrift[];
+  unchanged: number;
+  total: number;
+  comparedAt: number;
 }
 
 export function countryFlag(code?: string): string {
@@ -174,6 +228,10 @@ function timeoutSignal(ms: number): AbortSignal | undefined {
   const controller = new AbortController();
   setTimeout(() => controller.abort(), ms);
   return controller.signal;
+}
+
+function elapsedMs(t0: number): number {
+  return Math.max(1, Math.round(performance.now() - t0));
 }
 
 function ipipCountryCode(loc: string[]): string {
@@ -209,6 +267,7 @@ async function fetchCfTraceUrl(url: string): Promise<{ ip: string; country: stri
 
 async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
   const failed: SplitProbeResult = { id: target.id, ok: false };
+  const t0 = performance.now();
   try {
     if (target.kind === 'headip') {
       const resp = await fetch(target.url, {
@@ -223,7 +282,7 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
         const raw = resp.headers.get(h);
         if (!raw) continue;
         const ip = canonicalIP(raw.split(',')[0]);
-        if (ip) return { id: target.id, ok: true, ip };
+        if (ip) return { id: target.id, ok: true, ip, latencyMs: elapsedMs(t0) };
       }
       return failed;
     }
@@ -238,7 +297,7 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
       if (!resp.ok) return failed;
       const ip = canonicalIP((await resp.text()).trim().split(/\s+/)[0]);
       if (!ip) return failed;
-      return { id: target.id, ok: true, ip };
+      return { id: target.id, ok: true, ip, latencyMs: elapsedMs(t0) };
     }
 
     if (target.kind === 'ipip') {
@@ -259,6 +318,7 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
         ip,
         country: ipipCountryCode(loc),
         place: { country: loc[0] ?? '', region: loc[1] ?? '', city: loc[2] ?? '', isp: loc[4] ?? '' },
+        latencyMs: elapsedMs(t0),
       };
     }
 
@@ -267,7 +327,7 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
       trace = await fetchCfTraceUrl(target.fallbackUrl).catch(() => null);
     }
     if (!trace) return failed;
-    return { id: target.id, ok: true, ip: trace.ip, country: trace.country };
+    return { id: target.id, ok: true, ip: trace.ip, country: trace.country, latencyMs: elapsedMs(t0) };
   } catch {
     return failed;
   }
@@ -292,11 +352,26 @@ function joinPlace(parts: string[]): string {
   return parts.map((p) => p.trim()).filter(Boolean).join(' · ');
 }
 
-function selfPlace(identity: IdentityReadout, locale: Locale): string {
-  const unknown = getMessages(locale).common.unknownLocation;
-  const geo = identity.geo && identity.geo !== '—' && identity.geo !== unknown ? identity.geo.split(' · ')[0] : '';
-  const org = identity.org && identity.org !== '—' ? identity.org : '';
-  return joinPlace([geo, org]);
+function formatASN(raw?: string): string {
+  const s = (raw ?? '').trim().toUpperCase();
+  if (!s) return '';
+  const num = s.startsWith('AS') ? s.slice(2) : s;
+  return /^\d+$/.test(num) ? `AS${num}` : s;
+}
+
+export function selfExitFromIntel(info: IPIntel, locale: Locale, latencyMs?: number): SelfExitInput {
+  const cc = normalizeGeoBucket(info);
+  const city = (info.city ?? '').trim();
+  const countryLabel = cc ? countryName(cc, locale) : '';
+  const loc = city && city !== countryLabel ? city : countryLabel;
+  const op = dnsProvider(info.isp ?? '') || dnsProvider(info.org ?? '');
+  return {
+    ip: canonicalIP(info.ip),
+    countryCode: cc,
+    place: joinPlace([loc, op]) || getMessages(locale).split.unknownPlace,
+    asn: formatASN(info.asn),
+    latencyMs,
+  };
 }
 
 function terminalPlace(ep: CompareEndpoint, locale: Locale): string {
@@ -313,26 +388,23 @@ function ipipPlace(place: SplitPlace, countryCode: string, locale: Locale): stri
   return joinPlace([place.city || place.region || place.country, ISP_ZH[place.isp] ?? place.isp]);
 }
 
-function spaceCjkAscii(text: string): string {
-  return text
-    .replace(/([A-Za-z0-9])([\u4e00-\u9fff])/g, '$1 $2')
-    .replace(/([\u4e00-\u9fff])([A-Za-z0-9])/g, '$1 $2');
-}
-
-function joinSubjects(list: string[], and: string, listSep: string): string {
-  const raw = list.length <= 1 ? (list[0] ?? '') : `${list.slice(0, -1).join(listSep)}${and}${list[list.length - 1]}`;
-  return spaceCjkAscii(raw);
+function medianLatency(leaves: SplitLeaf[]): number | undefined {
+  const nums = leaves
+    .map((l) => l.latencyMs)
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0)
+    .sort((a, b) => a - b);
+  if (nums.length === 0) return undefined;
+  return nums[Math.floor(nums.length / 2)];
 }
 
 export function buildSplitView(opts: {
   results: SplitResults;
-  identity: IdentityReadout;
+  selfExit: SelfExitInput | null;
   terminal: CompareEndpoint | null;
   locale: Locale;
-  finished: boolean;
 }): SplitView {
-  const { results, identity, terminal, locale, finished } = opts;
-  const s = getMessages(locale).home.identity.split;
+  const { results, selfExit, terminal, locale } = opts;
+  const s = getMessages(locale).split;
   const siteLabel = (id: SplitTargetId) => s.sites[id];
 
   const groups = new Map<string, SplitGroup>();
@@ -340,10 +412,7 @@ export function buildSplitView(opts: {
   const terminalByGroup = new Map<string, CompareEndpoint>();
   const failed: SplitLeaf[] = [];
   const pending: SplitLeaf[] = [];
-  const selfKey = canonicalIP(identity.ip);
-  const selfSecondaryKey =
-    identity.secondaryIp && !identity.secondaryLeaked ? canonicalIP(identity.secondaryIp) : '';
-  const selfIsIPv6 = isIPv6Address(selfKey);
+  const selfKey = canonicalIP(selfExit?.ip);
 
   const newGroup = (key: string, countryCode = ''): SplitGroup => ({
     key,
@@ -351,23 +420,31 @@ export function buildSplitView(opts: {
     countryCode,
     place: '',
     asn: '',
-    isSelf: key === selfKey || (Boolean(selfSecondaryKey) && key === selfSecondaryKey),
+    isSelf: Boolean(selfKey) && key === selfKey,
     isIPv6: isIPv6Address(key),
     terminalJoined: false,
     leaves: [],
+    rows: [],
   });
 
-  if (selfKey) {
-    const g = newGroup(selfKey, identity.countryCode);
-    g.place = selfPlace(identity, locale);
-    g.asn = identity.asn && identity.asn !== '—' ? identity.asn : '';
-    g.leaves.push({ key: 'self', label: s.selfLeaf, kind: 'self' });
+  if (selfExit && selfKey) {
+    const g = newGroup(selfKey, selfExit.countryCode);
+    g.place = selfExit.place;
+    g.asn = selfExit.asn;
+    g.leaves.push({ key: 'self', label: s.selfLeaf, kind: 'self', latencyMs: selfExit.latencyMs });
     groups.set(selfKey, g);
   }
 
   let done = selfKey ? 1 : 0;
+
   for (const target of SPLIT_TARGETS) {
-    const leaf: SplitLeaf = { key: target.id, label: siteLabel(target.id), kind: 'site', targetId: target.id };
+    const leaf: SplitLeaf = {
+      key: target.id,
+      label: siteLabel(target.id),
+      kind: 'site',
+      targetId: target.id,
+      category: target.category,
+    };
     const r = results[target.id];
     if (!r) {
       pending.push(leaf);
@@ -378,6 +455,7 @@ export function buildSplitView(opts: {
       failed.push(leaf);
       continue;
     }
+    leaf.latencyMs = r.latencyMs;
     const key = canonicalIP(r.ip);
     let g = groups.get(key);
     if (!g) {
@@ -408,75 +486,219 @@ export function buildSplitView(opts: {
   }
 
   const enrich = (g: SplitGroup) => {
-    if (g.key === selfKey) return;
+    if (g.key === selfKey && g.place) return;
     const ep = terminalByGroup.get(g.key);
     const ipip = ipipByGroup.get(g.key);
     if (ep) {
       g.place = terminalPlace(ep, locale);
-      g.asn = ep.asn ?? '';
+      g.asn = formatASN(ep.asn);
       if (ep.country && /^[A-Z]{2}$/i.test(ep.country)) g.countryCode = ep.country.toUpperCase();
     } else if (ipip) {
       g.place = ipipPlace(ipip, g.countryCode, locale);
-    } else if (selfSecondaryKey && g.key === selfSecondaryKey) {
-      g.countryCode ||= identity.countryCode;
-      g.place = selfPlace(identity, locale);
-      g.asn = identity.asn && identity.asn !== '—' ? identity.asn : '';
     } else {
       g.place = g.countryCode ? countryName(g.countryCode, locale) : s.unknownPlace;
     }
     if (!g.place) g.place = s.unknownPlace;
-    if (g.isIPv6 && !selfIsIPv6) g.place = `${g.place} · IPv6`;
+  };
+
+  const buildRows = (g: SplitGroup) => {
+    const rows: SplitCategoryRow[] = [];
+    const byCat = new Map<SplitCategory, SplitLeaf[]>();
+    for (const leaf of g.leaves) {
+      if (leaf.kind !== 'site' || !leaf.targetId) continue;
+      const cat = TARGET_CAT_MAP.get(leaf.targetId);
+      if (!cat) continue;
+      const list = byCat.get(cat) ?? [];
+      list.push(leaf);
+      byCat.set(cat, list);
+    }
+
+    const siteLeaves = g.leaves.filter((l) => l.kind === 'self' || l.kind === 'terminal');
+    if (siteLeaves.length > 0 && byCat.size === 0) {
+      rows.push({ key: 'site', label: s.catSite, leaves: siteLeaves });
+    } else {
+      for (const cat of CATEGORY_ORDER) {
+        const hits = byCat.get(cat);
+        if (!hits || hits.length === 0) continue;
+        rows.push({ key: cat, label: s.cat[cat], leaves: hits });
+      }
+      if (siteLeaves.length > 0) {
+        rows.unshift({ key: 'site', label: s.catSite, leaves: siteLeaves });
+      }
+    }
+
+    g.rows = rows;
+    g.avgLatencyMs = medianLatency(g.leaves);
   };
 
   const ordered = [...groups.values()];
-  ordered.forEach(enrich);
-  if (terminalGroup) enrich(terminalGroup);
+  ordered.forEach((g) => {
+    enrich(g);
+    buildRows(g);
+  });
+  if (terminalGroup) {
+    enrich(terminalGroup);
+    buildRows(terminalGroup);
+  }
+
+  const hasDomesticOnly = (g: SplitGroup) =>
+    !g.isSelf && g.rows.length > 0 && g.rows.every((r) => r.key === 'domestic');
+
+  ordered.sort((a, b) => {
+    const aDom = hasDomesticOnly(a) ? 0 : 1;
+    const bDom = hasDomesticOnly(b) ? 0 : 1;
+    if (aDom !== bDom) return aDom - bDom;
+    if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1;
+    if (b.leaves.length !== a.leaves.length) return b.leaves.length - a.leaves.length;
+    return a.key.localeCompare(b.key);
+  });
 
   const total = SPLIT_TARGETS.length + (selfKey ? 1 : 0);
-  let summary = '';
-  if (finished) {
-    const resolvedByCat: Record<SplitCategory, SplitTargetId[]> = {
-      domestic: [],
-      ai: [],
-      community: [],
-      dev: [],
-      payment: [],
-      social: [],
-      crypto: [],
-    };
-    for (const target of SPLIT_TARGETS) {
-      if (results[target.id]?.ok) resolvedByCat[target.category].push(target.id);
-    }
-    const resolvedCount = CATEGORY_ORDER.reduce((n, c) => n + resolvedByCat[c].length, 0);
-    const nodeText = (g: SplitGroup) => `${countryFlag(g.countryCode)} ${g.place}`.trim();
-    const parts: { group: SplitGroup; subjects: string[] }[] = [];
-    for (const g of [...ordered, ...(terminalGroup ? [terminalGroup] : [])]) {
-      const subjects: string[] = [];
-      const inGroup = new Set(g.leaves.map((l) => l.targetId).filter(Boolean) as SplitTargetId[]);
-      for (const cat of CATEGORY_ORDER) {
-        const ids = resolvedByCat[cat];
-        if (ids.length === 0) continue;
-        const hits = ids.filter((id) => inGroup.has(id));
-        if (hits.length === 0) continue;
-        if (hits.length === ids.length) subjects.push(s.cat[cat]);
-        else subjects.push(...hits.map(siteLabel));
-      }
-      if (g.terminalJoined) subjects.push(s.terminal);
-      if (subjects.length) parts.push({ group: g, subjects });
-    }
+  const exitCount = ordered.length + (terminalGroup ? 1 : 0);
 
-    if (resolvedCount === 0) {
-      summary = s.allFailed;
-    } else if (parts.length === 1 && failed.length === 0) {
-      summary = s.allVia(nodeText(parts[0].group), parts[0].group.terminalJoined);
+  return { groups: ordered, terminalGroup, failed, pending, done, total, exitCount };
+}
+
+export function buildSplitSnapshot(view: SplitView, time = Date.now()): SplitSnapshot {
+  const targets: Record<string, SplitTargetRecord> = {};
+  for (const g of view.groups) {
+    for (const leaf of g.leaves) {
+      if (leaf.kind === 'terminal') continue;
+      targets[leaf.key] = {
+        ip: g.ip,
+        country: g.countryCode,
+        place: g.place,
+        ok: true,
+      };
+    }
+  }
+  for (const leaf of view.failed) {
+    targets[leaf.key] = { ip: '', country: '', place: '', ok: false };
+  }
+  return {
+    time,
+    exitCount: view.groups.length,
+    targets,
+  };
+}
+
+export function computeSplitDiff(
+  prev: SplitSnapshot | null,
+  curr: SplitSnapshot | null,
+  locale: Locale,
+): SplitDiff | null {
+  if (!prev || !curr) return null;
+  const s = getMessages(locale).split;
+  const labelOf = (key: string) => {
+    if (key === 'self') return s.selfLeaf;
+    return s.sites[key as SplitTargetId] ?? key;
+  };
+
+  const keys = ['self', ...SPLIT_TARGETS.map((t) => t.id)];
+  const changes: SplitDrift[] = [];
+  let unchanged = 0;
+  let total = 0;
+
+  for (const key of keys) {
+    const p = prev.targets[key];
+    const c = curr.targets[key];
+    if (!p || !c) continue;
+    total += 1;
+    if (p.ok && c.ok) {
+      if (p.ip === c.ip) {
+        unchanged += 1;
+      } else {
+        changes.push({
+          key,
+          label: labelOf(key),
+          kind: 'switched',
+          prevCountry: p.country,
+          prevPlace: p.place,
+          prevIp: p.ip,
+          currCountry: c.country,
+          currPlace: c.place,
+          currIp: c.ip,
+        });
+      }
+    } else if (p.ok && !c.ok) {
+      changes.push({
+        key,
+        label: labelOf(key),
+        kind: 'failed',
+        prevCountry: p.country,
+        prevPlace: p.place,
+        prevIp: p.ip,
+        currCountry: '',
+        currPlace: '',
+        currIp: '',
+      });
+    } else if (!p.ok && c.ok) {
+      changes.push({
+        key,
+        label: labelOf(key),
+        kind: 'recovered',
+        prevCountry: '',
+        prevPlace: '',
+        prevIp: '',
+        currCountry: c.country,
+        currPlace: c.place,
+        currIp: c.ip,
+      });
     } else {
-      parts.sort((a, b) => Number(a.group.isSelf) - Number(b.group.isSelf));
-      summary = parts
-        .map((p) => spaceCjkAscii(s.partVia(joinSubjects(p.subjects, s.and, s.listSep), nodeText(p.group))))
-        .join(s.partSep);
-      if (failed.length) summary += s.failedTail(failed.map((l) => l.label).join(s.listSep));
+      unchanged += 1;
     }
   }
 
-  return { groups: ordered, terminalGroup, failed, pending, done, total, summary };
+  return { changes, unchanged, total, comparedAt: prev.time };
+}
+
+function readStoredSnapshot(storageKey: string): SplitSnapshot | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SplitSnapshot>;
+    if (!parsed || typeof parsed.time !== 'number' || !parsed.targets || typeof parsed.targets !== 'object') {
+      return null;
+    }
+    return {
+      time: parsed.time,
+      exitCount: typeof parsed.exitCount === 'number' ? parsed.exitCount : 0,
+      targets: parsed.targets as Record<string, SplitTargetRecord>,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredSnapshot(storageKey: string, snap: SplitSnapshot): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(snap));
+  } catch {
+  }
+}
+
+export function loadSplitBaseline(): SplitSnapshot | null {
+  return readStoredSnapshot(BASELINE_STORAGE_KEY);
+}
+
+export function saveSplitBaseline(snap: SplitSnapshot): void {
+  writeStoredSnapshot(BASELINE_STORAGE_KEY, snap);
+}
+
+export function clearSplitBaseline(): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(BASELINE_STORAGE_KEY);
+  } catch {
+  }
+}
+
+export function loadSplitLast(): SplitSnapshot | null {
+  return readStoredSnapshot(LAST_STORAGE_KEY);
+}
+
+export function saveSplitLast(snap: SplitSnapshot): void {
+  writeStoredSnapshot(LAST_STORAGE_KEY, snap);
 }

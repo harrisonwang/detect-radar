@@ -9,7 +9,7 @@ Designed for AI coding agents with terminal access (Antigravity, Claude Code, Co
 Chinese version: https://detectradar.com/SKILL.md
 
 - **What this checks**: Current terminal exit IP (IPv4 / IPv6), region / ISP / ASN, residential vs. datacenter classification, Cloudflare Radar 30-day ASN human traffic ratio, server-observed TCP estimated MTU characteristics, real recursive DNS resolvers, and browser-vs-terminal pairing (`/c/<code>`) when a user provides a pairing code.
-- **What this cannot check**: Arbitrary third-party IP addresses, or browser-side per-site split routing ("What Sites See"), HTTP RTT delta, WebRTC, timezone/language consistency, and browser fingerprints.
+- **What this cannot check**: Arbitrary third-party IP addresses, or browser-side per-site split routing, HTTP RTT delta, WebRTC, timezone/language consistency, and browser fingerprints.
 
 ---
 

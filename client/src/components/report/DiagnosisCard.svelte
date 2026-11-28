@@ -100,13 +100,17 @@
     }
 
     if (added.length > 0) {
+      const addedHasLeak = added.some(
+        (id) => activeSorted.find((f) => f.id === id)?.severity === 'leak',
+      );
+      const addedColor = addedHasLeak ? 'var(--leak)' : 'var(--warn)';
       if (resolved.length > 0) {
         return {
           kind: 'transition' as const,
           strike: true,
           beforeText: formatFindingList(resolved),
           afterText: formatFindingList(added),
-          afterColor: 'var(--leak)',
+          afterColor: addedColor,
           exitNote,
         };
       }
@@ -116,14 +120,14 @@
           strike: false,
           beforeText: d.noIssues,
           afterText: formatFindingList(added),
-          afterColor: 'var(--leak)',
+          afterColor: addedColor,
           exitNote,
         };
       }
       return {
         kind: 'single' as const,
         text: h.added(formatFindingList(added)),
-        color: 'var(--leak)',
+        color: addedColor,
         exitNote,
       };
     }

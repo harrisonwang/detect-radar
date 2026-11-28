@@ -2,65 +2,62 @@
   import { tick } from 'svelte';
   import { getMessages, type Locale } from '../../i18n';
   import { maskIP } from '../../lib/ipDisplay';
-  import type { IdentityReadout } from '../../lib/report';
   import {
-    buildSplitView,
+    CATEGORY_ORDER,
     countryFlag,
+    type SplitCategoryRow,
+    type SplitDrift,
     type SplitGroup,
     type SplitLeaf,
-    type SplitResults,
     type SplitStatus,
+    type SplitView,
   } from '../../lib/splitRoute';
-  import type { CompareEndpoint } from '../../lib/types';
 
   interface Props {
     locale?: Locale;
     status: SplitStatus;
-    results: SplitResults;
-    finishedAt?: number | null;
-    identity: IdentityReadout;
-    terminal?: CompareEndpoint | null;
+    view: SplitView;
+    hasTerminal?: boolean;
     revealed?: boolean;
-    onRetest?: () => void;
-    onClose?: () => void;
+    drifts?: Map<string, SplitDrift>;
+    onCopyIP?: (ip: string) => void;
   }
 
   let {
     locale = 'zh-CN',
     status,
-    results,
-    finishedAt = null,
-    identity,
-    terminal = null,
+    view,
+    hasTerminal = false,
     revealed = true,
-    onRetest,
-    onClose,
+    drifts = new Map(),
+    onCopyIP,
   }: Props = $props();
 
   let m = $derived(getMessages(locale));
-  let s = $derived(m.home.identity.split);
-  let hCopy = $derived(m.home.history);
+  let s = $derived(m.split);
 
-  let view = $derived(
-    buildSplitView({
-      results,
-      identity,
-      terminal,
-      locale,
-      finished: status === 'done',
-    }),
-  );
-
-  // Planar non-crossing order: browser-only groups -> failed (browser) -> shared terminal group -> terminal-only group
+  // Planar non-crossing order:
+  // When terminal is attached, put failed above sharedTerminalGroups so browser lines never cross terminal lines.
+  // When no terminal is attached, put failed cleanly at the bottom.
   let browserOnlyGroups = $derived<SplitGroup[]>(view.groups.filter((g) => !g.terminalJoined));
   let sharedTerminalGroups = $derived<SplitGroup[]>(view.groups.filter((g) => g.terminalJoined));
-  let hasTerminal = $derived(Boolean(terminal?.ip));
   let totalDesktopRows = $derived(
     browserOnlyGroups.length +
       (view.failed.length > 0 ? 1 : 0) +
       sharedTerminalGroups.length +
       (view.terminalGroup ? 1 : 0),
   );
+
+  let failedRows = $derived.by<SplitCategoryRow[]>(() => {
+    const out: SplitCategoryRow[] = [];
+    for (const cat of CATEGORY_ORDER) {
+      const hits = view.failed.filter((l) => l.category === cat);
+      if (hits.length > 0) {
+        out.push({ key: cat, label: s.cat[cat], leaves: hits });
+      }
+    }
+    return out;
+  });
 
   interface ActiveFocus {
     id: string;
@@ -69,6 +66,7 @@
     headline: string;
     ip: string;
     meta: string;
+    driftNote?: string;
   }
 
   let hoveredFocus = $state<ActiveFocus | null>(null);
@@ -100,11 +98,31 @@
     return revealed ? ip : maskIP(ip);
   }
 
-  function buildGroupMeta(g: SplitGroup): string {
+  function formatDriftTag(d: SplitDrift): string {
+    const pf = countryFlag(d.prevCountry);
+    const cf = countryFlag(d.currCountry);
+    if (d.kind === 'failed') return `${pf || d.prevCountry || '?'}→×`;
+    if (d.kind === 'recovered') return `×→${cf || d.currCountry || '?'}`;
+    if (pf && cf && d.prevCountry !== d.currCountry) return `${pf}→${cf}`;
+    return '≠';
+  }
+
+  function formatDriftNote(d: SplitDrift): string {
+    const prevLabel = `${countryFlag(d.prevCountry) ? `${countryFlag(d.prevCountry)} ` : ''}${d.prevPlace || formatDisplayIP(d.prevIp)}`.trim();
+    const currLabel = `${countryFlag(d.currCountry) ? `${countryFlag(d.currCountry)} ` : ''}${d.currPlace || formatDisplayIP(d.currIp)}`.trim();
+    if (d.kind === 'failed') return s.baselineFailedNote(prevLabel);
+    if (d.kind === 'recovered') return s.baselineRecoveredNote(currLabel);
+    return s.baselineChangeNote(prevLabel, currLabel);
+  }
+
+  function buildGroupMeta(g: SplitGroup, latencyMs?: number): string {
     const flag = countryFlag(g.countryCode);
     const placePart = `${flag ? `${flag} ` : ''}${g.place}`.trim();
     const asnPart = g.asn ? ` (${g.asn})` : '';
     const parts = [`${placePart}${asnPart}`.trim()];
+    if (typeof latencyMs === 'number') parts.push(`${latencyMs}ms`);
+    else if (typeof g.avgLatencyMs === 'number') parts.push(`${g.avgLatencyMs}ms`);
+    if (g.isIPv6) parts.push('IPv6');
     if (g.isSelf) parts.push(s.sameAsSite);
     return parts.filter(Boolean).join(' · ');
   }
@@ -125,17 +143,20 @@
 
   function focusForLeaf(g: SplitGroup, leaf: SplitLeaf): ActiveFocus {
     const isTerm = leaf.kind === 'terminal';
+    const d = drifts.get(leaf.key);
     return {
       id: `leaf:${g.key}:${leaf.key}`,
       branchKey: g.key,
       origin: isTerm ? 'terminal' : 'browser',
       headline: isTerm ? s.terminalSees : s.sees(leaf.label),
       ip: formatDisplayIP(g.ip),
-      meta: buildGroupMeta(g),
+      meta: buildGroupMeta(g, leaf.latencyMs),
+      driftNote: d ? formatDriftNote(d) : undefined,
     };
   }
 
   function focusForFailed(leaf: SplitLeaf): ActiveFocus {
+    const d = drifts.get(leaf.key);
     return {
       id: `failed:${leaf.key}`,
       branchKey: '__failed__',
@@ -143,6 +164,7 @@
       headline: leaf.label,
       ip: '',
       meta: s.unreachableHint,
+      driftNote: d ? formatDriftNote(d) : undefined,
     };
   }
 
@@ -150,7 +172,8 @@
     if (!anchor || !stageEl) return;
     const sRect = stageEl.getBoundingClientRect();
     const aRect = anchor.getBoundingClientRect();
-    const maxLeft = Math.max(0, sRect.width - 280);
+    const tipWidthEst = Math.min(340, sRect.width);
+    const maxLeft = Math.max(0, sRect.width - tipWidthEst);
     const left = Math.max(0, Math.min(aRect.left - sRect.left, maxLeft));
     const top = aRect.bottom - sRect.top + 6;
     tipStyle = `left: ${Math.round(left)}px; top: ${Math.round(top)}px;`;
@@ -265,7 +288,6 @@
 
       if (fromTerminal && tRect) {
         if (fromBrowser) {
-          // Shared exit at bottom of browser rows: merge cleanly at (browserTrunkX, hy) without crossing
           const d =
             ty > hy + 2
               ? elbowUpToJunction(tx, ty, browserTrunkX, hy, hx)
@@ -280,7 +302,6 @@
             junction: { x: browserTrunkX, y: hy },
           });
         } else {
-          // Separate terminal exit strictly below all browser rows: stay on termTrunkX (< browserTrunkX)
           nextLines.push({
             key: `t:${bKey}`,
             branchKey: bKey,
@@ -313,17 +334,12 @@
     [...lines].sort((a, b) => Number(isLineHighlighted(a)) - Number(isLineHighlighted(b))),
   );
 
-  let elapsedLabel = $derived.by(() => {
-    if (!finishedAt) return '';
-    const mins = Math.floor((Date.now() - finishedAt) / 60000);
-    return mins < 1 ? hCopy.justNow : hCopy.minsAgo(mins);
-  });
-
   $effect(() => {
     void view;
     void status;
     void hasTerminal;
     void revealed;
+    void drifts;
     pinnedFocus = null;
     hoveredFocus = null;
     void tick().then(measureLines);
@@ -409,7 +425,7 @@
       <circle cx="8" cy="8" r="5.5" />
       <path d="M6.4 10.8V5.3h2.1a1.65 1.65 0 0 1 0 3.3H6.4" />
     </svg>
-  {:else if leaf.targetId === 'paypal' || leaf.targetId === 'wise'}
+  {:else if leaf.targetId === 'wise' || leaf.targetId === 'lemonsqueezy'}
     <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="2.2" y="3.8" width="11.6" height="8.4" rx="1.6" />
       <path d="M2.2 6.8h11.6M5 9.8h2.4" />
@@ -437,84 +453,148 @@
   {/if}
 {/snippet}
 
+{#snippet exitHeaderContent(g: SplitGroup)}
+  <span class="inline-flex items-center gap-1.5 min-w-0">
+    {#if countryFlag(g.countryCode)}
+      <span class="emoji shrink-0">{countryFlag(g.countryCode)}</span>
+    {/if}
+    <span class="font-medium text-(--slate-100) truncate">{g.place}</span>
+  </span>
+  {#if g.ip}
+    <span class="sr-exit-ip font-mono">{formatDisplayIP(g.ip)}</span>
+  {/if}
+  {#if g.isIPv6}
+    <span class="sr-exit-tag">IPv6</span>
+  {/if}
+  {#if typeof g.avgLatencyMs === 'number'}
+    <span class="sr-exit-latency font-mono tnum">{s.page.latencyLabel(g.avgLatencyMs)}</span>
+  {/if}
+{/snippet}
+
+{#snippet categoryMatrix(g: SplitGroup, excludeTerminal: boolean)}
+  <div class="sr-cat-rows" class:is-en={locale === 'en'}>
+    {#each g.rows as row (row.key)}
+      {@const visibleLeaves = excludeTerminal ? row.leaves.filter((l) => l.kind !== 'terminal') : row.leaves}
+      {#if visibleLeaves.length > 0}
+        <div class="sr-cat-row">
+          <span class="sr-cat-label">{row.label}</span>
+          <div class="sr-leaves">
+            {#each visibleLeaves as leaf (leaf.key)}
+              {@const lf = focusForLeaf(g, leaf)}
+              {@const drift = drifts.get(leaf.key)}
+              {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `group:${g.key}`}
+              <button
+                type="button"
+                class="sr-leaf-pill"
+                class:is-active={leafSelected}
+                class:is-self={leaf.kind === 'self'}
+                class:is-drifted={Boolean(drift)}
+                onpointerenter={(e) => enterFocus(lf, e.currentTarget, e.pointerType)}
+                onpointerleave={(e) => leaveFocus(lf, e.pointerType)}
+                onclick={(e) => togglePin(lf, e.currentTarget, e)}
+              >
+                {@render siteMark(leaf)}
+                <span>{leaf.label}</span>
+                {#if drift}
+                  <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
+                {/if}
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+    {/each}
+  </div>
+{/snippet}
+
 {#snippet desktopBranchRow(g: SplitGroup)}
   {@const fromBrowser = view.groups.some((bg) => bg.key === g.key)}
   {@const branchActive = activeFocus?.branchKey === g.key}
   {@const branchDimmed = Boolean(activeFocus) && !branchActive}
-  <div class="sr-branch" class:is-dimmed={branchDimmed}>
-    <button
-      type="button"
-      class="sr-exit-head"
-      class:is-active={branchActive}
-      data-sr-head={g.key}
-      data-sr-browser={fromBrowser}
-      data-sr-terminal={g.terminalJoined}
-      data-sr-dashed="false"
-      onpointerenter={(e) => enterFocus(focusForGroup(g), e.currentTarget, e.pointerType)}
-      onpointerleave={(e) => leaveFocus(focusForGroup(g), e.pointerType)}
-      onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
-    >
-      {#if countryFlag(g.countryCode)}
-        <span class="emoji">{countryFlag(g.countryCode)}</span>
-      {/if}
-      <span class="font-medium text-(--slate-200)">{g.place}</span>
-    </button>
-
-    <div class="sr-leaves">
-      {#each g.leaves as leaf (leaf.key)}
-        {@const lf = focusForLeaf(g, leaf)}
-        {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `group:${g.key}`}
+  <div class="sr-branch sr-branch-rich" class:is-dimmed={branchDimmed}>
+    <div class="sr-exit-head-wrap">
+      <button
+        type="button"
+        class="sr-exit-head"
+        class:is-active={branchActive}
+        data-sr-head={g.key}
+        data-sr-browser={fromBrowser}
+        data-sr-terminal={g.terminalJoined}
+        data-sr-dashed="false"
+        onpointerenter={(e) => enterFocus(focusForGroup(g), e.currentTarget, e.pointerType)}
+        onpointerleave={(e) => leaveFocus(focusForGroup(g), e.pointerType)}
+        onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
+      >
+        {@render exitHeaderContent(g)}
+      </button>
+      {#if g.ip && onCopyIP}
         <button
           type="button"
-          class="sr-leaf-pill"
-          class:is-active={leafSelected}
-          class:is-self={leaf.kind === 'self'}
-          onpointerenter={(e) => enterFocus(lf, e.currentTarget, e.pointerType)}
-          onpointerleave={(e) => leaveFocus(lf, e.pointerType)}
-          onclick={(e) => togglePin(lf, e.currentTarget, e)}
+          class="sr-copy-ip-btn"
+          title={s.page.copyIPTooltip}
+          aria-label={s.page.copyIPTooltip}
+          onclick={(e) => {
+            e.stopPropagation();
+            onCopyIP?.(g.ip);
+          }}
         >
-          {@render siteMark(leaf)}
-          <span>{leaf.label}</span>
+          <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
         </button>
+      {/if}
+    </div>
+
+    {@render categoryMatrix(g, false)}
+  </div>
+{/snippet}
+
+{#snippet desktopFailedBranch()}
+  {@const failActive = activeFocus?.branchKey === '__failed__'}
+  {@const failDimmed = Boolean(activeFocus) && !failActive}
+  <div class="sr-branch sr-branch-rich" class:is-dimmed={failDimmed}>
+    <span
+      class="sr-exit-head is-muted"
+      data-sr-head="__failed__"
+      data-sr-browser="true"
+      data-sr-terminal="false"
+      data-sr-dashed="true"
+    >
+      <span class="sr-hollow-dot" aria-hidden="true"></span>
+      <span>{s.unreachable}</span>
+    </span>
+    <div class="sr-cat-rows" class:is-en={locale === 'en'}>
+      {#each failedRows as row (row.key)}
+        <div class="sr-cat-row">
+          <span class="sr-cat-label">{row.label}</span>
+          <div class="sr-leaves">
+            {#each row.leaves as leaf (leaf.key)}
+              {@const ff = focusForFailed(leaf)}
+              {@const drift = drifts.get(leaf.key)}
+              <button
+                type="button"
+                class="sr-leaf-pill is-muted"
+                class:is-active={activeFocus?.id === ff.id}
+                class:is-drifted={Boolean(drift)}
+                onpointerenter={(e) => enterFocus(ff, e.currentTarget, e.pointerType)}
+                onpointerleave={(e) => leaveFocus(ff, e.pointerType)}
+                onclick={(e) => togglePin(ff, e.currentTarget, e)}
+              >
+                {@render siteMark(leaf)}
+                <span>{leaf.label}</span>
+                {#if drift}
+                  <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
+                {/if}
+              </button>
+            {/each}
+          </div>
+        </div>
       {/each}
     </div>
   </div>
 {/snippet}
 
 <div class="sr-stage" bind:this={stageEl}>
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2 min-w-0">
-      <span class="text-xs font-mono text-(--slate-400) tracking-wider">{s.title}</span>
-      {#if status === 'running'}
-        <span class="text-xs font-mono text-(--slate-500) tnum">· {s.progress(view.done, view.total)}</span>
-      {/if}
-    </div>
-
-    <div class="flex items-center gap-1.5 shrink-0">
-      {#if status === 'done'}
-        {#if elapsedLabel}
-          <span class="text-[11px] text-(--slate-500)">{elapsedLabel}</span>
-          <span class="text-(--slate-700)">·</span>
-        {/if}
-        <button type="button" class="tc-subtle-btn" onclick={() => onRetest?.()}>
-          <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
-          <span>{s.retest}</span>
-        </button>
-      {/if}
-      {#if onClose}
-        <button type="button" class="tc-icon-close" aria-label={m.common.close} onclick={() => onClose?.()}>
-          <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
-        </button>
-      {/if}
-    </div>
-  </div>
-
-  {#if status === 'done' && view.summary}
-    <p class="mt-1.5 text-xs text-(--slate-300) leading-relaxed">{view.summary}</p>
-  {/if}
-
   <!-- Desktop SVG Fork Diagram (>= 640px) -->
-  <div class="sr-desktop-graph mt-3.5" bind:this={graphEl}>
+  <div class="sr-desktop-graph" bind:this={graphEl}>
     {#if svgW > 0 && svgH > 0}
       <svg class="sr-svg" width={svgW} height={svgH} viewBox="0 0 {svgW} {svgH}" aria-hidden="true">
         {#each orderedLines as line (line.key)}
@@ -550,42 +630,13 @@
       {/if}
     </div>
 
-    <div class="sr-branches">
+    <div class="sr-branches sr-branches-rich">
       {#each browserOnlyGroups as g (g.key)}
         {@render desktopBranchRow(g)}
       {/each}
 
-      {#if view.failed.length > 0}
-        {@const failActive = activeFocus?.branchKey === '__failed__'}
-        {@const failDimmed = Boolean(activeFocus) && !failActive}
-        <div class="sr-branch" class:is-dimmed={failDimmed}>
-          <span
-            class="sr-exit-head is-muted"
-            data-sr-head="__failed__"
-            data-sr-browser="true"
-            data-sr-terminal="false"
-            data-sr-dashed="true"
-          >
-            <span class="sr-hollow-dot" aria-hidden="true"></span>
-            <span>{s.unreachable}</span>
-          </span>
-          <div class="sr-leaves">
-            {#each view.failed as leaf (leaf.key)}
-              {@const ff = focusForFailed(leaf)}
-              <button
-                type="button"
-                class="sr-leaf-pill is-muted"
-                class:is-active={activeFocus?.id === ff.id}
-                onpointerenter={(e) => enterFocus(ff, e.currentTarget, e.pointerType)}
-                onpointerleave={(e) => leaveFocus(ff, e.pointerType)}
-                onclick={(e) => togglePin(ff, e.currentTarget, e)}
-              >
-                {@render siteMark(leaf)}
-                <span>{leaf.label}</span>
-              </button>
-            {/each}
-          </div>
-        </div>
+      {#if hasTerminal && view.failed.length > 0}
+        {@render desktopFailedBranch()}
       {/if}
 
       {#each sharedTerminalGroups as g (g.key)}
@@ -595,11 +646,15 @@
       {#if view.terminalGroup}
         {@render desktopBranchRow(view.terminalGroup)}
       {/if}
+
+      {#if !hasTerminal && view.failed.length > 0}
+        {@render desktopFailedBranch()}
+      {/if}
     </div>
   </div>
 
   <!-- Mobile Tree View (< 640px) -->
-  <div class="sr-mobile-tree mt-3">
+  <div class="sr-mobile-tree">
     <div class="sr-tree-group">
       <div class="sr-tree-origin">
         <i class="fa-regular fa-window-maximize text-[10px] text-(--slate-400)" aria-hidden="true"></i>
@@ -609,30 +664,31 @@
         {#each view.groups as g, idx (g.key)}
           {@const isLast = idx === view.groups.length - 1 && view.failed.length === 0}
           <div class="sr-tree-item" class:is-last={isLast}>
-            <button
-              type="button"
-              class="sr-exit-head"
-              onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
-            >
-              {#if countryFlag(g.countryCode)}
-                <span class="emoji">{countryFlag(g.countryCode)}</span>
-              {/if}
-              <span class="font-medium text-(--slate-200)">{g.place}</span>
-            </button>
-            <div class="sr-leaves mt-1.5">
-              {#each g.leaves.filter((l) => l.kind !== 'terminal') as leaf (leaf.key)}
-                {@const lf = focusForLeaf(g, leaf)}
+            <div class="sr-exit-head-wrap">
+              <button
+                type="button"
+                class="sr-exit-head"
+                onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
+              >
+                {@render exitHeaderContent(g)}
+              </button>
+              {#if g.ip && onCopyIP}
                 <button
                   type="button"
-                  class="sr-leaf-pill"
-                  class:is-active={activeFocus?.id === lf.id}
-                  class:is-self={leaf.kind === 'self'}
-                  onclick={(e) => togglePin(lf, e.currentTarget, e)}
+                  class="sr-copy-ip-btn"
+                  title={s.page.copyIPTooltip}
+                  aria-label={s.page.copyIPTooltip}
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    onCopyIP?.(g.ip);
+                  }}
                 >
-                  {@render siteMark(leaf)}
-                  <span>{leaf.label}</span>
+                  <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
                 </button>
-              {/each}
+              {/if}
+            </div>
+            <div class="mt-2">
+              {@render categoryMatrix(g, true)}
             </div>
           </div>
         {/each}
@@ -643,18 +699,30 @@
               <span class="sr-hollow-dot" aria-hidden="true"></span>
               <span>{s.unreachable}</span>
             </span>
-            <div class="sr-leaves mt-1.5">
-              {#each view.failed as leaf (leaf.key)}
-                {@const ff = focusForFailed(leaf)}
-                <button
-                  type="button"
-                  class="sr-leaf-pill is-muted"
-                  class:is-active={activeFocus?.id === ff.id}
-                  onclick={(e) => togglePin(ff, e.currentTarget, e)}
-                >
-                  {@render siteMark(leaf)}
-                  <span>{leaf.label}</span>
-                </button>
+            <div class="sr-cat-rows mt-2" class:is-en={locale === 'en'}>
+              {#each failedRows as row (row.key)}
+                <div class="sr-cat-row">
+                  <span class="sr-cat-label">{row.label}</span>
+                  <div class="sr-leaves">
+                    {#each row.leaves as leaf (leaf.key)}
+                      {@const ff = focusForFailed(leaf)}
+                      {@const drift = drifts.get(leaf.key)}
+                      <button
+                        type="button"
+                        class="sr-leaf-pill is-muted"
+                        class:is-active={activeFocus?.id === ff.id}
+                        class:is-drifted={Boolean(drift)}
+                        onclick={(e) => togglePin(ff, e.currentTarget, e)}
+                      >
+                        {@render siteMark(leaf)}
+                        <span>{leaf.label}</span>
+                        {#if drift}
+                          <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
+                        {/if}
+                      </button>
+                    {/each}
+                  </div>
+                </div>
               {/each}
             </div>
           </div>
@@ -665,7 +733,7 @@
     {#if hasTerminal}
       {@const termTarget = view.terminalGroup ?? view.groups.find((g) => g.terminalJoined) ?? null}
       {#if termTarget}
-        <div class="sr-tree-group mt-2.5">
+        <div class="sr-tree-group mt-3">
           <div class="sr-tree-origin">
             <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
             <span>{s.terminal}</span>
@@ -677,12 +745,9 @@
                 class="sr-exit-head"
                 onclick={(e) => togglePin(focusForGroup(termTarget), e.currentTarget, e)}
               >
-                {#if countryFlag(termTarget.countryCode)}
-                  <span class="emoji">{countryFlag(termTarget.countryCode)}</span>
-                {/if}
-                <span class="font-medium text-(--slate-200)">{termTarget.place}</span>
+                {@render exitHeaderContent(termTarget)}
               </button>
-              <div class="sr-leaves mt-1.5">
+              <div class="sr-leaves mt-2">
                 {#each termTarget.leaves.filter((l) => l.kind === 'terminal') as leaf (leaf.key)}
                   {@const lf = focusForLeaf(termTarget, leaf)}
                   <button
@@ -704,14 +769,17 @@
   </div>
 
   {#if status === 'running' && view.pending.length > 0}
-    <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-(--slate-500)">
+    <div class="mt-4 pt-3 border-t border-slate-800/70 flex flex-wrap items-center gap-1.5 text-[11px] text-(--slate-500)">
       <span>⋯ {s.waiting}</span>
-      {#each view.pending as leaf (leaf.key)}
+      {#each view.pending.slice(0, 8) as leaf (leaf.key)}
         <span class="sr-pending-pill">
           {@render siteMark(leaf)}
           <span>{leaf.label}</span>
         </span>
       {/each}
+      {#if view.pending.length > 8}
+        <span class="text-(--slate-600) font-mono">+{view.pending.length - 8}</span>
+      {/if}
     </div>
   {/if}
 
@@ -730,6 +798,11 @@
       {#if activeFocus.meta}
         <div class="text-(--slate-300)" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
           {activeFocus.meta}
+        </div>
+      {/if}
+      {#if activeFocus.driftNote}
+        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 text-xs" style="color: var(--warn)">
+          {activeFocus.driftNote}
         </div>
       {/if}
     </div>

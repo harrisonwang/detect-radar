@@ -14,9 +14,9 @@ We process your exit IP, browser environment metadata, and network leak test sig
 
 Recent exits on the home page (`localStorage`) as well as the last two successful runs on the dedicated DNS, WebRTC, and IPv6 leak test pages (`IndexedDB`) are stored locally inside your browser only so you can compare configuration changes, and can be cleared at any time.
 
-## Split-Routing Check ("What Sites See")
+## Split-Routing Test
 
-Only when you explicitly click **Check Split** on the home Network Identity card does your browser send credential-free public echo requests directly to the listed third-party endpoints (`perfops.byte-test.com`, `necaptcha.nosdn.127.net`, `myip.ipip.net`, `chatgpt.com`, `claude.ai`, `grok.com`, `www.perplexity.ai`, `linux.do`, `www.nodeseek.com`, `www.v2ex.com`, `www.producthunt.com`, `registry.npmjs.org`, `checkip.amazonaws.com`, `www.notion.so`, `www.paypal.com`, `wise.com`, `x.com`, `gateway.discord.gg`, `www.okx.com`, `coinbase.com`, `polymarket.com`) to read the exit IP each site observes (each endpoint receives your request under its own privacy policy). No third-party split-routing requests are made unless you click the button, and those results stay in browser memory without being uploaded to DetectRadar servers.
+When you visit the dedicated [Split Routing Test](/en/split-routing-test/) page, your browser sends credential-free requests directly to the listed third-party public echo endpoints (`perfops.byte-test.com`, `necaptcha.nosdn.127.net`, `myip.ipip.net`, `chatgpt.com`, `claude.ai`, `grok.com`, `www.perplexity.ai`, `linux.do`, `www.nodeseek.com`, `www.v2ex.com`, `www.producthunt.com`, `registry.npmjs.org`, `checkip.amazonaws.com`, `www.notion.so`, `wise.com`, `www.lemonsqueezy.com`, `x.com`, `gateway.discord.gg`, `www.okx.com`, `coinbase.com`, `polymarket.com`) to observe each exit IP and latency (each endpoint receives your request under its own privacy policy). The home page and other pages do not send these third-party split-routing probes; optional local baselines and last-run snapshots on the split-routing page stay in your browser `localStorage` and are never uploaded to DetectRadar servers.
 
 ## Feedback
 

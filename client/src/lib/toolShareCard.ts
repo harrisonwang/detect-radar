@@ -4,6 +4,7 @@ import { maskIP, maskIPsInText } from './ipDisplay';
 import type { DNSExit } from './types';
 import type { WebRTCVerdictReason, WebRTCVerdictState } from './webrtcCheck';
 import type { IPv6VerdictReason, IPv6VerdictState, StackExit } from './ipv6Check';
+import { countryFlag, type SplitView } from './splitRoute';
 
 const W = 1200;
 const H = 840;
@@ -1176,5 +1177,127 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
   );
 
   drawFooter(ctx, locale === 'en' ? 'detectradar.com/en/ipv6-leak-test/' : 'detectradar.com/ipv6-leak-test/', locale);
+  return toPngBlob(canvas, locale);
+}
+
+export interface SplitShareCardInput {
+  time: number;
+  headline: string;
+  subline: string;
+  view: SplitView;
+  hasDrift?: boolean;
+  locale?: Locale;
+}
+
+export async function renderSplitShareCard(data: SplitShareCardInput): Promise<Blob> {
+  if (document.fonts?.ready) await document.fonts.ready;
+  const locale: Locale = data.locale ?? 'zh-CN';
+  const m = getMessages(locale);
+  const sp = m.split;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(SCALE, SCALE);
+
+  drawBackground(ctx);
+  drawHeader(ctx, sp.share.cardSubtitle, data.time);
+
+  const cardY = 102;
+  const cardW = W - PAD * 2;
+  const cardH = H - cardY - PAD - 28;
+  panel(ctx, PAD, cardY, cardW, cardH);
+
+  const accent = data.view.exitCount === 0 ? C.unknown : data.hasDrift ? C.warn : C.sig;
+  const soft = data.view.exitCount === 0 ? C.unknownSoft : data.hasDrift ? C.warnSoft : C.sigSoft;
+  drawVerdictBand(ctx, cardY, cardW, accent, soft, data.headline, data.subline, locale);
+
+  const bodyY = cardY + 102;
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD, bodyY);
+  ctx.lineTo(PAD + cardW, bodyY);
+  ctx.stroke();
+
+  const allGroups = [...data.view.groups, ...(data.view.terminalGroup ? [data.view.terminalGroup] : [])];
+  const maxGroups = 5;
+  const visibleGroups = allGroups.slice(0, maxGroups);
+  const availH = cardY + cardH - bodyY - 24;
+  const rowGap = 12;
+  const eachH = Math.min(110, Math.floor((availH - rowGap * Math.max(0, visibleGroups.length - 1)) / Math.max(1, visibleGroups.length)));
+
+  const leftOriginX = PAD + 36;
+  const originW = 104;
+  const trunkX = leftOriginX + originW + 34;
+  const branchX = trunkX + 34;
+  const branchW = PAD + cardW - branchX - 28;
+
+  const originMidY = bodyY + 20 + ((visibleGroups.length * eachH + Math.max(0, visibleGroups.length - 1) * rowGap) / 2);
+  panel(ctx, leftOriginX, originMidY - 18, originW, 36, 'rgba(15, 23, 42, 0.92)', 8);
+  drawText(ctx, sp.browser, leftOriginX + originW / 2, originMidY, { font: font(13, 600), color: C.white, align: 'center' });
+
+  let curY = bodyY + 20;
+  for (const g of visibleGroups) {
+    const headMidY = curY + 22;
+
+    // Fork connector
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(leftOriginX + originW + 4, originMidY);
+    ctx.lineTo(trunkX, originMidY);
+    ctx.lineTo(trunkX, headMidY);
+    ctx.lineTo(branchX - 8, headMidY);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(branchX - 13, headMidY - 4);
+    ctx.lineTo(branchX - 7, headMidY);
+    ctx.lineTo(branchX - 13, headMidY + 4);
+    ctx.stroke();
+
+    panel(ctx, branchX, curY, branchW, eachH, 'rgba(15, 23, 42, 0.65)', 10);
+    const flag = countryFlag(g.countryCode);
+    const titleStr = `${flag ? `${flag} ` : ''}${g.place}`.trim();
+    const metaRight = [
+      maskIP(g.ip),
+      typeof g.avgLatencyMs === 'number' ? `${g.avgLatencyMs}ms` : '',
+      g.isIPv6 ? 'IPv6' : '',
+    ].filter(Boolean).join(' · ');
+
+    drawText(ctx, truncate(ctx, titleStr, branchW * 0.48), branchX + 16, curY + 22, {
+      font: font(14, 600),
+      color: C.white,
+    });
+    drawText(ctx, truncate(ctx, metaRight, branchW * 0.46), branchX + branchW - 16, curY + 22, {
+      font: font(12.5, 400, MONO),
+      color: C.slate400,
+      align: 'right',
+    });
+
+    const rowSummary = g.rows
+      .map((r) => `${r.label}: ${r.leaves.map((l) => l.label).join(' / ')}`)
+      .join('   ·   ');
+    ctx.font = font(12.5);
+    drawText(ctx, truncate(ctx, rowSummary, branchW - 32), branchX + 16, curY + Math.min(eachH - 20, 56), {
+      font: font(12.5),
+      color: C.slate300,
+    });
+
+    curY += eachH + rowGap;
+  }
+
+  if (allGroups.length > maxGroups) {
+    drawText(
+      ctx,
+      `+${allGroups.length - maxGroups} ${locale === 'en' ? 'more exits' : '个更多出口'}`,
+      branchX,
+      Math.min(curY + 8, cardY + cardH - 14),
+      { font: font(12, 400, MONO), color: C.slate500 },
+    );
+  }
+
+  drawFooter(ctx, locale === 'en' ? 'detectradar.com/en/split-routing-test/' : 'detectradar.com/split-routing-test/', locale);
   return toPngBlob(canvas, locale);
 }

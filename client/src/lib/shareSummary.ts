@@ -7,6 +7,7 @@ import type { ReportModel, ReadoutRow } from './report';
 import type { CompareSession, DNSExit, DNSVerdict } from './types';
 import type { WebRTCVerdictReason, WebRTCVerdictState } from './webrtcCheck';
 import { ipv6MTUAsymmetry, type IPv6VerdictReason, type IPv6VerdictState, type StackExit } from './ipv6Check';
+import { countryFlag, type SplitView } from './splitRoute';
 
 const SITE_ORIGIN = 'https://detectradar.com';
 
@@ -382,6 +383,48 @@ export function formatIPv6ShareText(data: IPv6ShareTextInput, locale: Locale = '
   }
 
   lines.push(kv(s.retestLabel, `${SITE_ORIGIN}${localePath('/ipv6-leak-test/', locale)}`, locale));
+  return maskIPsInPlainText(lines.join('\n'));
+}
+
+export interface SplitShareTextInput {
+  headline: string;
+  view: SplitView;
+  baselineSummary?: string | null;
+  diffSummary?: string | null;
+}
+
+export function formatSplitShareText(data: SplitShareTextInput, locale: Locale = 'zh-CN'): string {
+  const m = getMessages(locale);
+  const sh = m.split.share;
+  const lines: string[] = [sh.textTitle];
+
+  lines.push(kv(sh.summaryLabel, data.headline, locale));
+
+  const allGroups = [...data.view.groups, ...(data.view.terminalGroup ? [data.view.terminalGroup] : [])];
+  for (const g of allGroups) {
+    const flag = countryFlag(g.countryCode);
+    const meta = [
+      `${flag ? `${flag} ` : ''}${g.place}`.trim(),
+      g.asn || undefined,
+      typeof g.avgLatencyMs === 'number' ? `${g.avgLatencyMs}ms` : undefined,
+      g.isIPv6 ? 'IPv6' : undefined,
+    ];
+    const head = formatExitLine(g.ip, meta, [], locale);
+    const sites = joinList(g.leaves.map((l) => l.label), locale);
+    lines.push(locale === 'en' ? `  • ${head}: ${sites}` : `  • ${head}：${sites}`);
+  }
+
+  if (data.view.failed.length > 0) {
+    lines.push(kv(sh.unreachableLabel, joinList(data.view.failed.map((l) => l.label), locale), locale));
+  }
+  if (data.baselineSummary) {
+    lines.push(kv(sh.baselineLabel, cleanPeriod(data.baselineSummary), locale));
+  }
+  if (data.diffSummary) {
+    lines.push(kv(sh.diffLabel, cleanPeriod(data.diffSummary), locale));
+  }
+
+  lines.push(kv(sh.retestLabel, `${SITE_ORIGIN}${localePath('/split-routing-test/', locale)}`, locale));
   return maskIPsInPlainText(lines.join('\n'));
 }
 

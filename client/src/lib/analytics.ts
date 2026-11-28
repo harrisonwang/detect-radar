@@ -1,8 +1,8 @@
 import { detectClientLocale } from '../i18n';
 import { isAutomatedCrawler } from './crawler';
 
-export type ToolPage = 'home' | 'dns' | 'webrtc' | 'ipv6';
-export type SpecialistTool = 'dns' | 'webrtc' | 'ipv6';
+export type ToolPage = 'home' | 'dns' | 'webrtc' | 'ipv6' | 'split';
+export type SpecialistTool = 'dns' | 'webrtc' | 'ipv6' | 'split';
 
 type UmamiProps = Record<string, string | number | boolean>;
 
@@ -32,5 +32,6 @@ export function specialistToolFromHref(href?: string): SpecialistTool | null {
   if (normalized.startsWith('/dns-leak-test')) return 'dns';
   if (normalized.startsWith('/webrtc-leak-test')) return 'webrtc';
   if (normalized.startsWith('/ipv6-leak-test')) return 'ipv6';
+  if (normalized.startsWith('/split-routing-test')) return 'split';
   return null;
 }

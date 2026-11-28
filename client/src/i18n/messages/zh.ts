@@ -174,7 +174,7 @@ export const zh = {
       minsAgo: (n: number) => `${n} 分钟前`,
       hoursAgo: (n: number) => `${n} 小时前`,
       daysAgo: (n: number) => `${n} 天前`,
-      noChange: '与上次一致',
+      noChange: '无变化',
       exitSwitched: '出口已换',
       remainingMore: (first: string, count: number) => `${first} 等 ${count} 项`,
       resolved: (items: string) => `${items} 已解决`,
@@ -567,7 +567,7 @@ export const zh = {
       curMissingPrevious: '当时未获取',
       exitIPChanged: '出口 IP 有变化',
       sameProvidersNewIPs: 'DNS 服务商未变，地址有变化',
-      identical: '与上次一致',
+      identical: '无变化',
     },
     flow: {
       browserNode: '你的浏览器',

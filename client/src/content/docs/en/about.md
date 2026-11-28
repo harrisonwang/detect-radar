@@ -7,7 +7,7 @@ locale: "en"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-11-27"
+dateModified: "2026-11-28"
 hasFaqs: true
 ---
 
@@ -15,12 +15,12 @@ Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter
 
 ## What Is Checked
 
-- **Exit IP & Network Type**: Identifies geolocation, ISP/organization, and ASN, distinguishing consumer residential/mobile ISPs from cloud and hosting providers. Also shows Cloudflare Radar 30-day ASN-level human traffic ratio (network background context, not an individual IP score), public blocklists, open proxy ports, and Tor exit lists.
-- **Connection Characteristics (Beta)**: Compares same-window HTTP RTT against server-side TCP RTT (RTT delta) and inspects peer TCP MSS via read-only server kernel socket queries to estimate path MTU (`MSS+40` for IPv4, `MSS+60` for IPv6). Outputs non-mutually-exclusive labels (`No Obvious Anomalies`, `PPPoE Characteristics`, `Low MTU Link`, `Suspected Tunneling`, `Suspected Proxy Relay`, `Inconclusive`) for informational reference only; excluded from scoring.
+- **Exit IP & Network Type**: Identifies geolocation, ISP/organization, and ASN, distinguishing consumer residential/mobile ISPs from cloud and hosting providers. Also shows Cloudflare Radar 30-day ASN-level human traffic ratio (network background context, not an individual IP score), public blocklists, and Tor exit lists.
+- **Connection Characteristics (Beta)**: Compares same-window HTTP RTT against server-side TCP RTT (RTT delta) and inspects peer TCP MSS via read-only server kernel socket queries to estimate path MTU (`MSS+40` for IPv4, `MSS+60` for IPv6). Outputs non-mutually-exclusive labels (`No Obvious Anomalies`, `Likely Residential`, `Suspected VPN`, `Suspected Proxy`, `Inconclusive`) for informational reference only; excluded from scoring.
 - **Timezone & Language**: Checks whether your browser timezone and preferred language align with the exit IP region. Hardware specs (CPU cores, RAM, touch points) are shown for context only and are never penalized.
 - **Network Leaks**: Tests whether DNS lookups, WebRTC ICE candidates, or IPv6 traffic bypass your current exit.
 - **Browser Fingerprint**: Checks whether native Canvas or Audio APIs appear overridden (hooked), checks `navigator.webdriver`, and verifies that the WebGL GPU renderer matches your declared OS (checked against OS only, never exit country).
-- **Strict vs. Daily Mode**: Strict mode evaluates all signals including timezone, language, datacenter IPs, and fingerprint hooks. Daily mode focuses on leaks and high-risk IP flags (blocklists, known proxies, open proxy ports, high fraud score, WebGL OS mismatch, automation), showing timezone, language, clean datacenter IPs, and hooks as informational only.
+- **Strict vs. Daily Mode & Local History**: Strict mode evaluates all signals including timezone, language, datacenter IPs, and fingerprint hooks. Daily mode focuses on leaks and high-risk IP flags (blocklists, known proxies, high fraud score, WebGL OS mismatch, automation), showing timezone, language, clean datacenter IPs, and hooks as informational only. Recent checks are stored locally in your browser only, showing an inline before/after diff (`vs. previous`) and a local recent exits list after switching nodes.
 
 <h2 id="dns">How DNS Leak Detection Works</h2>
 
@@ -51,14 +51,13 @@ Both the [IPv6 Leak Test](/en/ipv6-leak-test/) and the home diagnostic probe ded
 
 The bottom strip of the home Network Identity card observes two independent transport signals on your live connection: same-window **RTT Delta** (HTTP RTT minus server-side TCP RTT) and **Estimated MTU** derived from peer TCP MSS (`MSS+40` for IPv4, `MSS+60` for IPv6) via read-only server kernel queries (`NETLINK_SOCK_DIAG`). Because both signals are orthogonal, output tags are **non-mutually-exclusive** (for example, a residential PPPoE proxy or a proxy node using a WireGuard exit can match two tags simultaneously):
 
-- **No Obvious Anomalies**: Both RTT delta and estimated MTU were observed without triggering encapsulation or relay signals (connections classified as mobile cellular or clamped at the probe server's own link MTU ceiling do not trigger false tunneling alerts).
-- **PPPoE Characteristics**: Unclamped estimated MTU equals `1492` (IPv4 MSS `1452` / IPv6 MSS `1432`), typical of PPPoE broadband access.
-- **Low MTU Link**: Non-hosting, non-mobile-classified ISP exit without proxy RTT delta whose estimated MTU is below `1492`, common on cellular links, low-MTU broadband, or WireGuard/IPsec tunnels.
-- **Suspected Tunneling**: Hosting exit with estimated MTU below `1492`, or low MTU combined with proxy RTT delta (e.g. WireGuard, WARP, IPsec, or OpenVPN).
-- **Suspected Proxy Relay**: Same-window RTT delta reaches `max(30 ms, server TCP RTT × 20%)`, suggesting the TCP connection is terminated and relayed at a proxy node.
-- **Inconclusive**: Shown when either RTT delta or estimated MTU could not be observed and no positive characteristic matched, separating missing evidence from a clean result.
+- **No Obvious Anomalies**: Both RTT delta and estimated MTU were observed without triggering VPN or proxy relay signals (connections classified as mobile cellular or clamped at the probe server's own link MTU ceiling do not trigger false alerts).
+- **Likely Residential**: Non-hosting exit with unclamped estimated MTU equal to `1492` (IPv4 MSS `1452` / IPv6 MSS `1432`), typical of home PPPoE broadband (though some small-office lines look similar).
+- **Suspected VPN**: Hosting exit with estimated MTU below `1492`, or low MTU combined with proxy RTT delta (e.g. VPNs, WireGuard, WARP, IPsec, or OpenVPN).
+- **Suspected Proxy**: Same-window RTT delta reaches `max(30 ms, server TCP RTT × 20%)`, suggesting web traffic is terminated and relayed through a proxy server.
+- **Inconclusive**: Shown when either RTT delta or estimated MTU could not be observed and no positive characteristic matched, separating incomplete sampling from a clean result.
 
-Caveats: MTU `1492` is not exclusive to PPPoE, and PPPoE itself can support `1500` MTU; when a probe server's own interface MTU is below `1500` (e.g. `1460` on some cloud VPCs), readings hitting that ceiling are marked clamped (`mtu_clamped`) and `1492` PPPoE vs. `1500` Ethernet cannot be distinguished; unclassified cellular connections may still trigger the neutral "Low MTU Link" badge; the current implementation inspects RTT delta and MSS/MTU only and does not claim OS TCP fingerprinting; and "No Obvious Anomalies" does not prove a direct connection or absence of a proxy. All Connection Characteristics readings and tags are Beta informational signals only and are excluded from risk scoring.
+Caveats: MTU `1492` is not exclusive to home broadband, and residential PPPoE links can also use `1500` MTU; when a probe server's own interface MTU is below `1500` (e.g. `1460` on some cloud VPCs), readings hitting that ceiling are marked clamped (`mtu_clamped`) and `1492` vs. `1500` cannot be distinguished; the current implementation inspects RTT delta and MSS/MTU only and does not claim OS TCP fingerprinting; and "No Obvious Anomalies" does not prove a direct connection or absence of a proxy. All Connection Characteristics readings and tags are Beta informational signals only and are excluded from risk scoring.
 
 <h2 id="boundaries">Scope & Privacy</h2>
 
@@ -69,7 +68,7 @@ Caveats: MTU `1492` is not exclusive to PPPoE, and PPPoE itself can support `150
 <h2 id="sources">Data Sources & Open Source</h2>
 
 - **Geolocation & ASN**: Combines offline IP2Location / DB-IP databases, ip2region (Mainland China), PeeringDB global ISP ASNs, Team Cymru live BGP lookups, and rDNS heuristics.
-- **Public Reputation & Ports**: Checks Spamhaus, SpamCop, Barracuda, and DroneBL public DNSBLs, Shodan InternetDB open ports, and the official Tor exit list.
+- **Public Reputation**: Checks Spamhaus, SpamCop, Barracuda, and DroneBL public DNSBLs and the official Tor exit list (DetectRadar never actively scans user ports).
 - **Human Traffic Ratio**: Powered by Cloudflare Radar 30-day ASN HTTP traffic statistics (cached for 24 hours in Redis), reflecting overall ASN composition rather than an individual IP.
 - **Live DNS, STUN & Dual-Stack Probes**: Operated on self-hosted CoreDNS + DNSTap authoritative nameservers, a same-domain RFC 5389 UDP STUN server (`3478/udp`), and dedicated single-stack endpoints (`4.detectradar.com` / `6.detectradar.com`).
 - **Open Source**: DetectRadar is an independent, free, zero-signup project published under the MIT license on <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>.
@@ -96,7 +95,7 @@ When troubleshooting why your browser and terminal route through different exits
 curl -s https://detectradar.com/c/<code>
 ```
 
-Your terminal receives an immediate plain-text comparison of both IPs, regions, ASNs, network types, MTU differences, and common split-tunnel causes, while the browser page updates automatically and includes the comparison in exported share summaries and cards (with IPs masked).
+Your terminal receives an immediate plain-text comparison of both IPs, regions, ASNs, network types, MTU differences, and common split-tunnel causes, while the browser page displays a compact status pill (`Terminal matches` / `Terminal split` / `Same network`, hover or click for full terminal exit details) and includes the comparison in exported share summaries and cards (with IPs masked).
 
 ### 3. Test Terminal DNS Resolvers
 

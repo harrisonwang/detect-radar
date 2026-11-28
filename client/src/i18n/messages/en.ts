@@ -182,7 +182,7 @@ export const en = {
       minsAgo: (n: number) => `${n}m ago`,
       hoursAgo: (n: number) => `${n}h ago`,
       daysAgo: (n: number) => `${n}d ago`,
-      noChange: 'Same as previous',
+      noChange: 'No change',
       exitSwitched: 'Exit changed',
       remainingMore: (first: string, count: number) => `${first} +${count - 1}`,
       resolved: (items: string) => `${items} resolved`,
@@ -579,7 +579,7 @@ export const en = {
       curMissingPrevious: 'Previously unavailable',
       exitIPChanged: 'Exit IP changed',
       sameProvidersNewIPs: 'Same DNS providers, different resolver IPs',
-      identical: 'Same as previous check',
+      identical: 'No change',
     },
     flow: {
       browserNode: 'Your Browser',

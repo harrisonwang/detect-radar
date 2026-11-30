@@ -1,8 +1,11 @@
 package adapter
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"detect-radar/internal/model"
@@ -10,6 +13,38 @@ import (
 
 type IPAPIISAdapter struct {
 	RemoteBase
+}
+
+type ipapisCompany struct {
+	Name    string `json:"name"`
+	Domain  string `json:"domain"`
+	Network string `json:"network"`
+	Type    string `json:"type"`
+}
+
+func (c *ipapisCompany) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil
+	}
+	if trimmed[0] == '"' {
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return err
+		}
+		c.Name = strings.TrimSpace(s)
+		return nil
+	}
+	if trimmed[0] == '{' {
+		type alias ipapisCompany
+		var a alias
+		if err := json.Unmarshal(trimmed, &a); err != nil {
+			return err
+		}
+		*c = ipapisCompany(a)
+		return nil
+	}
+	return nil
 }
 
 type ipapisResponse struct {
@@ -57,40 +92,7 @@ type ipapisResponse struct {
 	IsRelay      bool `json:"is_relay"`
 	IsHosting    bool `json:"is_hosting"`
 
-	Company *struct {
-		Name    string `json:"name"`
-		Domain  string `json:"domain"`
-		Network string `json:"network"`
-		Type    string `json:"type"`
-	} `json:"company,omitempty"`
-
-	Datacenter *struct {
-		Name    string `json:"name"`
-		Network string `json:"network"`
-	} `json:"datacenter,omitempty"`
-
-	VPN *struct {
-		Name    string `json:"name"`
-		Network string `json:"network"`
-	} `json:"vpn,omitempty"`
-
-	Proxy *struct {
-		Type string `json:"type"`
-	} `json:"proxy,omitempty"`
-
-	Tor *struct {
-		IsRelay bool   `json:"is_relay"`
-		IsExit  bool   `json:"is_exit"`
-		Name    string `json:"name,omitempty"`
-	} `json:"tor,omitempty"`
-
-	Abuse *struct {
-		Name    string `json:"name"`
-		Email   string `json:"email"`
-		Address string `json:"address"`
-		Phone   string `json:"phone"`
-		Network string `json:"network"`
-	} `json:"abuse,omitempty"`
+	Company *ipapisCompany `json:"company,omitempty"`
 }
 
 func NewIPAPIISAdapter(apiKey string) *IPAPIISAdapter {

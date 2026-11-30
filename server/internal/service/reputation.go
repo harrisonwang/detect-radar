@@ -9,10 +9,17 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"detect-radar/internal/config"
 	"detect-radar/internal/model"
+)
+
+const (
+	defaultReputationCacheTTL     = time.Hour
+	defaultReputationMaxCacheSize = 10000
+	reputationCleanupInterval     = 15 * time.Minute
 )
 
 type ReputationService struct {
@@ -22,7 +29,15 @@ type ReputationService struct {
 	torExits map[string]struct{}
 	torMu    sync.RWMutex
 
-	cache sync.Map
+	cache           sync.Map
+	cacheCount      atomic.Int64
+	cacheTTL        time.Duration
+	maxCacheEntries int
+	lookupHostFunc  func(ctx context.Context, host string) ([]string, error)
+	nowFunc         func() time.Time
+
+	stop      chan struct{}
+	closeOnce sync.Once
 }
 
 type cachedReputation struct {
@@ -54,14 +69,98 @@ var weakProxyPorts = map[int]string{
 
 func NewReputationService(cfg config.ReputationConfig) *ReputationService {
 	s := &ReputationService{
-		cfg:      cfg,
-		client:   &http.Client{Timeout: 5 * time.Second},
-		torExits: map[string]struct{}{},
+		cfg:             cfg,
+		client:          &http.Client{Timeout: 5 * time.Second},
+		torExits:        map[string]struct{}{},
+		cacheTTL:        defaultReputationCacheTTL,
+		maxCacheEntries: defaultReputationMaxCacheSize,
+		stop:            make(chan struct{}),
 	}
 	if cfg.Enabled && cfg.TorListURL != "" {
 		go s.refreshTorLoop()
 	}
+	go s.cleanupCacheLoop()
 	return s
+}
+
+func (s *ReputationService) Close() {
+	s.closeOnce.Do(func() {
+		if s.stop != nil {
+			close(s.stop)
+		}
+	})
+}
+
+func (s *ReputationService) now() time.Time {
+	if s.nowFunc != nil {
+		return s.nowFunc()
+	}
+	return time.Now()
+}
+
+func (s *ReputationService) effectiveCacheTTL() time.Duration {
+	if s.cacheTTL > 0 {
+		return s.cacheTTL
+	}
+	return defaultReputationCacheTTL
+}
+
+func (s *ReputationService) effectiveMaxCacheEntries() int {
+	if s.maxCacheEntries > 0 {
+		return s.maxCacheEntries
+	}
+	return defaultReputationMaxCacheSize
+}
+
+func (s *ReputationService) cleanupCacheLoop() {
+	ticker := time.NewTicker(reputationCleanupInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ticker.C:
+			s.pruneCache(false)
+		case <-s.stop:
+			return
+		}
+	}
+}
+
+func (s *ReputationService) pruneCache(enforceLimit bool) {
+	now := s.now()
+	ttl := s.effectiveCacheTTL()
+	var remaining int64
+	s.cache.Range(func(k, v any) bool {
+		c, ok := v.(cachedReputation)
+		if !ok || now.Sub(c.createdAt) >= ttl {
+			s.cache.Delete(k)
+			return true
+		}
+		remaining++
+		return true
+	})
+	limit := int64(s.effectiveMaxCacheEntries())
+	if enforceLimit && remaining >= limit {
+		toDrop := remaining - limit + 1
+		s.cache.Range(func(k, _ any) bool {
+			if toDrop <= 0 {
+				return false
+			}
+			s.cache.Delete(k)
+			remaining--
+			toDrop--
+			return true
+		})
+	}
+	s.cacheCount.Store(remaining)
+}
+
+func (s *ReputationService) storeCache(ip string, res *model.ReputationResult) {
+	if s.cacheCount.Load() >= int64(s.effectiveMaxCacheEntries()) {
+		s.pruneCache(true)
+	}
+	if _, loaded := s.cache.Swap(ip, cachedReputation{result: res, createdAt: s.now()}); !loaded {
+		s.cacheCount.Add(1)
+	}
 }
 
 func (s *ReputationService) Check(ctx context.Context, ip string) *model.ReputationResult {
@@ -80,8 +179,11 @@ func (s *ReputationService) Check(ctx context.Context, ip string) *model.Reputat
 
 	if v, ok := s.cache.Load(ip); ok {
 		c := v.(cachedReputation)
-		if time.Since(c.createdAt) < time.Hour {
+		if s.now().Sub(c.createdAt) < s.effectiveCacheTTL() {
 			return c.result
+		}
+		if _, deleted := s.cache.LoadAndDelete(ip); deleted {
+			s.cacheCount.Add(-1)
 		}
 	}
 
@@ -161,7 +263,7 @@ func (s *ReputationService) Check(ctx context.Context, ip string) *model.Reputat
 	}
 	res.Recommendation = reputationRecommendation(res)
 
-	s.cache.Store(ip, cachedReputation{result: res, createdAt: time.Now()})
+	s.storeCache(ip, res)
 	return res
 }
 
@@ -199,18 +301,38 @@ func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) (sources 
 	if !ok {
 		return nil, false
 	}
-	for _, zone := range dnsblZones {
+	lookup := s.lookupHostFunc
+	if lookup == nil {
+		lookup = net.DefaultResolver.LookupHost
+	}
+	hits := make([]bool, len(dnsblZones))
+	pblHits := make([]bool, len(dnsblZones))
+	var wg sync.WaitGroup
+	for i, zone := range dnsblZones {
 		if ctx.Err() != nil {
 			break
 		}
-		addrs, err := net.DefaultResolver.LookupHost(ctx, rev+"."+zone)
-		if err != nil {
-			continue
-		}
-		if dnsblHit(zone, addrs) {
+		wg.Add(1)
+		go func(idx int, z string) {
+			defer wg.Done()
+			addrs, err := lookup(ctx, rev+"."+z)
+			if err != nil {
+				return
+			}
+			if dnsblHit(z, addrs) {
+				hits[idx] = true
+			}
+			if dnsblPBL(z, addrs) {
+				pblHits[idx] = true
+			}
+		}(i, zone)
+	}
+	wg.Wait()
+	for i, zone := range dnsblZones {
+		if hits[i] {
 			sources = append(sources, zone)
 		}
-		if dnsblPBL(zone, addrs) {
+		if pblHits[i] {
 			pbl = true
 		}
 	}
@@ -228,8 +350,13 @@ func (s *ReputationService) refreshTorLoop() {
 	s.refreshTorList()
 	ticker := time.NewTicker(6 * time.Hour)
 	defer ticker.Stop()
-	for range ticker.C {
-		s.refreshTorList()
+	for {
+		select {
+		case <-ticker.C:
+			s.refreshTorList()
+		case <-s.stop:
+			return
+		}
 	}
 }
 

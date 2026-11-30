@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"log"
 	"strings"
 	"sync"
@@ -12,6 +13,18 @@ import (
 	"detect-radar/internal/model"
 	"detect-radar/internal/util"
 )
+
+const (
+	defaultRemoteTimeout    = 3 * time.Second
+	remoteRateLimitCooldown = 10 * time.Minute
+	remoteFailureCooldown   = 5 * time.Minute
+	remoteFailThreshold     = 3
+)
+
+type remoteSourceState struct {
+	consecutiveFails int
+	cooldownUntil    time.Time
+}
 
 type ipIntelCache interface {
 	GetBasic(ctx context.Context, ip string) (*model.IPIntel, error)
@@ -48,6 +61,10 @@ type IPIntelService struct {
 	inflightMu sync.Mutex
 	inflight   map[string]*inflightLookup
 
+	remoteHealthMu sync.Mutex
+	remoteHealth   map[string]*remoteSourceState
+	remoteTimeout  time.Duration
+
 	nowFunc func() time.Time
 }
 
@@ -63,6 +80,8 @@ func NewIPIntelService(registry *adapter.Registry, redisCache *cache.RedisCache,
 		radarService:    radarService,
 		cnGeo:           cnGeo,
 		inflight:        make(map[string]*inflightLookup),
+		remoteHealth:    make(map[string]*remoteSourceState),
+		remoteTimeout:   defaultRemoteTimeout,
 		nowFunc:         time.Now,
 	}
 }
@@ -286,12 +305,30 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	}
 
 	l3QuotaBlocked := false
+	remoteSucceeded := false
+	var (
+		radarPrefetchASN string
+		radarPrefetchCh  chan *float64
+	)
+	if allowL3 && shouldDeepScan && s.radarService != nil && s.radarService.IsEnabled() && intel.ASN != "" {
+		radarPrefetchASN = intel.ASN
+		radarPrefetchCh = make(chan *float64, 1)
+		go func(asn string) {
+			ratio, err := s.radarService.GetHumanRatio(ctx, asn)
+			if err == nil {
+				radarPrefetchCh <- ratio
+			} else {
+				radarPrefetchCh <- nil
+			}
+		}(radarPrefetchASN)
+	}
 	if allowL3 && shouldDeepScan {
 		remoteIntel, blocked := s.lookupRemote(ctx, ip, opts.PreferSource)
 		if blocked {
 			l3QuotaBlocked = true
 		}
 		if remoteIntel != nil {
+			remoteSucceeded = true
 			intel = s.merge(intel, remoteIntel)
 			if cnGeo != nil {
 				applyCNGeo(intel, cnGeo)
@@ -311,6 +348,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 			l3QuotaBlocked = true
 		}
 		if secondIntel != nil {
+			remoteSucceeded = true
 			if secondIntel.IsHosting {
 				intel.IsHosting = true
 				intel.UsageType = "hosting"
@@ -333,9 +371,14 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	}
 
 	if s.radarService != nil && s.radarService.IsEnabled() && intel.ASN != "" {
-		humanRatio, err := s.radarService.GetHumanRatio(ctx, intel.ASN)
-		if err == nil && humanRatio != nil {
-			intel.HumanRatio = humanRatio
+		if radarPrefetchCh != nil && intel.ASN == radarPrefetchASN {
+			if ratio := <-radarPrefetchCh; ratio != nil {
+				intel.HumanRatio = ratio
+			}
+		} else {
+			if humanRatio, err := s.radarService.GetHumanRatio(ctx, intel.ASN); err == nil && humanRatio != nil {
+				intel.HumanRatio = humanRatio
+			}
 		}
 	}
 
@@ -346,7 +389,8 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	}
 
 	if s.cache != nil {
-		s.setCache(ctx, ip, intel, opts.DeepScan && !l3QuotaBlocked)
+		writeDeep := opts.DeepScan && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
+		s.setCache(ctx, ip, intel, writeDeep)
 	}
 
 	return intel, nil
@@ -400,16 +444,84 @@ func (s *IPIntelService) warnL3QuotaOnce(day string, current, limit int) {
 	}
 }
 
+func (s *IPIntelService) effectiveRemoteTimeout() time.Duration {
+	if s.remoteTimeout > 0 {
+		return s.remoteTimeout
+	}
+	return defaultRemoteTimeout
+}
+
+func (s *IPIntelService) isRemoteCoolingDown(name string) bool {
+	s.remoteHealthMu.Lock()
+	defer s.remoteHealthMu.Unlock()
+	st, ok := s.remoteHealth[name]
+	if !ok || st.cooldownUntil.IsZero() {
+		return false
+	}
+	return s.now().Before(st.cooldownUntil)
+}
+
+func (s *IPIntelService) recordRemoteSuccess(name string) {
+	s.remoteHealthMu.Lock()
+	defer s.remoteHealthMu.Unlock()
+	if st, ok := s.remoteHealth[name]; ok {
+		st.consecutiveFails = 0
+		st.cooldownUntil = time.Time{}
+	}
+}
+
+func (s *IPIntelService) recordRemoteFailure(name string, err error) {
+	s.remoteHealthMu.Lock()
+	defer s.remoteHealthMu.Unlock()
+	if s.remoteHealth == nil {
+		s.remoteHealth = make(map[string]*remoteSourceState)
+	}
+	st, ok := s.remoteHealth[name]
+	if !ok {
+		st = &remoteSourceState{}
+		s.remoteHealth[name] = st
+	}
+	now := s.now()
+	var statusErr *adapter.HTTPStatusError
+	if errors.As(err, &statusErr) && (statusErr.StatusCode == 429 || statusErr.StatusCode == 403 || statusErr.StatusCode == 401 || statusErr.StatusCode == 402) {
+		st.consecutiveFails = 0
+		st.cooldownUntil = now.Add(remoteRateLimitCooldown)
+		log.Printf("[IPIntel] %s entered %v cooldown after HTTP %d", name, remoteRateLimitCooldown, statusErr.StatusCode)
+		return
+	}
+	st.consecutiveFails++
+	if st.consecutiveFails >= remoteFailThreshold {
+		st.consecutiveFails = 0
+		st.cooldownUntil = now.Add(remoteFailureCooldown)
+		log.Printf("[IPIntel] %s entered %v cooldown after %d consecutive failures", name, remoteFailureCooldown, remoteFailThreshold)
+	}
+}
+
+func (s *IPIntelService) callRemote(ctx context.Context, r adapter.Adapter, ip string) (*model.IPIntel, error) {
+	callCtx, cancel := context.WithTimeout(ctx, s.effectiveRemoteTimeout())
+	defer cancel()
+	intel, err := r.Lookup(callCtx, ip)
+	if err == nil {
+		s.recordRemoteSuccess(r.Name())
+		return intel, nil
+	}
+	s.recordRemoteFailure(r.Name(), err)
+	return nil, err
+}
+
 func (s *IPIntelService) lookupRemote(ctx context.Context, ip, preferSource string) (*model.IPIntel, bool) {
 	remotes := s.registry.Remotes()
 
 	if preferSource != "" {
 		for _, r := range remotes {
 			if r.Name() == preferSource {
+				if s.isRemoteCoolingDown(r.Name()) {
+					break
+				}
 				if !s.tryConsumeL3Quota(ctx) {
 					return nil, true
 				}
-				intel, err := r.Lookup(ctx, ip)
+				intel, err := s.callRemote(ctx, r, ip)
 				if err == nil {
 					return intel, false
 				}
@@ -423,12 +535,15 @@ func (s *IPIntelService) lookupRemote(ctx context.Context, ip, preferSource stri
 		if r.Name() == preferSource {
 			continue
 		}
+		if s.isRemoteCoolingDown(r.Name()) {
+			continue
+		}
 
 		if !s.tryConsumeL3Quota(ctx) {
 			return nil, true
 		}
 
-		intel, err := r.Lookup(ctx, ip)
+		intel, err := s.callRemote(ctx, r, ip)
 		if err == nil {
 			return intel, false
 		}
@@ -445,12 +560,15 @@ func (s *IPIntelService) lookupRemoteExcluding(ctx context.Context, ip, excludeS
 		if r.Name() == excludeSource {
 			continue
 		}
+		if s.isRemoteCoolingDown(r.Name()) {
+			continue
+		}
 
 		if !s.tryConsumeL3Quota(ctx) {
 			return nil, true
 		}
 
-		intel, err := r.Lookup(ctx, ip)
+		intel, err := s.callRemote(ctx, r, ip)
 		if err == nil {
 			return intel, false
 		}

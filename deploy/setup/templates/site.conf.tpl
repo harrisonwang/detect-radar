@@ -13,6 +13,11 @@ map $args $detectradar_cli_en_query {
     default "lang=en&$args";
 }
 
+upstream detectradar_api {
+    server 127.0.0.1:8080;
+    keepalive 32;
+}
+
 server {
     listen 80;
     listen [::]:80;
@@ -64,7 +69,7 @@ server {
 ${ROBOTS_NOINDEX_HEADER}
 
     location = /health {
-        proxy_pass http://127.0.0.1:8080/api/v1/health;
+        proxy_pass http://detectradar_api/api/v1/health;
         add_header Strict-Transport-Security "max-age=63072000" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Robots-Tag "noindex, nofollow" always;
@@ -77,7 +82,7 @@ ${ROBOTS_NOINDEX_HEADER}
     }
 
     location ^~ /api/ {
-        proxy_pass http://127.0.0.1:8080/api/;
+        proxy_pass http://detectradar_api/api/;
         add_header Strict-Transport-Security "max-age=63072000" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Robots-Tag "noindex, nofollow" always;
@@ -103,7 +108,7 @@ ${ROBOTS_NOINDEX_HEADER}
     }
 
     location ^~ /c/ {
-        proxy_pass http://127.0.0.1:8080/c/;
+        proxy_pass http://detectradar_api/c/;
         add_header Strict-Transport-Security "max-age=63072000" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Robots-Tag "noindex, nofollow" always;
@@ -189,7 +194,7 @@ ${ROBOTS_NOINDEX_HEADER}
     }
 
     location @cli_ip {
-        proxy_pass http://127.0.0.1:8080/api/v1/ip/text$is_args$args;
+        proxy_pass http://detectradar_api/api/v1/ip/text$is_args$args;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header Connection "";
@@ -208,7 +213,7 @@ ${ROBOTS_NOINDEX_HEADER}
     }
 
     location @cli_ip_en {
-        proxy_pass http://127.0.0.1:8080/api/v1/ip/text?$detectradar_cli_en_query;
+        proxy_pass http://detectradar_api/api/v1/ip/text?$detectradar_cli_en_query;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header Connection "";

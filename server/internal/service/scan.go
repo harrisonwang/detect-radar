@@ -59,7 +59,23 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 	start := time.Now()
 	clientIP = util.CanonicalIP(clientIP)
 
-	intel, err := s.ipIntel.Lookup(ctx, clientIP, LookupOptions{DeepScan: true})
+	var (
+		intel *model.IPIntel
+		err   error
+		rep   *model.ReputationResult
+	)
+	var wg sync.WaitGroup
+	if s.reputation != nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			repCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			defer cancel()
+			rep = s.reputation.Check(repCtx, clientIP)
+		}()
+	}
+	intel, err = s.ipIntel.Lookup(ctx, clientIP, LookupOptions{DeepScan: true})
+	wg.Wait()
 	if err != nil || intel == nil {
 		intel = &model.IPIntel{IP: clientIP}
 	}
@@ -78,10 +94,7 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 
 	resp.Analysis.Identity = buildIdentity(intel)
 
-	if s.reputation != nil {
-		repCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
-		rep := s.reputation.Check(repCtx, clientIP)
-		cancel()
+	if rep != nil {
 		resp.Analysis.Identity.BlacklistHits = rep.BlacklistSources
 		resp.Analysis.Identity.OpenPorts = rep.OpenPorts
 		resp.Analysis.Identity.OpenProxyPort = rep.OpenProxyPort

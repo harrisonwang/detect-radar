@@ -118,6 +118,7 @@ func main() {
 	defer compareService.Close()
 	defer rttProbes.Close()
 	defer dnsService.Close()
+	defer reputationService.Close()
 	defer services.Scan.Close()
 
 	if cfg.DNS.DNSTapAddr != "" {

@@ -788,7 +788,8 @@ private final class UsageBadgeView: NSView {
 
     init(intel: IPIntel, language: AppLanguage) {
         let kind = IPMasker.usageKind(for: intel)
-        let label = IPMasker.usageBadgeLabel(for: intel, language: language)
+        let label = IPMasker.usageShortLabel(for: intel, language: language)
+        let fullLabel = IPMasker.usageBadgeLabel(for: intel, language: language)
         let textColor: NSColor
         switch kind {
         case .isp:
@@ -814,6 +815,7 @@ private final class UsageBadgeView: NSView {
 
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
+        toolTip = fullLabel
         setContentHuggingPriority(.required, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .horizontal)
 

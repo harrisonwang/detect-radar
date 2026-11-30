@@ -11,7 +11,7 @@ dateModified: "2026-11-30"
 hasFaqs: true
 ---
 
-打开 DetectRadar 就能查看你当前的出口 IP（普通宽带还是机房）、ASN 与所属网段人类流量占比、时区和语言对不对得上、有没有 DNS / WebRTC / IPv6 泄露，以及浏览器指纹是否正常。下面说明各项结果是怎么判断的。
+打开 DetectRadar 就能查看你当前的出口 IP 类型（如数据中心 DCH、住宅 RES、ISP、移动 MOB 等）、ASN 与所属网段人类流量占比、时区和语言对不对得上、有没有 DNS / WebRTC / IPv6 泄露，以及浏览器指纹是否正常。下面说明各项结果是怎么判断的。
 
 ## 检测哪些内容
 
@@ -86,7 +86,7 @@ curl -s https://4.detectradar.com
 curl -s https://6.detectradar.com
 ```
 
-命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），并附带服务端观测到的当前 TCP 连接估算 MTU（无应用层延迟差）；需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`isp` 为普通宽带，`hosting` 为机房，`unknown` 为未知），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
+命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），并附带服务端观测到的当前 TCP 连接估算 MTU（无应用层延迟差）；需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`usage_type` 固定枚举 `isp` / `hosting` / `unknown`，细分国际类型见可选字段 `usage_type_raw`，如 `residential` / `mobile` / `business` / `education` / `datacenter`，住宅代理命中见可选 `is_residential_proxy`），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
 
 ### 2. 浏览器与终端双端出口对比
 

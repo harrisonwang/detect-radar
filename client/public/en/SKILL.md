@@ -89,7 +89,7 @@ Note: Standalone probes return `assessment.state: "unobserved"` if no queries ar
 
 ```text
 Terminal egress check (via HTTPS_PROXY; browser signals not tested):
-- IPv4 exit: 203.0.*.* (Los Angeles, United States · Comcast · AS7922 · Residential / ISP)
+- IPv4 exit: 203.0.*.* (Los Angeles, United States · Comcast · AS7922 · ISP)
 - ASN human traffic: 81.5% (Cloudflare Radar 30-day ASN ratio)
 - IPv6 exit: Unreachable (no IPv6 leak)
 - DNS check: No leak (Cloudflare Public DNS observed)

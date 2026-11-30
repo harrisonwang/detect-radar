@@ -40,11 +40,24 @@ export async function withDNSAssessment(check: DNSCheck, locale?: Locale): Promi
   if (check.verdict?.policy_version === DNS_POLICY_VERSION && !needsLocale) return check;
   try {
     const result = await assessDNSObservation({
-      exit: check.exit, resolvers: check.resolvers,
-      observed_rounds: check.observedRounds, total_rounds: check.totalRounds,
+      exit: check.exit
+        ? {
+            ip: check.exit.ip,
+            country: check.exit.country,
+            network: check.exit.network,
+            ...(check.exit.asn ? { asn: check.exit.asn } : {}),
+            ...(check.exit.type ? { type: check.exit.type } : {}),
+          }
+        : null,
+      resolvers: check.resolvers,
+      observed_rounds: check.observedRounds,
+      total_rounds: check.totalRounds,
     }, locale);
     if (result.verdict.policy_version === DNS_POLICY_VERSION) {
-      return { ...check, ...result, ...(locale ? { locale } : {}) };
+      const mergedExit = result.exit
+        ? { ...result.exit, ...(check.exit?.usageKind ? { usageKind: check.exit.usageKind } : {}) }
+        : check.exit;
+      return { ...check, ...result, exit: mergedExit, ...(locale ? { locale } : {}) };
     }
   } catch {  }
   return { ...check, verdict: check.verdict ?? { state: 'unknown', reason: 'assessment-unavailable' } };

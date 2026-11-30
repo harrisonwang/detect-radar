@@ -284,7 +284,8 @@ export async function renderShareCard(
       ? opts.terminalCompare
       : null;
   const compareStripH = compare ? 64 : 0;
-  const canvasH = H + (compare ? compareStripH + 20 : 0);
+  const idExtraH = 22;
+  const canvasH = H + idExtraH + (compare ? compareStripH + 20 : 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W * SCALE;
@@ -460,34 +461,46 @@ export async function renderShareCard(
         10
       : null;
   const fmtPct = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
-  const idH = rtt ? 152 : 118;
+  const idH = (rtt ? 152 : 118) + idExtraH;
   panel(ctx, PAD, idY, W - PAD * 2, idH);
-  const idCy = idY + (rtt ? 46 : idH / 2);
-  let ix = PAD + 28;
-  text(ctx, m.common.exitIP, ix, idCy - 25, { font: font(12), color: C.slate500 });
-  ctx.font = font(26, 600, MONO);
-  const ipMaxW = locale === "en" ? 270 : 250;
-  const ipText = truncate(ctx, report.identity.masked || "—", ipMaxW);
-  text(ctx, ipText, ix, idCy + 7, {
-    font: font(26, 600, MONO),
+  const colsX = PAD + (locale === "en" ? 416 : 396);
+  const ix = PAD + 28;
+  const leftMaxW = colsX - ix - 22;
+  const topBandH = rtt ? 114 : idH;
+  const colCy = idY + topBandH / 2;
+
+  text(ctx, m.common.exitIP, ix, idY + 24, { font: font(12), color: C.slate500 });
+  ctx.font = font(24, 600, MONO);
+  const ipText = truncate(ctx, report.identity.masked || "—", leftMaxW);
+  text(ctx, ipText, ix, idY + 54, {
+    font: font(24, 600, MONO),
     color: C.white,
   });
-  ctx.font = font(26, 600, MONO);
-  const ipW = Math.min(Math.max(ctx.measureText(ipText).width, 170), ipMaxW);
+
   const usageBadgeState: SignalState =
     report.identity.state === "coherent" &&
     report.identity.ipType === "datacenter"
       ? "unknown"
       : report.identity.state;
-  chip(
-    ctx,
-    ix + ipW + 14,
-    idCy + 3,
-    report.identity.usageLabel,
-    STATE_COLOR[usageBadgeState],
-    STATE_SOFT[usageBadgeState],
-    locale === "en" ? 11.5 : 13,
-  );
+  const badgeY = idY + 89;
+  const badgeFontSize = locale === "en" ? 11.5 : 12;
+  let bx = ix;
+  bx +=
+    chip(
+      ctx,
+      bx,
+      badgeY,
+      report.identity.usageLabel,
+      STATE_COLOR[usageBadgeState],
+      STATE_SOFT[usageBadgeState],
+      badgeFontSize,
+    ) + 8;
+  for (const flagLabel of report.identity.flags) {
+    ctx.font = font(badgeFontSize, 500, MONO);
+    const estW = ctx.measureText(flagLabel).width + 18;
+    if (bx + estW > colsX - 18) break;
+    bx += chip(ctx, bx, badgeY, flagLabel, C.leak, C.leakSoft, badgeFontSize) + 8;
+  }
 
   const rawAsn = (report.identity.asn ?? "").trim();
   const asnDisplay =
@@ -548,17 +561,16 @@ export async function renderShareCard(
       color: humanPct == null ? C.slate500 : C.slate200,
     },
   ];
-  const colsX = PAD + (locale === "en" ? 452 : 430);
   const colsTotal = W - PAD - 28 - colsX;
   const weights = locale === "en" ? [1.45, 1.12, 0.7, 1.0, 0.6, 1.05] : [1.35, 1.15, 0.72, 0.92, 0.62, 1.16];
   const weightSum = weights.reduce((a, b) => a + b, 0);
   let cx = colsX;
   cols.forEach((c, i) => {
     const colW = (colsTotal * weights[i]) / weightSum;
-    text(ctx, c.label, cx, idCy - 16, { font: font(12), color: C.slate500 });
+    text(ctx, c.label, cx, colCy - 14, { font: font(12), color: C.slate500 });
     const valFont = font(14, 500, c.mono ? MONO : SANS);
     ctx.font = valFont;
-    text(ctx, truncate(ctx, c.value, colW - 14), cx, idCy + 12, {
+    text(ctx, truncate(ctx, c.value, colW - 14), cx, colCy + 14, {
       font: valFont,
       color: c.color,
     });
@@ -568,11 +580,11 @@ export async function renderShareCard(
   if (rtt) {
     ctx.strokeStyle = C.line;
     ctx.beginPath();
-    ctx.moveTo(PAD + 28, idY + 92);
-    ctx.lineTo(W - PAD - 28, idY + 92);
+    ctx.moveTo(PAD + 28, idY + 114);
+    ctx.lineTo(W - PAD - 28, idY + 114);
     ctx.stroke();
 
-    const ly = idY + 122;
+    const ly = idY + 144;
     let rx = PAD + 28;
     ctx.font = font(12, 400, MONO);
     text(ctx, idCopy.rttTitle, rx, ly, {

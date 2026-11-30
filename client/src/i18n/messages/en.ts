@@ -190,7 +190,7 @@ export const en = {
         blacklist: 'Blocklist',
         'proxy-flag': 'Proxy flag',
         'tor-exit': 'Tor exit',
-        datacenter: 'Datacenter IP',
+        datacenter: 'Datacenter (DCH)',
         'open-proxy-port': 'Open proxy port',
         'fraud-score': 'High fraud score',
         'tz-mismatch': 'Timezone',
@@ -424,9 +424,9 @@ export const en = {
         fix: 'Switch to a standard network exit unless Tor is intended.',
       },
       datacenter: {
-        title: 'Exit IP belongs to a datacenter',
+        title: 'Exit IP belongs to a datacenter (DCH)',
         fact: (org: string) => `Provider: ${org}`,
-        fix: 'Fine for everyday browsing; switch to a residential or ISP node if you need higher trust.',
+        fix: 'Fine for everyday browsing; switch to a Residential (RES) or ISP node if you need higher trust.',
       },
       openProxyPort: {
         title: 'Open proxy port detected',
@@ -1092,7 +1092,7 @@ export const en = {
   },
   macos: {
     heroAria: 'DetectRadar for macOS overview and download',
-    subtitle: 'See your exit IP, ISP/Datacenter status, and IPv6 leak alerts in the macOS menu bar',
+    subtitle: 'See your exit IP, network type (DCH / RES / ISP), and IPv6 leak alerts in the macOS menu bar',
     downloadLabel: 'Download for macOS',
     downloadGithubAria: 'Open GitHub Releases to download DetectRadar for macOS',
     downloadDirectAria: 'Download DetectRadar for macOS disk image (.dmg)',
@@ -1107,7 +1107,7 @@ export const en = {
     previewGroupAria: 'Switch preview state',
     previews: {
       cleanLabel: 'No Leak',
-      cleanAlt: 'DetectRadar for macOS no-leak preview showing exit IP, Datacenter badge, provider, and quick actions',
+      cleanAlt: 'DetectRadar for macOS no-leak preview showing exit IP, DCH badge, provider, and quick actions',
       alertLabel: 'IPv6 Leak',
       alertAlt: 'DetectRadar for macOS IPv6 leak alert preview showing a warning badge in the menu bar and inline leak notice',
     },
@@ -1202,7 +1202,7 @@ export const en = {
     },
     macos: {
       title: 'macOS Menu Bar App: Exit IP & IPv6 Leak Monitor',
-      description: 'DetectRadarBar for macOS: view exit IP, ISP/Datacenter status, and IPv6 leak alerts in the menu bar, plus AI agent SKILL.md CLI checks and Surge/Stash/Loon modules.',
+      description: 'DetectRadarBar for macOS: view exit IP, network type (DCH / RES / ISP / MOB), and IPv6 leak alerts in the menu bar, plus AI agent SKILL.md CLI checks and Surge/Stash/Loon modules.',
     },
   },
 } satisfies Messages;

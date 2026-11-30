@@ -39,6 +39,7 @@ ipintel:
   asn_db_path: "./data/dbip-asn-lite.mmdb"
   cn_v4_db_path: "./data/ip2region-cn/ip2region_v4.xdb"
   cn_v6_db_path: "./data/ip2region-cn/ip2region_v6.xdb"
+  cn_geo_db_path: "./data/cn-geo/cn-geo.mmdb"
   cache_ttl: 24h
   ipapiis_key: "${IPAPIIS_KEY}"
   bigdatacloud_key: "${BIGDATACLOUD_KEY}"

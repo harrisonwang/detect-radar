@@ -9,7 +9,7 @@
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
   import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../lib/dnsHistory';
-  import { dnsExitType, dnsProvider, dnsRegion, dnsVerdictNote, exitTypeLabel, getDnsStatus } from '../lib/dnsPresentation';
+  import { dnsProvider, dnsRegion, dnsVerdictNote, exitUsageLabel, getDnsStatus } from '../lib/dnsPresentation';
   import { renderDNSShareCard, saveShareImage } from '../lib/toolShareCard';
   import { copyShareText, formatDNSShareText } from '../lib/shareSummary';
   import type { DNSExit } from '../lib/types';
@@ -132,7 +132,7 @@
           ? (dnsProvider(current.exit.network) || m.common.unknownNetwork)
           : m.common.unavailable,
         exitRegion: current.exit?.ip ? dnsRegion(current.exit.country, locale) : '',
-        exitTypeLabel: current.exit?.ip ? exitTypeLabel(dnsExitType(current.exit), locale) : '',
+        exitTypeLabel: current.exit?.ip ? exitUsageLabel(current.exit, locale) : '',
         providers: providers.map((p) => ({
           name: p.name,
           regions: joinList(p.regions.map((r) => dnsRegion(r.country, locale)), locale),
@@ -166,7 +166,7 @@
           ? (dnsProvider(current.exit.network) || m.common.unknownNetwork)
           : m.common.unavailable,
         exitRegion: current.exit?.ip ? dnsRegion(current.exit.country, locale) : '',
-        exitTypeLabel: current.exit?.ip ? exitTypeLabel(dnsExitType(current.exit), locale) : '',
+        exitTypeLabel: current.exit?.ip ? exitUsageLabel(current.exit, locale) : '',
         providers: providers.map((p) => ({
           name: p.name,
           regions: joinList(p.regions.map((r) => dnsRegion(r.country, locale)), locale),
@@ -185,7 +185,7 @@
   <div class="reading">
     <p class="field" title={m.common.exitIPTooltip}><i class="fa-solid fa-globe" aria-hidden="true"></i>{m.common.exitIP}</p>
     {#if exit?.ip}
-      {@const networkType = exitTypeLabel(dnsExitType(exit), locale)}
+      {@const networkType = exitUsageLabel(exit, locale)}
       <div class="network-identity exit-identity">
         <span class="network-name">{dnsProvider(exit.network) || m.common.unknownNetwork}</span>
         <span class="region">{dnsRegion(exit.country, locale)}</span>

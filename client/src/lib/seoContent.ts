@@ -12,9 +12,9 @@ export const ABOUT_FAQS_ZH: FAQItem[] = [
 			'DNS 泄露是指网络请求已切到代理或海外出口，但域名解析却绕过出口发给了跨地区或本机宽带/移动运营商的本地 DNS。如果测出的是阿里 DNS、腾讯 DNSPod、Cloudflare、Google、Quad9、OpenDNS、NextDNS、AdGuard 等公共 DNS 或常规机房 DNS，DetectRadar 会将其归为公共或常规解析服务，不判为运营商泄露。',
 	},
 	{
-		question: '机房 IP 和住宅 IP（普通宽带 IP）有什么区别？怎么看当前是什么类型？',
+		question: '机房 IP（数据中心 DCH）和住宅 IP 有什么区别？怎么看当前是什么类型？',
 		answer:
-			'住宅 IP 是普通家庭或办公宽带用的地址，机房 IP 则是云服务器或数据中心的地址。因为机房 IP 经常多人共用或被批量租用，在登录账号、付款或风控较严的网站上更容易弹验证码或被拦截。在 DetectRadar 首页的「网络身份」卡片里，可以直接看机房或普通网络标签、运营商、ASN 及 Cloudflare Radar 近 30 天网段人类流量占比，同时核对有没有被列入公开黑名单或开放常见代理端口。',
+			'住宅 IP 是家庭宽带用的地址，机房 IP（数据中心 DCH）则是云服务器或数据中心的地址。因为数据中心 IP 经常多人共用或被批量租用，在登录账号、付款或风控较严的网站上更容易弹验证码或被拦截。在 DetectRadar 首页的「网络身份」卡片里，可以直接看国际标准出口类型标签（数据中心 (DCH)、住宅 (RES)、ISP、移动 (MOB)、商业 (COM)、教育 (EDU) 等）、运营商、ASN 及 Cloudflare Radar 近 30 天网段人类流量占比，同时核对有没有被列入公开黑名单或风险标记。',
 	},
 	{
 		question: '什么是 WebRTC 泄露和 IPv6 泄露？为什么开了代理还会暴露真实地址？',
@@ -42,7 +42,7 @@ export const ABOUT_FAQS_EN: FAQItem[] = [
 	{
 		question: 'What is the difference between a datacenter IP and a residential IP?',
 		answer:
-			'Residential IPs belong to consumer broadband or mobile ISPs, while datacenter IPs belong to cloud or hosting providers. Because datacenter ranges are often shared or automated, strict sites may trigger extra challenges. On the DetectRadar home page, the Network Identity card displays ISP vs. datacenter classification, ASN, ISP/organization, Cloudflare Radar 30-day ASN human traffic ratio, public blocklists, and open proxy ports.',
+			'Residential IPs belong to consumer broadband or mobile ISPs, while datacenter (DCH) IPs belong to cloud or hosting providers. Because datacenter ranges are often shared or automated, strict sites may trigger extra challenges. On the DetectRadar home page, the Network Identity card displays international usage type labels (Datacenter (DCH), Residential (RES), ISP, Mobile (MOB), Business (COM), Education (EDU), etc.), ASN, ISP/organization, Cloudflare Radar 30-day ASN human traffic ratio, and public blocklists.',
 	},
 	{
 		question: 'What are WebRTC leaks and IPv6 leaks?',

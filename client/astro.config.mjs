@@ -13,7 +13,7 @@ const SITEMAP_META = {
   '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-30' },
   '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-30' },
   '/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-30' },
-  '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-29' },
+  '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-30' },
   '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-11-30' },
   '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-11-30' },
   '/contact/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },

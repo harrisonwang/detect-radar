@@ -5,7 +5,7 @@
   import ExitIPAddress from './report/ExitIPAddress.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import IPv6FlowStage from './report/IPv6FlowStage.svelte';
-  import { dnsExitType, dnsProvider, exitTypeLabel } from '../lib/dnsPresentation';
+  import { dnsProvider, exitUsageLabel } from '../lib/dnsPresentation';
   import {
     compareIPv6,
     getIPv6Status,
@@ -109,13 +109,13 @@
           ? (dnsProvider(current.v4.network) || m.common.unknownNetwork)
           : m.ipv6.page.unreachableShort,
         v4Region: current.v4?.ip ? stackRegionLabel(current.v4, locale) : '',
-        v4TypeLabel: current.v4?.ip ? exitTypeLabel(dnsExitType(current.v4), locale) : '',
+        v4TypeLabel: current.v4?.ip ? exitUsageLabel(current.v4, locale) : '',
         v6: current.v6,
         v6NetworkName: current.v6?.ip
           ? (dnsProvider(current.v6.network) || m.common.unknownNetwork)
           : m.ipv6.page.unreachableShort,
         v6Region: current.v6?.ip ? stackRegionLabel(current.v6, locale) : '',
-        v6TypeLabel: current.v6?.ip ? exitTypeLabel(dnsExitType(current.v6), locale) : '',
+        v6TypeLabel: current.v6?.ip ? exitUsageLabel(current.v6, locale) : '',
         locale,
       });
       const shareMsg = await saveShareImage(blob, 'detectradar-ipv6', locale);
@@ -142,13 +142,13 @@
           ? (dnsProvider(current.v4.network) || m.common.unknownNetwork)
           : m.ipv6.page.unreachableShort,
         v4Region: current.v4?.ip ? stackRegionLabel(current.v4, locale) : '',
-        v4TypeLabel: current.v4?.ip ? exitTypeLabel(dnsExitType(current.v4), locale) : '',
+        v4TypeLabel: current.v4?.ip ? exitUsageLabel(current.v4, locale) : '',
         v6: current.v6,
         v6NetworkName: current.v6?.ip
           ? (dnsProvider(current.v6.network) || m.common.unknownNetwork)
           : m.ipv6.page.unreachableShort,
         v6Region: current.v6?.ip ? stackRegionLabel(current.v6, locale) : '',
-        v6TypeLabel: current.v6?.ip ? exitTypeLabel(dnsExitType(current.v6), locale) : '',
+        v6TypeLabel: current.v6?.ip ? exitUsageLabel(current.v6, locale) : '',
         comparisonSummary: comparison?.summary,
       },
       locale,
@@ -172,7 +172,7 @@
       {family === 'v4' ? m.ipv6.page.v4Label : m.ipv6.page.v6Label}
     </p>
     {#if exit?.ip}
-      {@const networkType = exitTypeLabel(dnsExitType(exit), locale)}
+      {@const networkType = exitUsageLabel(exit, locale)}
       <div class="network-identity exit-identity">
         <span class="network-name" class:leak-text={isLeak}>{dnsProvider(exit.network) || m.common.unknownNetwork}</span>
         <span class="region">{stackRegionLabel(exit, locale)}</span>

@@ -111,7 +111,7 @@ export function formatHomeShareText(
   lines.push(kv(s.summaryLabel, summary, locale));
 
   if (report.identity.present) {
-    const extraTags: string[] = [];
+    const extraTags: string[] = [...report.identity.flags];
     if (report.identity.blacklist.length > 0) extraTags.push(s.blacklistTag);
     const geo = report.identity.geo && report.identity.geo !== '—' ? report.identity.geo : '';
     const asn = report.identity.asn && report.identity.asn !== '—' ? report.identity.asn : '';

@@ -89,7 +89,7 @@ curl -sS -m 5 "https://detectradar.com/api/v1/leaks/dns/${id}"
 
 ```text
 终端出口检测结果（已命中 HTTPS_PROXY，未测浏览器环境）：
-- IPv4 出口：203.0.*.*（美国洛杉矶 · Comcast · AS7922 · 普通宽带）
+- IPv4 出口：203.0.*.*（美国洛杉矶 · Comcast · AS7922 · ISP）
 - 网段人类流量：81.5%（Cloudflare Radar 近 30 天 ASN 统计）
 - IPv6 出口：未连通（无 IPv6 泄露）
 - DNS 检查：未泄露（抓到 Cloudflare 公共 DNS）

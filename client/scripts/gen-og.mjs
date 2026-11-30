@@ -89,7 +89,7 @@ const PAGES = [
       status: 'NO LEAK',
       statusColor: '#4ade80',
       rows: [
-        { k: 'HTTPS Exit', v: 'US · Residential ISP' },
+        { k: 'HTTPS Exit', v: 'US · Residential (RES)' },
         { k: 'Resolver', v: 'Cloudflare Public DNS', color: '#4ade80' },
         { k: 'Policy', v: 'Cross-Region + Proxy Bypass' },
         { k: 'Compare', v: 'Last 2 runs saved locally' },
@@ -119,13 +119,13 @@ const PAGES = [
     file: 'og-ipv6-en.png',
     h1: '<em>IPv6</em> Leak Test',
     sub: 'Concurrent IPv4-only and IPv6-only probes catch ISP<br/>IPv6 bypass leaks even with WebRTC disabled.',
-    badge: { tone: '#f87171', tag: 'LEAK', title: 'IPv6 bypassing proxy via local ISP', fact: 'IPv4 US Hosting ↔ IPv6 Local Broadband' },
+    badge: { tone: '#f87171', tag: 'LEAK', title: 'IPv6 bypassing proxy via local ISP', fact: 'IPv4 US Datacenter (DCH) ↔ IPv6 Local ISP' },
     rightHtml: renderPanelGraphic({
       label: 'DUAL-STACK PROBE',
       status: 'ISP BYPASS',
       statusColor: '#f87171',
       rows: [
-        { k: '4.detectradar', v: 'US · Datacenter Exit' },
+        { k: '4.detectradar', v: 'US · Datacenter (DCH)' },
         { k: '6.detectradar', v: 'Local ISP Direct', color: '#f87171' },
         { k: 'WebRTC Dep', v: 'None (independent probe)' },
         { k: 'Compare', v: 'Before/after diff built in' },
@@ -151,11 +151,72 @@ const PAGES = [
     }),
     domain: 'detectradar.com/en/about/',
   },
+  {
+    file: 'og-about.png',
+    lang: 'zh-CN',
+    h1: '检测<em>说明与判据</em>',
+    sub: 'DNS / WebRTC / IPv6 判定口径、国际 IP 分类与隐私边界',
+    badge: { tone: '#4ade80', tag: '透明', title: '严格对齐真实代码实现的检测口径', fact: '不虚构评分权重 · 明示漏报场景与硬件不扣分原则' },
+    rightHtml: renderPanelGraphic({
+      label: '四维检测规则公开',
+      status: 'Policy v3',
+      statusColor: '#4ade80',
+      rows: [
+        { k: '出口身份', v: 'RES / ISP / DCH · DNSBL · 延迟特征' },
+        { k: 'DNS / IPv6', v: '跨地区接入网 / 代理旁路 = 泄露', color: '#4ade80' },
+        { k: 'WebRTC', v: 'STUN 公网 · mDNS · 双栈边界' },
+        { k: '终端 / Agent', v: 'curl detectradar.com · /SKILL.md' },
+      ],
+    }),
+    domain: 'detectradar.com/about/',
+    footItems: ['开源', '免费', '无黑盒打分'],
+  },
+  {
+    file: 'og-split.png',
+    lang: 'zh-CN',
+    h1: '<em>出口分流</em>检测',
+    sub: '浏览器并发实测 35 个高频站点看到的出口 IP 与往返延迟',
+    badge: { tone: '#4ade80', tag: '多出口', title: '零交叉分叉图直观呈现各站点分流路径', fact: 'AI / 社媒 / 支付 / 开发 / 国内 8 大分类 · 本地基线比对' },
+    rightHtml: renderPanelGraphic({
+      label: 'SPLIT ROUTING PROBE',
+      status: '35 SITES',
+      statusColor: '#4ade80',
+      rows: [
+        { k: 'AI / 社媒', v: 'US · 142 ms · 代理出口', color: '#4ade80' },
+        { k: '开发 / 社区', v: 'JP · 68 ms · 代理出口', color: '#38bdf8' },
+        { k: '国内站点', v: 'CN · 18 ms · 本地直连', color: '#e2e8f0' },
+        { k: '终端同屏', v: '支持 curl 出口漂移比对' },
+      ],
+    }),
+    domain: 'detectradar.com/split-routing-test/',
+    footItems: ['打开即测', '无需安装', '无需注册'],
+  },
+  {
+    file: 'og-split-en.png',
+    h1: '<em>Split Routing</em><br/>Test',
+    sub: 'Probe 35 AI, social, payment, dev, and domestic sites<br/>directly from your browser with live latency.',
+    badge: { tone: '#4ade80', tag: 'MULTI-EXIT', title: 'Zero-crossing fork diagram per exit IP', fact: '8 categories · Local baseline drift · Terminal diff' },
+    rightHtml: renderPanelGraphic({
+      label: 'SPLIT ROUTING PROBE',
+      status: '35 SITES',
+      statusColor: '#4ade80',
+      rows: [
+        { k: 'AI / Social', v: 'US · 142 ms · Proxy Exit', color: '#4ade80' },
+        { k: 'Dev / Infra', v: 'JP · 68 ms · Proxy Exit', color: '#38bdf8' },
+        { k: 'Domestic', v: 'Direct · 18 ms · Local ISP', color: '#e2e8f0' },
+        { k: 'Terminal', v: 'Side-by-side curl exit diff' },
+      ],
+    }),
+    domain: 'detectradar.com/en/split-routing-test/',
+  },
 ];
 
 function buildHtml(page) {
+  const lang = page.lang || 'en';
+  const footItems = page.footItems || ['Free', 'No signup', 'Open source'];
+  const footHtml = footItems.map((item) => `<i class="sep"></i>${item}`).join('');
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <style>
@@ -167,7 +228,7 @@ function buildHtml(page) {
     overflow: hidden;
     background: var(--space-950);
     color: #fff;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+    font-family: 'Inter', 'PingFang SC', 'Hiragino Sans GB', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
   }
   .grid {
     position: absolute; inset: 0;
@@ -257,7 +318,7 @@ function buildHtml(page) {
   </div>
   <div class="foot">
     <b>${page.domain}</b>
-    <i class="sep"></i>Free<i class="sep"></i>No signup<i class="sep"></i>Open source
+    ${footHtml}
   </div>
 </body>
 </html>`;

@@ -182,7 +182,7 @@ export const zh = {
         blacklist: '黑名单',
         'proxy-flag': '代理标记',
         'tor-exit': 'Tor 出口',
-        datacenter: '机房 IP',
+        datacenter: '数据中心 (DCH)',
         'open-proxy-port': '开放端口',
         'fraud-score': '高欺诈分',
         'tz-mismatch': '时区不一致',
@@ -412,9 +412,9 @@ export const zh = {
         fix: '如无需要，请改用常规网络出口。',
       },
       datacenter: {
-        title: '出口为机房 IP',
+        title: '出口为数据中心 (DCH)',
         fact: (org: string) => `服务商 ${org}`,
-        fix: '日常使用一般没问题；如对纯净度有要求，建议换住宅或普通宽带节点。',
+        fix: '日常使用一般没问题；如对纯净度有要求，建议换住宅 (RES) 或 ISP 节点。',
       },
       openProxyPort: {
         title: 'IP 开放代理端口',
@@ -1078,7 +1078,7 @@ export const zh = {
   },
   macos: {
     heroAria: 'DetectRadar for macOS 介绍与下载',
-    subtitle: '在菜单栏随时看出口 IP 和机房/宽带，IPv6 泄露时提醒',
+    subtitle: '在菜单栏随时看出口 IP 与网络类型（DCH / RES / ISP），IPv6 泄露时提醒',
     downloadLabel: '下载 macOS 版',
     downloadGithubAria: '前往 GitHub Releases 下载 DetectRadar for macOS',
     downloadDirectAria: '直接下载 DetectRadar for macOS 安装包 (.dmg)',
@@ -1093,7 +1093,7 @@ export const zh = {
     previewGroupAria: '切换预览状态',
     previews: {
       cleanLabel: '未泄露',
-      cleanAlt: 'DetectRadar for macOS 未泄露预览：菜单栏显示美国机房，面板内展示出口 IP、运营商与快捷操作',
+      cleanAlt: 'DetectRadar for macOS 未泄露预览：菜单栏显示美国 DCH，面板内展示出口 IP、数据中心 (DCH) 标签、运营商与快捷操作',
       alertLabel: 'IPv6 泄露',
       alertAlt: 'DetectRadar for macOS IPv6 泄露提醒预览：菜单栏出现感叹号，面板内提示 IPv6 经本地运营商直连',
     },
@@ -1188,8 +1188,8 @@ export const zh = {
       ],
     },
     macos: {
-      title: 'macOS 菜单栏版：查看出口 IP、机房/宽带与 IPv6 泄露',
-      description: 'DetectRadar for macOS（DetectRadarBar）：原生 Mac 菜单栏客户端，随时查看出口 IP 与机房/宽带属性并在 IPv6 旁路泄露时提醒；支持安装包与 Homebrew 安装，同页附 AI 助手 SKILL.md 终端自检及 Surge/Stash/Loon 模块。',
+      title: 'macOS 菜单栏版：查看出口 IP、网络类型与 IPv6 泄露',
+      description: 'DetectRadar for macOS（DetectRadarBar）：原生 Mac 菜单栏客户端，随时查看出口 IP 与网络类型（DCH / RES / ISP / MOB）并在 IPv6 旁路泄露时提醒；支持安装包与 Homebrew 安装，同页附 AI 助手 SKILL.md 终端自检及 Surge/Stash/Loon 模块。',
     },
   },
 };

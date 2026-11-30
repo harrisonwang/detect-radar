@@ -86,7 +86,7 @@ curl -s "https://4.detectradar.com/?lang=en"
 curl -s "https://6.detectradar.com/?lang=en"
 ```
 
-CLI requests return a concise plain-text summary including server-observed TCP estimated MTU when available (without HTTP RTT delta). For structured JSON, request `/api/v1/ip?lang=en` (also available on `4.detectradar.com` and `6.detectradar.com`, with optional `connection` metadata for `peer_mss`, `est_mtu`, and link characteristic). `usage_type` is strictly `isp`, `hosting`, or `unknown`, with `Cache-Control: no-store`. Default requests use fast local databases; append `&deep=true` for deep proxy checks (subject to a global daily quota with automatic local fallback).
+CLI requests return a concise plain-text summary including server-observed TCP estimated MTU when available (without HTTP RTT delta). For structured JSON, request `/api/v1/ip?lang=en` (also available on `4.detectradar.com` and `6.detectradar.com`, with optional `connection` metadata for `peer_mss`, `est_mtu`, and link characteristic). `usage_type` is strictly `isp`, `hosting`, or `unknown` (with granular international classification in optional `usage_type_raw` such as `residential`, `mobile`, `business`, `education`, or `datacenter`, and optional `is_residential_proxy` when flagged), served with `Cache-Control: no-store`. Default requests use fast local databases; append `&deep=true` for deep proxy checks (subject to a global daily quota with automatic local fallback).
 
 ### 2. Compare Browser vs. Terminal Egress
 

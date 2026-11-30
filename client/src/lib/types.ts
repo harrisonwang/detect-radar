@@ -271,6 +271,7 @@ export interface DNSExit {
   network: string;
   asn?: string;
   type?: 'proxy' | 'hosting' | 'access';
+  usageKind?: IPUsageKind;
 }
 
 export type DNSResolver = Omit<DNSQuery, 'queried_at'> & { rounds: number; round_ids?: number[] };

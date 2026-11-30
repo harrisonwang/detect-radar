@@ -1,6 +1,6 @@
 import { countryName, getMessages, joinList, type Locale } from '../i18n';
 import { canonicalIP } from './ip';
-import type { DNSExit, DNSVerdict, IPIntel } from './types';
+import type { DNSExit, DNSVerdict, IPIntel, IPUsageKind } from './types';
 
 export const DNS_POLICY_VERSION = 3;
 
@@ -42,6 +42,46 @@ export function exitTypeLabel(type: DNSExit['type'], locale: Locale = 'zh-CN'): 
     case 'access': return labels.access;
     default: return '';
   }
+}
+
+export function resolveUsageKind(
+  info: Pick<IPIntel, 'usage_type' | 'usage_type_raw' | 'is_hosting' | 'is_mobile'>,
+): IPUsageKind {
+  if (
+    info.is_hosting ||
+    info.usage_type === 'hosting' ||
+    info.usage_type_raw === 'hosting' ||
+    info.usage_type_raw === 'datacenter'
+  ) {
+    return 'datacenter';
+  }
+  switch (info.usage_type_raw) {
+    case 'residential':
+      return 'residential';
+    case 'mobile':
+      return 'mobile';
+    case 'business':
+      return 'business';
+    case 'education':
+      return 'education';
+    case 'government':
+      return 'government';
+    case 'satellite':
+      return 'satellite';
+    case 'isp':
+      return info.is_mobile ? 'mobile' : 'isp';
+  }
+  if (info.is_mobile) return 'mobile';
+  if (info.usage_type === 'isp') return 'isp';
+  return 'unknown';
+}
+
+export function exitUsageLabel(exit: DNSExit | null | undefined, locale: Locale = 'zh-CN'): string {
+  if (!exit) return '';
+  if (exit.usageKind && exit.usageKind !== 'unknown') {
+    return getMessages(locale).common.usageType[exit.usageKind];
+  }
+  return exitTypeLabel(dnsExitType(exit), locale);
 }
 
 export function dnsVerdictNote(
@@ -122,9 +162,11 @@ export function browserExit(info: IPIntel): DNSExit {
     info.usage_type === 'isp' ||
     ['residential', 'mobile', 'isp', 'business', 'education', 'government', 'satellite'].includes(info.usage_type_raw ?? '')
   ) type = 'access';
+  const usageKind = resolveUsageKind(info);
   return {
     ip: canonicalIP(info.ip), country: normalizeGeoBucket(info),
     network: dnsProvider(info.isp ?? '') || dnsProvider(info.org ?? ''),
     asn: formatASN(info.asn), type,
+    ...(usageKind !== 'unknown' ? { usageKind } : {}),
   };
 }

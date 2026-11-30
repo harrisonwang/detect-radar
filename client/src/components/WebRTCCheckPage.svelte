@@ -6,10 +6,9 @@
   import ReportToast from './report/ReportToast.svelte';
   import WebRTCFlowStage from './report/WebRTCFlowStage.svelte';
   import {
-    dnsExitType,
     dnsProvider,
     dnsRegion,
-    exitTypeLabel,
+    exitUsageLabel,
   } from '../lib/dnsPresentation';
   import { canonicalIP, isIPv6Address, sameIP, sameIPv6Prefix64 } from '../lib/ip';
   import {
@@ -153,7 +152,7 @@
           ? (dnsProvider(current.exit.network) || m.common.unknownNetwork)
           : m.common.unavailable,
         exitRegion: current.exit?.ip ? dnsRegion(current.exit.country, locale) : '',
-        exitTypeLabel: current.exit?.ip ? exitTypeLabel(dnsExitType(current.exit), locale) : '',
+        exitTypeLabel: current.exit?.ip ? exitUsageLabel(current.exit, locale) : '',
         apiSupported: current.apiSupported,
         publicIPs: current.publicIPs,
         suspectIPs: verdict.suspectIPs,
@@ -189,7 +188,7 @@
           ? (dnsProvider(current.exit.network) || m.common.unknownNetwork)
           : m.common.unavailable,
         exitRegion: current.exit?.ip ? dnsRegion(current.exit.country, locale) : '',
-        exitTypeLabel: current.exit?.ip ? exitTypeLabel(dnsExitType(current.exit), locale) : '',
+        exitTypeLabel: current.exit?.ip ? exitUsageLabel(current.exit, locale) : '',
         apiSupported: current.apiSupported,
         publicIPs: current.publicIPs,
         suspectIPs: verdict.suspectIPs,
@@ -213,7 +212,7 @@
       <i class="fa-solid fa-globe" aria-hidden="true"></i>{m.common.exitIP}
     </p>
     {#if exit?.ip}
-      {@const networkType = exitTypeLabel(dnsExitType(exit), locale)}
+      {@const networkType = exitUsageLabel(exit, locale)}
       <div class="network-identity exit-identity">
         <span class="network-name">{dnsProvider(exit.network) || m.common.unknownNetwork}</span>
         <span class="region">{dnsRegion(exit.country, locale)}</span>

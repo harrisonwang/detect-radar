@@ -85,8 +85,9 @@ type IPIntelConfig struct {
 	CityDBPath string `mapstructure:"city_db_path"`
 	ASNDBPath  string `mapstructure:"asn_db_path"`
 
-	CNV4DBPath string `mapstructure:"cn_v4_db_path"`
-	CNV6DBPath string `mapstructure:"cn_v6_db_path"`
+	CNV4DBPath  string `mapstructure:"cn_v4_db_path"`
+	CNV6DBPath  string `mapstructure:"cn_v6_db_path"`
+	CNGeoDBPath string `mapstructure:"cn_geo_db_path"`
 
 	IPAPIISKey      string `mapstructure:"ipapiis_key"`
 	BigDataCloudKey string `mapstructure:"bigdatacloud_key"`
@@ -186,6 +187,7 @@ func setDefaults() {
 	viper.SetDefault("ipintel.asn_db_path", "./data/dbip-asn-lite.mmdb")
 	viper.SetDefault("ipintel.cn_v4_db_path", "./data/ip2region-cn/ip2region_v4.xdb")
 	viper.SetDefault("ipintel.cn_v6_db_path", "./data/ip2region-cn/ip2region_v6.xdb")
+	viper.SetDefault("ipintel.cn_geo_db_path", "./data/cn-geo/cn-geo.mmdb")
 	viper.SetDefault("ipintel.cache_ttl", 24*time.Hour)
 	viper.SetDefault("ipintel.l3_daily_limit", 800)
 

@@ -13,6 +13,7 @@ import type {
   ScanScenario,
   ScanAnalysis,
   IdentityAnalysis,
+  IPUsageKind,
   DNSExit,
   DNSVerdict,
   IPIntel,
@@ -71,7 +72,7 @@ export interface IdentityReadout {
   countryCode: string;
   asn: string;
   org: string;
-  ipType: "residential" | "mobile" | "datacenter" | "unknown";
+  ipType: IPUsageKind;
   status: "loading" | "ready";
   usageLabel: string;
   state: SignalState;
@@ -136,10 +137,11 @@ function buildIdentity(
   const m = getMessages(locale);
   const present = !!(intel && intel.ip && intel.country !== "LOCAL");
   const flags: string[] = [];
-  if (intel?.is_vpn) flags.push("VPN");
-  if (intel?.is_proxy) flags.push("Proxy");
-  if (intel?.is_tor || a.is_tor) flags.push("Tor");
-  if (intel?.is_relay) flags.push("Relay");
+  if (intel?.is_vpn) flags.push(m.common.privacyFlags.vpn);
+  if (intel?.is_residential_proxy) flags.push(m.common.privacyFlags.residentialProxy);
+  else if (intel?.is_proxy) flags.push(m.common.privacyFlags.proxy);
+  if (intel?.is_tor || a.is_tor) flags.push(m.common.privacyFlags.tor);
+  if (intel?.is_relay) flags.push(m.common.privacyFlags.relay);
 
   let state: SignalState;
   if (flags.length > 0 || a.blacklist_hits.length > 0 || a.is_tor_exit) {

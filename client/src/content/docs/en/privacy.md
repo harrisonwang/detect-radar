@@ -5,7 +5,7 @@ description: "DetectRadar Privacy Policy explaining diagnostic telemetry, local 
 canonical: "/en/privacy/"
 locale: "en"
 pageType: "static"
-dateModified: "2026-11-28"
+dateModified: "2026-11-29"
 ---
 
 ## Diagnostic Data
@@ -16,7 +16,7 @@ Recent exits on the home page (`localStorage`) as well as the last two successfu
 
 ## Split-Routing Test
 
-When you visit the dedicated [Split Routing Test](/en/split-routing-test/) page, your browser sends credential-free requests directly to the listed third-party public echo endpoints (`perfops.byte-test.com`, `necaptcha.nosdn.127.net`, `myip.ipip.net`, `chatgpt.com`, `claude.ai`, `grok.com`, `www.perplexity.ai`, `linux.do`, `www.nodeseek.com`, `www.v2ex.com`, `www.producthunt.com`, `registry.npmjs.org`, `checkip.amazonaws.com`, `www.notion.so`, `wise.com`, `www.lemonsqueezy.com`, `x.com`, `gateway.discord.gg`, `www.okx.com`, `coinbase.com`, `polymarket.com`) to observe each exit IP and latency (each endpoint receives your request under its own privacy policy). The home page and other pages do not send these third-party split-routing probes; optional local baselines and last-run snapshots on the split-routing page stay in your browser `localStorage` and are never uploaded to DetectRadar servers.
+When you visit the dedicated [Split Routing Test](/en/split-routing-test/) page, your browser sends credential-free requests directly to the listed third-party public echo endpoints (`chatgpt.com`, `claude.ai`, `grok.com`, `www.perplexity.ai`, `openrouter.ai`, `www.midjourney.com`, `x.com`, `gateway.discord.gg`, `medium.com`, `substack.com`, `wise.com`, `www.revolut.com`, `www.lemonsqueezy.com`, `polar.sh`, `linux.do`, `www.nodeseek.com`, `www.v2ex.com`, `www.producthunt.com`, `stackoverflow.com`, `registry.npmjs.org`, `checkip.amazonaws.com`, `gitlab.com`, `hub.docker.com`, `www.notion.so`, `www.cloudflare.com`, `www.okx.com`, `coinbase.com`, `www.kraken.com`, `www.bitget.com`, `polymarket.com`, `www.metaculus.com`, `ipv4.gdt.qq.com`, `perfops.byte-test.com`, `necaptcha.nosdn.127.net`, `myip.ipip.net`) to observe each exit IP and latency (each endpoint receives your request under its own privacy policy). For distinct observed exit IPs (capped at 8 per request), the page calls DetectRadar's offline-only geo endpoint (`POST /api/v1/split/exits`, querying local databases only with zero third-party API calls and zero retention) to resolve city, ISP, and ASN. The home page and other pages do not send these split-routing probes; optional local baselines and last-run snapshots on the split-routing page stay in your browser `localStorage` and are never uploaded to DetectRadar servers.
 
 ## Feedback
 

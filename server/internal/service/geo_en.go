@@ -258,7 +258,7 @@ func ProjectScanResponse(resp *model.ScanResponse, lang string) *model.ScanRespo
 func localizeDiagnosisEN(item model.DiagnosisItem, a model.ScanAnalysis, intel *model.IPIntel) string {
 	switch item.Code {
 	case "RESIDENTIAL_PASS":
-		return fmt.Sprintf("Exit IP classified as residential/mobile network (confidence %d)", a.Identity.IPTypeConfidence)
+		return fmt.Sprintf("Exit IP classified as %s (confidence %d)", ipTypeLabelEN(a.Identity.IPType), a.Identity.IPTypeConfidence)
 	case "IP_DATACENTER":
 		return "Exit IP belongs to a datacenter or hosting provider"
 	case "IP_GRAY":

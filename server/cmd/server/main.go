@@ -249,6 +249,12 @@ func setupRoutes(app *fiber.App, services *Services) {
 	webrtcHandler := handler.NewWebRTCHandler(services.IPIntel)
 	api.Post("/leaks/webrtc/assessment", webrtcHandler.Assess)
 
+	splitHandler := handler.NewSplitHandler(services.IPIntel)
+	api.Post("/split/exits", middleware.RateLimit(config.RateLimitConfig{
+		Max:        30,
+		Expiration: time.Minute,
+	}), splitHandler.LookupExits)
+
 	compareHandler := handler.NewCompareHandler(services.Compare, services.IPIntel, services.Scan)
 	api.Post("/compare", compareHandler.CreateSession)
 	api.Get("/compare/:code", compareHandler.GetSession)
@@ -399,7 +405,18 @@ func initIPIntelService(cfg *config.Config, infra *Infrastructure) *service.IPIn
 		}
 	}
 
+	var cnCal *adapter.CNGeoCalibrator
+	if cfg.IPIntel.CNGeoDBPath != "" {
+		cal, err := adapter.NewCNGeoCalibrator(cfg.IPIntel.CNGeoDBPath)
+		if err != nil {
+			log.Printf("警告：加载中国地理校准库失败：%v", err)
+		} else if cal != nil {
+			cnCal = cal
+		}
+	}
+
 	svc := service.NewIPIntelService(registry, infra.RedisCache, hostingDetector, radarService, cnGeo)
+	svc.SetCNGeoCalibrator(cnCal)
 	svc.SetL3DailyLimit(cfg.IPIntel.L3DailyLimit)
 	if cfg.IPIntel.L3DailyLimit > 0 {
 		log.Printf("已启用 L3 远程 API 每日熔断保护：上限 %d 次/天", cfg.IPIntel.L3DailyLimit)

@@ -283,16 +283,13 @@ func buildIdentity(intel *model.IPIntel) model.IdentityAnalysis {
 		HumanRatio:       intel.HumanRatio,
 	}
 
-	usage := intel.InferUsageType()
-	switch {
-	case intel.IsHosting || usage == "hosting":
+	ipType := intel.EffectiveIPType()
+	switch ipType {
+	case "datacenter":
 		ia.IPType = "datacenter"
 		ia.Verdict = "datacenter_fail"
-	case intel.IsMobile:
-		ia.IPType = "mobile"
-		ia.Verdict = "residential_pass"
-	case usage == "isp":
-		ia.IPType = "residential"
+	case "residential", "isp", "mobile", "business", "education", "government", "satellite":
+		ia.IPType = ipType
 		ia.Verdict = "residential_pass"
 	default:
 		ia.IPType = "unknown"

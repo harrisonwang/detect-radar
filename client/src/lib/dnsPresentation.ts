@@ -118,7 +118,10 @@ export function browserExit(info: IPIntel): DNSExit {
   if (info.is_vpn || info.is_proxy || info.is_tor) type = 'proxy';
   else if (info.is_mobile) type = info.is_hosting ? 'hosting' : 'access';
   else if (info.is_hosting || ['hosting', 'datacenter'].includes(info.usage_type_raw || info.usage_type)) type = 'hosting';
-  else if (info.usage_type === 'isp' || ['residential', 'mobile', 'isp'].includes(info.usage_type_raw ?? '')) type = 'access';
+  else if (
+    info.usage_type === 'isp' ||
+    ['residential', 'mobile', 'isp', 'business', 'education', 'government', 'satellite'].includes(info.usage_type_raw ?? '')
+  ) type = 'access';
   return {
     ip: canonicalIP(info.ip), country: normalizeGeoBucket(info),
     network: dnsProvider(info.isp ?? '') || dnsProvider(info.org ?? ''),

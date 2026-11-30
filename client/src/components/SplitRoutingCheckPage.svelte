@@ -4,6 +4,7 @@
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { canonicalIP } from '../lib/ip';
   import { maskIP } from '../lib/ipDisplay';
   import { copyShareText, formatSplitShareText } from '../lib/shareSummary';
   import {
@@ -25,7 +26,7 @@
     type SplitStatus,
   } from '../lib/splitRoute';
   import { renderSplitShareCard, saveShareImage } from '../lib/toolShareCard';
-  import type { CompareSession, CompareUIStatus } from '../lib/types';
+  import type { CompareSession, CompareUIStatus, SplitExitGeo } from '../lib/types';
   import AppHeader from './report/AppHeader.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import SplitRouteStage from './report/SplitRouteStage.svelte';
@@ -44,6 +45,7 @@
   let status = $state<SplitStatus>('idle');
   let results = $state<SplitResults>({});
   let selfExit = $state<SelfExitInput | null>(null);
+  let resolvedExits = $state<Record<string, SplitExitGeo>>({});
   let finishedAt = $state<number | null>(null);
   let revealed = $state(true);
   let capturing = $state(false);
@@ -88,6 +90,7 @@
       results,
       selfExit,
       terminal: completedTerminal,
+      resolvedExits,
       locale,
     }),
   );
@@ -387,6 +390,7 @@
 
     results = {};
     selfExit = null;
+    resolvedExits = {};
     finishedAt = null;
     status = 'running';
 
@@ -409,6 +413,25 @@
     await Promise.all([selfPromise, probesPromise]);
     if (token !== runToken) return;
 
+    const selfKey = canonicalIP(selfExit?.ip);
+    const distinctOtherIPs: string[] = [];
+    const seen = new Set<string>();
+    for (const r of Object.values(results)) {
+      if (!r?.ok || !r.ip) continue;
+      const key = canonicalIP(r.ip);
+      if (!key || key === selfKey || seen.has(key)) continue;
+      seen.add(key);
+      distinctOtherIPs.push(key);
+      if (distinctOtherIPs.length >= 8) break;
+    }
+    if (distinctOtherIPs.length > 0) {
+      const geoResp = await api.lookupSplitExits(distinctOtherIPs, locale).catch(() => null);
+      if (token !== runToken) return;
+      if (geoResp?.exits) {
+        resolvedExits = geoResp.exits;
+      }
+    }
+
     const doneTime = Date.now();
     finishedAt = doneTime;
     status = 'done';
@@ -417,6 +440,7 @@
       results,
       selfExit,
       terminal: completedTerminal,
+      resolvedExits,
       locale,
     });
     const snap = buildSplitSnapshot(finalView, doneTime);

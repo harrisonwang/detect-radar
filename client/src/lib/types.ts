@@ -41,12 +41,24 @@ export interface NetworkIdentity {
   fetched_at?: string;
   is_vpn?: boolean;
   is_proxy?: boolean;
+  is_residential_proxy?: boolean;
   is_tor?: boolean;
   is_relay?: boolean;
   is_hosting?: boolean;
   is_mobile?: boolean;
   is_anonymous?: boolean;
 }
+
+export type IPUsageKind =
+  | 'residential'
+  | 'isp'
+  | 'mobile'
+  | 'datacenter'
+  | 'business'
+  | 'education'
+  | 'government'
+  | 'satellite'
+  | 'unknown';
 
 export interface FingerprintHookAudit {
   status: 'SAFE' | 'DANGER';
@@ -80,7 +92,7 @@ export interface ScanRequest {
 export type RiskLevel = 'safe' | 'low' | 'medium' | 'high' | 'critical';
 
 export interface IdentityAnalysis {
-  ip_type: 'residential' | 'datacenter' | 'mobile' | 'unknown';
+  ip_type: IPUsageKind;
   ip_type_confidence: number;
   verdict: 'residential_pass' | 'datacenter_fail' | 'gray_unknown';
   fraud_score: number;
@@ -306,6 +318,21 @@ export interface WebRTCAssessmentResponse {
 
 export type CompareUIStatus = 'idle' | 'creating' | 'waiting' | 'completed' | 'expired' | 'error';
 
+export interface SplitExitGeo {
+  ip: string;
+  country?: string;
+  country_name?: string;
+  region?: string;
+  city?: string;
+  asn?: string;
+  isp?: string;
+  org?: string;
+}
+
+export interface SplitExitLookupResponse {
+  exits: Record<string, SplitExitGeo>;
+}
+
 export type CompareState = 'same_ip' | 'same_network' | 'different_exit' | 'inconclusive';
 
 export type CompareReason =
@@ -330,6 +357,7 @@ export interface CompareEndpoint {
   org?: string;
   asn?: string;
   usage_type: string;
+  usage_type_raw?: string;
   is_hosting?: boolean;
   is_mobile?: boolean;
   has_proxy?: boolean;

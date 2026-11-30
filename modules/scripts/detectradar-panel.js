@@ -230,31 +230,38 @@
     return asn ? op + ' (' + asn + ')' : op;
   }
 
-  function formatTypeLine(info) {
-    var base;
-    if (!info) {
-      base = isEN ? 'Unknown' : '类型未定';
-    } else if (info.usage_type === 'private' || info.country === 'LOCAL') {
-      base = isEN ? 'Private Network' : '内网地址';
-    } else if (isHosting(info)) {
-      base = isEN ? 'Datacenter' : '机房 IP';
-    } else if (info.usage_type === 'isp') {
-      base = info.is_mobile
-        ? isEN
-          ? 'Mobile'
-          : '移动网络'
-        : isEN
-          ? 'ISP'
-          : '普通宽带';
-    } else {
-      base = isEN ? 'Unknown' : '类型未定';
+  function formatUsageBase(info) {
+    if (!info) return isEN ? 'Unknown' : '未知';
+    var usage = String(info.usage_type || '').trim().toLowerCase();
+    var raw = String(info.usage_type_raw || '').trim().toLowerCase();
+    if (usage === 'private' || raw === 'private' || info.country === 'LOCAL') {
+      return isEN ? 'Private (RSV)' : '内网地址 (RSV)';
     }
+    if (isHosting(info)) {
+      return isEN ? 'Datacenter (DCH)' : '数据中心 (DCH)';
+    }
+    if (raw === 'residential') return isEN ? 'Residential (RES)' : '住宅 (RES)';
+    if (raw === 'mobile' || info.is_mobile) return isEN ? 'Mobile (MOB)' : '移动 (MOB)';
+    if (raw === 'business') return isEN ? 'Business (COM)' : '商业 (COM)';
+    if (raw === 'education') return isEN ? 'Education (EDU)' : '教育 (EDU)';
+    if (raw === 'government') return isEN ? 'Government (GOV)' : '政府 (GOV)';
+    if (raw === 'satellite') return isEN ? 'Satellite (SAT)' : '卫星 (SAT)';
+    if (usage === 'isp' || raw === 'isp') return 'ISP';
+    return isEN ? 'Unknown' : '未知';
+  }
+
+  function formatTypeLine(info) {
+    var base = formatUsageBase(info);
 
     var tags = [];
     if (info && info.is_vpn) tags.push('VPN');
-    if (info && info.is_proxy) tags.push(isEN ? 'Proxy' : '代理');
+    if (info && info.is_residential_proxy) {
+      tags.push(isEN ? 'Residential Proxy' : '住宅代理');
+    } else if (info && info.is_proxy) {
+      tags.push(isEN ? 'Proxy' : '代理');
+    }
     if (info && info.is_tor) tags.push('Tor');
-    if (info && info.is_relay) tags.push('Relay');
+    if (info && info.is_relay) tags.push(isEN ? 'Relay' : '中继 (Relay)');
     if (!tags.length) return base;
     return base + ' [' + tags.join(' / ') + ']';
   }
@@ -273,6 +280,7 @@
       primary &&
         (primary.is_vpn ||
           primary.is_proxy ||
+          primary.is_residential_proxy ||
           primary.is_tor ||
           primary.is_relay ||
           primary.is_anonymous)
@@ -281,16 +289,16 @@
       return { color: '#EF4444', icon: 'exclamationmark.triangle.fill', label: isEN ? 'Attention' : '需留意' };
     }
     if (isHosting(primary)) {
-      return { color: '#F59E0B', icon: 'server.rack', label: isEN ? 'Datacenter' : '机房 IP' };
+      return { color: '#F59E0B', icon: 'server.rack', label: formatUsageBase(primary) };
     }
     if (primary && primary.usage_type === 'isp') {
       return {
         color: '#22C55E',
         icon: 'checkmark.shield.fill',
-        label: primary.is_mobile ? (isEN ? 'Mobile' : '移动网络') : isEN ? 'ISP' : '普通宽带',
+        label: formatUsageBase(primary),
       };
     }
-    return { color: '#64748B', icon: 'network', label: isEN ? 'Unknown' : '类型未定' };
+    return { color: '#64748B', icon: 'network', label: isEN ? 'Unknown' : '未知' };
   }
 
   function renderResult(v4, v6) {

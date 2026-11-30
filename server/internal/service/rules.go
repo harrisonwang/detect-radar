@@ -165,7 +165,7 @@ func scoreForScenario(a model.ScanAnalysis, intel *model.IPIntel, rawScenario st
 	if a.Identity.Verdict == "residential_pass" {
 		diag = append(diag, model.DiagnosisItem{
 			Status: "success",
-			Text:   fmt.Sprintf("出口 IP 判定为住宅/移动网络 (置信度 %d)", a.Identity.IPTypeConfidence),
+			Text:   fmt.Sprintf("出口 IP 判定为 %s (置信度 %d)", ipTypeLabelZH(a.Identity.IPType), a.Identity.IPTypeConfidence),
 			Code:   "RESIDENTIAL_PASS",
 		})
 	}
@@ -314,4 +314,61 @@ func buildDimensions(a model.ScanAnalysis, intel *model.IPIntel, rawPenalty map[
 
 func tzUnknown(expected string) bool {
 	return expected == "" || expected == "unknown" || expected == "-"
+}
+
+func ipTypeLabelZH(ipType string) string {
+	switch ipType {
+	case "private":
+		return "内网地址 (RSV)"
+	case "datacenter", "hosting":
+		return "数据中心 (DCH)"
+	case "residential":
+		return "住宅 (RES)"
+	case "isp":
+		return "ISP"
+	case "mobile":
+		return "移动 (MOB)"
+	case "business":
+		return "商业 (COM)"
+	case "education":
+		return "教育 (EDU)"
+	case "government":
+		return "政府 (GOV)"
+	case "satellite":
+		return "卫星 (SAT)"
+	default:
+		return "未知"
+	}
+}
+
+func ipTypeLabelEN(ipType string) string {
+	switch ipType {
+	case "private":
+		return "Private (RSV)"
+	case "datacenter", "hosting":
+		return "Datacenter (DCH)"
+	case "residential":
+		return "Residential (RES)"
+	case "isp":
+		return "ISP"
+	case "mobile":
+		return "Mobile (MOB)"
+	case "business":
+		return "Business (COM)"
+	case "education":
+		return "Education (EDU)"
+	case "government":
+		return "Government (GOV)"
+	case "satellite":
+		return "Satellite (SAT)"
+	default:
+		return "Unknown"
+	}
+}
+
+func FormatIPTypeLabel(ipType, lang string) string {
+	if strings.EqualFold(lang, "en") {
+		return ipTypeLabelEN(ipType)
+	}
+	return ipTypeLabelZH(ipType)
 }

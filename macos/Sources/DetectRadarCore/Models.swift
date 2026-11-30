@@ -15,6 +15,7 @@ public struct IPIntel: Codable, Equatable, Sendable {
     public let isMobile: Bool?
     public let isVPN: Bool?
     public let isProxy: Bool?
+    public let isResidentialProxy: Bool?
     public let isTor: Bool?
     public let isRelay: Bool?
     public let isAnonymous: Bool?
@@ -34,6 +35,7 @@ public struct IPIntel: Codable, Equatable, Sendable {
         case isMobile = "is_mobile"
         case isVPN = "is_vpn"
         case isProxy = "is_proxy"
+        case isResidentialProxy = "is_residential_proxy"
         case isTor = "is_tor"
         case isRelay = "is_relay"
         case isAnonymous = "is_anonymous"
@@ -54,6 +56,7 @@ public struct IPIntel: Codable, Equatable, Sendable {
         isMobile: Bool? = nil,
         isVPN: Bool? = nil,
         isProxy: Bool? = nil,
+        isResidentialProxy: Bool? = nil,
         isTor: Bool? = nil,
         isRelay: Bool? = nil,
         isAnonymous: Bool? = nil
@@ -72,6 +75,7 @@ public struct IPIntel: Codable, Equatable, Sendable {
         self.isMobile = isMobile
         self.isVPN = isVPN
         self.isProxy = isProxy
+        self.isResidentialProxy = isResidentialProxy
         self.isTor = isTor
         self.isRelay = isRelay
         self.isAnonymous = isAnonymous

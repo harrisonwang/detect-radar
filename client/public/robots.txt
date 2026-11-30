@@ -4,10 +4,12 @@
 User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
+Disallow: /c/
 
 # Major Search & AI Crawlers
 User-agent: Googlebot
 Allow: /
+Disallow: /c/
 
 User-agent: Bingbot
 Allow: /

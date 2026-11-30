@@ -11,6 +11,7 @@ import type {
   IPIntel,
   CompareSession,
   CreateCompareResponse,
+  SplitExitLookupResponse,
 } from './types';
 
 const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
@@ -165,5 +166,17 @@ export const getCompareSession = (code: string, locale?: Locale) =>
     `/compare/${encodeURIComponent(code)}`,
     { cache: 'no-store' },
     8000,
+    locale,
+  );
+
+export const lookupSplitExits = (ips: string[], locale?: Locale) =>
+  request<SplitExitLookupResponse>(
+    '/split/exits',
+    {
+      method: 'POST',
+      cache: 'no-store',
+      body: JSON.stringify({ ips }),
+    },
+    6000,
     locale,
   );

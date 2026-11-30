@@ -3,8 +3,10 @@ module github.com/harrisonwang/detect-radar/crawler
 go 1.24.0
 
 require (
+	github.com/lionsoul2014/ip2region/binding/golang v0.0.0-20260630140118-a99989343ebd
 	github.com/maxmind/mmdbwriter v1.2.0
 	github.com/oschwald/maxminddb-golang/v2 v2.1.1
+	go4.org/netipx v0.0.0-20231129151722-fdeea329fbba
 	modernc.org/sqlite v1.28.0
 )
 
@@ -14,7 +16,6 @@ require (
 	github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51 // indirect
 	github.com/mattn/go-isatty v0.0.16 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	go4.org/netipx v0.0.0-20231129151722-fdeea329fbba // indirect
 	golang.org/x/mod v0.10.0 // indirect
 	golang.org/x/sys v0.38.0 // indirect
 	golang.org/x/tools v0.9.4-0.20230601214343-86c93e8732cc // indirect

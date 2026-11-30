@@ -36,11 +36,12 @@ type CompareEndpoint struct {
 	City        string                   `json:"city,omitempty"`
 	ISP         string                   `json:"isp,omitempty"`
 	Org         string                   `json:"org,omitempty"`
-	ASN         string                   `json:"asn,omitempty"`
-	UsageType   string                   `json:"usage_type"`
-	IsHosting   bool                     `json:"is_hosting,omitempty"`
-	IsMobile    bool                     `json:"is_mobile,omitempty"`
-	HasProxy    bool                     `json:"has_proxy,omitempty"`
+	ASN          string                   `json:"asn,omitempty"`
+	UsageType    string                   `json:"usage_type"`
+	UsageTypeRaw string                   `json:"usage_type_raw,omitempty"`
+	IsHosting    bool                     `json:"is_hosting,omitempty"`
+	IsMobile     bool                     `json:"is_mobile,omitempty"`
+	HasProxy     bool                     `json:"has_proxy,omitempty"`
 	Connection  *model.TCPConnectionInfo `json:"connection,omitempty"`
 	ObservedAt  time.Time                `json:"observed_at"`
 }
@@ -315,11 +316,12 @@ func projectCompareEndpoint(sample compareSample, lang string) *CompareEndpoint 
 		City:        projected.City,
 		ISP:         projected.ISP,
 		Org:         projected.Org,
-		ASN:         formatDisplayASN(projected.ASN),
-		UsageType:   projected.UsageType,
-		IsHosting:   projected.IsHosting,
-		IsMobile:    projected.IsMobile,
-		HasProxy:    projected.HasProxy(),
+		ASN:          formatDisplayASN(projected.ASN),
+		UsageType:    projected.UsageType,
+		UsageTypeRaw: projected.UsageTypeRaw,
+		IsHosting:    projected.IsHosting,
+		IsMobile:     projected.IsMobile,
+		HasProxy:     projected.HasProxy(),
 		ObservedAt:  sample.observedAt,
 	}
 	if sample.conn != nil {

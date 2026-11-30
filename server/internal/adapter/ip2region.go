@@ -43,7 +43,7 @@ func (r CNGeoResult) ConsumerUsageRaw() string {
 		return "education"
 	case strings.Contains(isp, "电信"), strings.Contains(isp, "联通"),
 		strings.Contains(isp, "广电"), strings.Contains(isp, "铁通"):
-		return "residential"
+		return "isp"
 	}
 	return ""
 }

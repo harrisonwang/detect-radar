@@ -7,7 +7,7 @@ locale: "en"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-11-28"
+dateModified: "2026-11-30"
 hasFaqs: true
 ---
 
@@ -16,8 +16,8 @@ Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter
 ## What Is Checked
 
 - **Exit IP & Network Type**: Identifies geolocation, ISP/organization, and ASN (listing both IPv4 and IPv6 exits alongside an `IPv4 preferred` / `IPv6 preferred` badge when dual-stack connectivity is active), distinguishing consumer residential/mobile ISPs from cloud and hosting providers. Also shows Cloudflare Radar 30-day ASN-level human traffic ratio (network background context, not an individual IP score), public blocklists, and Tor exit lists.
-- **Connection Characteristics (Beta)**: Compares same-window HTTP RTT against server-side TCP RTT (RTT delta) and inspects peer TCP MSS via read-only server kernel socket queries to estimate path MTU (`MSS+40` for IPv4, `MSS+60` for IPv6). Outputs non-mutually-exclusive labels (`No Obvious Anomalies`, `Likely Residential`, `Suspected VPN`, `Suspected Proxy`, `Inconclusive`) for informational reference only; excluded from scoring.
-- **[Split Routing Test](/en/split-routing-test/)**: Dedicated specialist page where your browser concurrently queries public echo endpoints across domestic, AI, community, developer, payment, social, crypto, and prediction services (`ByteDance`, `NetEase`, `ipip.net`, `ChatGPT`, `Claude`, `Grok`, `Perplexity`, `LINUX DO`, `NodeSeek`, `V2EX`, `Product Hunt`, `npm`, `AWS`, `Notion`, `Wise`, `Lemon Squeezy`, `X`, `Discord`, `OKX`, `Coinbase`, `Polymarket`) and renders a planar exit fork diagram organized by exit IP and category rows with measured latency, local baseline/last-run diff (`localStorage`, never uploaded), and optional terminal egress comparison—reporting objective observations only.
+- **Connection Characteristics (Beta)**: Compares same-window HTTP RTT against server-side TCP RTT (RTT delta) and inspects peer TCP MSS via read-only server kernel socket queries to estimate path MTU (`MSS+40` for IPv4, `MSS+60` for IPv6). Outputs non-mutually-exclusive labels (`No Obvious Anomalies`, `PPPoE`, `Suspected VPN`, `Suspected Proxy`, `Inconclusive`) for informational reference only; excluded from scoring.
+- **[Split Routing Test](/en/split-routing-test/)**: Dedicated specialist page where your browser concurrently queries 35 public echo endpoints across AI, social, payment, community, developer, crypto, prediction, and domestic services (`ChatGPT`, `Claude`, `Grok`, `Perplexity`, `OpenRouter`, `Midjourney`, `X`, `Discord`, `Medium`, `Substack`, `Wise`, `Revolut`, `Lemon Squeezy`, `Polar`, `LINUX DO`, `NodeSeek`, `V2EX`, `Product Hunt`, `Stack Overflow`, `npm`, `AWS`, `GitLab`, `Docker Hub`, `Notion`, `Cloudflare`, `OKX`, `Coinbase`, `Kraken`, `Bitget`, `Polymarket`, `Metaculus`, `Tencent`, `ByteDance`, `NetEase`, `ipip.net`), resolves each distinct exit's city, ISP, and ASN via DetectRadar's rate-limited offline-only endpoint (`POST /api/v1/split/exits`, capped at 8 IPs, local `ip2region` + `IP2Location MMDB` only with zero external API calls and zero retention), and renders a planar exit fork diagram organized by exit IP and category rows with measured latency, local baseline/last-run diff (`localStorage`), and optional terminal egress comparison—reporting objective observations only.
 - **Timezone & Language**: Checks whether your browser timezone and preferred language align with the exit IP region. Hardware specs (CPU cores, RAM, touch points) are shown for context only and are never penalized.
 - **Network Leaks**: Tests whether DNS lookups, WebRTC ICE candidates, or IPv6 traffic bypass your current exit.
 - **Browser Fingerprint**: Checks whether native Canvas or Audio APIs appear overridden (hooked), checks `navigator.webdriver`, and verifies that the WebGL GPU renderer matches your declared OS (checked against OS only, never exit country).
@@ -53,7 +53,7 @@ Both the [IPv6 Leak Test](/en/ipv6-leak-test/) and the home diagnostic probe ded
 The bottom strip of the home Network Identity card observes two independent transport signals on your live connection: same-window **RTT Delta** (HTTP RTT minus server-side TCP RTT) and **Estimated MTU** derived from peer TCP MSS (`MSS+40` for IPv4, `MSS+60` for IPv6) via read-only server kernel queries (`NETLINK_SOCK_DIAG`). Because both signals are orthogonal, output tags are **non-mutually-exclusive** (for example, a residential PPPoE proxy or a proxy node using a WireGuard exit can match two tags simultaneously):
 
 - **No Obvious Anomalies**: Both RTT delta and estimated MTU were observed without triggering VPN or proxy relay signals (connections classified as mobile cellular or clamped at the probe server's own link MTU ceiling do not trigger false alerts).
-- **Likely Residential**: Non-hosting exit with unclamped estimated MTU equal to `1492` (IPv4 MSS `1452` / IPv6 MSS `1432`), typical of home PPPoE broadband (though some small-office lines look similar).
+- **PPPoE**: Non-hosting exit with unclamped estimated MTU equal to `1492` (IPv4 MSS `1452` / IPv6 MSS `1432`), matching typical PPPoE dial-up overhead (common on home broadband and some office lines).
 - **Suspected VPN**: Hosting exit with estimated MTU below `1492`, or low MTU combined with proxy RTT delta (e.g. VPNs, WireGuard, WARP, IPsec, or OpenVPN).
 - **Suspected Proxy**: Same-window RTT delta reaches `max(30 ms, server TCP RTT × 20%)`, suggesting web traffic is terminated and relayed through a proxy server.
 - **Inconclusive**: Shown when either RTT delta or estimated MTU could not be observed and no positive characteristic matched, separating incomplete sampling from a clean result.

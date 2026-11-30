@@ -186,9 +186,9 @@ function leakCount(s: ScanSnapshot): number {
 }
 
 function ipTypeRank(t: ScanSnapshot['ipType']): number {
-  if (t === 'residential' || t === 'mobile') return 0;
+  if (t === 'datacenter') return 2;
   if (t === 'unknown') return 1;
-  return 2;
+  return 0;
 }
 
 export function sortSnapshots(

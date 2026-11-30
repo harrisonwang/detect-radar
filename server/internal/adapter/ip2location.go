@@ -119,6 +119,7 @@ func (a *IP2LocationAdapter) transform(resp *ip2lResponse) *model.IPIntel {
 
 	if p.IsResidentialProxy {
 		intel.IsProxy = true
+		intel.IsResidentialProxy = true
 	}
 
 	intel.IsAnonymous = intel.IsVPN || intel.IsProxy || intel.IsTor

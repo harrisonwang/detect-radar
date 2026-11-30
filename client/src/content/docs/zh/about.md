@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-11-28"
+dateModified: "2026-11-30"
 hasFaqs: true
 ---
 
@@ -16,8 +16,8 @@ hasFaqs: true
 ## 检测哪些内容
 
 - **出口 IP 与线路类型**：查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并标注浏览器 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅 IP）与云服务器/机房 IP；同时展示 Cloudflare Radar 近 30 天所属 ASN 网段的人类流量占比（仅作网段背景参考，非单 IP 评分），并核对公开黑名单与 Tor 出口节点。
-- **连接特征（试运行）**：在同一探测窗口对比浏览器应用延迟与服务端 TCP 延迟（延迟差），并通过服务端只读内核查询对端 TCP MSS 换算估算 MTU（IPv4 按 MSS+40、IPv6 按 MSS+60）。输出非互斥标签（`未见明显异常`、`疑似家宽`、`疑似 VPN`、`疑似代理`、`无法判断`），仅作参考展示，暂不参与总分扣分。
-- **[出口分流检测](/split-routing-test/)**：独立专项工具页，由浏览器并发请求国内站点、AI、技术社区、开发工具、跨境支付、社交媒体、加密货币与预测市场代表站点（`字节跳动`、`网易`、`ipip.net`、`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`npm`、`AWS`、`Notion`、`Wise`、`Lemon Squeezy`、`X`、`Discord`、`OKX`、`Coinbase`、`Polymarket`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，支持本地保存个人基线与上次对比（`localStorage`，不上传服务器）以及同屏接入终端出口，仅陈述客观观测事实。
+- **连接特征（试运行）**：在同一探测窗口对比浏览器应用延迟与服务端 TCP 延迟（延迟差），并通过服务端只读内核查询对端 TCP MSS 换算估算 MTU（IPv4 按 MSS+40、IPv6 按 MSS+60）。输出非互斥标签（`未见明显异常`、`PPPoE`、`疑似 VPN`、`疑似代理`、`无法判断`），仅作参考展示，暂不参与总分扣分。
+- **[出口分流检测](/split-routing-test/)**：独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 35 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`、`ipip.net`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`）以及同屏接入终端出口，仅陈述客观观测事实。
 - **时区与语言**：核对浏览器时区、常用语言是否与出口地区一致。页面显示的 CPU、内存等设备参数仅作参考，不计入异常。
 - **网络泄露**：检查 DNS、WebRTC 和 IPv6 有没有绕开当前出口，走回本地宽带或其他线路。
 - **浏览器指纹**：检查网页绘图与音频接口（Canvas / Audio）有没有被插件改写、是否存在自动化脚本标记，以及 WebGL 显卡型号与操作系统是否相符（只核对系统，不对照出口地区）。
@@ -53,7 +53,7 @@ WebRTC 是浏览器自带的音视频直连功能，有时会绕开代理透出�
 首页「网络身份」卡片底栏会在当前连接上观察两个相互独立的传输层维度——同窗口**延迟差**（应用延迟与服务端 TCP 延迟之差）与由对端 TCP MSS 换算的**估算 MTU**（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）。因为两个维度彼此正交，所以输出采用**非互斥多标签**（例如家宽代理或套了 WireGuard 出口的代理节点可同时命中两项）：
 
 - **未见明显异常**：延迟差与估算 MTU 均已采齐，且未触发明显 VPN 或代理中转特征（若已被识别为移动蜂窝网络或命中探测节点网卡 MTU 上限封顶，低 MTU 或封顶读数不会误报异常）。
-- **疑似家宽**：非机房出口、未触及节点 MTU 封顶且估算 MTU 为 `1492`（对应 IPv4 MSS `1452` / IPv6 MSS `1432`），常见于家庭 PPPoE 拨号宽带（部分普通公司宽带也会有类似表现）。
+- **PPPoE**：非机房出口、未触及节点 MTU 封顶且估算 MTU 为 `1492`（对应 IPv4 MSS `1452` / IPv6 MSS `1432`），符合常见 PPPoE 拨号链路特征（常见于家庭宽带，部分办公宽带也会出现）。
 - **疑似 VPN**：机房/托管出口估算 MTU 低于 `1492`，或低 MTU 与代理延迟差同时命中，常见于开启了 VPN、WireGuard、WARP、IPsec、OpenVPN 等加密隧道工具。
 - **疑似代理**：同窗口内延迟差达到 `max(30 ms, 服务端 TCP 延迟 × 20%)`，说明网页响应比直连慢了一截，TCP 连接疑似在代理节点拆断重连。
 - **无法判断**：延迟差或估算 MTU 缺失且未触发其他正向特征时显示，避免将采样不完整当作无异常。

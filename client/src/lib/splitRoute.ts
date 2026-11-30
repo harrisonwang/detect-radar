@@ -2,7 +2,7 @@ import { countryName, getMessages, type Locale } from '../i18n';
 import { formatCompareLocation, formatCompareOperator } from './comparePresentation';
 import { dnsProvider, normalizeGeoBucket } from './dnsPresentation';
 import { canonicalIP, isIPv6Address } from './ip';
-import type { CompareEndpoint, IPIntel } from './types';
+import type { CompareEndpoint, IPIntel, SplitExitGeo } from './types';
 
 export type SplitCategory =
   | 'domestic'
@@ -17,27 +17,41 @@ export type SplitCategory =
 export type SplitRowKey = 'site' | SplitCategory;
 
 export type SplitTargetId =
-  | 'bytedance'
-  | 'netease'
-  | 'ipip'
   | 'chatgpt'
   | 'claude'
   | 'grok'
   | 'perplexity'
+  | 'openrouter'
+  | 'midjourney'
+  | 'x'
+  | 'discord'
+  | 'medium'
+  | 'substack'
+  | 'wise'
+  | 'revolut'
+  | 'lemonsqueezy'
+  | 'polar'
   | 'linuxdo'
   | 'nodeseek'
   | 'v2ex'
   | 'producthunt'
+  | 'stackoverflow'
   | 'npm'
   | 'aws'
+  | 'gitlab'
+  | 'docker'
   | 'notion'
-  | 'wise'
-  | 'lemonsqueezy'
-  | 'x'
-  | 'discord'
+  | 'cloudflare'
   | 'okx'
   | 'coinbase'
-  | 'polymarket';
+  | 'kraken'
+  | 'bitget'
+  | 'polymarket'
+  | 'metaculus'
+  | 'tencent'
+  | 'bytedance'
+  | 'netease'
+  | 'ipip';
 
 export type SplitStatus = 'idle' | 'running' | 'done';
 
@@ -51,6 +65,58 @@ interface SplitTarget {
 }
 
 export const SPLIT_TARGETS: readonly SplitTarget[] = [
+  // AI
+  { id: 'chatgpt', category: 'ai', kind: 'cftrace', url: 'https://chatgpt.com/cdn-cgi/trace' },
+  { id: 'claude', category: 'ai', kind: 'cftrace', url: 'https://claude.ai/cdn-cgi/trace' },
+  { id: 'grok', category: 'ai', kind: 'cftrace', url: 'https://grok.com/cdn-cgi/trace' },
+  { id: 'perplexity', category: 'ai', kind: 'cftrace', url: 'https://www.perplexity.ai/cdn-cgi/trace' },
+  { id: 'openrouter', category: 'ai', kind: 'cftrace', url: 'https://openrouter.ai/cdn-cgi/trace' },
+  { id: 'midjourney', category: 'ai', kind: 'cftrace', url: 'https://www.midjourney.com/cdn-cgi/trace' },
+  // 社交媒体
+  { id: 'x', category: 'social', kind: 'cftrace', url: 'https://x.com/cdn-cgi/trace' },
+  { id: 'discord', category: 'social', kind: 'cftrace', url: 'https://gateway.discord.gg/cdn-cgi/trace' },
+  { id: 'medium', category: 'social', kind: 'cftrace', url: 'https://medium.com/cdn-cgi/trace' },
+  { id: 'substack', category: 'social', kind: 'cftrace', url: 'https://substack.com/cdn-cgi/trace' },
+  // 跨境支付
+  { id: 'wise', category: 'payment', kind: 'cftrace', url: 'https://wise.com/cdn-cgi/trace' },
+  { id: 'revolut', category: 'payment', kind: 'cftrace', url: 'https://www.revolut.com/cdn-cgi/trace' },
+  { id: 'lemonsqueezy', category: 'payment', kind: 'cftrace', url: 'https://www.lemonsqueezy.com/cdn-cgi/trace' },
+  { id: 'polar', category: 'payment', kind: 'cftrace', url: 'https://polar.sh/cdn-cgi/trace' },
+  // 技术社区
+  { id: 'linuxdo', category: 'community', kind: 'cftrace', url: 'https://linux.do/cdn-cgi/trace' },
+  { id: 'nodeseek', category: 'community', kind: 'cftrace', url: 'https://www.nodeseek.com/cdn-cgi/trace' },
+  { id: 'v2ex', category: 'community', kind: 'cftrace', url: 'https://www.v2ex.com/cdn-cgi/trace' },
+  {
+    id: 'producthunt',
+    category: 'community',
+    kind: 'cftrace',
+    url: 'https://www.producthunt.com/cdn-cgi/trace',
+    fallbackUrl: 'https://producthunt.com/cdn-cgi/trace',
+  },
+  { id: 'stackoverflow', category: 'community', kind: 'cftrace', url: 'https://stackoverflow.com/cdn-cgi/trace' },
+  // 开发工具
+  { id: 'npm', category: 'dev', kind: 'cftrace', url: 'https://registry.npmjs.org/cdn-cgi/trace' },
+  { id: 'aws', category: 'dev', kind: 'plainip', url: 'https://checkip.amazonaws.com/' },
+  { id: 'gitlab', category: 'dev', kind: 'cftrace', url: 'https://gitlab.com/cdn-cgi/trace' },
+  { id: 'docker', category: 'dev', kind: 'cftrace', url: 'https://hub.docker.com/cdn-cgi/trace' },
+  {
+    id: 'notion',
+    category: 'dev',
+    kind: 'cftrace',
+    url: 'https://www.notion.so/cdn-cgi/trace',
+    fallbackUrl: 'https://notion.so/cdn-cgi/trace',
+  },
+  { id: 'cloudflare', category: 'dev', kind: 'cftrace', url: 'https://www.cloudflare.com/cdn-cgi/trace' },
+  // 加密货币
+  { id: 'okx', category: 'crypto', kind: 'cftrace', url: 'https://www.okx.com/cdn-cgi/trace' },
+  { id: 'coinbase', category: 'crypto', kind: 'cftrace', url: 'https://coinbase.com/cdn-cgi/trace' },
+  { id: 'kraken', category: 'crypto', kind: 'cftrace', url: 'https://www.kraken.com/cdn-cgi/trace' },
+  { id: 'bitget', category: 'crypto', kind: 'cftrace', url: 'https://www.bitget.com/cdn-cgi/trace' },
+  // 预测市场
+  { id: 'polymarket', category: 'prediction', kind: 'cftrace', url: 'https://polymarket.com/cdn-cgi/trace' },
+  { id: 'metaculus', category: 'prediction', kind: 'cftrace', url: 'https://www.metaculus.com/cdn-cgi/trace' },
+  // 国内站点
+  { id: 'tencent', category: 'domestic', kind: 'plainip', url: 'https://ipv4.gdt.qq.com/get_client_ip' },
   {
     id: 'bytedance',
     category: 'domestic',
@@ -66,53 +132,23 @@ export const SPLIT_TARGETS: readonly SplitTarget[] = [
     headers: ['cdn-user-ip'],
   },
   { id: 'ipip', category: 'domestic', kind: 'ipip', url: 'https://myip.ipip.net/json' },
-  { id: 'chatgpt', category: 'ai', kind: 'cftrace', url: 'https://chatgpt.com/cdn-cgi/trace' },
-  { id: 'claude', category: 'ai', kind: 'cftrace', url: 'https://claude.ai/cdn-cgi/trace' },
-  { id: 'grok', category: 'ai', kind: 'cftrace', url: 'https://grok.com/cdn-cgi/trace' },
-  { id: 'perplexity', category: 'ai', kind: 'cftrace', url: 'https://www.perplexity.ai/cdn-cgi/trace' },
-  { id: 'linuxdo', category: 'community', kind: 'cftrace', url: 'https://linux.do/cdn-cgi/trace' },
-  { id: 'nodeseek', category: 'community', kind: 'cftrace', url: 'https://www.nodeseek.com/cdn-cgi/trace' },
-  { id: 'v2ex', category: 'community', kind: 'cftrace', url: 'https://www.v2ex.com/cdn-cgi/trace' },
-  {
-    id: 'producthunt',
-    category: 'community',
-    kind: 'cftrace',
-    url: 'https://www.producthunt.com/cdn-cgi/trace',
-    fallbackUrl: 'https://producthunt.com/cdn-cgi/trace',
-  },
-  { id: 'npm', category: 'dev', kind: 'cftrace', url: 'https://registry.npmjs.org/cdn-cgi/trace' },
-  { id: 'aws', category: 'dev', kind: 'plainip', url: 'https://checkip.amazonaws.com/' },
-  {
-    id: 'notion',
-    category: 'dev',
-    kind: 'cftrace',
-    url: 'https://www.notion.so/cdn-cgi/trace',
-    fallbackUrl: 'https://notion.so/cdn-cgi/trace',
-  },
-  { id: 'wise', category: 'payment', kind: 'cftrace', url: 'https://wise.com/cdn-cgi/trace' },
-  { id: 'lemonsqueezy', category: 'payment', kind: 'cftrace', url: 'https://www.lemonsqueezy.com/cdn-cgi/trace' },
-  { id: 'x', category: 'social', kind: 'cftrace', url: 'https://x.com/cdn-cgi/trace' },
-  { id: 'discord', category: 'social', kind: 'cftrace', url: 'https://gateway.discord.gg/cdn-cgi/trace' },
-  { id: 'okx', category: 'crypto', kind: 'cftrace', url: 'https://www.okx.com/cdn-cgi/trace' },
-  { id: 'coinbase', category: 'crypto', kind: 'cftrace', url: 'https://coinbase.com/cdn-cgi/trace' },
-  { id: 'polymarket', category: 'prediction', kind: 'cftrace', url: 'https://polymarket.com/cdn-cgi/trace' },
 ];
 
 export const CATEGORY_ORDER: readonly SplitCategory[] = [
-  'domestic',
   'ai',
+  'social',
+  'payment',
   'community',
   'dev',
-  'payment',
-  'social',
   'crypto',
   'prediction',
+  'domestic',
 ];
 
 const TARGET_CAT_MAP = new Map<SplitTargetId, SplitCategory>(SPLIT_TARGETS.map((t) => [t.id, t.category]));
 
 const PROBE_TIMEOUT_MS = 6000;
-const PROBE_CONCURRENCY = 6;
+const PROBE_CONCURRENCY = 8;
 const BASELINE_STORAGE_KEY = 'detectradar:split:baseline:v1';
 const LAST_STORAGE_KEY = 'detectradar:split:last:v1';
 
@@ -397,13 +433,33 @@ function medianLatency(leaves: SplitLeaf[]): number | undefined {
   return nums[Math.floor(nums.length / 2)];
 }
 
+function resolvedExitPlace(geo: SplitExitGeo, locale: Locale): { countryCode: string; place: string; asn: string } {
+  const cc = normalizeGeoBucket({
+    country: geo.country ?? '',
+    region: geo.region ?? '',
+    country_name: geo.country_name ?? '',
+    city: geo.city ?? '',
+  });
+  const city = (geo.city ?? '').trim();
+  const region = (geo.region ?? '').trim();
+  const countryLabel = cc ? countryName(cc, locale) : (geo.country_name ?? '').trim();
+  const loc = city || (cc === 'CN' ? region : '') || countryLabel;
+  const op = dnsProvider(geo.isp ?? '') || dnsProvider(geo.org ?? '');
+  return {
+    countryCode: cc,
+    place: joinPlace([loc, op]),
+    asn: formatASN(geo.asn),
+  };
+}
+
 export function buildSplitView(opts: {
   results: SplitResults;
   selfExit: SelfExitInput | null;
   terminal: CompareEndpoint | null;
+  resolvedExits?: Record<string, SplitExitGeo>;
   locale: Locale;
 }): SplitView {
-  const { results, selfExit, terminal, locale } = opts;
+  const { results, selfExit, terminal, resolvedExits, locale } = opts;
   const s = getMessages(locale).split;
   const siteLabel = (id: SplitTargetId) => s.sites[id];
 
@@ -488,11 +544,17 @@ export function buildSplitView(opts: {
   const enrich = (g: SplitGroup) => {
     if (g.key === selfKey && g.place) return;
     const ep = terminalByGroup.get(g.key);
+    const resolved = resolvedExits?.[g.key];
     const ipip = ipipByGroup.get(g.key);
     if (ep) {
       g.place = terminalPlace(ep, locale);
       g.asn = formatASN(ep.asn);
       if (ep.country && /^[A-Z]{2}$/i.test(ep.country)) g.countryCode = ep.country.toUpperCase();
+    } else if (resolved) {
+      const info = resolvedExitPlace(resolved, locale);
+      if (info.countryCode) g.countryCode = info.countryCode;
+      if (info.asn) g.asn = info.asn;
+      g.place = info.place || (ipip ? ipipPlace(ipip, g.countryCode, locale) : g.countryCode ? countryName(g.countryCode, locale) : s.unknownPlace);
     } else if (ipip) {
       g.place = ipipPlace(ipip, g.countryCode, locale);
     } else {
@@ -514,17 +576,13 @@ export function buildSplitView(opts: {
     }
 
     const siteLeaves = g.leaves.filter((l) => l.kind === 'self' || l.kind === 'terminal');
-    if (siteLeaves.length > 0 && byCat.size === 0) {
+    for (const cat of CATEGORY_ORDER) {
+      const hits = byCat.get(cat);
+      if (!hits || hits.length === 0) continue;
+      rows.push({ key: cat, label: s.cat[cat], leaves: hits });
+    }
+    if (siteLeaves.length > 0) {
       rows.push({ key: 'site', label: s.catSite, leaves: siteLeaves });
-    } else {
-      for (const cat of CATEGORY_ORDER) {
-        const hits = byCat.get(cat);
-        if (!hits || hits.length === 0) continue;
-        rows.push({ key: cat, label: s.cat[cat], leaves: hits });
-      }
-      if (siteLeaves.length > 0) {
-        rows.unshift({ key: 'site', label: s.catSite, leaves: siteLeaves });
-      }
     }
 
     g.rows = rows;

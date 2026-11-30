@@ -12,7 +12,7 @@ func shortProviderAndDisplayFormatting() {
     #expect(IPMasker.shortProviderName(for: provider) == "Example")
     #expect(IPMasker.countryBadgeLine(for: provider) == "🇺🇸 美国")
     #expect(IPMasker.providerDetailLine(for: provider) == "Example · Los Angeles")
-    #expect(IPMasker.usageShortLabel(for: provider) == "机房")
+    #expect(IPMasker.usageShortLabel(for: provider) == "DCH")
 
     let cf = IPIntel(ip: "1.1.1.1", country: "US", isp: "Cloudflare, Inc.", usageType: "hosting", isHosting: true)
     #expect(IPMasker.shortProviderName(for: cf) == "Cloudflare")
@@ -22,7 +22,7 @@ func shortProviderAndDisplayFormatting() {
     #expect(IPMasker.shortProviderName(for: telecom) == "中国电信")
     #expect(IPMasker.countryBadgeLine(for: telecom) == "🇨🇳 中国大陆")
     #expect(IPMasker.providerDetailLine(for: telecom) == "中国电信 · 上海")
-    #expect(IPMasker.usageShortLabel(for: telecom) == "宽带")
+    #expect(IPMasker.usageShortLabel(for: telecom) == "ISP")
 
     let sg = IPIntel(ip: "198.51.100.42", country: "SG", city: "Singapore", isp: "Vultr Holdings LLC", usageType: "hosting", isHosting: true)
     #expect(IPMasker.shortProviderName(for: sg) == "Vultr Holdings")
@@ -65,7 +65,7 @@ func menuBarTitleOnlyWarnsOnIPv6Leak() {
         systemProxy: ProxyEndpoint(scheme: .http, host: "127.0.0.1", port: 7890),
         ipv6Leak: .none
     )
-    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false) == "🇺🇸 机房")
+    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false) == "🇺🇸 DCH")
 
     let leakSnap = EgressSnapshot(
         timestamp: Date(),
@@ -74,7 +74,7 @@ func menuBarTitleOnlyWarnsOnIPv6Leak() {
         systemProxy: nil,
         ipv6Leak: .leaked(carrier: "中国电信", ip: "2001:db8:390::1")
     )
-    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false) == "🇺🇸 机房 ⚠️")
+    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false) == "🇺🇸 DCH ⚠️")
 }
 
 @Test
@@ -136,16 +136,26 @@ func appLanguageResolutionAndEnglishFormatting() {
     #expect(IPMasker.regionDisplayName(for: hosting, language: .en) == "United States")
     #expect(IPMasker.regionDisplayName(for: hk, language: .en) == "Hong Kong")
     #expect(IPMasker.regionDisplayName(for: cn, language: .en) == "Mainland China")
-    #expect(IPMasker.usageShortLabel(for: hosting, language: .en) == "DC")
+    #expect(IPMasker.usageShortLabel(for: hosting, language: .en) == "DCH")
     #expect(IPMasker.usageShortLabel(for: isp, language: .en) == "ISP")
-    #expect(IPMasker.usageShortLabel(for: mobile, language: .en) == "ISP")
-    #expect(IPMasker.usageShortLabel(for: mobile, language: .zh) == "宽带")
-    #expect(IPMasker.usageShortLabel(for: unknown, language: .en) == "Unknown")
-    #expect(IPMasker.usageBadgeLabel(for: hosting, language: .en) == "Datacenter")
+    #expect(IPMasker.usageShortLabel(for: mobile, language: .en) == "MOB")
+    #expect(IPMasker.usageShortLabel(for: mobile, language: .zh) == "MOB")
+    #expect(IPMasker.usageShortLabel(for: unknown, language: .en) == "—")
+    #expect(IPMasker.usageBadgeLabel(for: hosting, language: .en) == "Datacenter (DCH)")
+    #expect(IPMasker.usageBadgeLabel(for: hosting, language: .zh) == "数据中心 (DCH)")
     #expect(IPMasker.usageBadgeLabel(for: isp, language: .en) == "ISP")
-    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .en) == "ISP")
-    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .zh) == "宽带")
+    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .en) == "Mobile (MOB)")
+    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .zh) == "移动 (MOB)")
     #expect(IPMasker.usageBadgeLabel(for: unknown, language: .en) == "Unknown")
+    #expect(IPMasker.usageBadgeLabel(for: unknown, language: .zh) == "未知")
+
+    let residential = IPIntel(
+        ip: "240e:3b0::1", country: "CN", region: "上海市",
+        isp: "中国电信", usageType: "isp", usageTypeRaw: "residential"
+    )
+    #expect(IPMasker.usageShortLabel(for: residential, language: .zh) == "RES")
+    #expect(IPMasker.usageBadgeLabel(for: residential, language: .zh) == "住宅 (RES)")
+    #expect(IPMasker.usageBadgeLabel(for: residential, language: .en) == "Residential (RES)")
 
     let cleanSnap = EgressSnapshot(
         timestamp: Date(), activeV4: hosting, directV6: nil, systemProxy: nil, ipv6Leak: .none
@@ -160,8 +170,8 @@ func appLanguageResolutionAndEnglishFormatting() {
     let offlineSnap = EgressSnapshot(
         timestamp: Date(), activeV4: nil, directV6: nil, systemProxy: nil, ipv6Leak: .none
     )
-    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false, language: .en) == "🇺🇸 DC")
-    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false, language: .en) == "🇺🇸 DC ⚠️")
+    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false, language: .en) == "🇺🇸 DCH")
+    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false, language: .en) == "🇺🇸 DCH ⚠️")
     #expect(IPMasker.menuBarTitle(snapshot: ispSnap, isLoading: false, language: .en) == "🇺🇸 ISP")
     #expect(IPMasker.menuBarTitle(snapshot: nil, isLoading: true, language: .en) == "◎ Checking")
     #expect(IPMasker.menuBarTitle(snapshot: offlineSnap, isLoading: false, language: .en) == "⚠️ Offline")

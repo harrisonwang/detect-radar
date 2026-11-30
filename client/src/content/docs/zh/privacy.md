@@ -5,7 +5,7 @@ description: "DetectRadar 隐私政策：说明出口 IP 与浏览器环境诊�
 canonical: "/privacy/"
 locale: "zh-CN"
 pageType: "static"
-dateModified: "2026-11-28"
+dateModified: "2026-11-29"
 ---
 
 ## 检测数据
@@ -16,7 +16,7 @@ dateModified: "2026-11-28"
 
 ## 出口分流检测
 
-访问独立专页 [出口分流检测](/split-routing-test/) 时，你的浏览器会直接向对应第三方公开回显端点（`perfops.byte-test.com`、`necaptcha.nosdn.127.net`、`myip.ipip.net`、`chatgpt.com`、`claude.ai`、`grok.com`、`www.perplexity.ai`、`linux.do`、`www.nodeseek.com`、`www.v2ex.com`、`www.producthunt.com`、`registry.npmjs.org`、`checkip.amazonaws.com`、`www.notion.so`、`wise.com`、`www.lemonsqueezy.com`、`x.com`、`gateway.discord.gg`、`www.okx.com`、`coinbase.com`、`polymarket.com`）发起不携带凭据的请求，以观测各站点看到的当前出口 IP 与往返延迟（相关站点将按其各自隐私政策接收该次请求）。首页及其他页面不会发起这些第三方分流探测请求；出口分流专页的个人基线与上次快照仅保存在当前浏览器 `localStorage`，不上传至 DetectRadar 服务器。
+访问独立专页 [出口分流检测](/split-routing-test/) 时，你的浏览器会直接向对应第三方公开回显端点（`chatgpt.com`、`claude.ai`、`grok.com`、`www.perplexity.ai`、`openrouter.ai`、`www.midjourney.com`、`x.com`、`gateway.discord.gg`、`medium.com`、`substack.com`、`wise.com`、`www.revolut.com`、`www.lemonsqueezy.com`、`polar.sh`、`linux.do`、`www.nodeseek.com`、`www.v2ex.com`、`www.producthunt.com`、`stackoverflow.com`、`registry.npmjs.org`、`checkip.amazonaws.com`、`gitlab.com`、`hub.docker.com`、`www.notion.so`、`www.cloudflare.com`、`www.okx.com`、`coinbase.com`、`www.kraken.com`、`www.bitget.com`、`polymarket.com`、`www.metaculus.com`、`ipv4.gdt.qq.com`、`perfops.byte-test.com`、`necaptcha.nosdn.127.net`、`myip.ipip.net`）发起不携带凭据的请求，以观测各站点看到的当前出口 IP 与往返延迟（相关站点将按其各自隐私政策接收该次请求）。对于测得的去重出口 IP（单次最多 8 个），页面会调用本站纯离线归属接口（`POST /api/v1/split/exits`，仅查本地离线库，不调用第三方 API、不留存记录）补全城市、运营商与 ASN。首页及其他页面不会发起这些分流探测请求；出口分流专页的个人基线与上次快照仅保存在当前浏览器 `localStorage`，不上传至 DetectRadar 服务器。
 
 ## 问题反馈
 

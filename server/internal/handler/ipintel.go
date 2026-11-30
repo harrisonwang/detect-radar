@@ -130,7 +130,7 @@ func formatTCPConnectionCharacteristic(code, lang string) string {
 	if lang == util.LangEN {
 		switch code {
 		case service.ConnCharPPPoE:
-			return "Likely residential"
+			return "PPPoE"
 		case service.ConnCharSuspectedTunneling:
 			return "Suspected VPN"
 		default:
@@ -139,7 +139,7 @@ func formatTCPConnectionCharacteristic(code, lang string) string {
 	}
 	switch code {
 	case service.ConnCharPPPoE:
-		return "疑似家宽"
+		return "PPPoE"
 	case service.ConnCharSuspectedTunneling:
 		return "疑似 VPN"
 	default:
@@ -289,44 +289,19 @@ func normalizeASN(raw string) string {
 }
 
 func formatIntelTypeLine(intel *model.IPIntel, lang string) string {
-	var base string
-	if lang == util.LangEN {
-		switch intel.UsageType {
-		case "private":
-			base = "Private Network (private)"
-		case "hosting":
-			base = "Datacenter IP (hosting)"
-		case "isp":
-			if intel.IsMobile {
-				base = "Mobile network (isp)"
-			} else {
-				base = "Residential / ISP (isp)"
-			}
-		default:
-			base = "Unclassified (unknown)"
-		}
-	} else {
-		switch intel.UsageType {
-		case "private":
-			base = "内网地址 (private)"
-		case "hosting":
-			base = "机房 IP (hosting)"
-		case "isp":
-			if intel.IsMobile {
-				base = "移动网络 (isp)"
-			} else {
-				base = "普通宽带 (isp)"
-			}
-		default:
-			base = "类型未定 (unknown)"
-		}
-	}
+	base := service.FormatIPTypeLabel(intel.EffectiveIPType(), lang)
 
 	var tags []string
 	if intel.IsVPN {
 		tags = append(tags, "[VPN]")
 	}
-	if intel.IsProxy {
+	if intel.IsResidentialProxy {
+		if lang == util.LangEN {
+			tags = append(tags, "[Residential Proxy]")
+		} else {
+			tags = append(tags, "[住宅代理]")
+		}
+	} else if intel.IsProxy {
 		if lang == util.LangEN {
 			tags = append(tags, "[Proxy]")
 		} else {
@@ -337,7 +312,11 @@ func formatIntelTypeLine(intel *model.IPIntel, lang string) string {
 		tags = append(tags, "[Tor]")
 	}
 	if intel.IsRelay {
-		tags = append(tags, "[Relay]")
+		if lang == util.LangEN {
+			tags = append(tags, "[Relay]")
+		} else {
+			tags = append(tags, "[中继 (Relay)]")
+		}
 	}
 	if len(tags) == 0 {
 		return base

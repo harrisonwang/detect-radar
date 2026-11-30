@@ -38,13 +38,14 @@ type IPIntel struct {
 	Org string `json:"org"`
 	ISP string `json:"isp,omitempty"`
 
-	IsVPN       bool `json:"is_vpn"`
-	IsProxy     bool `json:"is_proxy"`
-	IsTor       bool `json:"is_tor"`
-	IsRelay     bool `json:"is_relay"`
-	IsHosting   bool `json:"is_hosting"`
-	IsMobile    bool `json:"is_mobile"`
-	IsAnonymous bool `json:"is_anonymous"`
+	IsVPN              bool `json:"is_vpn"`
+	IsProxy            bool `json:"is_proxy"`
+	IsResidentialProxy bool `json:"is_residential_proxy,omitempty"`
+	IsTor              bool `json:"is_tor"`
+	IsRelay            bool `json:"is_relay"`
+	IsHosting          bool `json:"is_hosting"`
+	IsMobile           bool `json:"is_mobile"`
+	IsAnonymous        bool `json:"is_anonymous"`
 
 	UsageType     string   `json:"usage_type"`
 	UsageTypeRaw  string   `json:"usage_type_raw,omitempty"`
@@ -62,7 +63,7 @@ type IPIntel struct {
 }
 
 func (i *IPIntel) HasProxy() bool {
-	return i.IsVPN || i.IsProxy || i.IsTor || i.IsRelay || i.IsAnonymous
+	return i.IsVPN || i.IsProxy || i.IsResidentialProxy || i.IsTor || i.IsRelay || i.IsAnonymous
 }
 
 func (i *IPIntel) InferUsageType() string {
@@ -91,5 +92,43 @@ func (i *IPIntel) InferUsageType() string {
 		}
 	}
 
+	return "unknown"
+}
+
+func (i *IPIntel) EffectiveIPType() string {
+	if i == nil {
+		return "unknown"
+	}
+	if i.UsageType == "private" || i.UsageTypeRaw == "private" || i.Country == "LOCAL" {
+		return "private"
+	}
+	if i.IsHosting || i.UsageType == "hosting" || i.UsageTypeRaw == "hosting" || i.UsageTypeRaw == "datacenter" {
+		return "datacenter"
+	}
+	switch i.UsageTypeRaw {
+	case "residential":
+		return "residential"
+	case "mobile":
+		return "mobile"
+	case "business":
+		return "business"
+	case "education":
+		return "education"
+	case "government":
+		return "government"
+	case "satellite":
+		return "satellite"
+	case "isp":
+		if i.IsMobile {
+			return "mobile"
+		}
+		return "isp"
+	}
+	if i.IsMobile {
+		return "mobile"
+	}
+	if i.InferUsageType() == "isp" {
+		return "isp"
+	}
 	return "unknown"
 }

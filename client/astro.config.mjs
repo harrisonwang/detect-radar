@@ -9,15 +9,15 @@ import tailwindcss from '@tailwindcss/vite';
 
 /** @type {Record<string, { priority: number; changefreq: 'weekly' | 'yearly'; lastmod: string }>} */
 const SITEMAP_META = {
-  '/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-11-28' },
-  '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-28' },
-  '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-26' },
-  '/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-27' },
-  '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-28' },
-  '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-11-27' },
-  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-11-28' },
+  '/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-11-30' },
+  '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-30' },
+  '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-30' },
+  '/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-30' },
+  '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-11-29' },
+  '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-11-30' },
+  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-11-30' },
   '/contact/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
-  '/privacy/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-28' },
+  '/privacy/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-29' },
   '/terms/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
 };
 

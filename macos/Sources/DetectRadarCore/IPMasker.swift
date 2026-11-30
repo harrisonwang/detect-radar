@@ -180,6 +180,7 @@ public enum IPMasker {
         isHosting(intel)
             || intel.isVPN == true
             || intel.isProxy == true
+            || intel.isResidentialProxy == true
             || intel.isTor == true
             || intel.isRelay == true
             || intel.isAnonymous == true
@@ -206,26 +207,70 @@ public enum IPMasker {
         return .unknown
     }
 
+    private static func resolvedUsageType(for intel: IPIntel) -> String {
+        let usage = (intel.usageType ?? "").lowercased()
+        let raw = (intel.usageTypeRaw ?? "").lowercased()
+        if usage == "private" || raw == "private" || (intel.country ?? "").uppercased() == "LOCAL" {
+            return "private"
+        }
+        if isHosting(intel) { return "datacenter" }
+        switch raw {
+        case "residential", "mobile", "business", "education", "government", "satellite":
+            return raw
+        case "isp":
+            return intel.isMobile == true ? "mobile" : "isp"
+        default:
+            break
+        }
+        if intel.isMobile == true { return "mobile" }
+        if usage == "isp" { return "isp" }
+        return "unknown"
+    }
+
     public static func usageShortLabel(for intel: IPIntel, language: AppLanguage = .zh) -> String {
-        switch usageKind(for: intel) {
-        case .hosting:
-            return language == .en ? "DC" : "机房"
-        case .isp:
-            return language == .en ? "ISP" : "宽带"
-        case .unknown:
-            return language == .en ? "Unknown" : "未知"
+        _ = language
+        switch resolvedUsageType(for: intel) {
+        case "private": return "RSV"
+        case "datacenter": return "DCH"
+        case "residential": return "RES"
+        case "isp": return "ISP"
+        case "mobile": return "MOB"
+        case "business": return "COM"
+        case "education": return "EDU"
+        case "government": return "GOV"
+        case "satellite": return "SAT"
+        default: return "—"
         }
     }
 
     public static func usageBadgeLabel(for intel: IPIntel, language: AppLanguage = .zh) -> String {
+        let resolved = resolvedUsageType(for: intel)
         if language == .en {
-            switch usageKind(for: intel) {
-            case .hosting: return "Datacenter"
-            case .isp: return "ISP"
-            case .unknown: return "Unknown"
+            switch resolved {
+            case "private": return "Private (RSV)"
+            case "datacenter": return "Datacenter (DCH)"
+            case "residential": return "Residential (RES)"
+            case "isp": return "ISP"
+            case "mobile": return "Mobile (MOB)"
+            case "business": return "Business (COM)"
+            case "education": return "Education (EDU)"
+            case "government": return "Government (GOV)"
+            case "satellite": return "Satellite (SAT)"
+            default: return "Unknown"
             }
         }
-        return usageShortLabel(for: intel, language: .zh)
+        switch resolved {
+        case "private": return "内网地址 (RSV)"
+        case "datacenter": return "数据中心 (DCH)"
+        case "residential": return "住宅 (RES)"
+        case "isp": return "ISP"
+        case "mobile": return "移动 (MOB)"
+        case "business": return "商业 (COM)"
+        case "education": return "教育 (EDU)"
+        case "government": return "政府 (GOV)"
+        case "satellite": return "卫星 (SAT)"
+        default: return "未知"
+        }
     }
 
     private static func nonRedundantCity(for intel: IPIntel?, language: AppLanguage = .zh) -> String? {

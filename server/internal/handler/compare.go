@@ -293,34 +293,17 @@ func formatCompareLocation(ep *service.CompareEndpoint, lang string) string {
 }
 
 func formatCompareTypeShort(ep *service.CompareEndpoint, lang string) string {
-	if lang == util.LangEN {
-		switch ep.UsageType {
-		case "private":
-			return "Private"
-		case "hosting":
-			return "Datacenter"
-		case "isp":
-			if ep.IsMobile {
-				return "Mobile"
-			}
-			return "Residential / ISP"
-		default:
-			return "Unclassified"
-		}
+	if ep == nil {
+		return service.FormatIPTypeLabel("unknown", lang)
 	}
-	switch ep.UsageType {
-	case "private":
-		return "内网地址"
-	case "hosting":
-		return "机房 IP"
-	case "isp":
-		if ep.IsMobile {
-			return "移动网络"
-		}
-		return "普通宽带"
-	default:
-		return "类型未定"
+	synthetic := &model.IPIntel{
+		Country:      ep.Country,
+		UsageType:    ep.UsageType,
+		UsageTypeRaw: ep.UsageTypeRaw,
+		IsHosting:    ep.IsHosting,
+		IsMobile:     ep.IsMobile,
 	}
+	return service.FormatIPTypeLabel(synthetic.EffectiveIPType(), lang)
 }
 
 func formatCompareVerdictAndHint(diff *service.CompareDiff, lang string) (string, string) {

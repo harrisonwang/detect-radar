@@ -66,6 +66,10 @@
   let stackTipPinned = $state(false);
   let stackTipHovered = $state(false);
   let stackTipOpen = $derived(stackTipPinned || stackTipHovered);
+  let usageTipPinned = $state(false);
+  let usageTipHovered = $state(false);
+  let usageTipOpen = $derived(usageTipPinned || usageTipHovered);
+  let usageTipNote = $derived(m.common.usageTypeNote[identity.ipType] ?? '');
 
   async function copySecondaryIP() {
     if (!identity.secondaryIp) return;
@@ -122,6 +126,8 @@
     compareTipHovered = false;
     stackTipPinned = false;
     stackTipHovered = false;
+    usageTipPinned = false;
+    usageTipHovered = false;
   });
 
   function formatCountdown(sec: number): string {
@@ -159,7 +165,12 @@
     switch (ipType) {
       case 'datacenter': return 'fa-server';
       case 'residential': return 'fa-house';
+      case 'isp': return 'fa-globe';
       case 'mobile': return 'fa-mobile-screen';
+      case 'business': return 'fa-briefcase';
+      case 'education': return 'fa-graduation-cap';
+      case 'government': return 'fa-landmark';
+      case 'satellite': return 'fa-satellite-dish';
       default: return 'fa-circle-question';
     }
   }
@@ -264,6 +275,9 @@
     if (stackTipPinned && compareBadgeEl && !compareBadgeEl.contains(target)) {
       stackTipPinned = false;
     }
+    if (usageTipPinned && compareBadgeEl && !compareBadgeEl.contains(target)) {
+      usageTipPinned = false;
+    }
     if (cmdPopoverOpen && compareAnchorEl && !compareAnchorEl.contains(target)) {
       cmdPopoverOpen = false;
     }
@@ -281,6 +295,10 @@
       if (stackTipPinned || stackTipHovered) {
         stackTipPinned = false;
         stackTipHovered = false;
+      }
+      if (usageTipPinned || usageTipHovered) {
+        usageTipPinned = false;
+        usageTipHovered = false;
       }
       if (cmdPopoverOpen) {
         cmdPopoverOpen = false;
@@ -485,12 +503,51 @@
             </div>
           {/if}
           <div class="relative mt-3.5 flex flex-wrap items-center gap-2" bind:this={compareBadgeEl}>
-            <span
-              class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md"
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md cursor-pointer transition-opacity hover:opacity-90"
               style="color:{stateVar(usageBadgeState)}; background:{stateSoft(usageBadgeState)}"
+              aria-expanded={usageTipOpen}
+              aria-describedby={usageTipOpen && usageTipNote ? 'usage-type-tip' : undefined}
+              onpointerenter={(e) => {
+                if (e.pointerType !== 'touch') {
+                  compareTipHovered = false;
+                  stackTipHovered = false;
+                  usageTipHovered = true;
+                }
+              }}
+              onpointerleave={(e) => {
+                if (e.pointerType !== 'touch') usageTipHovered = false;
+              }}
+              onfocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible')) {
+                  compareTipHovered = false;
+                  stackTipHovered = false;
+                  usageTipHovered = true;
+                }
+              }}
+              onblur={() => {
+                usageTipHovered = false;
+              }}
+              onclick={(e) => {
+                e.stopPropagation();
+                compareTipPinned = false;
+                stackTipPinned = false;
+                usageTipPinned = !usageTipPinned;
+                if (!usageTipPinned) usageTipHovered = false;
+              }}
             >
-              <i class="fa-solid {typeIcon(identity.ipType)}"></i>{identity.usageLabel}
-            </span>
+              <i class="fa-solid {typeIcon(identity.ipType)}" aria-hidden="true"></i>
+              <span>{identity.usageLabel}</span>
+            </button>
+            {#if usageTipOpen && usageTipNote && !compareTipOpen && !stackTipOpen}
+              <div id="usage-type-tip" role="tooltip" class="tc-result-tip">
+                {usageTipNote}
+              </div>
+            {/if}
+            {#each identity.flags as f}
+              <span class="inline-flex items-center text-xs font-medium px-2 py-1 rounded-md" style="color:var(--leak); background:var(--leak-soft)">{f}</span>
+            {/each}
             {#if identity.stackPreference}
               <button
                 type="button"
@@ -500,6 +557,7 @@
                 onpointerenter={(e) => {
                   if (e.pointerType !== 'touch') {
                     compareTipHovered = false;
+                    usageTipHovered = false;
                     stackTipHovered = true;
                   }
                 }}
@@ -507,7 +565,11 @@
                   if (e.pointerType !== 'touch') stackTipHovered = false;
                 }}
                 onfocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) stackTipHovered = true;
+                  if (e.currentTarget.matches(':focus-visible')) {
+                    compareTipHovered = false;
+                    usageTipHovered = false;
+                    stackTipHovered = true;
+                  }
                 }}
                 onblur={() => {
                   stackTipHovered = false;
@@ -515,13 +577,14 @@
                 onclick={(e) => {
                   e.stopPropagation();
                   compareTipPinned = false;
+                  usageTipPinned = false;
                   stackTipPinned = !stackTipPinned;
                   if (!stackTipPinned) stackTipHovered = false;
                 }}
               >
                 <span>{idCopy.stackPref[identity.stackPreference]}</span>
               </button>
-              {#if stackTipOpen && !compareTipOpen}
+              {#if stackTipOpen && !compareTipOpen && !usageTipOpen}
                 <div id="stack-pref-tip" role="tooltip" class="tc-result-tip">
                   {identity.stackPreference === 'ipv6' ? idCopy.stackPref.tipIpv6 : idCopy.stackPref.tipIpv4}
                 </div>
@@ -534,19 +597,29 @@
                 aria-expanded={compareTipOpen}
                 aria-describedby={compareTipOpen ? 'tc-result-tip' : undefined}
                 onpointerenter={(e) => {
-                  if (e.pointerType !== 'touch') compareTipHovered = true;
+                  if (e.pointerType !== 'touch') {
+                    usageTipHovered = false;
+                    stackTipHovered = false;
+                    compareTipHovered = true;
+                  }
                 }}
                 onpointerleave={(e) => {
                   if (e.pointerType !== 'touch') compareTipHovered = false;
                 }}
                 onfocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) compareTipHovered = true;
+                  if (e.currentTarget.matches(':focus-visible')) {
+                    usageTipHovered = false;
+                    stackTipHovered = false;
+                    compareTipHovered = true;
+                  }
                 }}
                 onblur={() => {
                   compareTipHovered = false;
                 }}
                 onclick={(e) => {
                   e.stopPropagation();
+                  usageTipPinned = false;
+                  stackTipPinned = false;
                   compareTipPinned = !compareTipPinned;
                   if (!compareTipPinned) compareTipHovered = false;
                 }}
@@ -646,14 +719,6 @@
           </div>
         </div>
       </div>
-
-      {#if identity.flags.length}
-        <div class="mt-3 flex flex-wrap gap-1.5">
-          {#each identity.flags as f}
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded" style="color:var(--leak); background:var(--leak-soft)">{f}</span>
-          {/each}
-        </div>
-      {/if}
 
       {#if rtt}
         <div class="mt-5 pt-4 border-t border-slate-800 min-w-0">

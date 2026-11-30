@@ -9,7 +9,7 @@
 - [DNS Leak Test (EN)](https://detectradar.com/en/dns-leak-test/): Authoritative nameserver + DNSTap test revealing real recursive DNS resolvers, catching cross-region ISP and proxy-bypass leaks with local before/after comparison.
 - [WebRTC Leak Test (EN)](https://detectradar.com/en/webrtc-leak-test/): Same-domain self-hosted UDP STUN (`stun:detectradar.com:3478`) ICE candidate check comparing exposed public/LAN IPs and mDNS (`*.local`) masking against your exit IP, including reverse split-tunnel detection.
 - [IPv6 Leak Test (EN)](https://detectradar.com/en/ipv6-leak-test/): Concurrent IPv4-only (`4.detectradar.com`) and IPv6-only (`6.detectradar.com`) dual-stack test catching ISP bypass leaks independently of WebRTC, with per-stack estimated MTU corroboration.
-- [Split Routing Test (EN)](https://detectradar.com/en/split-routing-test/): Browser-direct multi-site exit IP and latency fork diagram across 21 domestic, AI, community, dev, payment, social, crypto, and prediction endpoints with local baseline drift tracking and optional terminal egress comparison.
+- [Split Routing Test (EN)](https://detectradar.com/en/split-routing-test/): Browser-direct multi-site exit IP and latency fork diagram across 35 AI, social, payment, community, dev, crypto, prediction, and domestic endpoints with local baseline drift tracking and optional terminal egress comparison.
 - [How It Works (EN)](https://detectradar.com/en/about/): Full methodology for DNS/WebRTC/IPv6 leaks, connection characteristics (RTT delta & estimated MTU), data sources, CLI usage, privacy boundaries, and FAQs.
 - [CLI & Agent Guide (EN)](https://detectradar.com/en/about/#cli): Zero-install `curl` / `dig` terminal egress, IPv6, and DNS probe usage and boundaries.
 - [DetectRadar for macOS (EN)](https://detectradar.com/en/macos/): Menu bar app (`DetectRadarBar`, macOS 13+, Apple Silicon / Intel; English & Chinese UI, global IPv6 bypass alerts) + English AI agent `SKILL.md` + Surge/Stash/Loon modules (English & Chinese).
@@ -22,7 +22,7 @@
 - [DNS 泄露检测](https://detectradar.com/dns-leak-test/): 基于自建权威 DNS 服务检测实际使用的 DNS 服务器归属地，识别跨地区接入网与代理旁路 DNS 泄露，区分公共 DNS 与机房解析，同一浏览器内保留最近两次结果以便对比变化。
 - [WebRTC 泄露检测](https://detectradar.com/webrtc-leak-test/): 通过自建同域 UDP STUN（`stun:detectradar.com:3478`）在浏览器本地收集 ICE 候选，核对公网候选 IP 与当前出口 IP 是否一致（区分普通泄露与反向分流），检查内网地址与 mDNS（`*.local`）隐私保护状态，支持改配置后同页对比。
 - [IPv6 泄露检测](https://detectradar.com/ipv6-leak-test/): 独立并发探测纯 IPv4（`4.detectradar.com`）与纯 IPv6（`6.detectradar.com`）真实双栈出口，不依赖 WebRTC 即可检出接入网运营商 IPv6 旁路泄露，并附双栈估算 MTU 传输佐证。
-- [出口分流检测](https://detectradar.com/split-routing-test/): 由浏览器直连并发探测 21 个国内、AI、技术社区、开发、支付、社媒、加密与预测市场代表站点的实际出口 IP 与往返延迟，以零交叉分类分叉图呈现，支持本地个人基线漂移比对、上次对比与终端同屏对比。
+- [出口分流检测](https://detectradar.com/split-routing-test/): 由浏览器直连并发探测 35 个 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点的实际出口 IP 与往返延迟，以零交叉分类分叉图呈现，支持本地个人基线漂移比对、上次对比与终端同屏对比。
 
 ## 中文检测说明、终端查询与文档
 

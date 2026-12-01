@@ -41,9 +41,10 @@ type DNSService struct {
 }
 
 type dnsTestState struct {
-	mu      sync.Mutex
-	test    model.DNSLeakTest
-	expired bool
+	mu             sync.Mutex
+	test           model.DNSLeakTest
+	expired        bool
+	journaledCount int
 }
 
 type geoInfo struct {
@@ -202,19 +203,43 @@ func (s *DNSService) GetLeakResult(ctx context.Context, testID string) (*model.D
 	}
 	result := s.analyzeLeakage(test)
 
-	if len(result.DNSServers) > 0 && !test.Journaled {
-		var err error
+	if len(result.DNSServers) > 0 && (!test.Journaled || len(result.DNSServers) > state.journaledCount) {
+		if err := s.persistObservationLocked(state, result); err != nil {
+			return nil, fmt.Errorf("保存 DNS 观测结果失败：%w", err)
+		}
+	}
+	return result, nil
+}
+
+func (s *DNSService) persistObservationLocked(state *dnsTestState, result *model.DNSLeakResult) error {
+	test := &state.test
+	var err error
+	if !test.Journaled {
 		if s.scan != nil {
 			_, err = s.scan.UpdateDNSObservation(test.ScanInstanceID, test.ScanID, result)
 		} else {
 			err = s.journal.DNSLeakEvent(test.ScanInstanceID, test.ScanID, result, nil)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("保存 DNS 观测结果失败：%w", err)
+			return err
 		}
 		test.Journaled = true
+		state.journaledCount = len(result.DNSServers)
+		return nil
 	}
-	return result, nil
+	if len(result.DNSServers) <= state.journaledCount {
+		return nil
+	}
+	if s.scan != nil {
+		_, err = s.scan.RefreshDNSObservation(test.ScanInstanceID, test.ScanID, result)
+	} else {
+		err = s.journal.DNSUpdateEvent(test.ScanInstanceID, test.ScanID, result, nil)
+	}
+	if err != nil {
+		return err
+	}
+	state.journaledCount = len(result.DNSServers)
+	return nil
 }
 
 func (s *DNSService) analyzeLeakage(test *model.DNSLeakTest) *model.DNSLeakResult {
@@ -531,6 +556,17 @@ func (s *DNSService) expireTests(now time.Time) {
 		test := &state.test
 		if key != test.TestID || state.expired || !now.After(test.CreatedAt.Add(s.dnsCfg.TTL)) {
 			return true
+		}
+		if !test.Journaled {
+			if len(test.DNSQueries) > 0 {
+				result := s.analyzeLeakage(test)
+				if len(result.DNSServers) > 0 {
+					if err := s.persistObservationLocked(state, result); err != nil {
+						log.Printf("[DNS] 保存测试 %s 的到期观测失败，将重试：%v", test.TestID[:8], err)
+						return true
+					}
+				}
+			}
 		}
 		if !test.Journaled {
 			if err := s.journal.DNSLifecycle("dns_expired", test.ScanInstanceID, test.ScanID, fmt.Sprintf("leak_dns_%s", test.TestID[:8])); err != nil {

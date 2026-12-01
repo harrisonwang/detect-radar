@@ -74,7 +74,7 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 			rep = s.reputation.Check(repCtx, clientIP)
 		}()
 	}
-	intel, err = s.ipIntel.Lookup(ctx, clientIP, LookupOptions{DeepScan: true})
+	intel, err = s.ipIntel.Lookup(ctx, clientIP, LookupOptions{})
 	wg.Wait()
 	if err != nil || intel == nil {
 		intel = &model.IPIntel{IP: clientIP}
@@ -200,6 +200,14 @@ func (s *ScanService) InstanceID(scanID string) (string, error) {
 }
 
 func (s *ScanService) UpdateDNSObservation(instanceID, clientID string, result *model.DNSLeakResult) (*model.ScanResponse, error) {
+	return s.updateDNSObservation(instanceID, clientID, result, false)
+}
+
+func (s *ScanService) RefreshDNSObservation(instanceID, clientID string, result *model.DNSLeakResult) (*model.ScanResponse, error) {
+	return s.updateDNSObservation(instanceID, clientID, result, true)
+}
+
+func (s *ScanService) updateDNSObservation(instanceID, clientID string, result *model.DNSLeakResult, isUpdate bool) (*model.ScanResponse, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	stored, ok := s.store[instanceID]
@@ -226,7 +234,13 @@ func (s *ScanService) UpdateDNSObservation(instanceID, clientID string, result *
 		}
 		updated = rescoreDNSStatus(stored.resp, dns)
 	}
-	if err := s.journal.DNSLeakEvent(instanceID, clientID, result, updated); err != nil {
+	var err error
+	if isUpdate {
+		err = s.journal.DNSUpdateEvent(instanceID, clientID, result, updated)
+	} else {
+		err = s.journal.DNSLeakEvent(instanceID, clientID, result, updated)
+	}
+	if err != nil {
 		return nil, err
 	}
 	if updated != nil {

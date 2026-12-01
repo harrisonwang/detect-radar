@@ -16,20 +16,49 @@ function triggerResolution(testDomain: string): void {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const OBSERVATION_WINDOW_MS = 6200;
+const POLL_DELAYS_MS = [900, 1200, 1600, 2000];
 
 async function startDNSProbe(scanId?: string, locale?: Locale) {
   const test = await createDNSLeakTest(scanId, locale);
   triggerResolution(test.test_domain);
-  await sleep(400);
+  await sleep(300);
   triggerResolution(test.test_domain);
   return test.id;
 }
 
+function resolverSignature(servers: Array<{ ip?: string }>): string {
+  const ips = new Set<string>();
+  for (const s of servers) {
+    if (s.ip) ips.add(s.ip);
+  }
+  return [...ips].sort().join(',');
+}
+
 async function observeDNS(scanId?: string, locale?: Locale) {
   const id = await startDNSProbe(scanId, locale);
-  await sleep(OBSERVATION_WINDOW_MS);
-  return getDNSLeakResult(id, locale);
+  let lastResult: Awaited<ReturnType<typeof getDNSLeakResult>> | null = null;
+  let prevSig = '';
+
+  for (let i = 0; i < POLL_DELAYS_MS.length; i++) {
+    await sleep(POLL_DELAYS_MS[i]);
+    try {
+      const result = await getDNSLeakResult(id, locale);
+      lastResult = result;
+      const sig = resolverSignature(result.dns_servers ?? []);
+      if (sig && sig === prevSig) {
+        return result;
+      }
+      prevSig = sig;
+    } catch (err) {
+      if (lastResult && (lastResult.dns_servers?.length ?? 0) > 0) {
+        return lastResult;
+      }
+      if (i === POLL_DELAYS_MS.length - 1) {
+        throw err;
+      }
+    }
+  }
+  return lastResult ?? getDNSLeakResult(id, locale);
 }
 
 export async function sampleDNSRound(locale?: Locale) {

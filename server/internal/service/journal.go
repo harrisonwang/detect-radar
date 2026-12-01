@@ -180,6 +180,18 @@ func (j *Journal) DNSLeakEvent(instanceID, scanID string, result *model.DNSLeakR
 	if result == nil {
 		return fmt.Errorf("%w：缺少 DNS 检测结果", ErrStorageUnavailable)
 	}
+	return j.dnsObservationEvent("dns_leak", "dns_leak:"+instanceID+":"+result.ID, instanceID, scanID, result, resp)
+}
+
+func (j *Journal) DNSUpdateEvent(instanceID, scanID string, result *model.DNSLeakResult, resp *model.ScanResponse) error {
+	if result == nil {
+		return fmt.Errorf("%w：缺少 DNS 检测结果", ErrStorageUnavailable)
+	}
+	key := fmt.Sprintf("dns_update:%s:%s:%d", instanceID, result.ID, len(result.DNSServers))
+	return j.dnsObservationEvent("dns_update", key, instanceID, scanID, result, resp)
+}
+
+func (j *Journal) dnsObservationEvent(eventType, key, instanceID, scanID string, result *model.DNSLeakResult, resp *model.ScanResponse) error {
 	resolvers := make([]map[string]string, 0, len(result.DNSServers))
 	for _, q := range result.DNSServers {
 		resolvers = append(resolvers, map[string]string{
@@ -187,7 +199,7 @@ func (j *Journal) DNSLeakEvent(instanceID, scanID string, result *model.DNSLeakR
 		})
 	}
 	ev := map[string]any{
-		"event":     "dns_leak",
+		"event":     eventType,
 		"ts":        time.Now().UTC().Format(time.RFC3339Nano),
 		"scan_id":   scanID,
 		"test_id":   result.ID,
@@ -201,7 +213,7 @@ func (j *Journal) DNSLeakEvent(instanceID, scanID string, result *model.DNSLeakR
 		ev["diagnosis"] = firedRules(resp.Diagnosis)
 		ev["analysis"] = resp.Analysis
 	}
-	return j.append(instanceID, "dns_leak:"+instanceID+":"+result.ID, ev)
+	return j.append(instanceID, key, ev)
 }
 
 func (j *Journal) DNSLifecycle(eventType, instanceID, scanID, testID string) error {

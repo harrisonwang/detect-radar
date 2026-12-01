@@ -186,7 +186,7 @@ export const zh = {
       },
       partnerBadge: '推荐',
       partnerTitle: '需要纯净的原生住宅或 ISP 代理？',
-      partnerCta: '前往 Proxy-Seller 获取 ↗',
+      partnerCta: '查看推荐方案 ↗',
       partnerCodeLabel: '优惠码',
       partnerCodeTitle: '结账时输入可享专属折扣，点击复制',
       promoCopied: (code: string) => `优惠码 ${code} 已复制`,

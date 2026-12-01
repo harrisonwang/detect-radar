@@ -194,7 +194,7 @@ export const en = {
       },
       partnerBadge: 'PARTNER',
       partnerTitle: 'Need clean residential or ISP proxies?',
-      partnerCta: 'Explore Proxy-Seller ↗',
+      partnerCta: 'Explore partner offer ↗',
       partnerCodeLabel: 'Code',
       partnerCodeTitle: 'Apply at checkout for a discount (click to copy)',
       promoCopied: (code: string) => `Promo code ${code} copied`,

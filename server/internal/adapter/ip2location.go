@@ -93,7 +93,7 @@ func (a *IP2LocationAdapter) transform(resp *ip2lResponse) *model.IPIntel {
 		Postal:      resp.ZipCode,
 		Latitude:    resp.Latitude,
 		Longitude:   resp.Longitude,
-		ASN:         resp.ASN,
+		ASN:         normalizeIP2LocationASN(resp.ASN),
 		Org:         resp.AS,
 		ISP:         resp.ISP,
 		Source:      "ip2location",
@@ -185,4 +185,25 @@ func (a *IP2LocationAdapter) mapUsageTypeRaw(code string, netSpeed string) strin
 	default:
 		return ""
 	}
+}
+
+func normalizeIP2LocationASN(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" || s == "-" || s == "0" {
+		return ""
+	}
+	upper := strings.ToUpper(s)
+	if strings.HasPrefix(upper, "AS") {
+		num := strings.TrimSpace(upper[2:])
+		if num == "" || num == "0" {
+			return ""
+		}
+		return "AS" + num
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return s
+		}
+	}
+	return "AS" + s
 }

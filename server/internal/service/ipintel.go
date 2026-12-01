@@ -370,6 +370,8 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		}
 	}
 
+	intel.ASN = formatDisplayASN(intel.ASN)
+
 	if s.radarService != nil && s.radarService.IsEnabled() && intel.ASN != "" {
 		if radarPrefetchCh != nil && intel.ASN == radarPrefetchASN {
 			if ratio := <-radarPrefetchCh; ratio != nil {
@@ -389,7 +391,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	}
 
 	if s.cache != nil {
-		writeDeep := opts.DeepScan && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
+		writeDeep := shouldDeepScan && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
 		s.setCache(ctx, ip, intel, writeDeep)
 	}
 

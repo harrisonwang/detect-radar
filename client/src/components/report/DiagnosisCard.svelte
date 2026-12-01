@@ -153,8 +153,39 @@
 
   const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
   const partnerEnabled = ENV.PUBLIC_PARTNER_ENABLED === true || ENV.PUBLIC_PARTNER_ENABLED === 'true' || ENV.PUBLIC_PARTNER_ENABLED === '1';
-  const partnerUrl = typeof ENV.PUBLIC_PARTNER_URL === 'string' && ENV.PUBLIC_PARTNER_URL ? ENV.PUBLIC_PARTNER_URL : 'https://proxy-seller.com/';
-  const partnerCode = typeof ENV.PUBLIC_PARTNER_CODE === 'string' && ENV.PUBLIC_PARTNER_CODE ? ENV.PUBLIC_PARTNER_CODE : 'RADAR';
+  const IP_QUALITY_FINDINGS = new Set(['datacenter', 'blacklist', 'proxy-flag', 'fraud-score', 'open-proxy-port']);
+
+  function envText(key: string): string {
+    const val = ENV[key];
+    return typeof val === 'string' ? val.trim() : '';
+  }
+
+  function partnerSlug(url: string): string {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '') || 'partner';
+    } catch {
+      return 'partner';
+    }
+  }
+
+  let partner = $derived.by(() => {
+    if (!partnerEnabled || !report) return null;
+    const suffix = locale === 'en' ? 'EN' : 'ZH';
+    const url = envText(`PUBLIC_PARTNER_URL_${suffix}`) || envText('PUBLIC_PARTNER_URL');
+    if (!url) return null;
+    const hasIPQualityIssue =
+      report.findings.some((f) => IP_QUALITY_FINDINGS.has(f.id)) ||
+      (typeof report.identity.humanRatio === 'number' && report.identity.humanRatio < 50);
+    if (!hasIPQualityIssue) return null;
+    return {
+      id: envText(`PUBLIC_PARTNER_ID_${suffix}`) || envText('PUBLIC_PARTNER_ID') || partnerSlug(url),
+      url,
+      code: envText(`PUBLIC_PARTNER_CODE_${suffix}`) || envText('PUBLIC_PARTNER_CODE'),
+      badge: envText(`PUBLIC_PARTNER_BADGE_${suffix}`) || envText('PUBLIC_PARTNER_BADGE') || d.partnerBadge,
+      title: envText(`PUBLIC_PARTNER_TITLE_${suffix}`) || envText('PUBLIC_PARTNER_TITLE') || d.partnerTitle,
+      cta: envText(`PUBLIC_PARTNER_CTA_${suffix}`) || envText('PUBLIC_PARTNER_CTA') || d.partnerCta,
+    };
+  });
 </script>
 
 <div class="glass-card rounded-xl p-6 h-full flex flex-col" class:scan-focus={active}>
@@ -263,42 +294,42 @@
         </div>
       {/if}
 
-      {#if partnerEnabled}
+      {#if partner}
         <div class="mt-5 pt-4 border-t border-slate-800 flex items-start gap-2.5">
           <span
             class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1"
             style="color:#38bdf8; background:rgba(56, 189, 248, 0.12)"
           >
-            <span class="w-[1.25em] text-center leading-none">✦</span>{d.partnerBadge}
+            <span class="w-[1.25em] text-center leading-none">✦</span>{partner.badge}
           </span>
 
           <div class="min-w-0 flex-1">
             <span class="text-sm text-(--slate-200) leading-snug block">
-              {d.partnerTitle}
+              {partner.title}
             </span>
             <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--slate-500)">
               <a
-                href={partnerUrl}
+                href={partner.url}
                 target="_blank"
                 rel="noopener sponsored"
-                onclick={() => trackEvent('partner-click', { partner: 'proxy-seller' })}
+                onclick={() => trackEvent('partner-click', { partner: partner.id, locale })}
                 class="text-(--slate-300) hover:text-white underline decoration-slate-600 hover:decoration-slate-300 underline-offset-4 transition-colors"
               >
-                {d.partnerCta}
+                {partner.cta}
               </a>
-              {#if partnerCode}
+              {#if partner.code}
                 <span class="text-(--slate-600)">·</span>
                 <button
                   type="button"
                   onclick={() => {
-                    trackEvent('partner-code-copy', { partner: 'proxy-seller', code: partnerCode });
-                    onCopyPromo?.(partnerCode);
+                    trackEvent('partner-code-copy', { partner: partner.id, code: partner.code, locale });
+                    onCopyPromo?.(partner.code);
                   }}
                   class="inline-flex items-center gap-1.5 text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer"
                   title={d.partnerCodeTitle}
                 >
                   <span>{d.partnerCodeLabel}</span>
-                  <code class="px-1.5 py-0.5 rounded bg-white/5 text-(--slate-300) font-mono text-[11px]">{partnerCode}</code>
+                  <code class="px-1.5 py-0.5 rounded bg-white/5 text-(--slate-300) font-mono text-[11px]">{partner.code}</code>
                   <i class="fa-regular fa-copy text-[11px]"></i>
                 </button>
               {/if}

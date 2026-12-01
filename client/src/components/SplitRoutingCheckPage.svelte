@@ -25,10 +25,13 @@
     type SplitSnapshot,
     type SplitStatus,
   } from '../lib/splitRoute';
-  import { renderSplitShareCard, saveShareImage } from '../lib/toolShareCard';
+  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
+  import { renderSplitShareCard } from '../lib/toolShareCard';
   import type { CompareSession, CompareUIStatus, SplitExitGeo } from '../lib/types';
   import AppHeader from './report/AppHeader.svelte';
   import ReportToast from './report/ReportToast.svelte';
+  import ResultShareBar from './report/ResultShareBar.svelte';
+  import ShareImageModal from './report/ShareImageModal.svelte';
   import SplitRouteStage from './report/SplitRouteStage.svelte';
 
   interface Props {
@@ -49,6 +52,7 @@
   let finishedAt = $state<number | null>(null);
   let revealed = $state(true);
   let capturing = $state(false);
+  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let runToken = 0;
 
   let baseline = $state<SplitSnapshot | null>(null);
@@ -448,9 +452,9 @@
     saveSplitLast(snap);
   }
 
-  async function handleCopyText() {
+  async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (status !== 'done') return;
-    trackEvent('share-copy-text', { page: 'split' });
+    trackEvent('share-copy-text', { page: 'split', source });
     const text = formatSplitShareText(
       {
         headline,
@@ -463,7 +467,7 @@
     showToast(await copyShareText(text, locale));
   }
 
-  async function handleScreenshot() {
+  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (status !== 'done' || capturing || !finishedAt) return;
     capturing = true;
     try {
@@ -475,9 +479,9 @@
         hasDrift: Boolean(baselineDiff && baselineDiff.changes.length > 0),
         locale,
       });
-      const msg = await saveShareImage(blob, 'detectradar-split', locale);
-      trackEvent('share-save-image', { page: 'split' });
-      showToast(msg);
+      const res = await deliverShareImage(blob, 'detectradar-split', 'split', locale, source);
+      if (res.mode === 'modal') sharePreview = res.preview;
+      else showToast(res.message);
     } catch (err) {
       showToast(m.common.imageFailed((err as Error).message), 'error');
     } finally {
@@ -745,6 +749,17 @@
         />
       {/if}
     </div>
+
+    {#if status === 'done'}
+      <div class="result-share-strip">
+        <ResultShareBar
+          {locale}
+          {capturing}
+          onSaveImage={() => handleScreenshot('bar')}
+          onCopyText={() => handleCopyText('bar')}
+        />
+      </div>
+    {/if}
   </section>
 
   <aside class="glass-card split-info-card mt-4" aria-labelledby="split-info-title">
@@ -763,6 +778,13 @@
 </main>
 
 <ReportToast bind:this={toast} />
+
+<ShareImageModal
+  {locale}
+  preview={sharePreview}
+  onClose={() => (sharePreview = null)}
+  onFeedback={showToast}
+/>
 
 <style>
   .split-info-card {

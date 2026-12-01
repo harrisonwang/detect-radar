@@ -21,6 +21,7 @@ export const zh = {
   footer: {
     ariaLabel: '站点信息',
     macos: 'macOS 版',
+    proxyPanels: '代理面板',
     about: '检测说明',
     privacy: '隐私政策',
     terms: '服务条款',
@@ -66,6 +67,20 @@ export const zh = {
     imageFailed: (msg: string) => `分享图生成失败：${msg}`,
     imageEmptyError: 'canvas.toBlob 返回空',
     shareFooterNote: 'IP 已自动脱敏 · 本地生成',
+    shareBar: {
+      saveImage: '保存分享图',
+      copyText: '复制脱敏摘要',
+      generating: '正在生成…',
+    },
+    shareModal: {
+      title: '脱敏分享图已生成',
+      hint: '长按图片保存到相册，完整 IP 已自动脱敏',
+      nativeShare: '分享 / 存相册',
+      download: '下载 PNG',
+      close: '关闭',
+      imgAlt: 'DetectRadar 脱敏检测报告分享图',
+      shareFailed: '系统分享不可用，请直接长按上方图片保存',
+    },
     lastUpdated: '最后更新：',
     exitType: {
       proxy: '代理',
@@ -1107,6 +1122,7 @@ export const zh = {
     modulesTag: '代理面板模块',
     modulesHeading: 'Surge / Stash / Loon 面板模块',
     modulesDesc: '在代理客户端内直接看出口类型、ASN 人类流量与 IPv6 泄露',
+    mobileModulesJump: '使用 iPhone / iPad？直达 Surge / Stash / Loon 面板模块',
     moduleCopyTitle: (name: string) => `复制 ${name} 导入链接`,
     moduleCopied: (name: string) => `已复制 ${name} 模块链接`,
     copiedFallback: '已复制',

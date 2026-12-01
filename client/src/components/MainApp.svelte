@@ -9,6 +9,8 @@
   import ReportToast from './report/ReportToast.svelte';
   import ReadoutCard from './report/ReadoutCard.svelte';
   import FeedbackCard from './report/FeedbackCard.svelte';
+  import ResultShareBar from './report/ResultShareBar.svelte';
+  import ShareImageModal from './report/ShareImageModal.svelte';
 
   import { getMessages, type Locale } from '../i18n';
   import { collectFingerprints } from '../lib/collectors/fingerprint';
@@ -31,6 +33,7 @@
     type ScanSnapshot,
   } from '../lib/scanHistory';
   import { renderShareCard } from '../lib/shareCard';
+  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
   import { copyShareText, formatHomeShareText } from '../lib/shareSummary';
   import type { CompareSession, CompareUIStatus, ScanRequest, ScanScenario } from '../lib/types';
 
@@ -92,6 +95,7 @@
   let lastSignals: ScanSignals | null = null;
   let scanHistory = $state<ScanSnapshot[]>([]);
   let historyOpen = $state(false);
+  let sharePreview = $state.raw<ShareImagePreview | null>(null);
 
   let currentSnapshot = $derived(report && !isScanning ? buildSnapshot(report) : null);
   let scanDiff = $derived(computeScanDiff(currentSnapshot, scanHistory));
@@ -585,7 +589,7 @@
     }
   }
 
-  async function handleScreenshot() {
+  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (!report) return;
     try {
       isCapturing = true;
@@ -597,15 +601,12 @@
         terminalCompare: completedCompare,
       });
       captureProgress = 100;
-      let clipboardOk = false;
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        clipboardOk = true;
-      } catch {
+      const result = await deliverShareImage(blob, 'detectradar', 'home', locale, source);
+      if (result.mode === 'modal') {
+        sharePreview = result.preview;
+      } else {
+        showToast(result.message);
       }
-      downloadScreenshot(blob);
-      trackEvent('share-save-image', { page: 'home' });
-      showToast(clipboardOk ? m.common.imageCopiedAndSaved : m.common.imageSavedOnly);
     } catch (error) {
       showToast(m.common.imageFailed((error as Error).message), 'error');
     } finally {
@@ -614,20 +615,9 @@
     }
   }
 
-  function downloadScreenshot(blob: Blob) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `detectradar-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  async function handleCopyText() {
+  async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!report || isScanning) return;
-    trackEvent('share-copy-text', { page: 'home' });
+    trackEvent('share-copy-text', { page: 'home', source });
     showToast(await copyShareText(formatHomeShareText(report, locale, completedCompare), locale));
   }
 </script>
@@ -775,7 +765,13 @@
       </div>
 
       {#if report && !isScanning}
-        <div class="mt-8">
+        <div class="mt-7 flex flex-col items-center gap-4">
+          <ResultShareBar
+            {locale}
+            capturing={isCapturing}
+            onSaveImage={() => handleScreenshot('bar')}
+            onCopyText={() => handleCopyText('bar')}
+          />
           <FeedbackCard {locale} scanId={report.meta.scanId} />
         </div>
       {/if}
@@ -784,6 +780,13 @@
 </main>
 
 <ReportToast bind:this={toast} suppressed={isCapturing} />
+
+<ShareImageModal
+  {locale}
+  preview={sharePreview}
+  onClose={() => (sharePreview = null)}
+  onFeedback={showToast}
+/>
 
 <HistoryDrawer
   {locale}

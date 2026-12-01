@@ -16,6 +16,7 @@
         <i class="fa-brands fa-apple text-[15px] leading-none -translate-y-[0.5px]" aria-hidden="true"></i>
         <span>{m.footer.macos}</span>
       </a>
+      <a href={`${localePath('/macos/', locale)}#modules`} class="hover:text-white transition">{m.footer.proxyPanels}</a>
       <span aria-hidden="true" class="hidden sm:inline-block h-3 w-px bg-slate-700/80"></span>
       <a href={localePath('/about/', locale)} class="hover:text-white transition">{m.footer.about}</a>
       <a href={localePath('/privacy/', locale)} class="hover:text-white transition">{m.footer.privacy}</a>

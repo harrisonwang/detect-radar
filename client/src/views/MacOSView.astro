@@ -101,7 +101,7 @@ const copiedFallback = m.macos.copiedFallback;
   locale={locale}
   description={m.seo.macos.description}
   pageType="software"
-  dateModified="2026-11-27"
+  dateModified="2026-12-01"
   software={{
     name: 'DetectRadar for macOS',
     alternateName: 'DetectRadarBar',
@@ -120,6 +120,14 @@ const copiedFallback = m.macos.copiedFallback;
     <AppHeader page="static" {locale} currentPath={canonical} />
 
     <main class="relative z-10 flex-1 mx-auto w-full max-w-[1104px] px-4 sm:px-6 lg:px-8 pt-8 pb-14 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-20 min-w-0">
+      <a
+        href="#modules"
+        class="lg:hidden mb-6 flex items-center justify-between gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-xs text-(--slate-200) hover:border-emerald-500/45 hover:text-white transition-colors"
+      >
+        <span class="min-w-0 leading-snug">{m.macos.mobileModulesJump}</span>
+        <i class="fa-solid fa-arrow-down text-[11px] text-(--radar-400) shrink-0" aria-hidden="true"></i>
+      </a>
+
       <section
         aria-label={m.macos.heroAria}
         class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] gap-10 lg:gap-14 items-start"
@@ -147,6 +155,10 @@ const copiedFallback = m.macos.copiedFallback;
               rel={primaryDownload.external ? 'noopener noreferrer' : undefined}
               download={primaryDownload.downloadAttr}
               aria-label={primaryDownload.ariaLabel}
+              data-umami-event="macos-download"
+              data-umami-event-channel={ACTIVE_DOWNLOAD_CHANNEL}
+              data-umami-event-version={MACOS_VERSION}
+              data-umami-event-locale={locale}
               class="primary-cta inline-flex items-center justify-center gap-2 w-full sm:w-auto h-11 px-5 rounded-xl bg-(--radar-400) text-(--space-950) text-sm font-semibold tracking-[-0.01em] hover:bg-[#5ee890] active:translate-y-[0.5px] transition-all"
             >
               <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
@@ -179,6 +191,8 @@ const copiedFallback = m.macos.copiedFallback;
                 type="button"
                 data-copy-cmd={BREW_CMD}
                 data-copy-announce={m.macos.brewCopied}
+                data-track-event="brew-copy"
+                data-track-target="homebrew"
                 class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
                 title={m.macos.brewCopyTitle}
                 aria-label={m.macos.brewCopyTitle}
@@ -300,6 +314,8 @@ const copiedFallback = m.macos.copiedFallback;
               type="button"
               data-copy-cmd={AGENT_PROMPT}
               data-copy-announce={m.macos.agentCopied}
+              data-track-event="agent-prompt-copy"
+              data-track-target="skill-md"
               class="copy-btn self-end sm:self-center shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
               title={m.macos.agentCopyTitle}
               aria-label={m.macos.agentCopyTitle}
@@ -311,8 +327,9 @@ const copiedFallback = m.macos.copiedFallback;
       </section>
 
       <section
+        id="modules"
         aria-labelledby="proxy-modules"
-        class="mt-10 sm:mt-12 pt-8 sm:pt-10 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-5 lg:gap-12 items-start lg:items-center"
+        class="scroll-mt-20 mt-10 sm:mt-12 pt-8 sm:pt-10 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-5 lg:gap-12 items-start lg:items-center"
       >
         <div class="min-w-0">
           <p class="inline-flex items-center gap-2 text-xs text-(--slate-400)">
@@ -347,6 +364,8 @@ const copiedFallback = m.macos.copiedFallback;
                 type="button"
                 data-copy-cmd={mod.url}
                 data-copy-announce={m.macos.moduleCopied(mod.name)}
+                data-track-event="module-copy"
+                data-track-target={mod.name.toLowerCase()}
                 class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
                 title={m.macos.moduleCopyTitle(mod.name)}
                 aria-label={m.macos.moduleCopyTitle(mod.name)}
@@ -450,36 +469,67 @@ const copiedFallback = m.macos.copiedFallback;
     }
   </style>
 
-  <script is:inline define:vars={{ copiedFallback }}>
+  <script is:inline define:vars={{ copiedFallback, pageLocale: locale }}>
     (() => {
       const statusRegion = document.querySelector('[data-copy-status]');
+
+      const copyText = async (text) => {
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch {
+          }
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      };
 
       document.querySelectorAll('[data-copy-cmd]').forEach((btn) => {
         let timer;
         btn.addEventListener('click', async () => {
           const cmd = btn.getAttribute('data-copy-cmd') || '';
           const announce = btn.getAttribute('data-copy-announce') || copiedFallback;
+          const trackEv = btn.getAttribute('data-track-event');
+          const trackTarget = btn.getAttribute('data-track-target');
           const icon = btn.querySelector('[data-copy-icon]');
           if (!cmd) return;
-          try {
-            if (!navigator.clipboard?.writeText) return;
-            await navigator.clipboard.writeText(cmd);
-            btn.classList.add('is-copied');
-            if (icon) {
-              icon.classList.remove('fa-regular', 'fa-copy');
-              icon.classList.add('fa-solid', 'fa-check');
+          if (!(await copyText(cmd))) return;
+          if (trackEv && window.umami?.track) {
+            try {
+              window.umami.track(trackEv, {
+                locale: pageLocale,
+                ...(trackTarget ? { target: trackTarget } : {}),
+              });
+            } catch {
             }
-            if (statusRegion) statusRegion.textContent = announce;
-            clearTimeout(timer);
-            timer = setTimeout(() => {
-              btn.classList.remove('is-copied');
-              if (icon) {
-                icon.classList.remove('fa-solid', 'fa-check');
-                icon.classList.add('fa-regular', 'fa-copy');
-              }
-            }, 1600);
-          } catch {
           }
+          btn.classList.add('is-copied');
+          if (icon) {
+            icon.classList.remove('fa-regular', 'fa-copy');
+            icon.classList.add('fa-solid', 'fa-check');
+          }
+          if (statusRegion) statusRegion.textContent = announce;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            btn.classList.remove('is-copied');
+            if (icon) {
+              icon.classList.remove('fa-solid', 'fa-check');
+              icon.classList.add('fa-regular', 'fa-copy');
+            }
+          }, 1600);
         });
       });
 

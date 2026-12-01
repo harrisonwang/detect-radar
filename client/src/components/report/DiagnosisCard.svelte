@@ -281,6 +281,7 @@
                 href={partnerUrl}
                 target="_blank"
                 rel="noopener sponsored"
+                onclick={() => trackEvent('partner-click', { partner: 'proxy-seller' })}
                 class="text-(--slate-300) hover:text-white underline decoration-slate-600 hover:decoration-slate-300 underline-offset-4 transition-colors"
               >
                 {d.partnerCta}
@@ -289,7 +290,10 @@
                 <span class="text-(--slate-600)">·</span>
                 <button
                   type="button"
-                  onclick={() => onCopyPromo?.(partnerCode)}
+                  onclick={() => {
+                    trackEvent('partner-code-copy', { partner: 'proxy-seller', code: partnerCode });
+                    onCopyPromo?.(partnerCode);
+                  }}
                   class="inline-flex items-center gap-1.5 text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer"
                   title={d.partnerCodeTitle}
                 >

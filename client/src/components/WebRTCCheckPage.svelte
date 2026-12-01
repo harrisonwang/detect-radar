@@ -4,6 +4,8 @@
   import AppHeader from './report/AppHeader.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
   import ReportToast from './report/ReportToast.svelte';
+  import ResultShareBar from './report/ResultShareBar.svelte';
+  import ShareImageModal from './report/ShareImageModal.svelte';
   import WebRTCFlowStage from './report/WebRTCFlowStage.svelte';
   import {
     dnsProvider,
@@ -25,7 +27,8 @@
   import { emptyHistory } from '../lib/recentHistory';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { renderWebRTCShareCard, saveShareImage } from '../lib/toolShareCard';
+  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
+  import { renderWebRTCShareCard } from '../lib/toolShareCard';
   import { copyShareText, formatWebRTCShareText } from '../lib/shareSummary';
   import type { DNSExit, WebRTCNetworkInfo } from '../lib/types';
 
@@ -44,6 +47,7 @@
   let liveProgress = $state.raw<WebRTCProgress | null>(null);
   let revealExit = $state(true);
   let capturing = $state(false);
+  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   let current = $derived(history.current);
@@ -137,7 +141,7 @@
     }
   }
 
-  async function handleScreenshot() {
+  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (!current || busy || capturing || !verdict) return;
     capturing = true;
     try {
@@ -164,9 +168,9 @@
         ipv6Global: current.ipv6Global,
         locale,
       });
-      const shareMsg = await saveShareImage(blob, 'detectradar-webrtc', locale);
-      trackEvent('share-save-image', { page: 'webrtc' });
-      toast?.show(shareMsg);
+      const res = await deliverShareImage(blob, 'detectradar-webrtc', 'webrtc', locale, source);
+      if (res.mode === 'modal') sharePreview = res.preview;
+      else toast?.show(res.message);
     } catch (err) {
       toast?.show(m.common.imageFailed((err as Error).message), 'error');
     } finally {
@@ -174,9 +178,9 @@
     }
   }
 
-  async function handleCopyText() {
+  async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!current || busy || !verdict) return;
-    trackEvent('share-copy-text', { page: 'webrtc' });
+    trackEvent('share-copy-text', { page: 'webrtc', source });
     const text = formatWebRTCShareText(
       {
         verdictState: verdict.state,
@@ -482,6 +486,16 @@
             </div>
           </details>
         {/if}
+
+        <div class="result-share-strip">
+          <ResultShareBar
+            {locale}
+            {capturing}
+            disabled={busy}
+            onSaveImage={() => handleScreenshot('bar')}
+            onCopyText={() => handleCopyText('bar')}
+          />
+        </div>
       </section>
     {:else}
       {@const isWaiting = ready && !busy}
@@ -605,6 +619,13 @@
 </main>
 
 <ReportToast bind:this={toast} />
+
+<ShareImageModal
+  {locale}
+  preview={sharePreview}
+  onClose={() => (sharePreview = null)}
+  onFeedback={(msg, tone) => toast?.show(msg, tone)}
+/>
 
 <style>
   summary:focus-visible {

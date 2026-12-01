@@ -22,7 +22,8 @@ export const en = {
   },
   footer: {
     ariaLabel: 'Site links',
-    macos: 'macOS App',
+    macos: 'macOS',
+    proxyPanels: 'Proxy Panels',
     about: 'How it works',
     privacy: 'Privacy',
     terms: 'Terms',
@@ -68,6 +69,20 @@ export const en = {
     imageFailed: (msg: string) => `Failed to render share image: ${msg}`,
     imageEmptyError: 'Could not export PNG image',
     shareFooterNote: 'IP masked automatically · Rendered locally',
+    shareBar: {
+      saveImage: 'Save Share Card',
+      copyText: 'Copy Summary',
+      generating: 'Rendering…',
+    },
+    shareModal: {
+      title: 'Share Card Ready',
+      hint: 'Long-press the image to save to Photos — full IP is masked',
+      nativeShare: 'Share / Save',
+      download: 'Download PNG',
+      close: 'Close',
+      imgAlt: 'DetectRadar masked diagnostic share card',
+      shareFailed: 'System share unavailable — long-press the image above to save',
+    },
     lastUpdated: 'Last updated: ',
     exitType: {
       proxy: 'Proxy',
@@ -1121,6 +1136,7 @@ export const en = {
     modulesTag: 'Proxy Panel Modules',
     modulesHeading: 'Surge / Stash / Loon Panel Modules',
     modulesDesc: 'Inspect exit IP type, 30-day ASN human traffic, and IPv6 leaks inside your proxy client',
+    mobileModulesJump: 'On iPhone or iPad? Jump to Surge / Stash / Loon modules',
     moduleCopyTitle: (name: string) => `Copy ${name} module URL`,
     moduleCopied: (name: string) => `${name} module URL copied`,
     copiedFallback: 'Copied',

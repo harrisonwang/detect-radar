@@ -4,6 +4,8 @@
   import AppHeader from './report/AppHeader.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
   import ReportToast from './report/ReportToast.svelte';
+  import ResultShareBar from './report/ResultShareBar.svelte';
+  import ShareImageModal from './report/ShareImageModal.svelte';
   import IPv6FlowStage from './report/IPv6FlowStage.svelte';
   import { dnsProvider, exitUsageLabel } from '../lib/dnsPresentation';
   import {
@@ -22,7 +24,8 @@
   import { emptyHistory } from '../lib/recentHistory';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { renderIPv6ShareCard, saveShareImage } from '../lib/toolShareCard';
+  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
+  import { renderIPv6ShareCard } from '../lib/toolShareCard';
   import { copyShareText, formatIPv6ShareText } from '../lib/shareSummary';
 
   interface Props {
@@ -39,6 +42,7 @@
   let liveProgress = $state.raw<IPv6Progress | null>(null);
   let revealExit = $state(true);
   let capturing = $state(false);
+  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   let current = $derived(history.current);
@@ -94,7 +98,7 @@
     }
   }
 
-  async function handleScreenshot() {
+  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (!current || busy || capturing || !verdict) return;
     capturing = true;
     try {
@@ -118,9 +122,9 @@
         v6TypeLabel: current.v6?.ip ? exitUsageLabel(current.v6, locale) : '',
         locale,
       });
-      const shareMsg = await saveShareImage(blob, 'detectradar-ipv6', locale);
-      trackEvent('share-save-image', { page: 'ipv6' });
-      toast?.show(shareMsg);
+      const res = await deliverShareImage(blob, 'detectradar-ipv6', 'ipv6', locale, source);
+      if (res.mode === 'modal') sharePreview = res.preview;
+      else toast?.show(res.message);
     } catch (err) {
       toast?.show(m.common.imageFailed((err as Error).message), 'error');
     } finally {
@@ -128,9 +132,9 @@
     }
   }
 
-  async function handleCopyText() {
+  async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!current || busy || !verdict) return;
-    trackEvent('share-copy-text', { page: 'ipv6' });
+    trackEvent('share-copy-text', { page: 'ipv6', source });
     const text = formatIPv6ShareText(
       {
         verdictState: verdict.state,
@@ -306,6 +310,16 @@
             verdict?.reason === 'overseas-split',
           )}
         </div>
+
+        <div class="result-share-strip">
+          <ResultShareBar
+            {locale}
+            {capturing}
+            disabled={busy}
+            onSaveImage={() => handleScreenshot('bar')}
+            onCopyText={() => handleCopyText('bar')}
+          />
+        </div>
       </section>
     {:else}
       {@const isWaiting = ready && !busy}
@@ -405,6 +419,13 @@
 </main>
 
 <ReportToast bind:this={toast} />
+
+<ShareImageModal
+  {locale}
+  preview={sharePreview}
+  onClose={() => (sharePreview = null)}
+  onFeedback={(msg, tone) => toast?.show(msg, tone)}
+/>
 
 <style>
   .result-card {

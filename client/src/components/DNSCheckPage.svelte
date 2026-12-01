@@ -5,12 +5,15 @@
   import DNSFlowStage from './report/DNSFlowStage.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
   import ReportToast from './report/ReportToast.svelte';
+  import ResultShareBar from './report/ResultShareBar.svelte';
+  import ShareImageModal from './report/ShareImageModal.svelte';
   import { compareDNS, DNSCheckError, dnsNetworks, dnsProviderGroups, measureDNS, withDNSAssessment, type DNSProgress } from '../lib/dnsCheck';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
   import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../lib/dnsHistory';
   import { dnsProvider, dnsRegion, dnsVerdictNote, exitUsageLabel, getDnsStatus } from '../lib/dnsPresentation';
-  import { renderDNSShareCard, saveShareImage } from '../lib/toolShareCard';
+  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
+  import { renderDNSShareCard } from '../lib/toolShareCard';
   import { copyShareText, formatDNSShareText } from '../lib/shareSummary';
   import type { DNSExit } from '../lib/types';
 
@@ -35,6 +38,7 @@
   let liveProgress = $state.raw<DNSProgress | null>(null);
   let revealExit = $state(true);
   let capturing = $state(false);
+  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   let current = $derived(history.current);
@@ -118,7 +122,7 @@
     }
   }
 
-  async function handleScreenshot() {
+  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (!current || busy || capturing) return;
     capturing = true;
     try {
@@ -142,9 +146,9 @@
         resolverCount: current.resolvers.length,
         locale,
       });
-      const shareMsg = await saveShareImage(blob, 'detectradar-dns', locale);
-      trackEvent('share-save-image', { page: 'dns' });
-      toast?.show(shareMsg);
+      const res = await deliverShareImage(blob, 'detectradar-dns', 'dns', locale, source);
+      if (res.mode === 'modal') sharePreview = res.preview;
+      else toast?.show(res.message);
     } catch (err) {
       toast?.show(m.common.imageFailed((err as Error).message), 'error');
     } finally {
@@ -152,9 +156,9 @@
     }
   }
 
-  async function handleCopyText() {
+  async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!current || busy) return;
-    trackEvent('share-copy-text', { page: 'dns' });
+    trackEvent('share-copy-text', { page: 'dns', source });
     const text = formatDNSShareText(
       {
         verdictState,
@@ -339,6 +343,16 @@
             </div>
           </details>
         {/if}
+
+        <div class="result-share-strip">
+          <ResultShareBar
+            {locale}
+            {capturing}
+            disabled={busy}
+            onSaveImage={() => handleScreenshot('bar')}
+            onCopyText={() => handleCopyText('bar')}
+          />
+        </div>
       </section>
     {:else if error}
       <section class="glass-card result-card" aria-label={error.title} data-nosnippet>
@@ -460,6 +474,13 @@
 </main>
 
 <ReportToast bind:this={toast} />
+
+<ShareImageModal
+  {locale}
+  preview={sharePreview}
+  onClose={() => (sharePreview = null)}
+  onFeedback={(msg, tone) => toast?.show(msg, tone)}
+/>
 
 <style>
   summary:focus-visible {

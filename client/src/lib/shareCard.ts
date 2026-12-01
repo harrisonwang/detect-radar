@@ -152,13 +152,13 @@ function text(
   ctx.fillText(s, x, y);
 }
 
-function drawBackground(ctx: CanvasRenderingContext2D, height = H) {
+function drawBackground(ctx: CanvasRenderingContext2D, height = H, width = W) {
   ctx.fillStyle = C.bg;
-  ctx.fillRect(0, 0, W, height);
+  ctx.fillRect(0, 0, width, height);
 
   ctx.strokeStyle = C.grid;
   ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += 40) {
+  for (let x = 0; x <= width; x += 40) {
     ctx.beginPath();
     ctx.moveTo(x + 0.5, 0);
     ctx.lineTo(x + 0.5, height);
@@ -167,7 +167,7 @@ function drawBackground(ctx: CanvasRenderingContext2D, height = H) {
   for (let y = 0; y <= height; y += 40) {
     ctx.beginPath();
     ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(W, y + 0.5);
+    ctx.lineTo(width, y + 0.5);
     ctx.stroke();
   }
 
@@ -175,13 +175,41 @@ function drawBackground(ctx: CanvasRenderingContext2D, height = H) {
   glow1.addColorStop(0, "rgba(34, 197, 94, 0.10)");
   glow1.addColorStop(1, "rgba(34, 197, 94, 0)");
   ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, W, height);
+  ctx.fillRect(0, 0, width, height);
 
-  const glow2 = ctx.createRadialGradient(W, height, 0, W, height, 700);
+  const glow2 = ctx.createRadialGradient(width, height, 0, width, height, 700);
   glow2.addColorStop(0, "rgba(37, 99, 235, 0.10)");
   glow2.addColorStop(1, "rgba(37, 99, 235, 0)");
   ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, W, height);
+  ctx.fillRect(0, 0, width, height);
+}
+
+function wrapLines(
+  ctx: CanvasRenderingContext2D,
+  raw: string,
+  maxW: number,
+  maxLines: number,
+): string[] {
+  const s = raw.trim();
+  if (!s) return [];
+  if (ctx.measureText(s).width <= maxW) return [s];
+  const lines: string[] = [];
+  let rest = s;
+  while (rest && lines.length < maxLines) {
+    if (lines.length === maxLines - 1) {
+      lines.push(truncate(ctx, rest, maxW));
+      break;
+    }
+    let cut = rest.length;
+    while (cut > 1 && ctx.measureText(rest.slice(0, cut)).width > maxW) cut--;
+    if (cut < rest.length && /[A-Za-z0-9]/.test(rest[cut])) {
+      const sp = rest.lastIndexOf(" ", cut);
+      if (sp > 2) cut = sp;
+    }
+    lines.push(rest.slice(0, cut).trimEnd());
+    rest = rest.slice(cut).trimStart();
+  }
+  return lines;
 }
 
 function drawRadar(
@@ -259,10 +287,13 @@ function drawRadar(
   });
 }
 
+export type ShareCardLayout = "landscape" | "portrait";
+
 export interface ShareCardOptions {
   riskLabel: string;
   locale?: Locale;
   terminalCompare?: CompareSession | null;
+  layout?: ShareCardLayout;
 }
 
 export async function renderShareCard(
@@ -270,6 +301,9 @@ export async function renderShareCard(
   opts: ShareCardOptions,
 ): Promise<Blob> {
   if (document.fonts?.ready) await document.fonts.ready;
+  if (opts.layout === "portrait") {
+    return renderPortraitShareCard(report, opts);
+  }
 
   const locale: Locale = opts.locale ?? "zh-CN";
   const m = getMessages(locale);
@@ -742,6 +776,436 @@ export async function renderShareCard(
   text(ctx, sc.footerTagline, W - PAD, canvasH - PAD + 18, {
     font: font(12.5),
     color: C.slate500,
+    align: "right",
+  });
+
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error(m.common.imageEmptyError))),
+      "image/png",
+    );
+  });
+}
+
+async function renderPortraitShareCard(
+  report: ReportModel,
+  opts: ShareCardOptions,
+): Promise<Blob> {
+  const PW = 1080;
+  const PH = 1350;
+  const PPAD = 48;
+  const IW = PW - PPAD * 2;
+
+  const locale: Locale = opts.locale ?? "zh-CN";
+  const m = getMessages(locale);
+  const sc = m.home.shareCard;
+  const idCopy = m.home.identity;
+  const sevs = sevMeta(locale);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = PW * SCALE;
+  canvas.height = PH * SCALE;
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(SCALE, SCALE);
+
+  drawBackground(ctx, PH, PW);
+
+  const headY = PPAD + 14;
+  text(ctx, "Detect", PPAD, headY, { font: font(32, 700, MONO), color: C.white });
+  const dw = ctx.measureText("Detect").width;
+  text(ctx, "Radar", PPAD + dw, headY, { font: font(32, 700, MONO), color: C.radar });
+  const rw = ctx.measureText("Radar").width;
+  const modeLabel =
+    report.scenario === "daily" ? m.home.scenarios.daily.label : m.home.scenarios.strict.label;
+  chip(ctx, PPAD + dw + rw + 16, headY + 1, modeLabel, C.slate300, C.unknownSoft, 13);
+
+  const when = report.meta.processedAt ? new Date(report.meta.processedAt) : new Date();
+  const stamp = `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")} ${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
+  const rawTier = (report.meta.tier ?? "").trim();
+  const tierLabel =
+    rawTier && rawTier !== "—"
+      ? rawTier.includes("L3")
+        ? sc.tierDeep(rawTier)
+        : sc.tierLocal(rawTier)
+      : "";
+  text(ctx, [stamp, tierLabel].filter(Boolean).join(" · "), PW - PPAD, headY + 1, {
+    font: font(14, 400, MONO),
+    color: C.slate400,
+    align: "right",
+  });
+
+  const heroY = 108;
+  const heroH = 290;
+  panel(ctx, PPAD, heroY, IW, heroH);
+
+  const radarColW = 340;
+  drawRadar(ctx, report, PPAD + radarColW / 2, heroY + 118, locale === "en" ? 66 : 64, locale);
+  const riskY = heroY + heroH - 28;
+  text(ctx, m.home.overallRisk, PPAD + radarColW / 2 - 8, riskY, {
+    font: font(15),
+    color: C.slate400,
+    align: "right",
+  });
+  text(ctx, opts.riskLabel, PPAD + radarColW / 2 + 6, riskY, {
+    font: font(17, 700),
+    color: STATE_COLOR[report.verdict.state],
+    align: "left",
+  });
+
+  const divX = PPAD + radarColW + 10;
+  ctx.strokeStyle = C.line;
+  ctx.beginPath();
+  ctx.moveTo(divX, heroY + 26);
+  ctx.lineTo(divX, heroY + heroH - 26);
+  ctx.stroke();
+
+  const vx = divX + 28;
+  const vw = PW - PPAD - 28 - vx;
+  dot(ctx, vx + 6, heroY + 46, STATE_COLOR[report.verdict.state], STATE_SOFT[report.verdict.state]);
+  ctx.font = font(28, 700);
+  const headLines = wrapLines(ctx, report.verdict.headline, vw - 26, 2);
+  headLines.forEach((line, idx) => {
+    text(ctx, line, vx + 26, heroY + 46 + idx * 36, {
+      font: font(28, 700),
+      color: C.white,
+    });
+  });
+
+  const subTop = heroY + 46 + headLines.length * 36 + 10;
+  ctx.font = font(16);
+  const subLines = wrapLines(ctx, report.verdict.sub, vw, 2);
+  subLines.forEach((line, idx) => {
+    text(ctx, line, vx, subTop + idx * 24, {
+      font: font(16),
+      color: C.slate400,
+    });
+  });
+
+  const tagRowY = heroY + heroH - 42;
+  if (report.findings.length === 0) {
+    chip(ctx, vx, tagRowY, m.home.diagnosis.noIssues, C.sig, C.sigSoft, 14);
+  } else {
+    let tx = vx;
+    const shortMap = m.home.diagnosis.findingShort as Record<string, string>;
+    for (const f of report.findings.slice(0, 3)) {
+      const sm = sevs[f.severity];
+      const lbl = shortMap[f.id] ?? f.title;
+      ctx.font = font(13, 500, MONO);
+      const est = ctx.measureText(lbl).width + 20;
+      if (tx + est > PW - PPAD - 26) break;
+      tx += chip(ctx, tx, tagRowY, lbl, sm.color, sm.soft, 13) + 10;
+    }
+  }
+
+  const idY = heroY + heroH + 20;
+  const idH = 310;
+  panel(ctx, PPAD, idY, IW, idH);
+  const ix = PPAD + 30;
+
+  const rawAsn = (report.identity.asn ?? "").trim();
+  const asnDisplay =
+    !rawAsn || rawAsn === "—"
+      ? "—"
+      : /^as\d+$/i.test(rawAsn)
+        ? rawAsn.toUpperCase()
+        : /^\d+$/.test(rawAsn)
+          ? `AS${rawAsn}`
+          : rawAsn;
+
+  text(ctx, m.common.exitIP, ix, idY + 32, { font: font(15), color: C.slate400 });
+  if (asnDisplay !== "—") {
+    text(ctx, asnDisplay, PW - PPAD - 30, idY + 32, {
+      font: font(16, 600, MONO),
+      color: C.slate300,
+      align: "right",
+    });
+  }
+
+  ctx.font = font(36, 700, MONO);
+  text(ctx, truncate(ctx, report.identity.masked || "—", IW - 60), ix, idY + 76, {
+    font: font(36, 700, MONO),
+    color: C.white,
+  });
+
+  const usageBadgeState: SignalState =
+    report.identity.state === "coherent" && report.identity.ipType === "datacenter"
+      ? "unknown"
+      : report.identity.state;
+  let bx = ix;
+  const badgeY = idY + 124;
+  bx +=
+    chip(
+      ctx,
+      bx,
+      badgeY,
+      report.identity.usageLabel,
+      STATE_COLOR[usageBadgeState],
+      STATE_SOFT[usageBadgeState],
+      14,
+    ) + 10;
+  for (const flagLabel of report.identity.flags) {
+    ctx.font = font(14, 500, MONO);
+    const estW = ctx.measureText(flagLabel).width + 20;
+    if (bx + estW > PW - PPAD - 30) break;
+    bx += chip(ctx, bx, badgeY, flagLabel, C.leak, C.leakSoft, 14) + 10;
+  }
+
+  ctx.strokeStyle = C.line;
+  ctx.beginPath();
+  ctx.moveTo(ix, idY + 158);
+  ctx.lineTo(PW - PPAD - 30, idY + 158);
+  ctx.stroke();
+
+  const humanPct =
+    typeof report.identity.humanRatio === "number" && Number.isFinite(report.identity.humanRatio)
+      ? Math.round(Math.max(0, Math.min(100, report.identity.humanRatio)) * 10) / 10
+      : null;
+  const fmtPct = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+  const lp = locale === "en" ? " (" : "（";
+  const rp = locale === "en" ? ")" : "）";
+  const humanTag =
+    humanPct == null
+      ? ""
+      : humanPct >= 70
+        ? idCopy.humanHigh
+        : humanPct >= 40
+          ? idCopy.humanMid
+          : idCopy.humanLow;
+  const humanColor =
+    humanPct == null ? C.slate500 : humanPct >= 70 ? C.sig : humanPct >= 40 ? C.warn : C.leak;
+  const fraudTag =
+    report.identity.fraudScore < 25
+      ? idCopy.fraudLow
+      : report.identity.fraudScore < 50
+        ? idCopy.fraudModLow
+        : report.identity.fraudScore < 75
+          ? idCopy.fraudHigh
+          : idCopy.fraudCritical;
+
+  const gridCols = [
+    {
+      label: idCopy.location,
+      value: (report.identity.countryCode ? `[${report.identity.countryCode}] ` : "") + report.identity.geo,
+      color: C.slate200,
+    },
+    {
+      label: idCopy.operator,
+      value: report.identity.org,
+      color: C.slate200,
+    },
+    {
+      label: idCopy.humanTrafficShort,
+      value: humanPct != null ? `${fmtPct(humanPct)}%${lp}${humanTag}${rp}` : idCopy.humanNoData,
+      color: humanColor,
+    },
+    {
+      label: `${idCopy.blacklist} · ${idCopy.fraudScore}`,
+      value: `${report.identity.blacklist.length ? idCopy.blacklistHit(report.identity.blacklist.length) : idCopy.blacklistClean} · ${report.identity.fraudScore}/100${lp}${fraudTag}${rp}`,
+      color: report.identity.blacklist.length || report.identity.fraudScore >= 50 ? C.leak : C.slate200,
+    },
+  ];
+
+  const halfW = (IW - 60 - 24) / 2;
+  gridCols.forEach((cell, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const gx = ix + col * (halfW + 24);
+    const gy = idY + 186 + row * 62;
+    text(ctx, cell.label, gx, gy, { font: font(14), color: C.slate500 });
+    ctx.font = font(19, 600);
+    text(ctx, truncate(ctx, cell.value, halfW), gx, gy + 28, {
+      font: font(19, 600),
+      color: cell.color,
+    });
+  });
+
+  const chkY = idY + idH + 20;
+  const chkH = 336;
+  panel(ctx, PPAD, chkY, IW, chkH);
+
+  text(ctx, m.home.groups.leak, ix, chkY + 34, { font: font(17, 600), color: C.white });
+  if (report.rtt) {
+    const netSummary = [
+      report.rtt.clientMinMS != null ? `${idCopy.rttLatency} ${report.rtt.clientMinMS.toFixed(1)} ms` : "",
+      report.rtt.estMTU != null ? `MTU ${report.rtt.estMTU}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    if (netSummary) {
+      text(ctx, netSummary, PW - PPAD - 30, chkY + 34, {
+        font: font(14, 400, MONO),
+        color: C.slate400,
+        align: "right",
+      });
+    }
+  }
+
+  const leakRows = [
+    report.leaks.find((r) => r.key === "dns"),
+    report.leaks.find((r) => r.key === "webrtc"),
+    report.leaks.find((r) => r.key === "ipv6"),
+  ].filter((r): r is NonNullable<typeof r> => Boolean(r));
+
+  const cardGap = 18;
+  const cardW = (IW - 60 - cardGap * 2) / 3;
+  const cardY = chkY + 62;
+  const cardH = 104;
+  leakRows.forEach((r, idx) => {
+    const cx = ix + idx * (cardW + cardGap);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+    ctx.strokeStyle = r.state === "leak" ? "rgba(248, 113, 113, 0.35)" : C.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(cx, cardY, cardW, cardH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    dot(ctx, cx + 22, cardY + 30, STATE_COLOR[r.state], STATE_SOFT[r.state]);
+    text(ctx, r.label, cx + 38, cardY + 30, { font: font(15, 600), color: C.slate300 });
+    ctx.font = font(21, 700);
+    text(ctx, truncate(ctx, r.value, cardW - 36), cx + 18, cardY + 70, {
+      font: font(21, 700),
+      color: STATE_COLOR[r.state],
+    });
+  });
+
+  ctx.strokeStyle = C.line;
+  ctx.beginPath();
+  ctx.moveTo(ix, chkY + 190);
+  ctx.lineTo(PW - PPAD - 30, chkY + 190);
+  ctx.stroke();
+
+  const lowerCols = [
+    {
+      title: m.home.groups.consistency,
+      rows: report.consistency.slice(0, 2),
+      note: report.scenario === "daily" ? m.home.readout.referenceOnly : "",
+    },
+    {
+      title: m.home.groups.environment,
+      rows: report.environment.filter((r) => r.key !== "hardware").slice(0, 2),
+      note: "",
+    },
+  ];
+  lowerCols.forEach((sec, idx) => {
+    const sx = ix + idx * (halfW + 24);
+    text(ctx, sec.title, sx, chkY + 220, { font: font(16, 600), color: C.white });
+    if (sec.note) {
+      text(ctx, sec.note, sx + halfW, chkY + 220, {
+        font: font(13, 400, MONO),
+        color: C.slate500,
+        align: "right",
+      });
+    }
+    sec.rows.forEach((r, j) => {
+      const ry = chkY + 258 + j * 40;
+      dot(ctx, sx + 6, ry, STATE_COLOR[r.state], STATE_SOFT[r.state]);
+      ctx.font = font(15);
+      text(ctx, r.label, sx + 22, ry, { font: font(15), color: C.slate400 });
+      const lw = ctx.measureText(r.label).width;
+      text(ctx, truncate(ctx, r.value, Math.max(90, halfW - lw - 34)), sx + halfW, ry, {
+        font: font(15, 500),
+        color: C.slate200,
+        align: "right",
+      });
+    });
+  });
+
+  const footStripY = chkY + chkH + 20;
+  const footStripH = 152;
+  panel(ctx, PPAD, footStripY, IW, footStripH);
+
+  const compare =
+    opts.terminalCompare?.status === "completed" &&
+    opts.terminalCompare.terminal &&
+    opts.terminalCompare.comparison
+      ? opts.terminalCompare
+      : null;
+
+  if (compare && compare.terminal && compare.comparison) {
+    const tc = idCopy.terminalCompare;
+    const diff = compare.comparison;
+    const reasonKey = diff.reason as keyof typeof tc.verdict;
+    const verdictLabel = tc.verdict[reasonKey] ?? tc.verdict.missing_endpoint;
+    const cmpColor =
+      diff.state === "same_ip" ? C.sig : diff.state === "different_exit" ? C.leak : C.unknown;
+    const cmpSoft =
+      diff.state === "same_ip" ? C.sigSoft : diff.state === "different_exit" ? C.leakSoft : C.unknownSoft;
+
+    text(ctx, sc.terminalCompareTitle, ix, footStripY + 38, { font: font(16, 600), color: C.white });
+    chip(ctx, ix + ctx.measureText(sc.terminalCompareTitle).width + 16, footStripY + 38, verdictLabel, cmpColor, cmpSoft, 14);
+    const term = compare.terminal;
+    const termDetail = [
+      maskIP(term.ip),
+      formatCompareLocation(term, locale),
+      formatCompareOperator(term, locale),
+      term.asn,
+      formatCompareUsageType(term, locale),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    ctx.font = font(16, 500, MONO);
+    text(ctx, truncate(ctx, `${tc.terminalLabel}: ${termDetail}`, IW - 60), ix, footStripY + 86, {
+      font: font(16, 500, MONO),
+      color: C.slate200,
+    });
+    if (report.findings[0]) {
+      const f0 = report.findings[0];
+      const sm0 = sevs[f0.severity];
+      const cw = chip(ctx, ix, footStripY + 124, sm0.label, sm0.color, sm0.soft, 12);
+      ctx.font = font(14);
+      text(ctx, truncate(ctx, maskIPsInText(f0.title), IW - 60 - cw - 12), ix + cw + 12, footStripY + 124, {
+        font: font(14),
+        color: C.slate400,
+      });
+    }
+  } else if (report.findings.length === 0) {
+    dot(ctx, ix + 8, footStripY + footStripH / 2, C.sig, C.sigSoft);
+    text(ctx, m.home.diagnosis.noIssues, ix + 28, footStripY + footStripH / 2 - 12, {
+      font: font(22, 700),
+      color: C.white,
+    });
+    ctx.font = font(15);
+    text(ctx, truncate(ctx, sc.footerTagline, IW - 90), ix + 28, footStripY + footStripH / 2 + 20, {
+      font: font(15),
+      color: C.slate400,
+    });
+  } else {
+    report.findings.slice(0, 2).forEach((f, idx) => {
+      const fy = footStripY + 42 + idx * 62;
+      const sm = sevs[f.severity];
+      const cw = chip(ctx, ix, fy, sm.label, sm.color, sm.soft, 13);
+      ctx.font = font(17, 600);
+      text(ctx, truncate(ctx, maskIPsInText(f.title), IW - 60 - cw - 16), ix + cw + 14, fy - 1, {
+        font: font(17, 600),
+        color: C.slate200,
+      });
+      if (f.fact) {
+        ctx.font = font(14);
+        text(ctx, truncate(ctx, maskIPsInText(f.fact), IW - 60 - cw - 16), ix + cw + 14, fy + 24, {
+          font: font(14),
+          color: C.slate400,
+        });
+      }
+    });
+    if (report.findings.length > 2) {
+      text(ctx, sc.moreFindings(report.findings.length - 2), PW - PPAD - 30, footStripY + 26, {
+        font: font(13, 400, MONO),
+        color: C.slate500,
+        align: "right",
+      });
+    }
+  }
+
+  const brandY = PH - 48;
+  dot(ctx, PPAD + 8, brandY, C.radar, C.sigSoft);
+  text(ctx, locale === "en" ? "detectradar.com/en/" : "detectradar.com", PPAD + 26, brandY, {
+    font: font(23, 700, MONO),
+    color: C.white,
+  });
+  text(ctx, locale === "en" ? "curl -sL detectradar.com/en/" : "curl -sL detectradar.com", PW - PPAD, brandY, {
+    font: font(15, 500, MONO),
+    color: C.slate400,
     align: "right",
   });
 

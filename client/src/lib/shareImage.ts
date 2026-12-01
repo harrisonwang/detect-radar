@@ -6,6 +6,7 @@ export interface ShareImagePreview {
   url: string;
   filename: string;
   page: ToolPage;
+  layout?: 'portrait' | 'landscape';
 }
 
 export type ShareImageDelivery =
@@ -52,15 +53,17 @@ export async function deliverShareImage(
   page: ToolPage,
   locale: Locale = 'zh-CN',
   source: 'header' | 'bar' = 'header',
+  layout?: 'portrait' | 'landscape',
 ): Promise<ShareImageDelivery> {
   const filename = buildShareFilename(prefix);
+  const trackMeta: Record<string, string> = layout ? { page, source, layout } : { page, source };
 
   if (isMobileOrInAppBrowser()) {
     const url = URL.createObjectURL(blob);
-    trackEvent('share-save-image', { page, method: 'modal', source });
+    trackEvent('share-save-image', { ...trackMeta, method: 'modal' });
     return {
       mode: 'modal',
-      preview: { blob, url, filename, page },
+      preview: { blob, url, filename, page, layout },
     };
   }
 
@@ -76,7 +79,7 @@ export async function deliverShareImage(
   } catch {
   }
 
-  trackEvent('share-save-image', { page, method: 'download', source });
+  trackEvent('share-save-image', { ...trackMeta, method: 'download' });
   return {
     mode: 'downloaded',
     message: clipboardOk ? c.imageCopiedAndSaved : c.imageSavedOnly,

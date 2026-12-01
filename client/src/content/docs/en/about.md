@@ -7,7 +7,7 @@ locale: "en"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-11-30"
+dateModified: "2026-12-01"
 hasFaqs: true
 ---
 
@@ -84,9 +84,11 @@ When debugging proxy routing in a terminal, Git, or an AI coding assistant, quer
 curl -s https://detectradar.com/en/
 curl -s "https://4.detectradar.com/?lang=en"
 curl -s "https://6.detectradar.com/?lang=en"
+# Masked forum card (Markdown or BBCode)
+curl -sL "https://detectradar.com/en/?format=md"
 ```
 
-CLI requests return a concise plain-text summary including server-observed TCP estimated MTU when available (without HTTP RTT delta). For structured JSON, request `/api/v1/ip?lang=en` (also available on `4.detectradar.com` and `6.detectradar.com`, with optional `connection` metadata for `peer_mss`, `est_mtu`, and link characteristic). `usage_type` is strictly `isp`, `hosting`, or `unknown` (with granular international classification in optional `usage_type_raw` such as `residential`, `mobile`, `business`, `education`, or `datacenter`, and optional `is_residential_proxy` when flagged), served with `Cache-Control: no-store`. Default requests use fast local databases; append `&deep=true` for deep proxy checks (subject to a global daily quota with automatic local fallback).
+CLI requests return a short plain-text summary including public blocklist status and server-observed TCP estimated MTU when available (without HTTP RTT delta). To paste into forums or notes, add `?format=md` or `?format=bbcode` for a Markdown table or BBCode card (full IPs are masked by default; add `&mask=0` to include the full IP). For structured JSON, request `/api/v1/ip?lang=en` (also available on `4.detectradar.com` and `6.detectradar.com`, with optional `connection` metadata for `peer_mss`, `est_mtu`, and link characteristic). `usage_type` is strictly `isp`, `hosting`, or `unknown` (with granular international classification in optional `usage_type_raw` such as `residential`, `mobile`, `business`, `education`, or `datacenter`, and optional `is_residential_proxy` when flagged), served with `Cache-Control: no-store`. Default requests use fast local databases; append `&deep=true` for deep proxy checks (subject to a global daily quota with automatic local fallback).
 
 ### 2. Compare Browser vs. Terminal Egress
 

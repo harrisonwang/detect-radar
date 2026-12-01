@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-11-30"
+dateModified: "2026-12-01"
 hasFaqs: true
 ---
 
@@ -84,9 +84,11 @@ WebRTC 是浏览器自带的音视频直连功能，有时会绕开代理透出�
 curl -s https://detectradar.com
 curl -s https://4.detectradar.com
 curl -s https://6.detectradar.com
+# 输出已隐藏完整 IP 的论坛表格（Markdown / BBCode）
+curl -sL "https://detectradar.com/?format=md"
 ```
 
-命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），并附带服务端观测到的当前 TCP 连接估算 MTU（无应用层延迟差）；需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`usage_type` 固定枚举 `isp` / `hosting` / `unknown`，细分国际类型见可选字段 `usage_type_raw`，如 `residential` / `mobile` / `business` / `education` / `datacenter`，住宅代理命中见可选 `is_residential_proxy`），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
+命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），包含黑名单状态与服务端观测到的 TCP 估算 MTU（无应用层延迟差）；需要发到论坛或贴进笔记时，加 `?format=md` 或 `?format=bbcode` 可直接输出 Markdown 表格或 BBCode（默认自动隐藏完整 IP，需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`usage_type` 固定枚举 `isp` / `hosting` / `unknown`，细分国际类型见可选字段 `usage_type_raw`，如 `residential` / `mobile` / `business` / `education` / `datacenter`，住宅代理命中见可选 `is_residential_proxy`），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
 
 ### 2. 浏览器与终端双端出口对比
 

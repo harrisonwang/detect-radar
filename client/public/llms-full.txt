@@ -54,7 +54,7 @@
 
 ## 3. 终端查询与 AI Agent 集成（SKILL.md）
 
-- **查终端当前出口**：命令行直接执行 `curl -s https://detectradar.com`（英文摘要可用 `https://detectradar.com/en/` 或 `?lang=en`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要（含服务端观测到的当前 TCP 连接估算 MTU）；需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh` / `?lang=en`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）、`tier` 及可选 `connection`（`peer_mss`、`est_mtu`、`server_mtu`、`mtu_clamped`、`ip_version`、`characteristic`）。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
+- **查终端当前出口**：命令行直接执行 `curl -s https://detectradar.com`（英文摘要可用 `https://detectradar.com/en/` 或 `?lang=en`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要，包含黑名单状态与服务端观测到的 TCP 估算 MTU；需要发到论坛或贴进笔记时，可加 `?format=md` 或 `?format=bbcode` 直接输出已隐藏完整 IP 的 Markdown 表格或 BBCode（需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh` / `?lang=en`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）、`tier` 及可选 `connection`（`peer_mss`、`est_mtu`、`server_mtu`、`mtu_clamped`、`ip_version`、`characteristic`）。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
 - **浏览器 vs 终端双端对比**：网页端通过 `POST /api/v1/compare` 生成 5 分钟有效的一次性短码（仅记录当前连接真实出口，不接受任意第三方 IP）；终端执行 `curl -s https://detectradar.com/c/<code>`（亦支持 `GET /api/v1/compare/<code>/terminal`）后，服务端实时比对双端出口与估算 MTU 并返回纯文本结论，网页端经 `GET /api/v1/compare/<code>` 自动回显并可导出至分享文字与分享图。
 - **终端 3 步 DNS 探测**：`POST https://detectradar.com/api/v1/leaks/dns` 获取 `id` 与 `test_domain` → `dig +short "r1.<test_domain>"` 触发真实解析 → `GET https://detectradar.com/api/v1/leaks/dns/<id>` 获取实际捕获到的 `dns_servers`（无查询到达时 `assessment.state` 为 `unobserved`，未绑定 `scan_id` 时为 `unknown`；可对照出口判断，或将 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 提交至 `POST /api/v1/leaks/dns/assessment`，其中 `exit.type` 为 `access` / `hosting` / `proxy`）。
 - **Agent 技能文件**：https://detectradar.com/SKILL.md （英文版 https://detectradar.com/en/SKILL.md，纯文本 Markdown，供 Antigravity、Claude Code、Codex 等直接读取）。
@@ -67,7 +67,7 @@
 - 终端命令可观测终端进程的出口 IP、估算 MTU 与 DNS，无法检测网页端应用层延迟差、浏览器 WebRTC、时区/语言一致性及浏览器指纹。
 - “未见明显异常”只代表本次检测没有命中已知矛盾或暴露项，不代表在任何第三方平台上一定安全或不会被风控拦截。
 - Canvas 绘图结果在浏览器本地计算为不可逆哈希值后再提交（不上传原始画面）；Audio 仅检查原生接口是否被改写；WebGL 仅提交显卡渲染器型号原文用于与操作系统比对。
-- 右上角「分享」支持「复制文字」与「保存图片」，均在浏览器本地完成且自动隐藏完整 IP。
+- 网页端分享支持复制纯文本、论坛 Markdown / BBCode 以及保存横版（4:3）与手机竖版（4:5）分享图，全部在浏览器本地生成并自动隐藏完整 IP。
 
 ---
 

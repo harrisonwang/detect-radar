@@ -12,11 +12,20 @@
   interface Props {
     preview: ShareImagePreview | null;
     locale?: Locale;
+    switching?: boolean;
+    onSwitchLayout?: (layout: 'portrait' | 'landscape') => void;
     onClose: () => void;
     onFeedback?: (message: string, tone?: 'ok' | 'error') => void;
   }
 
-  let { preview, locale = 'zh-CN', onClose, onFeedback }: Props = $props();
+  let {
+    preview,
+    locale = 'zh-CN',
+    switching = false,
+    onSwitchLayout,
+    onClose,
+    onFeedback,
+  }: Props = $props();
 
   let sm = $derived(getMessages(locale).common.shareModal);
   let sharing = $state(false);
@@ -107,6 +116,29 @@
           <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
         </button>
       </div>
+
+      {#if onSwitchLayout && preview.layout}
+        <div class="share-modal-layout" role="group" aria-label={sm.title}>
+          <button
+            type="button"
+            class="share-modal-layout-btn"
+            class:is-active={preview.layout === 'portrait'}
+            disabled={switching || preview.layout === 'portrait'}
+            onclick={() => onSwitchLayout('portrait')}
+          >
+            {switching && preview.layout !== 'portrait' ? sm.switching : sm.portraitLabel}
+          </button>
+          <button
+            type="button"
+            class="share-modal-layout-btn"
+            class:is-active={preview.layout === 'landscape'}
+            disabled={switching || preview.layout === 'landscape'}
+            onclick={() => onSwitchLayout('landscape')}
+          >
+            {switching && preview.layout !== 'landscape' ? sm.switching : sm.landscapeLabel}
+          </button>
+        </div>
+      {/if}
 
       <div class="share-modal-preview">
         <img

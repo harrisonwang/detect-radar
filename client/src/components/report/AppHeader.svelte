@@ -7,7 +7,10 @@
     locale?: Locale;
     currentPath?: string;
     onCopyText?: () => void;
+    onCopyMarkdown?: () => void;
+    onCopyBBCode?: () => void;
     onScreenshot?: () => void;
+    onPortraitScreenshot?: () => void;
     onRescan?: () => void;
     isScanning?: boolean;
     ready?: boolean;
@@ -18,7 +21,10 @@
     locale = 'zh-CN',
     currentPath,
     onCopyText,
+    onCopyMarkdown,
+    onCopyBBCode,
     onScreenshot,
+    onPortraitScreenshot,
     onRescan,
     isScanning = false,
     ready = false,
@@ -110,9 +116,24 @@
     onCopyText?.();
   }
 
+  function runCopyMarkdown() {
+    shareOpen = false;
+    onCopyMarkdown?.();
+  }
+
+  function runCopyBBCode() {
+    shareOpen = false;
+    onCopyBBCode?.();
+  }
+
   function runScreenshot() {
     shareOpen = false;
     onScreenshot?.();
+  }
+
+  function runPortraitScreenshot() {
+    shareOpen = false;
+    onPortraitScreenshot?.();
   }
 </script>
 
@@ -206,10 +227,28 @@
                       <i class="fa-regular fa-copy share-icon" aria-hidden="true"></i>
                       <span>{m.nav.copyText}</span>
                     </button>
+                    {#if onCopyMarkdown}
+                      <button type="button" role="menuitem" class="share-item" onclick={runCopyMarkdown}>
+                        <i class="fa-solid fa-code share-icon" aria-hidden="true"></i>
+                        <span>{m.nav.copyMarkdown}</span>
+                      </button>
+                    {/if}
+                    {#if onCopyBBCode}
+                      <button type="button" role="menuitem" class="share-item" onclick={runCopyBBCode}>
+                        <i class="fa-solid fa-terminal share-icon" aria-hidden="true"></i>
+                        <span>{m.nav.copyBBCode}</span>
+                      </button>
+                    {/if}
                     <button type="button" role="menuitem" class="share-item" onclick={runScreenshot}>
                       <i class="fa-regular fa-image share-icon" aria-hidden="true"></i>
                       <span>{m.nav.saveImage}</span>
                     </button>
+                    {#if onPortraitScreenshot}
+                      <button type="button" role="menuitem" class="share-item" onclick={runPortraitScreenshot}>
+                        <i class="fa-solid fa-mobile-screen share-icon" aria-hidden="true"></i>
+                        <span>{m.nav.savePortraitImage}</span>
+                      </button>
+                    {/if}
                   </div>
                 {/if}
               </div>

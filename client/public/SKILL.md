@@ -33,6 +33,9 @@ curl -sS -m 5 https://detectradar.com/api/v1/ip
 curl -sS -m 5 https://4.detectradar.com/api/v1/ip
 curl -sS -m 4 https://6.detectradar.com/api/v1/ip || echo "(无 IPv6 连通)"
 
+# 需要直接输出发帖用的脱敏表格时，可拉取 Markdown 或 BBCode（加 &mask=0 显示完整 IP）
+curl -sS -m 5 "https://detectradar.com/?format=md"
+
 # 需要对照「绕过环境变量直连」时再跑这一条
 curl --noproxy '*' -sS -m 5 https://detectradar.com/api/v1/ip
 ```

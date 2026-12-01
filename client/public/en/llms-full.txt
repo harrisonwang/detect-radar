@@ -53,7 +53,7 @@
 
 ## 3. CLI & AI Agent API Contracts
 
-- **Plain-text CLI summary**: `curl -s https://detectradar.com/en/` (or `?lang=en` on `4.detectradar.com` / `6.detectradar.com`), including server-observed TCP estimated MTU when available.
+- **Plain-text & forum CLI summary**: `curl -s https://detectradar.com/en/` (or `?lang=en` on `4.detectradar.com` / `6.detectradar.com`), including public blocklist status and server-observed TCP estimated MTU when available. Append `?format=md` or `?format=bbcode` for a ready-to-paste Markdown table or BBCode card (full IP masked by default; add `&mask=0` to show the full IP).
 - **Structured JSON IP lookup**: `GET https://detectradar.com/api/v1/ip?lang=en` (also on `4.` and `6.` subdomains). `usage_type` is strictly `isp`, `hosting`, or `unknown` (never `datacenter`), with optional per-connection `connection` metadata (`peer_mss`, `est_mtu`, `server_mtu`, `mtu_clamped`, `ip_version`, `characteristic`). Responses always include `Cache-Control: no-store`. Default requests use fast local `L1+L2` (or reuse an existing 24h deep-scan cache entry for the same IP); append `&deep=true` to trigger quota-protected `L3` proxy checks.
 - **Browser vs. Terminal split-tunnel comparison**: The web app creates a 5-minute ephemeral pairing code via `POST /api/v1/compare` (observing only the caller's live IP); running `curl -s https://detectradar.com/c/<code>` (also `GET /api/v1/compare/<code>/terminal`) records the terminal's exit and estimated MTU, returns a plain-text diff directly to the terminal, and syncs back to the browser via `GET /api/v1/compare/<code>`.
 - **3-step CLI DNS check**: `POST /api/v1/leaks/dns` → `dig +short "r1.<test_domain>"` → `GET /api/v1/leaks/dns/<id>?lang=en` (`assessment.state` is `"unobserved"` if no queries arrive, or `"unknown"` when unbound; optionally submit `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` to `POST /api/v1/leaks/dns/assessment` with `exit.type`: `"access"` | `"hosting"` | `"proxy"`).
@@ -66,7 +66,7 @@
 - Inspects only the caller's live connection; arbitrary third-party IP lookup is not offered.
 - CLI endpoints can observe terminal exit IP, TCP estimated MTU, and DNS resolvers, but cannot observe browser HTTP RTT delta, WebRTC, timezone/language, or browser fingerprints.
 - "No obvious issues" means no contradictions or leaks were observed in our probes — never a guarantee against third-party risk engines.
-- Canvas rendering output is hashed irreversibly in your browser before submission (raw pixels are never uploaded); Audio checks inspect only native method integrity, and WebGL submits only the GPU renderer string to verify OS consistency. Share text and PNG cards are generated locally with full IP addresses automatically masked.
+- Canvas rendering output is hashed irreversibly in your browser before submission (raw pixels are never uploaded); Audio checks inspect only native method integrity, and WebGL submits only the GPU renderer string to verify OS consistency. Share text, forum Markdown / BBCode, and landscape (4:3) / mobile portrait (4:5) PNG cards are all generated locally with full IP addresses masked by default.
 
 ---
 

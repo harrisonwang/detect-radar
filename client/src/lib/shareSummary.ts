@@ -170,6 +170,149 @@ export function formatHomeShareText(
   return maskIPsInPlainText(lines.join('\n'));
 }
 
+interface ForumRow {
+  label: string;
+  value: string;
+}
+
+function escapeMdCell(raw: string): string {
+  return raw.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
+function buildHomeForumRows(
+  report: ReportModel,
+  locale: Locale,
+  terminalCompare?: CompareSession | null,
+): { title: string; rows: ForumRow[]; pageUrl: string; cliCmd: string } {
+  const m = getMessages(locale);
+  const s = m.home.shareText;
+  const idCopy = m.home.identity;
+  const pipe = locale === 'en' ? ' · ' : ' · ';
+  const title = report.scenario === 'daily' ? s.titleDaily : s.titleStrict;
+  const rows: ForumRow[] = [];
+
+  const abnormalCount = report.findings.filter(
+    (f) => f.severity === 'leak' || f.severity === 'contradiction' || f.severity === 'caution',
+  ).length;
+  const summary =
+    report.verdict.state === 'coherent' && abnormalCount === 0
+      ? m.home.diagnosis.noIssues
+      : abnormalCount > 0
+        ? s.summaryWithCount(report.verdict.headline, abnormalCount)
+        : report.verdict.headline;
+  rows.push({ label: s.summaryLabel, value: summary });
+
+  if (report.identity.present) {
+    const extraTags: string[] = [...report.identity.flags];
+    const geo = report.identity.geo && report.identity.geo !== '—' ? report.identity.geo : '';
+    const org = report.identity.org && report.identity.org !== '—' ? report.identity.org : '';
+    const asn = report.identity.asn && report.identity.asn !== '—' ? report.identity.asn : '';
+    const usage = report.identity.status === 'ready' ? report.identity.usageLabel : '';
+    rows.push({
+      label: s.exitLabel,
+      value: formatExitLine(report.identity.ip, [geo, org, asn, usage], extraTags, locale),
+    });
+
+    if (typeof report.identity.humanRatio === 'number' && Number.isFinite(report.identity.humanRatio)) {
+      const pct = Math.round(Math.max(0, Math.min(100, report.identity.humanRatio)) * 10) / 10;
+      const pctStr = Number.isInteger(pct) ? String(pct) : pct.toFixed(1);
+      const tag = pct >= 70 ? idCopy.humanHigh : pct >= 40 ? idCopy.humanMid : idCopy.humanLow;
+      rows.push({
+        label: idCopy.humanTrafficShort,
+        value: `${pctStr}%${wrapParen(`${tag} · Cloudflare Radar`, locale)}`,
+      });
+    }
+
+    const blVal =
+      report.identity.blacklist.length > 0
+        ? `${idCopy.blacklistHit(report.identity.blacklist.length)}${wrapParen(joinList(report.identity.blacklist, locale), locale)}`
+        : idCopy.blacklistClean;
+    rows.push({ label: idCopy.blacklist, value: blVal });
+  } else {
+    rows.push({ label: s.exitLabel, value: m.common.unavailable });
+  }
+
+  if (report.leaks.length > 0) {
+    const leakParts: string[] = [];
+    const dnsRow = report.leaks.find((r) => r.key === 'dns');
+    const webrtcRow = report.leaks.find((r) => r.key === 'webrtc');
+    const ipv6Row = report.leaks.find((r) => r.key === 'ipv6');
+    if (dnsRow) leakParts.push(formatHomeDNSLeak(dnsRow, locale));
+    if (webrtcRow) leakParts.push(formatHomeWebRTCLeak(webrtcRow, locale));
+    if (ipv6Row) leakParts.push(formatHomeIPv6Leak(ipv6Row, locale));
+    if (leakParts.length > 0) {
+      rows.push({ label: s.leaksLabel, value: leakParts.join(pipe) });
+    }
+  }
+
+  if (report.rtt && (report.rtt.clientMinMS != null || report.rtt.estMTU != null)) {
+    const netParts: string[] = [];
+    if (report.rtt.clientMinMS != null) netParts.push(`${idCopy.rttLatency} ${report.rtt.clientMinMS.toFixed(1)} ms`);
+    if (report.rtt.estMTU != null) netParts.push(`MTU ${report.rtt.estMTU}`);
+    if (netParts.length > 0) {
+      rows.push({ label: idCopy.rttTitle, value: netParts.join(pipe) });
+    }
+  }
+
+  if (report.scenario === 'strict' && report.consistency.length > 0) {
+    const allCoherent = report.consistency.every((r) => r.state === 'coherent');
+    rows.push({
+      label: s.consistencyLabel,
+      value: allCoherent ? s.consistencyAllOk : report.consistency.map((r) => formatConsistencyRow(r, locale)).join(pipe),
+    });
+  }
+
+  if (terminalCompare?.status === 'completed' && terminalCompare.terminal && terminalCompare.comparison) {
+    const tc = idCopy.terminalCompare;
+    const reasonKey = terminalCompare.comparison.reason as keyof typeof tc.verdict;
+    const verdictText = tc.verdict[reasonKey] ?? tc.verdict.missing_endpoint;
+    const term = terminalCompare.terminal;
+    const termParts = [
+      formatCompareLocation(term, locale),
+      formatCompareOperator(term, locale),
+      term.asn,
+      formatCompareUsageType(term, locale),
+      term.connection?.est_mtu ? `MTU ${term.connection.est_mtu}` : undefined,
+    ];
+    const termSummary = `${s.terminalSidePrefix} ${formatExitLine(term.ip, termParts, [], locale)}`;
+    rows.push({ label: s.terminalCompareLabel, value: `${verdictText}${pipe}${termSummary}` });
+  }
+
+  const pageUrl = `${SITE_ORIGIN}${localePath('/', locale)}`;
+  const cliCmd = locale === 'en' ? 'curl -sL detectradar.com/en/' : 'curl -sL detectradar.com';
+  return { title, rows, pageUrl, cliCmd };
+}
+
+export function formatHomeForumMarkdown(
+  report: ReportModel,
+  locale: Locale = 'zh-CN',
+  terminalCompare?: CompareSession | null,
+): string {
+  const { rows, pageUrl, cliCmd } = buildHomeForumRows(report, locale, terminalCompare);
+  const head = locale === 'en' ? '| Field | Result |\n| --- | --- |' : '| 项目 | 结果 |\n| --- | --- |';
+  const body = rows.map((r) => `| ${escapeMdCell(r.label)} | ${escapeMdCell(r.value)} |`).join('\n');
+  const footer =
+    locale === 'en'
+      ? `> Checked via [DetectRadar](${pageUrl}) · CLI: \`${cliCmd}\``
+      : `> 检测来源：[DetectRadar](${pageUrl}) · 终端复测：\`${cliCmd}\``;
+  return maskIPsInPlainText(`${head}\n${body}\n\n${footer}`);
+}
+
+export function formatHomeForumBBCode(
+  report: ReportModel,
+  locale: Locale = 'zh-CN',
+  terminalCompare?: CompareSession | null,
+): string {
+  const { title, rows, pageUrl, cliCmd } = buildHomeForumRows(report, locale, terminalCompare);
+  const sep = locale === 'en' ? ': ' : '：';
+  const body = rows.map((r) => `${r.label}${sep}${r.value}`).join('\n');
+  const footer =
+    locale === 'en'
+      ? `Checked via [url=${pageUrl}]DetectRadar[/url] (CLI: ${cliCmd})`
+      : `检测来源：[url=${pageUrl}]DetectRadar[/url]（终端：${cliCmd}）`;
+  return maskIPsInPlainText(`[b]${title}[/b]\n${body}\n${footer}`);
+}
+
 export interface DNSShareTextInput {
   verdictState: 'suspected' | 'clear' | 'unknown' | 'unobserved';
   verdictTitle: string;
@@ -428,11 +571,16 @@ export function formatSplitShareText(data: SplitShareTextInput, locale: Locale =
   return maskIPsInPlainText(lines.join('\n'));
 }
 
-export async function copyShareText(text: string, locale: Locale = 'zh-CN'): Promise<string> {
+export async function copyShareText(
+  text: string,
+  locale: Locale = 'zh-CN',
+  successMessage?: string,
+): Promise<string> {
   const c = getMessages(locale).common;
+  const okMsg = successMessage ?? c.textCopied;
   try {
     await navigator.clipboard.writeText(text);
-    return c.textCopied;
+    return okMsg;
   } catch {
     try {
       const textarea = document.createElement('textarea');
@@ -445,7 +593,7 @@ export async function copyShareText(text: string, locale: Locale = 'zh-CN'): Pro
       textarea.select();
       const copied = document.execCommand('copy');
       textarea.remove();
-      if (copied) return c.textCopied;
+      if (copied) return okMsg;
     } catch {
     }
     return c.copyFailed;

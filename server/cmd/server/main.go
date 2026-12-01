@@ -232,6 +232,7 @@ func setupRoutes(app *fiber.App, services *Services) {
 	})
 
 	ipIntelHandler := handler.NewIPIntelHandler(services.IPIntel)
+	ipIntelHandler.SetReputationService(services.Reputation)
 	reputationHandler := handler.NewReputationHandler(services.Reputation)
 	api.Get("/ip", ipIntelHandler.GetMyIPIntel)
 	api.Get("/ip/text", ipIntelHandler.GetMyIPText)

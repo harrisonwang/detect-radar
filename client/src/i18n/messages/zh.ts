@@ -12,7 +12,10 @@ export const zh = {
     rescan: '重新检测',
     share: '分享',
     copyText: '复制文字',
+    copyMarkdown: '复制 Markdown',
+    copyBBCode: '复制 BBCode',
     saveImage: '保存图片',
+    savePortraitImage: '保存竖版图 (4:5)',
     openMenu: '打开导航菜单',
     closeMenu: '关闭导航菜单',
     switchLabel: 'EN',
@@ -60,6 +63,8 @@ export const zh = {
     copyAction: '复制',
     ipCopied: 'IP 已复制',
     textCopied: '已复制文字',
+    markdownCopied: '已复制论坛 Markdown',
+    bbcodeCopied: '已复制论坛 BBCode',
     copyFailed: '复制失败，请检查浏览器剪贴板权限',
     copyFailedShort: '复制失败，请检查浏览器权限',
     imageCopiedAndSaved: '分享图已复制并弹出下载',
@@ -70,6 +75,8 @@ export const zh = {
     shareBar: {
       saveImage: '保存分享图',
       copyText: '复制脱敏摘要',
+      copyMarkdown: 'Markdown',
+      copyBBCode: 'BBCode',
       generating: '正在生成…',
     },
     shareModal: {
@@ -80,6 +87,9 @@ export const zh = {
       close: '关闭',
       imgAlt: 'DetectRadar 脱敏检测报告分享图',
       shareFailed: '系统分享不可用，请直接长按上方图片保存',
+      portraitLabel: '竖版 4:5',
+      landscapeLabel: '横版 4:3',
+      switching: '切换中…',
     },
     lastUpdated: '最后更新：',
     exitType: {

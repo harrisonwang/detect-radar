@@ -32,9 +32,19 @@
     upsertScanSnapshot,
     type ScanSnapshot,
   } from '../lib/scanHistory';
-  import { renderShareCard } from '../lib/shareCard';
-  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
-  import { copyShareText, formatHomeShareText } from '../lib/shareSummary';
+  import { renderShareCard, type ShareCardLayout } from '../lib/shareCard';
+  import {
+    buildShareFilename,
+    deliverShareImage,
+    isMobileOrInAppBrowser,
+    type ShareImagePreview,
+  } from '../lib/shareImage';
+  import {
+    copyShareText,
+    formatHomeForumBBCode,
+    formatHomeForumMarkdown,
+    formatHomeShareText,
+  } from '../lib/shareSummary';
   import type { CompareSession, CompareUIStatus, ScanRequest, ScanScenario } from '../lib/types';
 
   interface Props {
@@ -589,8 +599,15 @@
     }
   }
 
-  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
+  let switchingShareLayout = $state(false);
+
+  async function handleScreenshot(
+    source: 'header' | 'bar' = 'header',
+    layoutOverride?: ShareCardLayout,
+  ) {
     if (!report) return;
+    const layout: ShareCardLayout =
+      layoutOverride ?? (isMobileOrInAppBrowser() ? 'portrait' : 'landscape');
     try {
       isCapturing = true;
       startCaptureProgress();
@@ -599,9 +616,11 @@
         riskLabel: riskText(report.riskLevel),
         locale,
         terminalCompare: completedCompare,
+        layout,
       });
       captureProgress = 100;
-      const result = await deliverShareImage(blob, 'detectradar', 'home', locale, source);
+      const prefix = layout === 'portrait' ? 'detectradar-card' : 'detectradar';
+      const result = await deliverShareImage(blob, prefix, 'home', locale, source, layout);
       if (result.mode === 'modal') {
         sharePreview = result.preview;
       } else {
@@ -615,10 +634,60 @@
     }
   }
 
+  async function handleSwitchShareLayout(nextLayout: ShareCardLayout) {
+    if (!report || !sharePreview || switchingShareLayout || sharePreview.layout === nextLayout) return;
+    switchingShareLayout = true;
+    try {
+      const blob = await renderShareCard(report, {
+        riskLabel: riskText(report.riskLevel),
+        locale,
+        terminalCompare: completedCompare,
+        layout: nextLayout,
+      });
+      const prefix = nextLayout === 'portrait' ? 'detectradar-card' : 'detectradar';
+      sharePreview = {
+        blob,
+        url: URL.createObjectURL(blob),
+        filename: buildShareFilename(prefix),
+        page: 'home',
+        layout: nextLayout,
+      };
+      trackEvent('share-layout-switch', { page: 'home', layout: nextLayout });
+    } catch (error) {
+      showToast(m.common.imageFailed((error as Error).message), 'error');
+    } finally {
+      switchingShareLayout = false;
+    }
+  }
+
   async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!report || isScanning) return;
     trackEvent('share-copy-text', { page: 'home', source });
     showToast(await copyShareText(formatHomeShareText(report, locale, completedCompare), locale));
+  }
+
+  async function handleCopyMarkdown(source: 'header' | 'bar' = 'header') {
+    if (!report || isScanning) return;
+    trackEvent('share-copy-markdown', { page: 'home', source });
+    showToast(
+      await copyShareText(
+        formatHomeForumMarkdown(report, locale, completedCompare),
+        locale,
+        m.common.markdownCopied,
+      ),
+    );
+  }
+
+  async function handleCopyBBCode(source: 'header' | 'bar' = 'header') {
+    if (!report || isScanning) return;
+    trackEvent('share-copy-bbcode', { page: 'home', source });
+    showToast(
+      await copyShareText(
+        formatHomeForumBBCode(report, locale, completedCompare),
+        locale,
+        m.common.bbcodeCopied,
+      ),
+    );
   }
 </script>
 
@@ -626,8 +695,11 @@
 
 <AppHeader
   {locale}
-  onCopyText={handleCopyText}
-  onScreenshot={handleScreenshot}
+  onCopyText={() => handleCopyText('header')}
+  onCopyMarkdown={() => handleCopyMarkdown('header')}
+  onCopyBBCode={() => handleCopyBBCode('header')}
+  onScreenshot={() => handleScreenshot('header')}
+  onPortraitScreenshot={() => handleScreenshot('header', 'portrait')}
   onRescan={() => runScan('retest')}
   isScanning={isScanning}
   ready={!!report && !isScanning}
@@ -771,6 +843,8 @@
             capturing={isCapturing}
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
+            onCopyMarkdown={() => handleCopyMarkdown('bar')}
+            onCopyBBCode={() => handleCopyBBCode('bar')}
           />
           <FeedbackCard {locale} scanId={report.meta.scanId} />
         </div>
@@ -784,6 +858,8 @@
 <ShareImageModal
   {locale}
   preview={sharePreview}
+  switching={switchingShareLayout}
+  onSwitchLayout={handleSwitchShareLayout}
   onClose={() => (sharePreview = null)}
   onFeedback={showToast}
 />

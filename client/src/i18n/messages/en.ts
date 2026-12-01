@@ -14,7 +14,10 @@ export const en = {
     rescan: 'Re-run test',
     share: 'Share',
     copyText: 'Copy text',
+    copyMarkdown: 'Copy Markdown',
+    copyBBCode: 'Copy BBCode',
     saveImage: 'Save image',
+    savePortraitImage: 'Save portrait (4:5)',
     openMenu: 'Open navigation menu',
     closeMenu: 'Close navigation menu',
     switchLabel: '中文',
@@ -62,6 +65,8 @@ export const en = {
     copyAction: 'Copy',
     ipCopied: 'IP copied',
     textCopied: 'Summary copied',
+    markdownCopied: 'Forum Markdown copied',
+    bbcodeCopied: 'Forum BBCode copied',
     copyFailed: 'Copy failed — check browser clipboard permissions',
     copyFailedShort: 'Copy failed — check browser permissions',
     imageCopiedAndSaved: 'Image copied and download started',
@@ -72,6 +77,8 @@ export const en = {
     shareBar: {
       saveImage: 'Save Share Card',
       copyText: 'Copy Summary',
+      copyMarkdown: 'Markdown',
+      copyBBCode: 'BBCode',
       generating: 'Rendering…',
     },
     shareModal: {
@@ -82,6 +89,9 @@ export const en = {
       close: 'Close',
       imgAlt: 'DetectRadar masked diagnostic share card',
       shareFailed: 'System share unavailable — long-press the image above to save',
+      portraitLabel: 'Portrait 4:5',
+      landscapeLabel: 'Landscape 4:3',
+      switching: 'Rendering…',
     },
     lastUpdated: 'Last updated: ',
     exitType: {

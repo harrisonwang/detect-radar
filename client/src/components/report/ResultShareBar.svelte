@@ -7,6 +7,8 @@
     disabled?: boolean;
     onSaveImage: () => void;
     onCopyText: () => void;
+    onCopyMarkdown?: () => void;
+    onCopyBBCode?: () => void;
   }
 
   let {
@@ -15,6 +17,8 @@
     disabled = false,
     onSaveImage,
     onCopyText,
+    onCopyMarkdown,
+    onCopyBBCode,
   }: Props = $props();
 
   let sb = $derived(getMessages(locale).common.shareBar);
@@ -39,4 +43,26 @@
     <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
     <span>{sb.copyText}</span>
   </button>
+  {#if onCopyMarkdown}
+    <button
+      type="button"
+      class="result-share-btn font-mono"
+      disabled={disabled}
+      onclick={onCopyMarkdown}
+    >
+      <i class="fa-solid fa-code text-[11px]" aria-hidden="true"></i>
+      <span>{sb.copyMarkdown}</span>
+    </button>
+  {/if}
+  {#if onCopyBBCode}
+    <button
+      type="button"
+      class="result-share-btn font-mono"
+      disabled={disabled}
+      onclick={onCopyBBCode}
+    >
+      <i class="fa-solid fa-terminal text-[11px]" aria-hidden="true"></i>
+      <span>{sb.copyBBCode}</span>
+    </button>
+  {/if}
 </div>

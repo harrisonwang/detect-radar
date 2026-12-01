@@ -33,6 +33,9 @@ curl -sS -m 5 "https://detectradar.com/api/v1/ip?lang=en"
 curl -sS -m 5 "https://4.detectradar.com/api/v1/ip?lang=en"
 curl -sS -m 4 "https://6.detectradar.com/api/v1/ip?lang=en" || echo "(no IPv6 connectivity)"
 
+# Ready-to-paste masked forum card in Markdown or BBCode (add &mask=0 for full IP)
+curl -sS -m 5 "https://detectradar.com/en/?format=md"
+
 # Optional: compare against direct connection bypassing proxy env vars
 curl --noproxy '*' -sS -m 5 "https://detectradar.com/api/v1/ip?lang=en"
 ```

@@ -138,6 +138,17 @@ ${ROBOTS_NOINDEX_HEADER}
         access_log off;
     }
 
+    location ^~ /modules/ {
+        try_files $uri =404;
+        default_type text/plain;
+        charset utf-8;
+        charset_types text/plain application/javascript;
+        add_header Strict-Transport-Security "max-age=63072000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "public, max-age=300" always;
+    }
+
     location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|webp|woff2?)$ {
         try_files $uri =404;
         add_header Strict-Transport-Security "max-age=63072000" always;

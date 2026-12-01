@@ -13,5 +13,5 @@ tiles:
 
 script-providers:
   detectradar-panel:
-    url: https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/scripts/detectradar-panel.js
+    url: https://detectradar.com/modules/scripts/detectradar-panel.js
     interval: 86400

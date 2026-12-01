@@ -6,4 +6,4 @@
 DetectRadar = title="DetectRadar Exit", content="Tap to refresh", style=info, script-name=detectradar-panel-en, update-interval=-1
 
 [Script]
-detectradar-panel-en = type=generic, script-path=https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/scripts/detectradar-panel.js, script-update-interval=86400, timeout=10, argument=lang=en&ipv6=true&hide_ip=false
+detectradar-panel-en = type=generic, script-path=https://detectradar.com/modules/scripts/detectradar-panel.js, script-update-interval=86400, timeout=10, argument=lang=en&ipv6=true&hide_ip=false

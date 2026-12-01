@@ -1123,6 +1123,8 @@ export const zh = {
     modulesHeading: 'Surge / Stash / Loon 面板模块',
     modulesDesc: '在代理客户端内直接看出口类型、ASN 人类流量与 IPv6 泄露',
     mobileModulesJump: '使用 iPhone / iPad？直达 Surge / Stash / Loon 面板模块',
+    moduleInstallLabel: '安装',
+    moduleInstallTitle: (name: string) => `在 ${name} 中一键安装模块`,
     moduleCopyTitle: (name: string) => `复制 ${name} 导入链接`,
     moduleCopied: (name: string) => `已复制 ${name} 模块链接`,
     copiedFallback: '已复制',

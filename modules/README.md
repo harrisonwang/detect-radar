@@ -23,9 +23,9 @@
 
 | 客户端 | 中文配置文件 | English Config |
 | --- | --- | --- |
-| **Surge**（`.sgmodule`） | `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/surge/detectradar.sgmodule` | `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/surge/detectradar-en.sgmodule` |
-| **Stash**（`.stoverride`） | `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/stash/detectradar.stoverride` | `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/stash/detectradar-en.stoverride` |
-| **Loon**（`.plugin`） | `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/loon/detectradar.plugin` | `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/loon/detectradar-en.plugin` |
+| **Surge**（`.sgmodule`） | `https://detectradar.com/modules/surge/detectradar.sgmodule` | `https://detectradar.com/modules/surge/detectradar-en.sgmodule` |
+| **Stash**（`.stoverride`） | `https://detectradar.com/modules/stash/detectradar.stoverride` | `https://detectradar.com/modules/stash/detectradar-en.stoverride` |
+| **Loon**（`.plugin`） | `https://detectradar.com/modules/loon/detectradar.plugin` | `https://detectradar.com/modules/loon/detectradar-en.plugin` |
 
 ### 2. 可选参数（`$argument`）
 

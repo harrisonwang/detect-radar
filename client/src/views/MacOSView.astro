@@ -51,22 +51,29 @@ const SKILL_PATH = locale === 'en' ? '/en/SKILL.md' : '/SKILL.md';
 const SKILL_URL = `https://detectradar.com${SKILL_PATH}`;
 const AGENT_PROMPT = `${m.macos.agentPromptBefore}${SKILL_URL}${m.macos.agentPromptAfter}`;
 const MODULES_REPO_URL = 'https://github.com/harrisonwang/detect-radar/tree/main/modules';
+const MODULE_BASE_URL = 'https://detectradar.com/modules';
 const MODULE_SUFFIX = locale === 'en' ? '-en' : '';
+const SURGE_URL = `${MODULE_BASE_URL}/surge/detectradar${MODULE_SUFFIX}.sgmodule`;
+const STASH_URL = `${MODULE_BASE_URL}/stash/detectradar${MODULE_SUFFIX}.stoverride`;
+const LOON_URL = `${MODULE_BASE_URL}/loon/detectradar${MODULE_SUFFIX}.plugin`;
 const PROXY_MODULES = [
   {
     name: 'Surge',
     ext: '.sgmodule',
-    url: `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/surge/detectradar${MODULE_SUFFIX}.sgmodule`,
+    url: SURGE_URL,
+    installUrl: `surge:///install-module?url=${encodeURIComponent(SURGE_URL)}`,
   },
   {
     name: 'Stash',
     ext: '.stoverride',
-    url: `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/stash/detectradar${MODULE_SUFFIX}.stoverride`,
+    url: STASH_URL,
+    installUrl: `stash://install-override?url=${encodeURIComponent(STASH_URL)}`,
   },
   {
     name: 'Loon',
     ext: '.plugin',
-    url: `https://raw.githubusercontent.com/harrisonwang/detect-radar/main/modules/loon/detectradar${MODULE_SUFFIX}.plugin`,
+    url: LOON_URL,
+    installUrl: `loon://import?plugin=${encodeURIComponent(LOON_URL)}`,
   },
 ] as const;
 
@@ -360,18 +367,31 @@ const copiedFallback = m.macos.copiedFallback;
                 <p class="text-[13px] font-medium text-(--slate-200) leading-tight">{mod.name}</p>
                 <p class="mt-0.5 font-mono text-[11px] text-(--slate-500) truncate">{mod.ext}</p>
               </div>
-              <button
-                type="button"
-                data-copy-cmd={mod.url}
-                data-copy-announce={m.macos.moduleCopied(mod.name)}
-                data-track-event="module-copy"
-                data-track-target={mod.name.toLowerCase()}
-                class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
-                title={m.macos.moduleCopyTitle(mod.name)}
-                aria-label={m.macos.moduleCopyTitle(mod.name)}
-              >
-                <i data-copy-icon class="fa-regular fa-copy text-[13px]" aria-hidden="true"></i>
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={mod.installUrl}
+                  data-umami-event="module-install"
+                  data-umami-event-target={mod.name.toLowerCase()}
+                  data-umami-event-locale={locale}
+                  class="inline-flex items-center justify-center h-8 px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-(--radar-400) text-xs font-medium whitespace-nowrap hover:border-emerald-500/55 hover:bg-emerald-500/15 hover:text-[#86efac] transition-colors"
+                  title={m.macos.moduleInstallTitle(mod.name)}
+                  aria-label={m.macos.moduleInstallTitle(mod.name)}
+                >
+                  {m.macos.moduleInstallLabel}
+                </a>
+                <button
+                  type="button"
+                  data-copy-cmd={mod.url}
+                  data-copy-announce={m.macos.moduleCopied(mod.name)}
+                  data-track-event="module-copy"
+                  data-track-target={mod.name.toLowerCase()}
+                  class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
+                  title={m.macos.moduleCopyTitle(mod.name)}
+                  aria-label={m.macos.moduleCopyTitle(mod.name)}
+                >
+                  <i data-copy-icon class="fa-regular fa-copy text-[13px]" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
           ))}
         </div>

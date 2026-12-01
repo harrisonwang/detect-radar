@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import { access, copyFile, readFile, writeFile } from 'node:fs/promises';
+import { access, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
@@ -94,6 +96,18 @@ export default defineConfig({
           }
           const source = hasMultipleShards ? 'sitemap-index.xml' : 'sitemap-0.xml';
           await copyFile(new URL(source, dir), new URL('sitemap.xml', dir));
+
+          const repoModulesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'modules');
+          const distModulesDir = fileURLToPath(new URL('modules/', dir));
+          for (const sub of ['surge', 'stash', 'loon', 'scripts']) {
+            const srcSub = path.join(repoModulesDir, sub);
+            try {
+              await access(srcSub);
+              await mkdir(distModulesDir, { recursive: true });
+              await cp(srcSub, path.join(distModulesDir, sub), { recursive: true });
+            } catch {
+            }
+          }
         },
       },
     },

@@ -5,6 +5,7 @@ WORKDIR /build
 COPY client/package.json client/package-lock.json ./
 RUN npm ci
 COPY client/ ./
+COPY modules/ /modules/
 # 同源部署：API base 留空走 /api/v1，前端产物域名无关（信标域名由后端下发）。
 # PUBLIC_SITE_URL 只影响 canonical/sitemap；自建域名要正确 SEO 标记就本地构建时覆盖此参
 ARG PUBLIC_SITE_URL=https://detectradar.com

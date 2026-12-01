@@ -1137,6 +1137,8 @@ export const en = {
     modulesHeading: 'Surge / Stash / Loon Panel Modules',
     modulesDesc: 'Inspect exit IP type, 30-day ASN human traffic, and IPv6 leaks inside your proxy client',
     mobileModulesJump: 'On iPhone or iPad? Jump to Surge / Stash / Loon modules',
+    moduleInstallLabel: 'Install',
+    moduleInstallTitle: (name: string) => `Install directly in ${name}`,
     moduleCopyTitle: (name: string) => `Copy ${name} module URL`,
     moduleCopied: (name: string) => `${name} module URL copied`,
     copiedFallback: 'Copied',

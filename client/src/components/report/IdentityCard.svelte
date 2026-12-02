@@ -4,8 +4,10 @@
   import { maskIP } from '../../lib/ipDisplay';
   import type { IdentityReadout, RTTReadout, SignalState } from '../../lib/report';
   import type { CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
+  import type { IconName } from '../../lib/icons';
   import { stateVar, stateSoft } from '../../lib/report';
   import ExitIPAddress from './ExitIPAddress.svelte';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -161,17 +163,17 @@
     return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
   }
 
-  function typeIcon(ipType: IdentityReadout['ipType']): string {
+  function typeIcon(ipType: IdentityReadout['ipType']): IconName {
     switch (ipType) {
-      case 'datacenter': return 'fa-server';
-      case 'residential': return 'fa-house';
-      case 'isp': return 'fa-globe';
-      case 'mobile': return 'fa-mobile-screen';
-      case 'business': return 'fa-briefcase';
-      case 'education': return 'fa-graduation-cap';
-      case 'government': return 'fa-landmark';
-      case 'satellite': return 'fa-satellite-dish';
-      default: return 'fa-circle-question';
+      case 'datacenter': return 'server';
+      case 'residential': return 'house';
+      case 'isp': return 'globe';
+      case 'mobile': return 'mobile-screen';
+      case 'business': return 'briefcase';
+      case 'education': return 'graduation-cap';
+      case 'government': return 'landmark';
+      case 'satellite': return 'satellite-dish';
+      default: return 'circle-question';
     }
   }
 
@@ -245,16 +247,16 @@
     connTipHovered = null;
   });
 
-  function charIcon(c: ConnectionCharacteristic): string {
+  function charIcon(c: ConnectionCharacteristic): IconName {
     switch (c) {
       case 'no_obvious_anomalies':
-        return 'fa-circle-check';
+        return 'circle-check';
       case 'suspected_tunneling':
-        return 'fa-shield-halved';
+        return 'shield-halved';
       case 'suspected_proxy_relay':
-        return 'fa-route';
+        return 'route';
       default:
-        return 'fa-circle-question';
+        return 'circle-question';
     }
   }
 </script>
@@ -306,7 +308,7 @@
 <div class="glass-card rounded-xl p-6" class:scan-focus={active}>
   <header class="relative flex flex-wrap items-center justify-between gap-2 mb-5">
     <div class="flex items-center gap-2.5 min-w-0">
-      <i class="fa-solid fa-id-card text-(--slate-400)"></i>
+      <Icon name="id-card" class="text-(--slate-400)" />
       <p class="text-sm font-semibold text-white tracking-wide">{idCopy.title}</p>
     </div>
 
@@ -339,10 +341,10 @@
                 {#if compareRemainingSec > 0}
                   <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(compareRemainingSec)}</span>
                 {/if}
-                <i
-                  class="fa-solid fa-chevron-down text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
-                  aria-hidden="true"
-                ></i>
+                <Icon
+                  name="chevron-down"
+                  class="text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
+                />
               </button>
               <button
                 type="button"
@@ -350,7 +352,7 @@
                 aria-label={tcCopy.close}
                 onclick={() => onCloseCompare?.()}
               >
-                <i class="fa-solid fa-xmark text-[11px]" aria-hidden="true"></i>
+                <Icon name="xmark" class="text-[11px]" />
               </button>
             </div>
 
@@ -384,7 +386,7 @@
                 >
                   <code>{displayCommand}</code>
                   <span class="tc-popover-copy">
-                    <i class="{compareAutoCopied ? 'fa-solid fa-check' : 'fa-regular fa-copy'} text-[10px]" aria-hidden="true"></i>
+                    <Icon name={compareAutoCopied ? 'check' : 'copy'} class="text-[10px]" />
                     <span>{compareAutoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
                   </span>
                 </button>
@@ -398,7 +400,7 @@
                 onclick={() => onStartCompare?.()}
                 title={tcCopy.charmTooltip}
               >
-                <i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
+                <Icon name="rotate-right" class="text-[10px]" />
                 <span class="hidden sm:inline">{tcCopy.recompare}</span>
                 <span class="sm:hidden">{tcCopy.recompareShort}</span>
               </button>
@@ -408,7 +410,7 @@
                 aria-label={tcCopy.close}
                 onclick={() => onCloseCompare?.()}
               >
-                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                <Icon name="xmark" class="text-xs" />
               </button>
             </div>
           {:else if compareStatus === 'expired' || compareStatus === 'error'}
@@ -418,7 +420,7 @@
                 class="tc-charm"
                 onclick={() => onStartCompare?.()}
               >
-                <i class="fa-solid fa-rotate-right text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+                <Icon name="rotate-right" class="text-[10px] text-(--slate-400)" />
                 <span>{compareStatus === 'expired' ? tcCopy.expiredShort : tcCopy.failedShort}</span>
               </button>
               <button
@@ -427,7 +429,7 @@
                 aria-label={tcCopy.close}
                 onclick={() => onCloseCompare?.()}
               >
-                <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                <Icon name="xmark" class="text-xs" />
               </button>
             </div>
           {:else}
@@ -440,7 +442,7 @@
               <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
               <span class="hidden sm:inline">{tcCopy.trigger}</span>
               <span class="sm:hidden">{tcCopy.triggerCompact}</span>
-              <i class="fa-regular fa-copy text-[11px] text-(--slate-400) ml-0.5 hidden sm:inline" aria-hidden="true"></i>
+              <Icon name="copy" class="text-[11px] text-(--slate-400) ml-0.5 hidden sm:inline-block" />
             </button>
           {/if}
         </div>
@@ -458,6 +460,15 @@
       <div class="flex-1 grid grid-cols-2 lg:grid-cols-3 gap-4">
         {#each Array(6) as _}<div class="h-10 bg-slate-800/50 rounded animate-pulse"></div>{/each}
       </div>
+    </div>
+    <div class="mt-5 pt-4 border-t border-slate-800 space-y-2.5">
+      <div class="h-3.5 w-28 bg-slate-800/70 rounded animate-pulse"></div>
+      <div class="flex flex-wrap gap-6">
+        <div class="h-4 w-24 bg-slate-800/50 rounded animate-pulse"></div>
+        <div class="h-4 w-24 bg-slate-800/50 rounded animate-pulse"></div>
+        <div class="h-4 w-20 bg-slate-800/50 rounded animate-pulse"></div>
+      </div>
+      <div class="h-5 w-28 bg-slate-800/40 rounded-full animate-pulse"></div>
     </div>
   {:else if idle}
     <p class="text-sm text-(--slate-500)">{m.common.idle}</p>
@@ -493,7 +504,7 @@
                   title={m.common.copyFullIP}
                   aria-label={m.common.copyAction}
                 >
-                  <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
+                  <Icon name="copy" class="text-xs" />
                 </button>
               {/if}
             </div>
@@ -533,7 +544,7 @@
                 if (!usageTipPinned) usageTipHovered = false;
               }}
             >
-              <i class="fa-solid {typeIcon(identity.ipType)}" aria-hidden="true"></i>
+              <Icon name={typeIcon(identity.ipType)} />
               <span>{identity.usageLabel}</span>
             </button>
             {#if usageTipOpen && usageTipNote && !compareTipOpen && !stackTipOpen}
@@ -652,7 +663,7 @@
         <div class="flex-1 grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 min-w-0">
           <div class="min-w-0">
             <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-location-dot text-[10px]"></i> {idCopy.location}
+              <Icon name="location-dot" class="text-[10px]" /> {idCopy.location}
             </div>
             <div class="text-sm text-(--slate-200) truncate" title={identity.geo}>
               {#if flag(identity.countryCode)}<span class="mr-1 emoji">{flag(identity.countryCode)}</span>{/if}{identity.geo}
@@ -661,21 +672,21 @@
 
           <div class="min-w-0">
             <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-building text-[10px]"></i> {idCopy.operator}
+              <Icon name="building" class="text-[10px]" /> {idCopy.operator}
             </div>
             <div class="text-sm text-(--slate-200) truncate" title={identity.org}>{identity.org}</div>
           </div>
 
           <div class="min-w-0">
             <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-network-wired text-[10px]"></i> {idCopy.asn}
+              <Icon name="network-wired" class="text-[10px]" /> {idCopy.asn}
             </div>
             <div class="text-sm font-mono text-(--slate-200) truncate" title={asnDisplay}>{asnDisplay}</div>
           </div>
 
           <div class="min-w-0">
             <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-shield-halved text-[10px]"></i> {idCopy.fraudScore}
+              <Icon name="shield-halved" class="text-[10px]" /> {idCopy.fraudScore}
             </div>
             <div class="text-sm flex flex-wrap items-baseline gap-x-1 sm:whitespace-nowrap">
               <span class="tnum text-(--slate-200)">{identity.fraudScore}</span>
@@ -686,7 +697,7 @@
 
           <div class="min-w-0">
             <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-list-check text-[10px]"></i> {idCopy.blacklist}
+              <Icon name="list-check" class="text-[10px]" /> {idCopy.blacklist}
             </div>
             <div class="text-sm flex flex-wrap items-center gap-1.5 sm:whitespace-nowrap">
               <span class="dot" style="background:{identity.blacklist.length ? 'var(--leak)' : 'var(--sig)'}; --_soft:transparent"></span>
@@ -701,7 +712,7 @@
               : idCopy.humanNoDataTooltip}
           >
             <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-users text-[10px]"></i> {idCopy.humanTraffic}
+              <Icon name="users" class="text-[10px]" /> {idCopy.humanTraffic}
               <span class="text-[10px] text-(--slate-600)">{idCopy.humanTrafficPeriod}</span>
             </div>
             {#if humanPct != null}
@@ -779,7 +790,7 @@
                     if (!next) connTipHovered = null;
                   }}
                 >
-                  <i class="fa-solid {charIcon(c)} text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+                  <Icon name={charIcon(c)} class="text-[10px] text-(--slate-400)" />
                   <span>{idCopy.connChar[c]}</span>
                 </button>
               {/each}

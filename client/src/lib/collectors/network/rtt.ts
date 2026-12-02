@@ -2,10 +2,14 @@
 import type { CollectorResult, RTTData } from '../types';
 import { API_BASE } from '../../api';
 
-const TOTAL_PROBES = 7;
+const TOTAL_PROBES = 5;
 const WARMUP_DISCARD = 1;
 const MIN_USABLE = 3;
 const BUDGET_MS = 3000;
+
+export interface CollectRTTOptions {
+  onIPFamily?: (family: '4' | '6') => void;
+}
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -52,7 +56,7 @@ function readConnectTiming(urls: string[]): Pick<RTTData, 'connect_ms' | 'conn_r
   }
 }
 
-export async function collectRTT(): Promise<CollectorResult<RTTData>> {
+export async function collectRTT(options?: CollectRTTOptions): Promise<CollectorResult<RTTData>> {
   if (
     typeof fetch !== 'function' ||
     typeof performance === 'undefined' ||
@@ -65,6 +69,7 @@ export async function collectRTT(): Promise<CollectorResult<RTTData>> {
   const probeId = createProbeID();
   const samples: number[] = [];
   const probeUrls: string[] = [];
+  let familyReported = false;
 
   try {
     for (let i = 0; i < TOTAL_PROBES; i++) {
@@ -76,8 +81,15 @@ export async function collectRTT(): Promise<CollectorResult<RTTData>> {
       const timer = setTimeout(() => controller.abort(), remaining);
       const t0 = performance.now();
       try {
-        await fetch(url, { method: 'GET', cache: 'no-store', signal: controller.signal });
+        const res = await fetch(url, { method: 'GET', cache: 'no-store', signal: controller.signal });
         const dt = performance.now() - t0;
+        if (!familyReported && options?.onIPFamily) {
+          const fam = res.headers.get('X-IP-Family')?.trim();
+          if (fam === '4' || fam === '6') {
+            familyReported = true;
+            options.onIPFamily(fam);
+          }
+        }
         probeUrls.push(url);
         if (i >= WARMUP_DISCARD) samples.push(round1(dt));
       } catch {

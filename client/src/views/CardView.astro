@@ -4,6 +4,7 @@ import AppHeader from '../components/report/AppHeader.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import CardBuilder from '../components/CardBuilder.svelte';
+import Icon from '../components/Icon.astro';
 import { getMessages, localePath, type Locale } from '../i18n';
 
 interface Props {
@@ -160,7 +161,7 @@ const fields = isEn
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:border-(--radar-400) hover:text-white transition"
             >
               <span>{isEn ? 'AI Terminal Proxy Guide' : 'AI 终端出口不一致排查'}</span>
-              <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+              <Icon name="arrow-right" class="text-[10px]" />
             </a>
             <a
               href={isEn ? '/en/SKILL.md' : '/SKILL.md'}

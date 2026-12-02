@@ -3,6 +3,7 @@
   import { maskIP } from '../../lib/ipDisplay';
   import { stateSoft, stateVar } from '../../lib/report';
   import { sortSnapshots, type HistorySortKey, type ScanSnapshot } from '../../lib/scanHistory';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -91,7 +92,7 @@
           aria-label={h.close}
           onclick={onClose}
         >
-          <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          <Icon name="xmark" class="text-sm" />
         </button>
       </header>
 
@@ -177,7 +178,7 @@
                   title={h.deleteItem}
                   onclick={() => onRemove(item.id)}
                 >
-                  <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                  <Icon name="xmark" class="text-xs" />
                 </button>
               </div>
             </div>

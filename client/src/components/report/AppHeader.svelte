@@ -1,6 +1,7 @@
 <script lang="ts">
   import { trackEvent, type SpecialistTool } from '../../lib/analytics';
   import { getMessages, localePath, switchLocalePath, type Locale } from '../../i18n';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     page?: 'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card' | 'static';
@@ -143,7 +144,7 @@
     <div class="header-row">
       <a href={localePath('/', locale)} class="brand flex items-center gap-1.5 sm:gap-3 group">
         <span class="relative size-6 sm:size-8 flex items-center justify-center">
-          <i class="fa-solid fa-crosshairs text-(--radar-400) text-xl group-hover:rotate-180 transition-transform duration-700"></i>
+          <Icon name="crosshairs" class="text-(--radar-400) text-xl group-hover:rotate-180 transition-transform duration-700" />
         </span>
         <span class="text-lg sm:text-xl font-bold tracking-tight text-white font-mono">Detect<span class="text-(--radar-400)">Radar</span></span>
       </a>
@@ -208,7 +209,7 @@
         <div class="icon-actions">
           {#if !isStaticPage && (ready || !isScanning || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
             <button type="button" onclick={onRescan} disabled={isScanning} class="hbtn" title={m.nav.rescan} aria-label={m.nav.rescan}>
-              <i class="fa-solid fa-rotate-right text-sm" aria-hidden="true"></i>
+              <Icon name="rotate-right" class="text-sm" />
             </button>
             {#if canShare && (ready || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
               <div class="share-wrap" bind:this={shareWrap}>
@@ -223,28 +224,28 @@
                   aria-haspopup={onCopyText && onScreenshot ? 'menu' : undefined}
                   aria-expanded={onCopyText && onScreenshot ? shareOpen : undefined}
                 >
-                  <i class="fa-solid fa-share-nodes text-sm" aria-hidden="true"></i>
+                  <Icon name="share-nodes" class="text-sm" />
                 </button>
                 {#if shareOpen && onCopyText && onScreenshot}
                   <div class="share-menu" role="menu" aria-label={m.nav.share}>
                     <button type="button" role="menuitem" class="share-item" onclick={runCopyText}>
-                      <i class="fa-regular fa-copy share-icon" aria-hidden="true"></i>
+                      <Icon name="copy" class="share-icon" />
                       <span>{m.nav.copyText}</span>
                     </button>
                     {#if onCopyMarkdown}
                       <button type="button" role="menuitem" class="share-item" onclick={runCopyMarkdown}>
-                        <i class="fa-solid fa-code share-icon" aria-hidden="true"></i>
+                        <Icon name="code" class="share-icon" />
                         <span>{m.nav.copyMarkdown}</span>
                       </button>
                     {/if}
                     {#if onCopyBBCode}
                       <button type="button" role="menuitem" class="share-item" onclick={runCopyBBCode}>
-                        <i class="fa-solid fa-terminal share-icon" aria-hidden="true"></i>
+                        <Icon name="terminal" class="share-icon" />
                         <span>{m.nav.copyBBCode}</span>
                       </button>
                     {/if}
                     <button type="button" role="menuitem" class="share-item" onclick={runScreenshot}>
-                      <i class="fa-regular fa-image share-icon" aria-hidden="true"></i>
+                      <Icon name="image" class="share-icon" />
                       <span>{m.nav.saveImage}</span>
                     </button>
                   </div>
@@ -272,8 +273,8 @@
             aria-controls="site-nav"
             data-nav-toggle={isStaticPage ? 'static' : undefined}
           >
-            <i class="fa-solid fa-bars text-sm menu-icon-open" aria-hidden="true"></i>
-            <i class="fa-solid fa-xmark text-sm menu-icon-close" aria-hidden="true"></i>
+            <Icon name="bars" class="text-sm menu-icon-open" />
+            <Icon name="xmark" class="text-sm menu-icon-close" />
           </button>
         </div>
       </div>
@@ -372,13 +373,13 @@
   .menu-btn {
     display: none;
   }
-  .menu-btn .menu-icon-close {
+  .menu-btn :global(.menu-icon-close) {
     display: none;
   }
-  .menu-btn.is-open .menu-icon-open {
+  .menu-btn.is-open :global(.menu-icon-open) {
     display: none;
   }
-  .menu-btn.is-open .menu-icon-close {
+  .menu-btn.is-open :global(.menu-icon-close) {
     display: inline-block;
   }
 
@@ -483,9 +484,8 @@
   .share-item:focus-visible {
     box-shadow: inset 0 0 0 1.5px var(--radar-400);
   }
-  .share-icon {
+  .share-item :global(.share-icon) {
     width: 1rem;
-    text-align: center;
     color: var(--radar-400);
     font-size: 0.85rem;
     flex-shrink: 0;

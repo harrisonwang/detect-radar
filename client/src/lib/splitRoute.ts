@@ -1,5 +1,6 @@
 import { countryName, getMessages, type Locale } from '../i18n';
 import { formatCompareLocation, formatCompareOperator } from './comparePresentation';
+import { countryFlag } from './countryFlag';
 import { dnsProvider, normalizeGeoBucket } from './dnsPresentation';
 import { canonicalIP, isIPv6Address } from './ip';
 import type { CompareEndpoint, IPIntel, SplitExitGeo } from './types';
@@ -249,12 +250,7 @@ export interface SplitDiff {
   comparedAt: number;
 }
 
-export function countryFlag(code?: string): string {
-  if (!code || code.length !== 2) return '';
-  const cc = code.toUpperCase();
-  if (!/^[A-Z]{2}$/.test(cc)) return '';
-  return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-}
+export { countryFlag };
 
 function timeoutSignal(ms: number): AbortSignal | undefined {
   if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {

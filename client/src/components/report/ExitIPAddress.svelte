@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getMessages, type Locale } from '../../i18n';
   import { maskIP } from '../../lib/ipDisplay';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -44,7 +45,7 @@
       title={c.copyFullIP}
       aria-label={c.copyAction}
     >
-      <i class="fa-regular fa-copy text-sm" aria-hidden="true"></i>
+      <Icon name="copy" class="text-sm" />
     </button>
   {/if}
 </div>

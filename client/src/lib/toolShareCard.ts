@@ -4,7 +4,8 @@ import { maskIP, maskIPsInText } from './ipDisplay';
 import type { DNSExit } from './types';
 import type { WebRTCVerdictReason, WebRTCVerdictState } from './webrtcCheck';
 import type { IPv6VerdictReason, IPv6VerdictState, StackExit } from './ipv6Check';
-import { countryFlag, type SplitView } from './splitRoute';
+import { countryFlag } from './countryFlag';
+import type { SplitView } from './splitRoute';
 
 const W = 1200;
 const H = 840;

@@ -107,10 +107,34 @@ func (s *IPIntelService) now() time.Time {
 	return time.Now()
 }
 
+type RadarMode int
+
+const (
+	RadarDefault RadarMode = iota
+	RadarSkip
+	RadarCacheOnly
+)
+
 type LookupOptions struct {
 	DeepScan     bool
 	LocalOnly    bool
 	PreferSource string
+	RadarMode    RadarMode
+	RadarWait    time.Duration
+}
+
+func (s *IPIntelService) lookupRadar(ctx context.Context, asn string, opts LookupOptions) *float64 {
+	if opts.RadarMode == RadarSkip || s.radarService == nil || !s.radarService.IsEnabled() || asn == "" {
+		return nil
+	}
+	ratio, err := s.radarService.GetHumanRatioWithOptions(ctx, asn, RadarFetchOptions{
+		CacheOnly:   opts.RadarMode == RadarCacheOnly,
+		WaitTimeout: opts.RadarWait,
+	})
+	if err != nil {
+		return nil
+	}
+	return ratio
 }
 
 func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptions) (*model.IPIntel, error) {
@@ -119,8 +143,8 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 	if s.cache != nil {
 		if cached, fromDeep := s.getCache(ctx, ip, opts); cached != nil {
 			cp := cloneIntel(cached)
-			if cp.HumanRatio == nil && s.radarService != nil && s.radarService.IsEnabled() && cp.ASN != "" {
-				if humanRatio, err := s.radarService.GetHumanRatio(ctx, cp.ASN); err == nil && humanRatio != nil {
+			if cp.HumanRatio == nil && opts.RadarMode != RadarSkip && s.radarService != nil && s.radarService.IsEnabled() && cp.ASN != "" {
+				if humanRatio := s.lookupRadar(ctx, cp.ASN, opts); humanRatio != nil {
 					cp.HumanRatio = humanRatio
 					s.setCache(ctx, ip, cp, fromDeep)
 				}
@@ -174,11 +198,18 @@ func (s *IPIntelService) LookupOfflineGeo(ctx context.Context, rawIP string) *mo
 }
 
 func (s *IPIntelService) lookupCoalesced(ctx context.Context, ip string, opts LookupOptions) (*model.IPIntel, error) {
-	key := "basic:" + ip
+	mode := "default"
+	switch opts.RadarMode {
+	case RadarSkip:
+		mode = "skip"
+	case RadarCacheOnly:
+		mode = "cache"
+	}
+	key := "basic:" + mode + ":" + ip
 	if opts.DeepScan {
-		key = "deep:" + ip
+		key = "deep:" + mode + ":" + ip
 	} else if opts.LocalOnly {
-		key = "local:" + ip
+		key = "local:" + mode + ":" + ip
 	}
 
 	s.inflightMu.Lock()
@@ -310,17 +341,14 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		radarPrefetchASN string
 		radarPrefetchCh  chan *float64
 	)
-	if allowL3 && shouldDeepScan && s.radarService != nil && s.radarService.IsEnabled() && intel.ASN != "" {
-		radarPrefetchASN = intel.ASN
-		radarPrefetchCh = make(chan *float64, 1)
-		go func(asn string) {
-			ratio, err := s.radarService.GetHumanRatio(ctx, asn)
-			if err == nil {
-				radarPrefetchCh <- ratio
-			} else {
-				radarPrefetchCh <- nil
-			}
-		}(radarPrefetchASN)
+	if opts.RadarMode == RadarDefault && s.radarService != nil && s.radarService.IsEnabled() {
+		if formattedASN := formatDisplayASN(intel.ASN); formattedASN != "" && allowL3 && (shouldDeepScan || intel.InferUsageType() == "unknown") {
+			radarPrefetchASN = formattedASN
+			radarPrefetchCh = make(chan *float64, 1)
+			go func(asn string) {
+				radarPrefetchCh <- s.lookupRadar(ctx, asn, opts)
+			}(radarPrefetchASN)
+		}
 	}
 	if allowL3 && shouldDeepScan {
 		remoteIntel, blocked := s.lookupRemote(ctx, ip, opts.PreferSource)
@@ -372,15 +400,13 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 
 	intel.ASN = formatDisplayASN(intel.ASN)
 
-	if s.radarService != nil && s.radarService.IsEnabled() && intel.ASN != "" {
+	if opts.RadarMode != RadarSkip && s.radarService != nil && s.radarService.IsEnabled() && intel.ASN != "" {
 		if radarPrefetchCh != nil && intel.ASN == radarPrefetchASN {
 			if ratio := <-radarPrefetchCh; ratio != nil {
 				intel.HumanRatio = ratio
 			}
-		} else {
-			if humanRatio, err := s.radarService.GetHumanRatio(ctx, intel.ASN); err == nil && humanRatio != nil {
-				intel.HumanRatio = humanRatio
-			}
+		} else if ratio := s.lookupRadar(ctx, intel.ASN, opts); ratio != nil {
+			intel.HumanRatio = ratio
 		}
 	}
 

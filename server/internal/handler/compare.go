@@ -45,7 +45,10 @@ func (h *CompareHandler) resolveLocalIPIntel(c *fiber.Ctx) (*model.IPIntel, erro
 	if util.IsPrivateIP(clientIP) {
 		return privateIPResponse(clientIP), nil
 	}
-	return h.ipIntel.Lookup(c.Context(), clientIP, service.LookupOptions{LocalOnly: true})
+	return h.ipIntel.Lookup(c.Context(), clientIP, service.LookupOptions{
+		LocalOnly: true,
+		RadarMode: service.RadarSkip,
+	})
 }
 
 func (h *CompareHandler) inspectConn(c *fiber.Ctx, intel *model.IPIntel) *model.TCPConnectionInfo {

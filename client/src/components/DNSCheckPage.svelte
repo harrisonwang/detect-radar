@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { getMessages, joinList, localePath, type Locale } from '../i18n';
+  import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import DNSFlowStage from './report/DNSFlowStage.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
@@ -187,7 +188,7 @@
 
 {#snippet exitReadout(exit: DNSExit | null, pending: boolean, waiting = false)}
   <div class="reading">
-    <p class="field" title={m.common.exitIPTooltip}><i class="fa-solid fa-globe" aria-hidden="true"></i>{m.common.exitIP}</p>
+    <p class="field" title={m.common.exitIPTooltip}><Icon name="globe" />{m.common.exitIP}</p>
     {#if exit?.ip}
       {@const networkType = exitUsageLabel(exit, locale)}
       <div class="network-identity exit-identity">
@@ -240,7 +241,7 @@
       <section class="glass-card result-card" aria-label={m.dns.page.resultAria} data-nosnippet>
         {#if error}
           <div class="result-notice">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <Icon name="circle-info" />
             <span>{failure === 'empty' ? m.dns.failures.noticeEmpty : m.dns.failures.noticeOther(error.note)}</span>
           </div>
         {/if}
@@ -269,7 +270,7 @@
         <div class="columns" class:retesting={busy}>
           {@render exitReadout(current.exit, false)}
           <div class="reading">
-            <p class="field"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>DNS</p>
+            <p class="field"><Icon name="diagram-project" />DNS</p>
             <ul class="network-list" aria-label={m.dns.page.networkListAria}>
               {#each providers as provider (provider.key)}
                 <li class="network-row" class:suspect-network={provider.suspect}>
@@ -296,7 +297,7 @@
           <details class="resolver-details">
             <summary>
               <span class="summary-name">
-                <i class="chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <Icon name="chevron-right" class="chevron" />
                 {m.dns.page.detailsTitle}
               </span>
               <span class="address-count"><span class="font-mono">{m.dns.page.addressCount(current.resolvers.length)}</span></span>
@@ -402,7 +403,7 @@
         <div class="columns">
           {@render exitReadout(pendingExit, !isWaiting, isWaiting)}
           <div class="reading">
-            <p class="field"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>DNS</p>
+            <p class="field"><Icon name="diagram-project" />DNS</p>
             {#if isWaiting}
               <p class="readout-placeholder">{m.common.idle}</p>
             {:else}
@@ -418,7 +419,7 @@
       {#if comparison && !error}
         <aside class="glass-card side-card" aria-labelledby="dns-comparison-title" data-nosnippet>
           <p class="side-heading" id="dns-comparison-title">
-            <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
+            <Icon name="arrow-right-arrow-left" />
             {busy ? m.common.lastComparison : m.common.vsLast}
           </p>
           {#if comparison.summary}
@@ -432,7 +433,7 @@
                 {:else}
                   <span>{statusMap[comparison.previousVerdict].title}</span>
                 {/if}
-                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span class="sr-only">{m.common.changedToSr}</span>
+                <Icon name="arrow-right" /><span class="sr-only">{m.common.changedToSr}</span>
                 <strong>{status.title}</strong>
               </p>
             {/if}
@@ -459,7 +460,7 @@
       {/if}
       <aside class="glass-card side-card" aria-labelledby="dns-info-title">
         <p class="side-heading" id="dns-info-title">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>{m.common.howItWorks}
+          <Icon name="circle-info" />{m.common.howItWorks}
         </p>
         <ul class="rule-note">
           <li>{m.dns.page.rules[0]}</li>
@@ -498,7 +499,7 @@
   .side-stack { display: grid; gap: 1rem; }
   .side-card { border-radius: 0.875rem; padding: 1.125rem 1.25rem; }
   .side-heading { display: flex; align-items: center; gap: 0.5rem; }
-  .side-heading i { font-size: 0.75rem; }
+  .side-heading :global(.dr-icon) { font-size: 0.75rem; }
   .comparison-summary { margin-top: 0.825rem; font-weight: 600; color: var(--slate-200); }
   .rule-note { margin-top: 0.7rem; color: var(--slate-300); font-size: 0.875rem; line-height: 1.65; }
   .rule-note { list-style: disc; padding-inline-start: 1rem; }
@@ -520,21 +521,21 @@
     background: var(--verdict-color, var(--sig)); --_soft: var(--verdict-soft, var(--sig-soft));
   }
   .verdict-change { margin-top: 0.75rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem; color: var(--slate-400); font-size: 0.875rem; }
-  .verdict-change i { font-size: 0.7rem; }
+  .verdict-change :global(.dr-icon) { font-size: 0.7rem; }
   .verdict-change strong { color: var(--change-color); font-weight: 600; font-size: 1.125rem; }
   .diagnosis-note { margin-top: 0.45rem; color: var(--slate-300); font-size: 0.875rem; line-height: 1.55; text-wrap: pretty; }
   .result-notice {
     display: flex; align-items: baseline; gap: 0.5rem; padding: 0.55rem 1.25rem;
     background: var(--warn-soft); border-bottom: 1px solid var(--line); color: var(--slate-200); font-size: 0.8125rem;
   }
-  .result-notice i { color: var(--warn); flex: none; }
+  .result-notice :global(.dr-icon) { color: var(--warn); flex: none; }
   .failure-card { padding: 1.25rem; }
   .columns { display: grid; transition: opacity 0.2s ease; }
   .columns.retesting { opacity: 0.55; }
   .columns > :global(.reading) + :global(.reading) { border-top: 1px solid var(--line); }
   .reading { min-width: 0; padding: 1rem 1.25rem; }
   .field { display: flex; align-items: center; gap: 0.5rem; color: var(--slate-400); font-size: 0.8125rem; font-weight: 500; }
-  .field i { font-size: 0.75rem; }
+  .field :global(.dr-icon) { font-size: 0.75rem; }
   .network-identity { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 0.12rem 0.55rem; }
   .network-name { min-width: 0; color: var(--slate-200); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
   .region { color: var(--slate-400); font-size: 0.8125rem; }
@@ -560,8 +561,8 @@
   summary:hover { background: rgba(255, 255, 255, 0.025); }
   summary::-webkit-details-marker { display: none; }
   .summary-name { display: flex; align-items: center; gap: 0.55rem; color: var(--slate-200); font-size: 0.875rem; font-weight: 500; }
-  .chevron { color: var(--slate-400); font-size: 0.625rem; }
-  details[open] .chevron { transform: rotate(90deg); }
+  .summary-name :global(.chevron) { color: var(--slate-400); font-size: 0.625rem; }
+  details[open] :global(.chevron) { transform: rotate(90deg); }
   .address-count { color: var(--slate-400); font-size: 0.75rem; white-space: nowrap; }
   .resolver-groups { padding: 0 1.25rem 0.875rem; }
   .resolver-provider { display: grid; gap: 0.45rem 1rem; border-top: 1px solid var(--line); padding-block: 0.625rem; }

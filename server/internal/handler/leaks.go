@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"strings"
+	"time"
 
 	"detect-radar/dnsassessment"
 	"detect-radar/internal/model"
@@ -73,7 +74,42 @@ func (h *DNSHandler) GetLeakResult(c *fiber.Ctx) error {
 	}
 	actualID := strings.TrimPrefix(testID, "leak_dns_")
 
-	result, err := h.service.GetLeakResult(c.Context(), actualID)
+	waitMS := c.QueryInt("wait_ms", 0)
+	if waitMS < 0 {
+		waitMS = 0
+	} else if waitMS > 4000 {
+		waitMS = 4000
+	}
+	settleDefault := 0
+	if waitMS > 0 {
+		settleDefault = 350
+	}
+	settleMS := c.QueryInt("settle_ms", settleDefault)
+	if settleMS < 0 {
+		settleMS = 0
+	} else if settleMS > 1500 {
+		settleMS = 1500
+	}
+	includeScan := c.QueryBool("include_scan", false)
+	scenario := c.Query("scenario")
+
+	var (
+		result   *model.DNSLeakResult
+		scanResp *model.ScanResponse
+		err      error
+	)
+	if waitMS == 0 && !includeScan {
+		result, err = h.service.GetLeakResult(c.Context(), actualID)
+	} else {
+		result, scanResp, err = h.service.WaitForLeakResult(
+			c.Context(),
+			actualID,
+			time.Duration(waitMS)*time.Millisecond,
+			time.Duration(settleMS)*time.Millisecond,
+			includeScan,
+			scenario,
+		)
+	}
 	if errors.Is(err, service.ErrDNSTestNotFound) {
 		return util.ResourceNotFound(c, util.Localized(c, "DNS 泄露测试 '"+testID+"' 不存在或已过期", "DNS leak test '"+testID+"' not found or expired"))
 	}
@@ -81,7 +117,12 @@ func (h *DNSHandler) GetLeakResult(c *fiber.Ctx) error {
 		return storageUnavailable(c, err)
 	}
 	setNoStoreHeaders(c)
-	return c.JSON(h.service.ProjectLeakResult(result, util.ResolveLang(c)))
+	lang := util.ResolveLang(c)
+	projected := h.service.ProjectLeakResult(result, lang)
+	if scanResp != nil {
+		projected.Scan = service.ProjectScanResponse(scanResp, lang)
+	}
+	return c.JSON(projected)
 }
 
 const maxWebRTCAssessInputIPs = 16

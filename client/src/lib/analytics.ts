@@ -1,4 +1,4 @@
-import { detectClientLocale } from '../i18n';
+import { detectClientLocale } from '../i18n/routing';
 import { isAutomatedCrawler } from './crawler';
 
 export type ToolPage = 'home' | 'dns' | 'webrtc' | 'ipv6' | 'split';

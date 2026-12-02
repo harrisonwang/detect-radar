@@ -7,7 +7,8 @@ import type { ReportModel, ReadoutRow } from './report';
 import type { CompareSession, DNSExit, DNSVerdict } from './types';
 import type { WebRTCVerdictReason, WebRTCVerdictState } from './webrtcCheck';
 import { ipv6MTUAsymmetry, type IPv6VerdictReason, type IPv6VerdictState, type StackExit } from './ipv6Check';
-import { countryFlag, type SplitView } from './splitRoute';
+import { countryFlag } from './countryFlag';
+import type { SplitView } from './splitRoute';
 
 const SITE_ORIGIN = 'https://detectradar.com';
 

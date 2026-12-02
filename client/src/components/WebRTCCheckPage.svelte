@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { getMessages, localePath, type Locale } from '../i18n';
+  import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
   import ReportToast from './report/ReportToast.svelte';
@@ -213,7 +214,7 @@
 {#snippet exitReadout(exit: DNSExit | null, pending: boolean, waiting = false)}
   <div class="reading">
     <p class="field" title={m.common.exitIPTooltip}>
-      <i class="fa-solid fa-globe" aria-hidden="true"></i>{m.common.exitIP}
+      <Icon name="globe" />{m.common.exitIP}
     </p>
     {#if exit?.ip}
       {@const networkType = exitUsageLabel(exit, locale)}
@@ -274,7 +275,7 @@
       <section class="glass-card result-card" aria-label={m.webrtc.page.resultAria} data-nosnippet>
         {#if current.exitError}
           <div class="result-notice">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <Icon name="circle-info" />
             <span>
               {current.exitError === 'limited'
                 ? m.webrtc.page.noticeLimited
@@ -325,7 +326,7 @@
 
           <div class="reading">
             <p class="field">
-              <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>WebRTC
+              <Icon name="tower-broadcast" />WebRTC
             </p>
 
             <ul class="network-list" aria-label={m.webrtc.page.listAria}>
@@ -441,7 +442,7 @@
           <details class="resolver-details">
             <summary>
               <span class="summary-name">
-                <i class="chevron fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <Icon name="chevron-right" class="chevron" />
                 {m.webrtc.page.detailsTitle}
               </span>
               <span class="address-count">
@@ -542,7 +543,7 @@
           {@render exitReadout(pendingExit, !isWaiting, isWaiting)}
           <div class="reading">
             <p class="field">
-              <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i>WebRTC
+              <Icon name="tower-broadcast" />WebRTC
             </p>
             {#if isWaiting}
               <p class="readout-placeholder">{m.common.idle}</p>
@@ -559,7 +560,7 @@
       {#if comparison}
         <aside class="glass-card side-card" aria-labelledby="webrtc-comparison-title" data-nosnippet>
           <p class="side-heading" id="webrtc-comparison-title">
-            <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
+            <Icon name="arrow-right-arrow-left" />
             {busy ? m.common.lastComparison : m.common.vsLast}
           </p>
           {#if comparison.summary}
@@ -573,7 +574,7 @@
                 {:else}
                   <span>{statusMap[comparison.previousVerdict].title}</span>
                 {/if}
-                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                <Icon name="arrow-right" />
                 <span class="sr-only">{m.common.changedToSr}</span>
                 <strong>{status.title}</strong>
               </p>
@@ -598,7 +599,7 @@
 
       <aside class="glass-card side-card" aria-labelledby="webrtc-info-title">
         <p class="side-heading" id="webrtc-info-title">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>{m.common.howItWorks}
+          <Icon name="circle-info" />{m.common.howItWorks}
         </p>
         <ul class="rule-note">
           <li>{m.webrtc.page.rules[0]}</li>
@@ -671,7 +672,7 @@
     align-items: center;
     gap: 0.5rem;
   }
-  .side-heading i {
+  .side-heading :global(.dr-icon) {
     font-size: 0.75rem;
   }
   .comparison-summary {
@@ -749,7 +750,7 @@
     color: var(--slate-400);
     font-size: 0.875rem;
   }
-  .verdict-change i {
+  .verdict-change :global(.dr-icon) {
     font-size: 0.7rem;
   }
   .verdict-change strong {
@@ -774,7 +775,7 @@
     color: var(--slate-200);
     font-size: 0.8125rem;
   }
-  .result-notice i {
+  .result-notice :global(.dr-icon) {
     color: var(--warn);
     flex: none;
   }
@@ -800,7 +801,7 @@
     font-size: 0.8125rem;
     font-weight: 500;
   }
-  .field i {
+  .field :global(.dr-icon) {
     font-size: 0.75rem;
   }
   .network-identity {
@@ -959,11 +960,11 @@
     font-size: 0.875rem;
     font-weight: 500;
   }
-  .chevron {
+  .summary-name :global(.chevron) {
     color: var(--slate-400);
     font-size: 0.625rem;
   }
-  details[open] .chevron {
+  details[open] :global(.chevron) {
     transform: rotate(90deg);
   }
   .address-count {

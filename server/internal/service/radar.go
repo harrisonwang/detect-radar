@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -17,13 +18,30 @@ import (
 )
 
 const (
-	defaultRadarBaseURL          = "https://api.cloudflare.com/client/v4/radar/http/summary/BOT_CLASS"
-	defaultRadarCacheTTL         = 24 * time.Hour
-	defaultRadarNegativeCacheTTL = 6 * time.Hour
-	defaultRadarRequestTimeout   = 12 * time.Second
-	defaultRadarWaitTimeout      = 3500 * time.Millisecond
-	radarNegativeSentinel        = "none"
+	defaultRadarBaseURL           = "https://api.cloudflare.com/client/v4/radar/http/summary/BOT_CLASS"
+	defaultRadarCacheTTL          = 24 * time.Hour
+	defaultRadarNegativeCacheTTL  = 6 * time.Hour
+	defaultRadarRequestTimeout    = 12 * time.Second
+	defaultRadarWaitTimeout       = 3500 * time.Millisecond
+	defaultRadarMaxConcurrency    = 8
+	defaultRadarRateLimitCooldown = 5 * time.Minute
+	defaultRadarErrorCooldown     = 2 * time.Minute
+	radarNegativeSentinel         = "none"
 )
+
+type RadarFetchOptions struct {
+	CacheOnly   bool
+	WaitTimeout time.Duration
+}
+
+type radarHTTPStatusError struct {
+	statusCode int
+	body       string
+}
+
+func (e *radarHTTPStatusError) Error() string {
+	return fmt.Sprintf("API returned status %d: %s", e.statusCode, e.body)
+}
 
 type radarCacheStore interface {
 	Get(ctx context.Context, key string) (string, error)
@@ -49,14 +67,19 @@ type radarInflight struct {
 }
 
 type RadarService struct {
-	token            string
-	baseURL          string
-	httpClient       *http.Client
-	store            radarCacheStore
-	cacheTTL         time.Duration
-	negativeCacheTTL time.Duration
-	requestTimeout   time.Duration
-	waitTimeout      time.Duration
+	token               string
+	baseURL             string
+	httpClient          *http.Client
+	store               radarCacheStore
+	cacheTTL            time.Duration
+	negativeCacheTTL    time.Duration
+	requestTimeout      time.Duration
+	waitTimeout         time.Duration
+	sem                 chan struct{}
+	nowFunc             func() time.Time
+	breakerMu           sync.Mutex
+	globalCooldownUntil time.Time
+	asnCooldown         map[string]time.Time
 
 	inflightMu sync.Mutex
 	inflight   map[string]*radarInflight
@@ -114,6 +137,9 @@ func newRadarServiceWithStore(cfg RadarConfig, store radarCacheStore) *RadarServ
 		negativeCacheTTL: negTTL,
 		requestTimeout:   reqTimeout,
 		waitTimeout:      waitTimeout,
+		sem:              make(chan struct{}, defaultRadarMaxConcurrency),
+		nowFunc:          time.Now,
+		asnCooldown:      make(map[string]time.Time),
 		inflight:         make(map[string]*radarInflight),
 	}
 }
@@ -160,7 +186,66 @@ func clampPercent(v float64) float64 {
 	return v
 }
 
+func (s *RadarService) now() time.Time {
+	if s != nil && s.nowFunc != nil {
+		return s.nowFunc()
+	}
+	return time.Now()
+}
+
+func (s *RadarService) isCoolingDown(asnNum string) bool {
+	now := s.now()
+	s.breakerMu.Lock()
+	defer s.breakerMu.Unlock()
+	if !s.globalCooldownUntil.IsZero() {
+		if now.Before(s.globalCooldownUntil) {
+			return true
+		}
+		s.globalCooldownUntil = time.Time{}
+	}
+	if until, ok := s.asnCooldown[asnNum]; ok {
+		if now.Before(until) {
+			return true
+		}
+		delete(s.asnCooldown, asnNum)
+	}
+	return false
+}
+
+func (s *RadarService) recordFetchFailure(asnNum string, err error) {
+	now := s.now()
+	s.breakerMu.Lock()
+	defer s.breakerMu.Unlock()
+	if s.asnCooldown == nil {
+		s.asnCooldown = make(map[string]time.Time)
+	}
+	var statusErr *radarHTTPStatusError
+	if errors.As(err, &statusErr) && (statusErr.statusCode == http.StatusTooManyRequests || statusErr.statusCode >= http.StatusInternalServerError) {
+		s.globalCooldownUntil = now.Add(defaultRadarRateLimitCooldown)
+		log.Printf("[Radar] Global cooldown %v after HTTP %d", defaultRadarRateLimitCooldown, statusErr.statusCode)
+		return
+	}
+	if len(s.asnCooldown) > 512 {
+		for k, until := range s.asnCooldown {
+			if !now.Before(until) {
+				delete(s.asnCooldown, k)
+			}
+		}
+	}
+	s.asnCooldown[asnNum] = now.Add(defaultRadarErrorCooldown)
+}
+
+func (s *RadarService) recordFetchSuccess(asnNum string) {
+	s.breakerMu.Lock()
+	delete(s.asnCooldown, asnNum)
+	s.breakerMu.Unlock()
+}
+
 func (s *RadarService) GetHumanRatio(ctx context.Context, asn string) (*float64, error) {
+	return s.GetHumanRatioWithOptions(ctx, asn, RadarFetchOptions{})
+}
+
+func (s *RadarService) GetHumanRatioWithOptions(ctx context.Context, asn string, opts RadarFetchOptions) (*float64, error) {
 	if s == nil {
 		return nil, nil
 	}
@@ -184,16 +269,38 @@ func (s *RadarService) GetHumanRatio(ctx context.Context, asn string) (*float64,
 		}
 	}
 
+	if s.isCoolingDown(asnNum) {
+		return nil, nil
+	}
+
 	s.inflightMu.Lock()
 	call, exists := s.inflight[asnNum]
 	if !exists {
+		acquiredSem := false
+		if s.sem != nil {
+			select {
+			case s.sem <- struct{}{}:
+				acquiredSem = true
+			default:
+				s.inflightMu.Unlock()
+				return nil, nil
+			}
+		}
 		call = &radarInflight{done: make(chan struct{})}
 		s.inflight[asnNum] = call
-		go s.runFetch(asnNum, cacheKey, call)
+		go s.runFetch(asnNum, cacheKey, call, acquiredSem)
 	}
 	s.inflightMu.Unlock()
 
-	timer := time.NewTimer(s.waitTimeout)
+	if opts.CacheOnly {
+		return nil, nil
+	}
+
+	wait := opts.WaitTimeout
+	if wait <= 0 {
+		wait = s.waitTimeout
+	}
+	timer := time.NewTimer(wait)
 	defer timer.Stop()
 
 	select {
@@ -204,19 +311,22 @@ func (s *RadarService) GetHumanRatio(ctx context.Context, asn string) (*float64,
 		v := *call.ratio
 		return &v, nil
 	case <-timer.C:
-		log.Printf("[Radar] AS%s fetch still running after %v; returning early while warming Redis", asnNum, s.waitTimeout)
+		log.Printf("[Radar] AS%s fetch still running after %v; returning early while warming Redis", asnNum, wait)
 		return nil, nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 }
 
-func (s *RadarService) runFetch(asnNum, cacheKey string, call *radarInflight) {
+func (s *RadarService) runFetch(asnNum, cacheKey string, call *radarInflight, acquiredSem bool) {
 	defer func() {
 		close(call.done)
 		s.inflightMu.Lock()
 		delete(s.inflight, asnNum)
 		s.inflightMu.Unlock()
+		if acquiredSem && s.sem != nil {
+			<-s.sem
+		}
 	}()
 
 	bgCtx, cancel := context.WithTimeout(context.Background(), s.requestTimeout)
@@ -226,7 +336,12 @@ func (s *RadarService) runFetch(asnNum, cacheKey string, call *radarInflight) {
 	call.ratio = ratio
 	call.err = err
 
-	if err != nil || s.store == nil {
+	if err != nil {
+		s.recordFetchFailure(asnNum, err)
+		return
+	}
+	s.recordFetchSuccess(asnNum)
+	if s.store == nil {
 		return
 	}
 
@@ -272,7 +387,10 @@ func (s *RadarService) fetchFromAPI(ctx context.Context, asnNum string) (*float6
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("API returned status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, &radarHTTPStatusError{
+			statusCode: resp.StatusCode,
+			body:       strings.TrimSpace(string(body)),
+		}
 	}
 
 	var result cloudflareRadarResponse

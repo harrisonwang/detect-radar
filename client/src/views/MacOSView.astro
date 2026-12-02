@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import AppHeader from '../components/report/AppHeader.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
+import Icon from '../components/Icon.astro';
 import { getMessages, localePath, type Locale } from '../i18n';
 
 interface Props {
@@ -132,7 +133,7 @@ const copiedFallback = m.macos.copiedFallback;
         class="lg:hidden mb-6 flex items-center justify-between gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-xs text-(--slate-200) hover:border-emerald-500/45 hover:text-white transition-colors"
       >
         <span class="min-w-0 leading-snug">{m.macos.mobileModulesJump}</span>
-        <i class="fa-solid fa-arrow-down text-[11px] text-(--radar-400) shrink-0" aria-hidden="true"></i>
+        <Icon name="arrow-down" class="text-[11px] text-(--radar-400) shrink-0" />
       </a>
 
       <section
@@ -141,7 +142,7 @@ const copiedFallback = m.macos.copiedFallback;
       >
         <div class="min-w-0 lg:pt-5">
           <p class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-(--slate-400)">
-            <i class="fa-brands fa-apple text-[13px] text-(--slate-300)" aria-hidden="true"></i>
+            <Icon name="apple" class="text-[13px] text-(--slate-300) shrink-0" />
             <span>macOS 13+</span>
             <span aria-hidden="true" class="text-slate-600">·</span>
             <span>Apple Silicon / Intel</span>
@@ -168,7 +169,7 @@ const copiedFallback = m.macos.copiedFallback;
               data-umami-event-locale={locale}
               class="primary-cta inline-flex items-center justify-center gap-2 w-full sm:w-auto h-11 px-5 rounded-xl bg-(--radar-400) text-(--space-950) text-sm font-semibold tracking-[-0.01em] hover:bg-[#5ee890] active:translate-y-[0.5px] transition-all"
             >
-              <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+              <Icon name="download" class="text-xs" />
               <span>{primaryDownload.label}</span>
               {primaryDownload.ext && (
                 <span class="font-mono text-xs opacity-70">{primaryDownload.ext}</span>
@@ -204,14 +205,15 @@ const copiedFallback = m.macos.copiedFallback;
                 title={m.macos.brewCopyTitle}
                 aria-label={m.macos.brewCopyTitle}
               >
-                <i data-copy-icon class="fa-regular fa-copy text-[13px]" aria-hidden="true"></i>
+                <Icon name="copy" class="copy-icon-idle text-[13px]" />
+                <Icon name="check" class="copy-icon-done text-[13px]" />
               </button>
             </div>
           </div>
 
           <details class="gatekeeper-tip group mt-3.5">
             <summary class="inline-flex items-center gap-1.5 text-xs text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer list-none select-none">
-              <i class="tip-chevron fa-solid fa-chevron-right text-[9px] text-slate-500 transition-transform duration-150" aria-hidden="true"></i>
+              <Icon name="chevron-right" class="tip-chevron text-[9px] text-slate-500 transition-transform duration-150" />
               <span>{m.macos.gatekeeperSummary}</span>
             </summary>
             <div class="mt-2.5 pl-3.5 border-l border-slate-800 space-y-2">
@@ -231,7 +233,8 @@ const copiedFallback = m.macos.copiedFallback;
                   title={m.macos.gatekeeperCopyTitle}
                   aria-label={m.macos.gatekeeperCopyTitle}
                 >
-                  <i data-copy-icon class="fa-regular fa-copy text-[12px]" aria-hidden="true"></i>
+                  <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                  <Icon name="check" class="copy-icon-done text-[12px]" />
                 </button>
               </div>
             </div>
@@ -327,7 +330,8 @@ const copiedFallback = m.macos.copiedFallback;
               title={m.macos.agentCopyTitle}
               aria-label={m.macos.agentCopyTitle}
             >
-              <i data-copy-icon class="fa-regular fa-copy text-[13px]" aria-hidden="true"></i>
+              <Icon name="copy" class="copy-icon-idle text-[13px]" />
+              <Icon name="check" class="copy-icon-done text-[13px]" />
             </button>
           </div>
         </div>
@@ -389,7 +393,8 @@ const copiedFallback = m.macos.copiedFallback;
                   title={m.macos.moduleCopyTitle(mod.name)}
                   aria-label={m.macos.moduleCopyTitle(mod.name)}
                 >
-                  <i data-copy-icon class="fa-regular fa-copy text-[13px]" aria-hidden="true"></i>
+                  <Icon name="copy" class="copy-icon-idle text-[13px]" />
+                  <Icon name="check" class="copy-icon-done text-[13px]" />
                 </button>
               </div>
             </div>
@@ -422,15 +427,24 @@ const copiedFallback = m.macos.copiedFallback;
     .cmd-strip:hover {
       border-color: rgba(71, 85, 105, 0.9);
     }
+    .copy-btn :global(.copy-icon-done) {
+      display: none;
+    }
     .copy-btn.is-copied {
       border-color: rgba(74, 222, 128, 0.42);
       background: rgba(74, 222, 128, 0.1);
       color: var(--radar-400);
     }
+    .copy-btn.is-copied :global(.copy-icon-idle) {
+      display: none;
+    }
+    .copy-btn.is-copied :global(.copy-icon-done) {
+      display: inline-block;
+    }
     .gatekeeper-tip summary::-webkit-details-marker {
       display: none;
     }
-    .gatekeeper-tip[open] .tip-chevron {
+    .gatekeeper-tip[open] :global(.tip-chevron) {
       transform: rotate(90deg);
     }
 
@@ -483,7 +497,7 @@ const copiedFallback = m.macos.copiedFallback;
     @media (prefers-reduced-motion: reduce) {
       .preview-stage,
       .preview-layer,
-      .tip-chevron {
+      :global(.tip-chevron) {
         transition: none;
       }
     }
@@ -524,7 +538,6 @@ const copiedFallback = m.macos.copiedFallback;
           const announce = btn.getAttribute('data-copy-announce') || copiedFallback;
           const trackEv = btn.getAttribute('data-track-event');
           const trackTarget = btn.getAttribute('data-track-target');
-          const icon = btn.querySelector('[data-copy-icon]');
           if (!cmd) return;
           if (!(await copyText(cmd))) return;
           if (trackEv && window.umami?.track) {
@@ -537,18 +550,10 @@ const copiedFallback = m.macos.copiedFallback;
             }
           }
           btn.classList.add('is-copied');
-          if (icon) {
-            icon.classList.remove('fa-regular', 'fa-copy');
-            icon.classList.add('fa-solid', 'fa-check');
-          }
           if (statusRegion) statusRegion.textContent = announce;
           clearTimeout(timer);
           timer = setTimeout(() => {
             btn.classList.remove('is-copied');
-            if (icon) {
-              icon.classList.remove('fa-solid', 'fa-check');
-              icon.classList.add('fa-regular', 'fa-copy');
-            }
           }, 1600);
         });
       });

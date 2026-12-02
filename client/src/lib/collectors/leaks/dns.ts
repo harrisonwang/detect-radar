@@ -1,5 +1,6 @@
 
 import type { Locale } from '../../../i18n';
+import type { DNSLeakResult, DNSLeakTestResponse, ScanResponse, ScanScenario } from '../../types';
 import type { CollectorResult, DNSLeakData } from '../types';
 import { createDNSLeakTest, getDNSLeakResult } from '../../api';
 
@@ -16,65 +17,82 @@ function triggerResolution(testDomain: string): void {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const POLL_DELAYS_MS = [900, 1200, 1600, 2000];
+const PROBE_GAP_MS = 150;
+const LONG_POLL_ROUNDS: Array<{ waitMs: number; settleMs: number }> = [
+  { waitMs: 3000, settleMs: 350 },
+  { waitMs: 2500, settleMs: 350 },
+];
 
-async function startDNSProbe(scanId?: string, locale?: Locale) {
-  const test = await createDNSLeakTest(scanId, locale);
+export interface DNSObserveOptions {
+  scanId?: string;
+  locale?: Locale;
+  initialTest?: DNSLeakTestResponse;
+  scenario?: ScanScenario;
+  includeScan?: boolean;
+}
+
+export interface DNSLeakCollectorResult extends CollectorResult<DNSLeakData> {
+  scan?: ScanResponse;
+}
+
+async function startDNSProbe(opts: DNSObserveOptions) {
+  const test = opts.initialTest ?? (await createDNSLeakTest(opts.scanId, opts.locale));
   triggerResolution(test.test_domain);
-  await sleep(300);
+  await sleep(PROBE_GAP_MS);
   triggerResolution(test.test_domain);
   return test.id;
 }
 
-function resolverSignature(servers: Array<{ ip?: string }>): string {
-  const ips = new Set<string>();
-  for (const s of servers) {
-    if (s.ip) ips.add(s.ip);
-  }
-  return [...ips].sort().join(',');
-}
+async function observeDNS(opts: DNSObserveOptions): Promise<DNSLeakResult> {
+  const id = await startDNSProbe(opts);
+  let lastResult: DNSLeakResult | null = null;
 
-async function observeDNS(scanId?: string, locale?: Locale) {
-  const id = await startDNSProbe(scanId, locale);
-  let lastResult: Awaited<ReturnType<typeof getDNSLeakResult>> | null = null;
-  let prevSig = '';
-
-  for (let i = 0; i < POLL_DELAYS_MS.length; i++) {
-    await sleep(POLL_DELAYS_MS[i]);
+  for (let i = 0; i < LONG_POLL_ROUNDS.length; i++) {
     try {
-      const result = await getDNSLeakResult(id, locale);
+      const result = await getDNSLeakResult(id, opts.locale, {
+        ...LONG_POLL_ROUNDS[i],
+        includeScan: opts.includeScan,
+        scenario: opts.scenario,
+      });
       lastResult = result;
-      const sig = resolverSignature(result.dns_servers ?? []);
-      if (sig && sig === prevSig) {
+      if ((result.dns_servers?.length ?? 0) > 0) {
         return result;
       }
-      prevSig = sig;
     } catch (err) {
       if (lastResult && (lastResult.dns_servers?.length ?? 0) > 0) {
         return lastResult;
       }
-      if (i === POLL_DELAYS_MS.length - 1) {
+      if (i === LONG_POLL_ROUNDS.length - 1) {
         throw err;
       }
     }
   }
-  return lastResult ?? getDNSLeakResult(id, locale);
+  return lastResult!;
 }
 
 export async function sampleDNSRound(locale?: Locale) {
-  return (await observeDNS(undefined, locale)).dns_servers;
+  return (await observeDNS({ locale })).dns_servers;
 }
 
-export async function collectDNSLeak(scanId?: string, locale?: Locale): Promise<CollectorResult<DNSLeakData>> {
+export async function collectDNSLeak(
+  scanId?: string,
+  locale?: Locale,
+  options?: Omit<DNSObserveOptions, 'scanId' | 'locale'>,
+): Promise<DNSLeakCollectorResult> {
   const start = performance.now();
   try {
-    const result = await observeDNS(scanId, locale);
+    const result = await observeDNS({
+      scanId,
+      locale,
+      ...options,
+    });
     return {
       status: 'success',
       data: {
         test_id: result.id,
         resolvers: result.dns_servers.map((server) => server.ip).filter(Boolean),
       },
+      scan: result.scan,
       timing: performance.now() - start,
     };
   } catch (err) {

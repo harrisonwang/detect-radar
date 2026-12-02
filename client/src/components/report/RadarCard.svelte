@@ -111,7 +111,9 @@
     <span class="text-xs text-(--slate-500)">{m.home.overallRisk}</span>
     <span class="text-sm font-semibold" style="color:{isScanning ? 'var(--slate-300)' : stateVar(verdictState)}">{isScanning ? m.common.scanning : riskLabel}</span>
   </div>
-  {#if scanStageLabel && (isScanning || activeKey === 'leak')}
-    <div class="mt-2 text-xs text-(--slate-400) font-mono animate-pulse text-center">{scanStageLabel}</div>
-  {/if}
+  <div class="mt-2 min-h-4 flex items-center justify-center text-xs text-(--slate-400) font-mono text-center">
+    {#if scanStageLabel && (isScanning || activeKey === 'leak')}
+      <span class="animate-pulse">{scanStageLabel}</span>
+    {/if}
+  </div>
 </div>

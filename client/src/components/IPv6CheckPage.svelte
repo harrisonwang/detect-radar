@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { getMessages, localePath, type Locale } from '../i18n';
+  import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
   import ReportToast from './report/ReportToast.svelte';
@@ -172,7 +173,7 @@
 )}
   <div class="reading">
     <p class="field" title={family === 'v4' ? m.ipv6.page.v4Tooltip : m.ipv6.page.v6Tooltip}>
-      <i class="fa-solid {family === 'v4' ? 'fa-globe' : 'fa-network-wired'}" aria-hidden="true"></i>
+      <Icon name={family === 'v4' ? 'globe' : 'network-wired'} />
       {family === 'v4' ? m.ipv6.page.v4Label : m.ipv6.page.v6Label}
     </p>
     {#if exit?.ip}
@@ -258,7 +259,7 @@
       <section class="glass-card result-card" aria-label={m.ipv6.page.resultAria} data-nosnippet>
         {#if current.v4Error === 'limited' || current.v6Error === 'limited'}
           <div class="result-notice">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <Icon name="circle-info" />
             <span>{m.ipv6.page.noticeLimited}</span>
           </div>
         {/if}
@@ -369,7 +370,7 @@
       {#if comparison}
         <aside class="glass-card side-card" aria-labelledby="ipv6-comparison-title" data-nosnippet>
           <p class="side-heading" id="ipv6-comparison-title">
-            <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
+            <Icon name="arrow-right-arrow-left" />
             {busy ? m.common.lastComparison : m.common.vsLast}
           </p>
           {#if comparison.summary}
@@ -383,7 +384,7 @@
                 {:else}
                   <span>{statusMap[comparison.previousVerdict].title}</span>
                 {/if}
-                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                <Icon name="arrow-right" />
                 <span class="sr-only">{m.common.changedToSr}</span>
                 <strong>{status.title}</strong>
               </p>
@@ -404,7 +405,7 @@
 
       <aside class="glass-card side-card" aria-labelledby="ipv6-info-title">
         <p class="side-heading" id="ipv6-info-title">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>{m.common.howItWorks}
+          <Icon name="circle-info" />{m.common.howItWorks}
         </p>
         <ul class="rule-note">
           <li>{m.ipv6.page.rules[0]}</li>
@@ -467,7 +468,7 @@
     align-items: center;
     gap: 0.5rem;
   }
-  .side-heading i {
+  .side-heading :global(.dr-icon) {
     font-size: 0.75rem;
   }
   .comparison-summary {
@@ -545,7 +546,7 @@
     color: var(--slate-400);
     font-size: 0.875rem;
   }
-  .verdict-change i {
+  .verdict-change :global(.dr-icon) {
     font-size: 0.7rem;
   }
   .verdict-change strong {
@@ -570,7 +571,7 @@
     color: var(--slate-200);
     font-size: 0.8125rem;
   }
-  .result-notice i {
+  .result-notice :global(.dr-icon) {
     color: var(--warn);
     flex: none;
   }
@@ -596,7 +597,7 @@
     font-size: 0.8125rem;
     font-weight: 500;
   }
-  .field i {
+  .field :global(.dr-icon) {
     font-size: 0.75rem;
   }
   .network-identity {

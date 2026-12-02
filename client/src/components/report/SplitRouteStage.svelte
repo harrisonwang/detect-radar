@@ -12,6 +12,7 @@
     type SplitStatus,
     type SplitView,
   } from '../../lib/splitRoute';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -577,7 +578,7 @@
             onCopyIP?.(g.ip);
           }}
         >
-          <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
+          <Icon name="copy" class="text-[11px]" />
         </button>
       {/if}
     </div>
@@ -658,7 +659,7 @@
 
     <div class="sr-origins" class:is-spread={hasTerminal && totalDesktopRows >= 2}>
       <div class="sr-origin-pill" class:is-active={highlightBrowser} bind:this={browserOriginEl}>
-        <i class="fa-regular fa-window-maximize text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+        <Icon name="window-maximize" class="text-[10px] text-(--slate-400)" />
         <span>{s.browser}</span>
       </div>
       {#if hasTerminal}
@@ -696,7 +697,7 @@
   <div class="sr-mobile-tree">
     <div class="sr-tree-group">
       <div class="sr-tree-origin">
-        <i class="fa-regular fa-window-maximize text-[10px] text-(--slate-400)" aria-hidden="true"></i>
+        <Icon name="window-maximize" class="text-[10px] text-(--slate-400)" />
         <span>{s.browser}</span>
       </div>
       <div class="sr-tree-children">
@@ -722,7 +723,7 @@
                     onCopyIP?.(g.ip);
                   }}
                 >
-                  <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
+                  <Icon name="copy" class="text-[11px]" />
                 </button>
               {/if}
             </div>

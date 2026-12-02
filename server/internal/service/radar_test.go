@@ -243,3 +243,140 @@ func TestIPIntelService_CacheHitBackfillsHumanRatio(t *testing.T) {
 		t.Fatalf("deep cache not backfilled: %+v", reloaded)
 	}
 }
+
+func TestRadarService_CacheOnlyWarmsWithoutBlocking(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		time.Sleep(120 * time.Millisecond)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"success":true,"result":{"summary_0":{"human":"64.20","bot":"35.80"}}}`))
+	}))
+	defer srv.Close()
+
+	store := newFakeRadarStore()
+	svc := newRadarServiceWithStore(RadarConfig{
+		Token:          "test-token",
+		BaseURL:        srv.URL,
+		RequestTimeout: 2 * time.Second,
+		WaitTimeout:    time.Second,
+	}, store)
+
+	start := time.Now()
+	ratio, err := svc.GetHumanRatioWithOptions(context.Background(), "AS174", RadarFetchOptions{CacheOnly: true})
+	elapsed := time.Since(start)
+	if err != nil || ratio != nil {
+		t.Fatalf("CacheOnly miss = (%v, %v), want (nil, nil)", ratio, err)
+	}
+	if elapsed >= 50*time.Millisecond {
+		t.Fatalf("CacheOnly took %v, expected immediate return", elapsed)
+	}
+
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if _, ok := store.getValue("radar:asn:174"); ok {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	warmed, err := svc.GetHumanRatioWithOptions(context.Background(), "AS174", RadarFetchOptions{CacheOnly: true})
+	if err != nil || warmed == nil || *warmed != 64.20 {
+		t.Fatalf("warmed CacheOnly hit = (%v, %v), want 64.20", warmed, err)
+	}
+	if hits.Load() != 1 {
+		t.Fatalf("upstream hits = %d, want 1", hits.Load())
+	}
+}
+
+func TestRadarService_CooldownOn429(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`rate limited`))
+	}))
+	defer srv.Close()
+
+	store := newFakeRadarStore()
+	svc := newRadarServiceWithStore(RadarConfig{
+		Token:   "test-token",
+		BaseURL: srv.URL,
+	}, store)
+
+	r1, err := svc.GetHumanRatioWithOptions(context.Background(), "AS9001", RadarFetchOptions{WaitTimeout: time.Second})
+	if err == nil || r1 != nil {
+		t.Fatalf("first 429 call = (%v, %v), want (nil, err)", r1, err)
+	}
+	r2, err := svc.GetHumanRatioWithOptions(context.Background(), "AS9002", RadarFetchOptions{WaitTimeout: time.Second})
+	if err != nil || r2 != nil {
+		t.Fatalf("second call during cooldown = (%v, %v), want (nil, nil)", r2, err)
+	}
+	if hits.Load() != 1 {
+		t.Fatalf("expected cooldown to suppress second upstream call, hits=%d", hits.Load())
+	}
+}
+
+func TestIPIntelService_RadarSkipAndPrefetchASNMatch(t *testing.T) {
+	var radarHits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		radarHits.Add(1)
+		time.Sleep(40 * time.Millisecond)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"success":true,"result":{"summary_0":{"human":"77.15","bot":"22.85"}}}`))
+	}))
+	defer srv.Close()
+
+	radarStore := newFakeRadarStore()
+	radarSvc := newRadarServiceWithStore(RadarConfig{
+		Token:       "test-token",
+		BaseURL:     srv.URL,
+		WaitTimeout: time.Second,
+	}, radarStore)
+
+	local := &fakeAdapter{
+		name: "local",
+		tier: "L1",
+		intel: model.IPIntel{
+			IP: "198.51.100.1", ASN: "7922", Org: "Example Net",
+			Country: "US", UsageType: "unknown", Source: "local", Tier: "L1",
+		},
+	}
+	remote := &fakeAdapter{
+		name:  "remote",
+		tier:  "L3",
+		delay: 40 * time.Millisecond,
+		intel: model.IPIntel{
+			IP: "198.51.100.1", ASN: "AS7922", Org: "Example Net",
+			Country: "US", UsageType: "isp", UsageTypeRaw: "residential", Source: "remote", Tier: "L3",
+		},
+	}
+	reg := adapter.NewRegistry()
+	reg.SetLocal(local)
+	reg.AddRemote(remote)
+
+	intelCache := newFakeIntelCache()
+	svc := NewIPIntelService(reg, nil, nil, radarSvc, nil)
+	svc.cache = intelCache
+
+	skipRes, err := svc.Lookup(context.Background(), "198.51.100.2", LookupOptions{LocalOnly: true, RadarMode: RadarSkip})
+	if err != nil {
+		t.Fatalf("RadarSkip lookup error: %v", err)
+	}
+	if skipRes.HumanRatio != nil {
+		t.Fatalf("RadarSkip HumanRatio = %v, want nil", skipRes.HumanRatio)
+	}
+	if radarHits.Load() != 0 {
+		t.Fatalf("RadarSkip triggered %d upstream calls, want 0", radarHits.Load())
+	}
+
+	got, err := svc.Lookup(context.Background(), "198.51.100.1", LookupOptions{DeepScan: true, RadarMode: RadarDefault})
+	if err != nil {
+		t.Fatalf("DeepScan lookup error: %v", err)
+	}
+	if got.HumanRatio == nil || *got.HumanRatio != 77.15 {
+		t.Fatalf("HumanRatio = %v, want 77.15 from matched prefetch", got.HumanRatio)
+	}
+	if radarHits.Load() != 1 {
+		t.Fatalf("expected 1 radar call with normalized ASN prefetch match, got %d", radarHits.Load())
+	}
+}

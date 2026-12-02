@@ -383,6 +383,21 @@ export function evaluateIPv6(
   };
 }
 
+export async function probeSingleStack(
+  family: 'v4' | 'v6',
+  timeoutMs?: number,
+  locale?: Locale,
+): Promise<StackExit | null> {
+  const effectiveLocale = locale ?? detectClientLocale();
+  const url = family === 'v6' ? V6_IP_URL : V4_IP_URL;
+  const ms = timeoutMs ?? (family === 'v6' ? 3000 : 4500);
+  try {
+    return await probeStackEndpoint(url, family, ms, effectiveLocale);
+  } catch {
+    return null;
+  }
+}
+
 export async function measureIPv6(
   onProgress?: (progress: IPv6Progress) => void,
   timeouts: { v4Ms?: number; v6Ms?: number } = {},

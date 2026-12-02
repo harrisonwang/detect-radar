@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -20,11 +21,22 @@ const (
 	defaultReputationCacheTTL     = time.Hour
 	defaultReputationMaxCacheSize = 10000
 	reputationCleanupInterval     = 15 * time.Minute
+	defaultReputationHTTPTimeout  = 3 * time.Second
+	defaultReputationTorTimeout   = 15 * time.Second
+	defaultReputationFetchTimeout = 3 * time.Second
 )
 
+type reputationInflight struct {
+	done   chan struct{}
+	mu     sync.Mutex
+	res    *model.ReputationResult
+	result *model.ReputationResult
+}
+
 type ReputationService struct {
-	cfg    config.ReputationConfig
-	client *http.Client
+	cfg       config.ReputationConfig
+	client    *http.Client
+	torClient *http.Client
 
 	torExits map[string]struct{}
 	torMu    sync.RWMutex
@@ -36,8 +48,13 @@ type ReputationService struct {
 	lookupHostFunc  func(ctx context.Context, host string) ([]string, error)
 	nowFunc         func() time.Time
 
-	stop      chan struct{}
-	closeOnce sync.Once
+	inflightMu sync.Mutex
+	inflight   map[string]*reputationInflight
+
+	stop       chan struct{}
+	stopCtx    context.Context
+	stopCancel context.CancelFunc
+	closeOnce  sync.Once
 }
 
 type cachedReputation struct {
@@ -68,13 +85,18 @@ var weakProxyPorts = map[int]string{
 }
 
 func NewReputationService(cfg config.ReputationConfig) *ReputationService {
+	stopCtx, stopCancel := context.WithCancel(context.Background())
 	s := &ReputationService{
 		cfg:             cfg,
-		client:          &http.Client{Timeout: 5 * time.Second},
+		client:          &http.Client{Timeout: defaultReputationHTTPTimeout},
+		torClient:       &http.Client{Timeout: defaultReputationTorTimeout},
 		torExits:        map[string]struct{}{},
 		cacheTTL:        defaultReputationCacheTTL,
 		maxCacheEntries: defaultReputationMaxCacheSize,
+		inflight:        make(map[string]*reputationInflight),
 		stop:            make(chan struct{}),
+		stopCtx:         stopCtx,
+		stopCancel:      stopCancel,
 	}
 	if cfg.Enabled && cfg.TorListURL != "" {
 		go s.refreshTorLoop()
@@ -85,6 +107,9 @@ func NewReputationService(cfg config.ReputationConfig) *ReputationService {
 
 func (s *ReputationService) Close() {
 	s.closeOnce.Do(func() {
+		if s.stopCancel != nil {
+			s.stopCancel()
+		}
 		if s.stop != nil {
 			close(s.stop)
 		}
@@ -163,8 +188,8 @@ func (s *ReputationService) storeCache(ip string, res *model.ReputationResult) {
 	}
 }
 
-func (s *ReputationService) Check(ctx context.Context, ip string) *model.ReputationResult {
-	res := &model.ReputationResult{
+func newEmptyReputationResult(ip string) *model.ReputationResult {
+	return &model.ReputationResult{
 		IP:               ip,
 		Level:            "clean",
 		BlacklistSources: []string{},
@@ -172,87 +197,42 @@ func (s *ReputationService) Check(ctx context.Context, ip string) *model.Reputat
 		ExposureTags:     []string{},
 		CheckedSources:   []string{},
 	}
-	if !s.cfg.Enabled || net.ParseIP(ip) == nil {
-		res.Recommendation = "信誉检测未启用或 IP 无效"
-		return res
+}
+
+func cloneReputation(src *model.ReputationResult) *model.ReputationResult {
+	if src == nil {
+		return nil
 	}
+	cp := *src
+	cp.BlacklistSources = append([]string{}, src.BlacklistSources...)
+	if cp.BlacklistSources == nil {
+		cp.BlacklistSources = []string{}
+	}
+	cp.OpenPorts = append([]int{}, src.OpenPorts...)
+	if cp.OpenPorts == nil {
+		cp.OpenPorts = []int{}
+	}
+	cp.ExposureTags = append([]string{}, src.ExposureTags...)
+	if cp.ExposureTags == nil {
+		cp.ExposureTags = []string{}
+	}
+	cp.CheckedSources = append([]string{}, src.CheckedSources...)
+	if cp.CheckedSources == nil {
+		cp.CheckedSources = []string{}
+	}
+	return &cp
+}
 
-	if v, ok := s.cache.Load(ip); ok {
-		c := v.(cachedReputation)
-		if s.now().Sub(c.createdAt) < s.effectiveCacheTTL() {
-			return c.result
-		}
-		if _, deleted := s.cache.LoadAndDelete(ip); deleted {
-			s.cacheCount.Add(-1)
+func hasCheckedSource(sources []string, target string) bool {
+	for _, s := range sources {
+		if s == target {
+			return true
 		}
 	}
+	return false
+}
 
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		ports, tags, ok := s.checkShodan(ctx, ip)
-		mu.Lock()
-		defer mu.Unlock()
-		res.CheckedSources = append(res.CheckedSources, "shodan")
-		if !ok {
-			return
-		}
-		res.OpenPorts = ports
-		for _, p := range ports {
-			if label, ok := strongProxyPorts[p]; ok {
-				res.OpenProxyPort = true
-				res.ExposureTags = append(res.ExposureTags, fmt.Sprintf("open_proxy_port:%d(%s)", p, label))
-				continue
-			}
-			if _, ok := weakProxyPorts[p]; ok {
-				res.WeakProxyPort = true
-			}
-		}
-		for _, t := range tags {
-			lt := strings.ToLower(t)
-			if lt == "vpn" || lt == "proxy" || lt == "tor" {
-				res.ExposureTags = append(res.ExposureTags, "shodan_tag:"+lt)
-			}
-		}
-	}()
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		sources, pbl := s.checkDNSBL(ctx, ip)
-		mu.Lock()
-		defer mu.Unlock()
-		res.CheckedSources = append(res.CheckedSources, "dnsbl")
-		if pbl {
-			res.PBLListed = true
-		}
-		if len(sources) > 0 {
-			res.BlacklistHit = true
-			res.BlacklistSources = sources
-			for _, z := range sources {
-				res.ExposureTags = append(res.ExposureTags, "blacklist:"+z)
-			}
-		}
-	}()
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		isTor := s.isTorExit(ip)
-		mu.Lock()
-		defer mu.Unlock()
-		res.CheckedSources = append(res.CheckedSources, "tor")
-		if isTor {
-			res.IsTorExit = true
-			res.ExposureTags = append(res.ExposureTags, "tor_exit")
-		}
-	}()
-
-	wg.Wait()
-
+func finalizeReputation(res *model.ReputationResult) {
 	switch {
 	case res.BlacklistHit || res.IsTorExit || res.OpenProxyPort:
 		res.Level = "exposed"
@@ -262,9 +242,155 @@ func (s *ReputationService) Check(ctx context.Context, ip string) *model.Reputat
 		res.Level = "clean"
 	}
 	res.Recommendation = reputationRecommendation(res)
+}
 
-	s.storeCache(ip, res)
-	return res
+func (s *ReputationService) Check(ctx context.Context, ip string) *model.ReputationResult {
+	if !s.cfg.Enabled || net.ParseIP(ip) == nil {
+		res := newEmptyReputationResult(ip)
+		res.Recommendation = "信誉检测未启用或 IP 无效"
+		return res
+	}
+
+	if v, ok := s.cache.Load(ip); ok {
+		c := v.(cachedReputation)
+		if s.now().Sub(c.createdAt) < s.effectiveCacheTTL() {
+			return cloneReputation(c.result)
+		}
+		if _, deleted := s.cache.LoadAndDelete(ip); deleted {
+			s.cacheCount.Add(-1)
+		}
+	}
+
+	s.inflightMu.Lock()
+	if s.inflight == nil {
+		s.inflight = make(map[string]*reputationInflight)
+	}
+	call, exists := s.inflight[ip]
+	if !exists {
+		call = &reputationInflight{
+			done: make(chan struct{}),
+			res:  newEmptyReputationResult(ip),
+		}
+		s.inflight[ip] = call
+		go s.runCheck(ip, call)
+	}
+	s.inflightMu.Unlock()
+
+	select {
+	case <-call.done:
+		return cloneReputation(call.result)
+	case <-ctx.Done():
+		call.mu.Lock()
+		snap := cloneReputation(call.res)
+		call.mu.Unlock()
+		if !hasCheckedSource(snap.CheckedSources, "tor") {
+			if s.isTorExit(ip) {
+				snap.IsTorExit = true
+				snap.ExposureTags = append(snap.ExposureTags, "tor_exit")
+			}
+			snap.CheckedSources = append(snap.CheckedSources, "tor")
+		}
+		finalizeReputation(snap)
+		return snap
+	}
+}
+
+func (s *ReputationService) runCheck(ip string, call *reputationInflight) {
+	baseCtx := s.stopCtx
+	if baseCtx == nil {
+		baseCtx = context.Background()
+	}
+	bgCtx, cancel := context.WithTimeout(baseCtx, defaultReputationFetchTimeout)
+	defer cancel()
+
+	isTor := s.isTorExit(ip)
+	call.mu.Lock()
+	call.res.CheckedSources = append(call.res.CheckedSources, "tor")
+	if isTor {
+		call.res.IsTorExit = true
+		call.res.ExposureTags = append(call.res.ExposureTags, "tor_exit")
+	}
+	call.mu.Unlock()
+
+	var (
+		wg            sync.WaitGroup
+		shodanOK      bool
+		dnsblComplete bool
+	)
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		ports, tags, ok := s.checkShodan(bgCtx, ip)
+		if !ok {
+			return
+		}
+		shodanOK = true
+		call.mu.Lock()
+		defer call.mu.Unlock()
+		call.res.CheckedSources = append(call.res.CheckedSources, "shodan")
+		if ports != nil {
+			call.res.OpenPorts = ports
+		}
+		for _, p := range ports {
+			if label, isStrong := strongProxyPorts[p]; isStrong {
+				call.res.OpenProxyPort = true
+				call.res.ExposureTags = append(call.res.ExposureTags, fmt.Sprintf("open_proxy_port:%d(%s)", p, label))
+				continue
+			}
+			if _, isWeak := weakProxyPorts[p]; isWeak {
+				call.res.WeakProxyPort = true
+			}
+		}
+		for _, t := range tags {
+			lt := strings.ToLower(t)
+			if lt == "vpn" || lt == "proxy" || lt == "tor" {
+				call.res.ExposureTags = append(call.res.ExposureTags, "shodan_tag:"+lt)
+			}
+		}
+	}()
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		sources, pbl, complete := s.checkDNSBLWithStatus(bgCtx, ip)
+		dnsblComplete = complete
+		call.mu.Lock()
+		defer call.mu.Unlock()
+		if complete {
+			call.res.CheckedSources = append(call.res.CheckedSources, "dnsbl")
+		}
+		if pbl {
+			call.res.PBLListed = true
+		}
+		if len(sources) > 0 {
+			call.res.BlacklistHit = true
+			call.res.BlacklistSources = sources
+			for _, z := range sources {
+				call.res.ExposureTags = append(call.res.ExposureTags, "blacklist:"+z)
+			}
+		}
+	}()
+
+	wg.Wait()
+
+	call.mu.Lock()
+	final := cloneReputation(call.res)
+	call.mu.Unlock()
+	finalizeReputation(final)
+
+	if shodanOK && dnsblComplete && baseCtx.Err() == nil {
+		s.storeCache(ip, cloneReputation(final))
+	}
+
+	call.result = final
+	close(call.done)
+
+	s.inflightMu.Lock()
+	if cur, ok := s.inflight[ip]; ok && cur == call {
+		delete(s.inflight, ip)
+	}
+	s.inflightMu.Unlock()
 }
 
 func (s *ReputationService) checkShodan(ctx context.Context, ip string) (ports []int, tags []string, ok bool) {
@@ -296,10 +422,33 @@ func (s *ReputationService) checkShodan(ctx context.Context, ip string) (ports [
 	return body.Ports, body.Tags, true
 }
 
+func isDNSBLIncompleteErr(ctx context.Context, err error) bool {
+	if err == nil {
+		return false
+	}
+	if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return true
+	}
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return !dnsErr.IsNotFound
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
+	}
+	return false
+}
+
 func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) (sources []string, pbl bool) {
+	sources, pbl, _ = s.checkDNSBLWithStatus(ctx, ip)
+	return sources, pbl
+}
+
+func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string) (sources []string, pbl bool, complete bool) {
 	rev, ok := reverseIPv4(ip)
 	if !ok {
-		return nil, false
+		return nil, false, true
 	}
 	lookup := s.lookupHostFunc
 	if lookup == nil {
@@ -307,16 +456,21 @@ func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) (sources 
 	}
 	hits := make([]bool, len(dnsblZones))
 	pblHits := make([]bool, len(dnsblZones))
+	incomplete := make([]bool, len(dnsblZones))
 	var wg sync.WaitGroup
 	for i, zone := range dnsblZones {
 		if ctx.Err() != nil {
-			break
+			incomplete[i] = true
+			continue
 		}
 		wg.Add(1)
 		go func(idx int, z string) {
 			defer wg.Done()
 			addrs, err := lookup(ctx, rev+"."+z)
 			if err != nil {
+				if isDNSBLIncompleteErr(ctx, err) {
+					incomplete[idx] = true
+				}
 				return
 			}
 			if dnsblHit(z, addrs) {
@@ -328,7 +482,11 @@ func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) (sources 
 		}(i, zone)
 	}
 	wg.Wait()
+	complete = true
 	for i, zone := range dnsblZones {
+		if incomplete[i] {
+			complete = false
+		}
 		if hits[i] {
 			sources = append(sources, zone)
 		}
@@ -336,7 +494,7 @@ func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) (sources 
 			pbl = true
 		}
 	}
-	return sources, pbl
+	return sources, pbl, complete
 }
 
 func (s *ReputationService) isTorExit(ip string) bool {
@@ -361,7 +519,11 @@ func (s *ReputationService) refreshTorLoop() {
 }
 
 func (s *ReputationService) refreshTorList() {
-	resp, err := s.client.Get(s.cfg.TorListURL)
+	client := s.torClient
+	if client == nil {
+		client = s.client
+	}
+	resp, err := client.Get(s.cfg.TorListURL)
 	if err != nil {
 		log.Printf("[Reputation] Tor list fetch failed: %v", err)
 		return

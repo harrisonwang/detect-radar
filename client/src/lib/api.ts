@@ -1,4 +1,5 @@
-import { apiLang, detectClientLocale, type Locale } from '../i18n';
+import { detectClientLocale } from '../i18n/routing';
+import { apiLang, type Locale } from '../i18n/types';
 import type {
   ScanRequest,
   ScanResponse,
@@ -125,8 +126,35 @@ export const createDNSLeakTest = (scanId?: string, locale?: Locale) =>
     locale,
   );
 
-export const getDNSLeakResult = (id: string, locale?: Locale) =>
-  request<DNSLeakResult>(`/leaks/dns/${encodeURIComponent(id)}`, { cache: 'no-store' }, 15_000, locale);
+export interface DNSLeakResultOptions {
+  waitMs?: number;
+  settleMs?: number;
+  includeScan?: boolean;
+  scenario?: ScanScenario;
+}
+
+export const getDNSLeakResult = (
+  id: string,
+  locale?: Locale,
+  opts?: DNSLeakResultOptions,
+) => {
+  const params = new URLSearchParams();
+  if (opts?.waitMs !== undefined && opts.waitMs > 0) {
+    params.set('wait_ms', String(Math.round(opts.waitMs)));
+  }
+  if (opts?.settleMs !== undefined && opts.settleMs >= 0) {
+    params.set('settle_ms', String(Math.round(opts.settleMs)));
+  }
+  if (opts?.includeScan) {
+    params.set('include_scan', '1');
+  }
+  if (opts?.scenario) {
+    params.set('scenario', opts.scenario);
+  }
+  const qs = params.toString();
+  const path = `/leaks/dns/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`;
+  return request<DNSLeakResult>(path, { cache: 'no-store' }, 15_000, locale);
+};
 
 export const getBrowserExit = (locale?: Locale) =>
   request<IPIntel>('/ip', { cache: 'no-store' }, 15_000, locale);

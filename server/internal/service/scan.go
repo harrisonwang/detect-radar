@@ -69,12 +69,12 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			repCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+			repCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
 			defer cancel()
 			rep = s.reputation.Check(repCtx, clientIP)
 		}()
 	}
-	intel, err = s.ipIntel.Lookup(ctx, clientIP, LookupOptions{})
+	intel, err = s.ipIntel.Lookup(ctx, clientIP, LookupOptions{RadarWait: 1000 * time.Millisecond})
 	wg.Wait()
 	if err != nil || intel == nil {
 		intel = &model.IPIntel{IP: clientIP}
@@ -105,8 +105,22 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 
 	resp.Analysis.Consistency = s.consistency.Evaluate(browserFrom(req), intel)
 	resp.Analysis.Privacy = buildPrivacy(req, clientIP, intel)
-	s.refineWebRTCPrivacy(ctx, &resp.Analysis.Privacy, req.Leaks.WebRTC, clientIP, intel)
-	s.refineIPv6Privacy(ctx, &resp.Analysis.Privacy, req.Leaks.IPv6, intel)
+	webrtcPA := resp.Analysis.Privacy
+	ipv6PA := resp.Analysis.Privacy
+	var privacyWG sync.WaitGroup
+	privacyWG.Add(2)
+	go func() {
+		defer privacyWG.Done()
+		s.refineWebRTCPrivacy(ctx, &webrtcPA, req.Leaks.WebRTC, clientIP, intel)
+	}()
+	go func() {
+		defer privacyWG.Done()
+		s.refineIPv6Privacy(ctx, &ipv6PA, req.Leaks.IPv6, intel)
+	}()
+	privacyWG.Wait()
+	resp.Analysis.Privacy.WebRTC = webrtcPA.WebRTC
+	resp.Analysis.Privacy.IPv6 = ipv6PA.IPv6
+	resp.Analysis.Privacy.OverallStatus = privacyOverallStatus(resp.Analysis.Privacy)
 	resp.Analysis.Fingerprint = buildFingerprint(req)
 	resp.Analysis.Automation = buildAutomation(req)
 
@@ -487,7 +501,7 @@ func (s *ScanService) refineIPv6Privacy(
 		v6Intel = exitIntel
 	} else {
 		var lErr error
-		v6Intel, lErr = s.ipIntel.Lookup(lookupCtx, addr.String(), LookupOptions{LocalOnly: true})
+		v6Intel, lErr = s.ipIntel.Lookup(lookupCtx, addr.String(), LookupOptions{LocalOnly: true, RadarMode: RadarSkip})
 		if lErr != nil || v6Intel == nil || v6Intel.Country == "" || v6Intel.Country == "LOCAL" {
 			return
 		}
@@ -501,7 +515,7 @@ func (s *ScanService) refineIPv6Privacy(
 	}
 	if v4Str != "" && (compareIntel == nil || exitIsV6) {
 		if v4Addr, v4Err := netip.ParseAddr(v4Str); v4Err == nil && v4Addr.Is4() && v4Addr.IsGlobalUnicast() {
-			if v4Intel, lErr := s.ipIntel.Lookup(lookupCtx, v4Addr.String(), LookupOptions{LocalOnly: true}); lErr == nil && v4Intel != nil && v4Intel.Country != "" && v4Intel.Country != "LOCAL" {
+			if v4Intel, lErr := s.ipIntel.Lookup(lookupCtx, v4Addr.String(), LookupOptions{LocalOnly: true, RadarMode: RadarSkip}); lErr == nil && v4Intel != nil && v4Intel.Country != "" && v4Intel.Country != "LOCAL" {
 				compareIntel = v4Intel
 			}
 		}
@@ -509,9 +523,6 @@ func (s *ScanService) refineIPv6Privacy(
 
 	exitGeo := geoBucket(compareIntel)
 	v6Geo := geoBucket(v6Intel)
-	if exitGeo == "" || v6Geo == "" {
-		return
-	}
 
 	var exitASN, v6ASN string
 	if compareIntel != nil {
@@ -523,6 +534,14 @@ func (s *ScanService) refineIPv6Privacy(
 	v6Access := isAccessIntel(v6Intel)
 	v6ProxyOrHosting := isHostingOrProxyIntel(v6Intel)
 	exitProxyOrHosting := isHostingOrProxyIntel(compareIntel)
+
+	if exitGeo == "" || v6Geo == "" {
+		if exitProxyOrHosting && v6Access && !sameASN {
+			pa.IPv6 = model.PrivacyIPv6{Status: "danger", Address: addr.String()}
+			pa.OverallStatus = privacyOverallStatus(*pa)
+		}
+		return
+	}
 
 	crossRegion := exitGeo != v6Geo
 	sameRegionProxyBypass := !crossRegion && exitProxyOrHosting && !sameASN

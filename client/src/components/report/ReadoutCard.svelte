@@ -3,17 +3,20 @@
   import type { ReadoutRow, SignalState } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
   import { specialistToolFromHref, trackEvent } from '../../lib/analytics';
+  import type { IconName } from '../../lib/icons';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
     title: string;
-    icon: string;
+    icon: IconName;
     rows: ReadoutRow[];
     state: SignalState;
     referenceOnly?: boolean;
     isScanning?: boolean;
     settled?: boolean;
     active?: boolean;
+    skeletonRows?: number;
   }
   let {
     locale = 'zh-CN',
@@ -25,6 +28,7 @@
     isScanning = false,
     settled = false,
     active = false,
+    skeletonRows = 3,
   }: Props = $props();
   let m = $derived(getMessages(locale));
 </script>
@@ -32,7 +36,7 @@
 <div class="glass-card rounded-xl p-5 h-full" class:scan-focus={active}>
   <header class="flex items-center justify-between mb-3.5">
     <div class="flex items-center gap-2.5">
-      <i class="fa-solid {icon} text-(--slate-400) text-sm"></i>
+      <Icon name={icon} class="text-(--slate-400) text-sm" />
       <p class="text-sm font-semibold text-white tracking-wide">{title}</p>
     </div>
     {#if referenceOnly && !isScanning && rows.length > 0}
@@ -44,7 +48,7 @@
 
   {#if isScanning && !settled}
     <div class="space-y-3.5">
-      {#each Array(3) as _}
+      {#each Array(skeletonRows) as _}
         <div class="flex items-center justify-between">
           <div class="h-3.5 w-16 bg-slate-800 rounded animate-pulse"></div>
           <div class="h-3.5 w-20 bg-slate-800/60 rounded animate-pulse"></div>

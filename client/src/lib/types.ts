@@ -87,6 +87,7 @@ export interface ScanRequest {
   leaks: Record<string, unknown>;
   fpjs_audit?: FPJSAudit;
   network?: { rtt?: CollectorResult<RTTData> };
+  create_dns_test?: boolean;
 }
 
 export type RiskLevel = 'safe' | 'low' | 'medium' | 'high' | 'critical';
@@ -228,6 +229,7 @@ export interface ScanResponse {
   server_data: ScanServerData;
   processed_at: string;
   processing_time_ms: number;
+  dns_test?: DNSLeakTestResponse;
 }
 
 export interface DNSLeakTestResponse {
@@ -255,6 +257,7 @@ export interface DNSLeakResult {
   actual_countries: string[];
   recommendation: string;
   assessment?: DNSVerdict;
+  scan?: ScanResponse;
 }
 
 export interface DNSVerdict {

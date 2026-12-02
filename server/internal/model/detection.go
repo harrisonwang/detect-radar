@@ -48,6 +48,7 @@ type DNSLeakResult struct {
 	ActualCountries []string               `json:"actual_countries"`
 	Recommendation  string                 `json:"recommendation"`
 	Assessment      *dnsassessment.Verdict `json:"assessment,omitempty"`
+	Scan            *ScanResponse          `json:"scan,omitempty"`
 }
 
 type BrowserInfo struct {

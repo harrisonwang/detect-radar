@@ -97,14 +97,19 @@ func parseCardOptions(c *fiber.Ctx) cardOptions {
 	}
 }
 
-func (h *IPIntelHandler) resolveLocalClientIPIntel(c *fiber.Ctx) (*model.IPIntel, error) {
+func (h *IPIntelHandler) resolveLocalClientIPIntel(c *fiber.Ctx, showRadar bool) (*model.IPIntel, error) {
 	clientIP := util.CanonicalIP(c.IP())
 	if util.IsPrivateIP(clientIP) {
 		return privateIPResponse(clientIP), nil
 	}
+	radarMode := service.RadarCacheOnly
+	if !showRadar {
+		radarMode = service.RadarSkip
+	}
 	return h.svc.Lookup(c.Context(), clientIP, service.LookupOptions{
 		DeepScan:  false,
 		LocalOnly: true,
+		RadarMode: radarMode,
 	})
 }
 
@@ -118,7 +123,7 @@ func (h *IPIntelHandler) GetMyIPCardSVG(c *fiber.Ctx) error {
 	c.Set("Cross-Origin-Resource-Policy", "cross-origin")
 	c.Set("Vary", "Accept-Language")
 
-	intel, err := h.resolveLocalClientIPIntel(c)
+	intel, err := h.resolveLocalClientIPIntel(c, opts.ShowRadar)
 	if err != nil {
 		return c.Status(fiber.StatusOK).SendString(renderErrorCardSVG(opts))
 	}

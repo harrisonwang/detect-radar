@@ -88,7 +88,7 @@ func setNoStoreHeaders(c *fiber.Ctx) {
 	c.Set("Expires", "0")
 }
 
-func (h *IPIntelHandler) resolveClientIPIntel(c *fiber.Ctx) (*model.IPIntel, error) {
+func (h *IPIntelHandler) resolveClientIPIntel(c *fiber.Ctx, radarWait time.Duration) (*model.IPIntel, error) {
 	clientIP := util.CanonicalIP(c.IP())
 
 	if util.IsPrivateIP(clientIP) {
@@ -100,6 +100,12 @@ func (h *IPIntelHandler) resolveClientIPIntel(c *fiber.Ctx) (*model.IPIntel, err
 		DeepScan:  deepScan,
 		LocalOnly: !deepScan,
 	}
+	if !c.QueryBool("radar", true) {
+		opts.RadarMode = service.RadarSkip
+	} else {
+		opts.RadarMode = service.RadarDefault
+		opts.RadarWait = radarWait
+	}
 	if deepScan {
 		opts.PreferSource = c.Query("source", "")
 	}
@@ -108,7 +114,7 @@ func (h *IPIntelHandler) resolveClientIPIntel(c *fiber.Ctx) (*model.IPIntel, err
 }
 
 func (h *IPIntelHandler) GetMyIPIntel(c *fiber.Ctx) error {
-	intel, err := h.resolveClientIPIntel(c)
+	intel, err := h.resolveClientIPIntel(c, 800*time.Millisecond)
 	if err != nil {
 		return util.InternalError(c, err.Error())
 	}
@@ -159,7 +165,7 @@ func (h *IPIntelHandler) GetMyIPText(c *fiber.Ctx) error {
 			rep = h.reputationCheck(repCtx, ip)
 		}(clientIP)
 	}
-	intel, err = h.resolveClientIPIntel(c)
+	intel, err = h.resolveClientIPIntel(c, 1200*time.Millisecond)
 	wg.Wait()
 	if err != nil {
 		if lang == util.LangEN {

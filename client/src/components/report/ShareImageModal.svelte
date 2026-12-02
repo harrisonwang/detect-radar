@@ -8,6 +8,7 @@
     triggerBlobDownload,
     type ShareImagePreview,
   } from '../../lib/shareImage';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     preview: ShareImagePreview | null;
@@ -113,7 +114,7 @@
           aria-label={sm.close}
           onclick={onClose}
         >
-          <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+          <Icon name="xmark" class="text-sm" />
         </button>
       </div>
 
@@ -156,7 +157,7 @@
             disabled={sharing}
             onclick={handleNativeShare}
           >
-            <i class="fa-solid fa-share-nodes text-xs" aria-hidden="true"></i>
+            <Icon name="share-nodes" class="text-xs" />
             <span>{sm.nativeShare}</span>
           </button>
         {/if}
@@ -165,7 +166,7 @@
           class="share-modal-secondary"
           onclick={handleDownload}
         >
-          <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+          <Icon name="download" class="text-xs" />
           <span>{sm.download}</span>
         </button>
       </div>

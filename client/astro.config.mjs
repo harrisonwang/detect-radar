@@ -1,6 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import { access, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -104,6 +104,98 @@ export default defineConfig({
           }
           const source = hasMultipleShards ? 'sitemap-index.xml' : 'sitemap-0.xml';
           await copyFile(new URL(source, dir), new URL('sitemap.xml', dir));
+
+          const distRoot = fileURLToPath(dir);
+          const staticDepsCache = new Map();
+          const STATIC_IMPORT_RE =
+            /(?:^|[;}\n])\s*import(?:\s*(?:\{[^}]*\}|\*\s*as\s+[\w$]+|[\w$]+(?:\s*,\s*(?:\{[^}]*\}|\*\s*as\s+[\w$]+))?)\s*from\s*)?["'](\.[^"']+\.js)["']/g;
+          /** @param {string} assetUrl */
+          const getStaticDeps = async (assetUrl) => {
+            if (staticDepsCache.has(assetUrl)) return staticDepsCache.get(assetUrl);
+            const fullPath = path.join(distRoot, assetUrl.replace(/^\/+/, ''));
+            /** @type {string[]} */
+            let deps = [];
+            try {
+              const code = await readFile(fullPath, 'utf8');
+              const seen = new Set();
+              for (const match of code.matchAll(STATIC_IMPORT_RE)) {
+                const resolved = new URL(match[1], `https://detectradar.local${assetUrl}`).pathname;
+                if (resolved.startsWith('/_astro/') && resolved.endsWith('.js') && !seen.has(resolved)) {
+                  seen.add(resolved);
+                  deps.push(resolved);
+                }
+              }
+            } catch {
+              deps = [];
+            }
+            staticDepsCache.set(assetUrl, deps);
+            return deps;
+          };
+
+          /** @type {string[]} */
+          const htmlFiles = [];
+          /** @param {string} currentDir */
+          const collectHtml = async (currentDir) => {
+            const entries = await readdir(currentDir, { withFileTypes: true });
+            for (const entry of entries) {
+              const fullPath = path.join(currentDir, entry.name);
+              if (entry.isDirectory()) {
+                await collectHtml(fullPath);
+              } else if (entry.isFile() && entry.name.endsWith('.html')) {
+                htmlFiles.push(fullPath);
+              }
+            }
+          };
+          await collectHtml(distRoot);
+
+          for (const htmlFile of htmlFiles) {
+            const html = await readFile(htmlFile, 'utf8');
+            const queue = [];
+            const visited = new Set();
+            for (const islandMatch of html.matchAll(/<astro-island\b[^>]*>/g)) {
+              const tag = islandMatch[0];
+              if (!/\bclient=["']load["']/.test(tag)) continue;
+              const comp = tag.match(/\bcomponent-url=["']([^"']+)["']/)?.[1];
+              const rend = tag.match(/\brenderer-url=["']([^"']+)["']/)?.[1];
+              for (const entryUrl of [comp, rend]) {
+                if (entryUrl && entryUrl.startsWith('/_astro/') && entryUrl.endsWith('.js') && !visited.has(entryUrl)) {
+                  visited.add(entryUrl);
+                  queue.push(entryUrl);
+                }
+              }
+            }
+            if (queue.length === 0) continue;
+
+            for (let i = 0; i < queue.length; i++) {
+              const deps = await getStaticDeps(queue[i]);
+              for (const dep of deps) {
+                if (!visited.has(dep)) {
+                  visited.add(dep);
+                  queue.push(dep);
+                }
+              }
+            }
+
+            const headEnd = html.indexOf('</head>');
+            if (headEnd === -1) continue;
+            const headHtml = html.slice(0, headEnd);
+            const preloads = queue
+              .filter((href) => !headHtml.includes(`href="${href}"`) || !new RegExp(`<link[^>]+rel=["']modulepreload["'][^>]+href=["']${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(headHtml))
+              .map((href) => `<link rel="modulepreload" href="${href}">`)
+              .join('');
+            if (!preloads) continue;
+
+            let insertPos = headEnd;
+            const stylesheetMatches = [...headHtml.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/g)];
+            if (stylesheetMatches.length > 0) {
+              const last = stylesheetMatches[stylesheetMatches.length - 1];
+              if (last.index !== undefined) {
+                insertPos = last.index + last[0].length;
+              }
+            }
+            const nextHtml = html.slice(0, insertPos) + preloads + html.slice(insertPos);
+            await writeFile(htmlFile, nextHtml, 'utf8');
+          }
 
           const repoModulesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'modules');
           const distModulesDir = fileURLToPath(new URL('modules/', dir));

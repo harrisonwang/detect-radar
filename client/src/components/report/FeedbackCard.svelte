@@ -3,6 +3,7 @@
   import { fade, scale } from 'svelte/transition';
   import { getMessages, type Locale } from '../../i18n';
   import { submitScanFeedback, type FeedbackCategory } from '../../lib/api';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -102,7 +103,7 @@
     onclick={openModal}
     class="text-xs text-(--slate-500) hover:text-(--slate-300) transition-colors cursor-pointer inline-flex items-center gap-1.5"
   >
-    <i class="fa-regular fa-flag"></i> {fb.trigger}
+    <Icon name="flag" /> {fb.trigger}
   </button>
 </div>
 
@@ -126,7 +127,7 @@
     >
       {#if submitted}
         <div class="text-center py-4">
-          <i class="fa-solid fa-circle-check text-2xl" style="color:var(--sig)"></i>
+          <Icon name="circle-check" class="text-2xl" style="color:var(--sig)" />
           <p id="feedback-modal-title" class="mt-3 text-sm text-(--slate-200) leading-relaxed">
             {fb.received}
           </p>
@@ -180,7 +181,7 @@
               class="w-full bg-transparent px-3 py-2.5 text-xs leading-relaxed text-(--slate-200) placeholder:text-(--slate-500) focus:outline-none resize-none block"
             ></textarea>
             <div class="border-t border-white/[0.06] bg-white/[0.015] px-3 py-2 flex items-center gap-2">
-              <i class="fa-regular fa-envelope text-xs text-(--slate-500) shrink-0"></i>
+              <Icon name="envelope" class="text-xs text-(--slate-500) shrink-0" />
               <input
                 type="email"
                 autocomplete="email"
@@ -195,7 +196,7 @@
 
           {#if submitFailed}
             <p role="alert" class="mt-2 text-xs flex items-center gap-1.5" style="color:var(--leak)">
-              <i class="fa-solid fa-triangle-exclamation"></i> {fb.failed}
+              <Icon name="triangle-exclamation" /> {fb.failed}
             </p>
           {/if}
 
@@ -214,7 +215,7 @@
               class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {#if submitting}
-                <i class="fa-solid fa-spinner fa-spin"></i> {fb.submitting}
+                <Icon name="spinner" class="animate-spin" /> {fb.submitting}
               {:else if submitFailed}
                 {fb.retry}
               {:else}

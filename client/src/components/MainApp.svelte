@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
+  import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import RadarCard from './report/RadarCard.svelte';
   import DiagnosisCard from './report/DiagnosisCard.svelte';
@@ -32,7 +33,7 @@
     upsertScanSnapshot,
     type ScanSnapshot,
   } from '../lib/scanHistory';
-  import { renderShareCard, type ShareCardLayout } from '../lib/shareCard';
+  import type { ShareCardLayout } from '../lib/shareCard';
   import {
     buildShareFilename,
     deliverShareImage,
@@ -45,7 +46,7 @@
     formatHomeForumMarkdown,
     formatHomeShareText,
   } from '../lib/shareSummary';
-  import type { CompareSession, CompareUIStatus, ScanRequest, ScanScenario } from '../lib/types';
+  import type { CompareSession, CompareUIStatus, DNSLeakTestResponse, ScanRequest, ScanScenario } from '../lib/types';
 
   interface Props {
     locale?: Locale;
@@ -370,23 +371,28 @@
       onStageComplete?.('consistency');
       return value;
     });
-    const leaksPromise = collectLeaks(locale).then((value) => {
+    const fpjsPromise = collectFingerprintAudit();
+    const [fingerprint, environment, fpjs] = await Promise.all([
+      fingerprintPromise,
+      environmentPromise,
+      fpjsPromise,
+    ]);
+    onStageComplete?.('environment');
+
+    let resolveFamily!: (family: '4' | '6' | null) => void;
+    const primaryFamilyPromise = new Promise<'4' | '6' | null>((resolve) => {
+      resolveFamily = resolve;
+    });
+    const rttPromise = collectRTT({
+      onIPFamily: (family) => resolveFamily(family),
+    }).finally(() => resolveFamily(null));
+
+    const leaksPromise = collectLeaks(locale, primaryFamilyPromise).then((value) => {
       onStageComplete?.('leak');
       return value;
     });
-    const fpjsPromise = collectFingerprintAudit();
-    const environmentReady = Promise.all([fingerprintPromise, fpjsPromise]).then(() => {
-      onStageComplete?.('environment');
-    });
 
-    const [fingerprint, environment, leaks, fpjs] = await Promise.all([
-      fingerprintPromise,
-      environmentPromise,
-      leaksPromise,
-      fpjsPromise,
-    ]);
-    await environmentReady;
-    const rtt = await collectRTT();
+    const [rtt, leaks] = await Promise.all([rttPromise, leaksPromise]);
     return { collectors: { fingerprint, environment, leaks, network: { rtt } }, fpjs };
   }
 
@@ -394,6 +400,7 @@
     return {
       scan_id: crypto?.randomUUID ? crypto.randomUUID() : `scan_${Date.now()}`,
       scenario,
+      create_dns_test: true,
       fingerprint: s.collectors.fingerprint as Record<string, unknown>,
       environment: s.collectors.environment as Record<string, unknown>,
       leaks: s.collectors.leaks as Record<string, unknown>,
@@ -434,10 +441,24 @@
       completeStage('identity');
       queueReadyReveals();
 
-      await enrichDNS();
+      await enrichDNS(resp.dns_test);
       dnsPending = false;
-      revealDimension('leak');
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 440));
+      revealTimers.forEach((timer) => window.clearTimeout(timer));
+      revealTimers = [];
+      (['identity', 'consistency', 'environment', 'leak'] as DimensionKey[]).forEach((key) => {
+        if (!revealedKeys.includes(key)) {
+          revealedKeys = [...revealedKeys, key];
+        }
+      });
+      scanStage = 'leak';
+      const settleDelay =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+          ? 0
+          : 200;
+      if (settleDelay > 0) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, settleDelay));
+      }
       completeStage('analysis');
       scanStage = 'complete';
       isScanning = false;
@@ -446,6 +467,8 @@
         if (snap) scanHistory = upsertScanSnapshot(scanHistory, snap);
       }
     } catch (err) {
+      revealTimers.forEach((timer) => window.clearTimeout(timer));
+      revealTimers = [];
       const msg = friendlyError(err);
       scanError = msg;
       report = null;
@@ -456,14 +479,18 @@
     }
   }
 
-  async function enrichDNS() {
+  async function enrichDNS(dnsTest?: DNSLeakTestResponse) {
     try {
       const scanId = report?.meta.scanId;
-      const dns = await collectDNSLeak(scanId, locale);
-      if (!report || !scanId || dns.status !== 'success' || !dns.data || dns.data.resolvers.length === 0) return;
       const targetScenario = scenario;
-      let updated = await api.getScan(scanId, targetScenario, locale);
-      if (scenario !== targetScenario) {
+      const dns = await collectDNSLeak(scanId, locale, {
+        initialTest: dnsTest,
+        includeScan: true,
+        scenario: targetScenario,
+      });
+      if (!report || !scanId || dns.status !== 'success' || !dns.data || dns.data.resolvers.length === 0) return;
+      let updated = dns.scan && scenario === targetScenario ? dns.scan : undefined;
+      if (!updated || updated.scenario !== scenario) {
         updated = await api.getScan(scanId, scenario, locale);
       }
       if (report?.meta.scanId === scanId && lastSignals) {
@@ -608,6 +635,7 @@
       isCapturing = true;
       startCaptureProgress();
       toast?.dismiss();
+      const { renderShareCard } = await import('../lib/shareCard');
       const blob = await renderShareCard(report, {
         riskLabel: riskText(report.riskLevel),
         locale,
@@ -634,6 +662,7 @@
     if (!report || !sharePreview || switchingShareLayout || sharePreview.layout === nextLayout) return;
     switchingShareLayout = true;
     try {
+      const { renderShareCard } = await import('../lib/shareCard');
       const blob = await renderShareCard(report, {
         riskLabel: riskText(report.riskLevel),
         locale,
@@ -762,7 +791,7 @@
 
     {#if scanError}
       <div class="glass-card rounded-xl p-8 text-center">
-        <i class="fa-solid fa-plug-circle-xmark text-2xl mb-3" style="color:var(--leak)"></i>
+        <Icon name="plug-circle-xmark" class="text-2xl mb-3" style="color:var(--leak)" />
         <p class="text-[15px] text-white">{m.home.errors.incomplete}</p>
         <p class="mt-1.5 text-xs text-(--slate-500) max-w-md mx-auto">{scanError}</p>
         <button
@@ -801,33 +830,36 @@
         <ReadoutCard
           {locale}
           title={m.home.groups.consistency}
-          icon="fa-globe"
+          icon="globe"
           rows={report?.consistency ?? []}
           state={report?.groups[1]?.state ?? 'unknown'}
           referenceOnly={scenario === 'daily'}
           isScanning={isScanning}
           settled={revealedKeys.includes('consistency')}
           active={activeDimension === 'consistency'}
+          skeletonRows={2}
         />
         <ReadoutCard
           {locale}
           title={m.home.groups.leak}
-          icon="fa-shield-halved"
+          icon="shield-halved"
           rows={report?.leaks ?? []}
           state={report?.groups[2]?.state ?? 'unknown'}
           isScanning={isScanning}
           settled={revealedKeys.includes('leak')}
           active={activeDimension === 'leak'}
+          skeletonRows={3}
         />
         <ReadoutCard
           {locale}
           title={m.home.groups.environment}
-          icon="fa-fingerprint"
+          icon="fingerprint"
           rows={report?.environment ?? []}
           state={report?.groups[3]?.state ?? 'unknown'}
           isScanning={isScanning}
           settled={revealedKeys.includes('environment')}
           active={activeDimension === 'environment'}
+          skeletonRows={5}
         />
       </div>
 

@@ -28,6 +28,7 @@
   import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
   import { renderSplitShareCard } from '../lib/toolShareCard';
   import type { CompareSession, CompareUIStatus, SplitExitGeo } from '../lib/types';
+  import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ResultShareBar from './report/ResultShareBar.svelte';
@@ -545,7 +546,7 @@
       <div class="flex flex-wrap items-center gap-2 shrink-0" data-nosnippet>
         {#if baseline}
           <button type="button" class="tc-charm" onclick={handlePinBaseline}>
-            <i class="fa-solid fa-bookmark text-[11px] text-(--radar-400)" aria-hidden="true"></i>
+            <Icon name="bookmark" class="text-[11px] text-(--radar-400)" />
             <span>{p.updateBaseline}</span>
           </button>
           <button type="button" class="tc-subtle-btn" onclick={handleClearBaseline}>
@@ -553,7 +554,7 @@
           </button>
         {:else}
           <button type="button" class="tc-charm" onclick={handlePinBaseline}>
-            <i class="fa-regular fa-bookmark text-[11px] text-(--slate-400)" aria-hidden="true"></i>
+            <Icon name="bookmark-regular" class="text-[11px] text-(--slate-400)" />
             <span>{p.pinBaseline}</span>
           </button>
         {/if}
@@ -586,7 +587,7 @@
           </div>
           {#if status === 'done' && lastDiffSummary}
             <p class="split-diff-line flex flex-wrap items-center gap-1.5">
-              <i class="fa-solid fa-arrow-right-arrow-left text-[11px] text-(--slate-500)" aria-hidden="true"></i>
+              <Icon name="arrow-right-arrow-left" class="text-[11px] text-(--slate-500)" />
               <span class="text-(--slate-400)">{p.vsLastLabel}</span>
               <span
                 class="font-medium"
@@ -625,10 +626,10 @@
                   {#if compareRemainingSec > 0}
                     <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(compareRemainingSec)}</span>
                   {/if}
-                  <i
-                    class="fa-solid fa-chevron-down text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
-                    aria-hidden="true"
-                  ></i>
+                  <Icon
+                    name="chevron-down"
+                    class="text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
+                  />
                 </button>
                 <button
                   type="button"
@@ -636,7 +637,7 @@
                   aria-label={tcCopy.close}
                   onclick={resetCompareState}
                 >
-                  <i class="fa-solid fa-xmark text-[11px]" aria-hidden="true"></i>
+                  <Icon name="xmark" class="text-[11px]" />
                 </button>
               </div>
             {:else if compareStatus === 'completed' && completedTerminal}
@@ -651,7 +652,7 @@
                   aria-label={tcCopy.close}
                   onclick={resetCompareState}
                 >
-                  <i class="fa-solid fa-xmark text-[11px]" aria-hidden="true"></i>
+                  <Icon name="xmark" class="text-[11px]" />
                 </button>
               </div>
             {:else}
@@ -697,7 +698,7 @@
                 >
                   <code>{displayCommand}</code>
                   <span class="tc-popover-copy">
-                    <i class="{compareAutoCopied ? 'fa-solid fa-check' : 'fa-regular fa-copy'} text-[10px]" aria-hidden="true"></i>
+                    <Icon name={compareAutoCopied ? 'check' : 'copy'} class="text-[10px]" />
                     <span>{compareAutoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
                   </span>
                 </button>
@@ -713,7 +714,7 @@
               revealed = !revealed;
             }}
           >
-            <i class="fa-regular {revealed ? 'fa-eye-slash' : 'fa-eye'} text-[11px] text-(--slate-400)" aria-hidden="true"></i>
+            <Icon name={revealed ? 'eye-slash' : 'eye'} class="text-[11px] text-(--slate-400)" />
             <span>{revealed ? p.hideIP : p.showIP}</span>
           </button>
         </div>
@@ -764,7 +765,7 @@
 
   <aside class="glass-card split-info-card mt-4" aria-labelledby="split-info-title">
     <p class="split-info-heading" id="split-info-title">
-      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <Icon name="circle-info" />
       <span>{m.common.howItWorks}</span>
     </p>
     <ul class="split-rule-note">
@@ -799,7 +800,7 @@
     font-size: 0.8125rem;
     font-weight: 500;
   }
-  .split-info-heading i {
+  .split-info-heading :global(.dr-icon) {
     font-size: 0.75rem;
   }
   .split-rule-note {

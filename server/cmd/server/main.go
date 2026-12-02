@@ -23,6 +23,7 @@ import (
 	"detect-radar/internal/repository"
 	"detect-radar/internal/service"
 	"detect-radar/internal/telemetry"
+	"detect-radar/internal/util"
 )
 
 type Services struct {
@@ -227,6 +228,13 @@ func setupRoutes(app *fiber.App, services *Services) {
 				services.RTTProbes.RecordWithMeta(probeID, c.Get("X-TCP-RTT"), metaPtr)
 			}
 		}
+		if ip := util.CanonicalIP(c.IP()); util.IsGlobalPublicIP(ip) {
+			if strings.Contains(ip, ":") {
+				c.Set("X-IP-Family", "6")
+			} else {
+				c.Set("X-IP-Family", "4")
+			}
+		}
 		c.Set("Cache-Control", "no-store")
 		return c.SendStatus(fiber.StatusNoContent)
 	})
@@ -240,6 +248,7 @@ func setupRoutes(app *fiber.App, services *Services) {
 	api.Get("/ip/reputation", reputationHandler.GetCurrentReputation)
 
 	scanHandler := handler.NewScanHandler(services.Scan, services.Journal)
+	scanHandler.SetDNSService(services.DNS)
 	api.Post("/scans", scanHandler.CreateScan)
 	api.Get("/scans/:id", scanHandler.GetScan)
 	api.Post("/scans/:id/feedback", scanHandler.SubmitFeedback)

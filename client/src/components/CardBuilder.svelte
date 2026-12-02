@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getMessages, type Locale } from '../i18n';
   import { trackEvent } from '../lib/analytics';
+  import Icon from './Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -102,7 +103,7 @@
           onclick={refreshPreview}
           class="inline-flex items-center gap-1.5 text-xs font-mono text-(--slate-400) hover:text-(--radar-400) transition cursor-pointer"
         >
-          <i class="fa-solid fa-rotate-right text-[11px]" aria-hidden="true"></i>
+          <Icon name="rotate-right" class="text-[11px]" />
           <span>{m.refreshPreview}</span>
         </button>
       </div>
@@ -160,7 +161,7 @@
             style:border-color="rgba(74, 222, 128, 0.35)"
             style:color="var(--radar-400)"
           >
-            <i class={copied ? 'fa-solid fa-check text-xs' : 'fa-regular fa-copy text-xs'} aria-hidden="true"></i>
+            <Icon name={copied ? 'check' : 'copy'} class="text-xs" />
             <span>{copied ? m.copiedBtn : m.copyBtn}</span>
           </button>
           <a
@@ -170,7 +171,7 @@
             class="inline-flex items-center gap-1 text-xs font-mono text-(--slate-400) hover:text-white underline decoration-slate-700 underline-offset-4"
           >
             <span>{m.openSvg}</span>
-            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+            <Icon name="arrow-up-right-from-square" class="text-[10px]" />
           </a>
         </div>
       </div>

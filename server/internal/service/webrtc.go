@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 
 	"detect-radar/internal/model"
@@ -268,7 +269,7 @@ func AssessWebRTCWithLang(ctx context.Context, ipIntel *IPIntelService, exitIP s
 		if exitErr == nil && util.IsGlobalPublicIP(canonicalExit) {
 			if exitIntel == nil && ipIntel != nil {
 				lookupCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-				exitIntel, _ = ipIntel.Lookup(lookupCtx, canonicalExit, LookupOptions{LocalOnly: true})
+				exitIntel, _ = ipIntel.Lookup(lookupCtx, canonicalExit, LookupOptions{LocalOnly: true, RadarMode: RadarSkip})
 				cancel()
 			}
 			exitInfo := webrtcNetworkInfo(canonicalExit, exitIntel, "", lang)
@@ -291,9 +292,38 @@ func AssessWebRTCWithLang(ctx context.Context, ipIntel *IPIntelService, exitIP s
 	lookupCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 
+	candAddrs := make([]netip.Addr, len(publicIPs))
+	candParsed := make([]bool, len(publicIPs))
+	candIntels := make([]*model.IPIntel, len(publicIPs))
+	exitUnmapped := exitAddr.Unmap()
+
+	var wg sync.WaitGroup
 	if exitIntel == nil && ipIntel != nil {
-		exitIntel, _ = ipIntel.Lookup(lookupCtx, canonicalExit, LookupOptions{LocalOnly: true})
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			exitIntel, _ = ipIntel.Lookup(lookupCtx, canonicalExit, LookupOptions{LocalOnly: true, RadarMode: RadarSkip})
+		}()
 	}
+	for i, candIP := range publicIPs {
+		candAddr, err := netip.ParseAddr(candIP)
+		if err != nil {
+			continue
+		}
+		candAddr = candAddr.Unmap()
+		candAddrs[i] = candAddr
+		candParsed[i] = true
+		if candAddr == exitUnmapped || sameIPv6Prefix64Addr(candAddr, exitAddr) || ipIntel == nil {
+			continue
+		}
+		wg.Add(1)
+		go func(idx int, ip string) {
+			defer wg.Done()
+			candIntels[idx], _ = ipIntel.Lookup(lookupCtx, ip, LookupOptions{LocalOnly: true, RadarMode: RadarSkip})
+		}(i, candIP)
+	}
+	wg.Wait()
+
 	exitInfo := webrtcNetworkInfo(canonicalExit, exitIntel, "", lang)
 	res.Exit = &exitInfo
 
@@ -302,13 +332,12 @@ func AssessWebRTCWithLang(ctx context.Context, ipIntel *IPIntelService, exitIP s
 	hasSameNetwork := false
 	allSuspectsProxyOrHosting := true
 
-	for _, candIP := range publicIPs {
-		candAddr, err := netip.ParseAddr(candIP)
-		if err != nil {
+	for i, candIP := range publicIPs {
+		if !candParsed[i] {
 			continue
 		}
-		candAddr = candAddr.Unmap()
-		if candAddr == exitAddr.Unmap() {
+		candAddr := candAddrs[i]
+		if candAddr == exitUnmapped {
 			res.Candidates = append(res.Candidates, webrtcNetworkInfo(candIP, exitIntel, "matches-exit", lang))
 			continue
 		}
@@ -318,10 +347,7 @@ func AssessWebRTCWithLang(ctx context.Context, ipIntel *IPIntelService, exitIP s
 			continue
 		}
 
-		var candIntel *model.IPIntel
-		if ipIntel != nil {
-			candIntel, _ = ipIntel.Lookup(lookupCtx, candIP, LookupOptions{LocalOnly: true})
-		}
+		candIntel := candIntels[i]
 		relation := classifyWebRTCCandidate(exitAddr, exitIntel, candAddr, candIntel)
 		res.Candidates = append(res.Candidates, webrtcNetworkInfo(candIP, candIntel, relation, lang))
 		switch relation {

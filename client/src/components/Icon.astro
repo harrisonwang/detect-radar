@@ -1,0 +1,22 @@
+---
+import { ICONS, type IconName } from '../lib/icons';
+
+interface Props {
+  name: IconName;
+  class?: string;
+  style?: string;
+}
+
+const { name, class: className, style } = Astro.props;
+const def = ICONS[name];
+---
+
+<svg
+  class:list={['dr-icon', className]}
+  {style}
+  viewBox={def.viewBox}
+  fill="currentColor"
+  aria-hidden="true"
+>
+  <path d={def.d} />
+</svg>

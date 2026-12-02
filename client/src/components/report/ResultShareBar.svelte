@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getMessages, type Locale } from '../../i18n';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -27,7 +28,7 @@
     disabled={disabled || capturing}
     onclick={onSaveImage}
   >
-    <i class="{capturing ? 'fa-solid fa-spinner fa-spin' : 'fa-regular fa-image'} text-xs" aria-hidden="true"></i>
+    <Icon name={capturing ? 'spinner' : 'image'} class={capturing ? 'animate-spin text-xs' : 'text-xs'} />
     <span>{capturing ? sb.generating : sb.saveImage}</span>
   </button>
   <button
@@ -36,7 +37,7 @@
     disabled={disabled}
     onclick={onCopyText}
   >
-    <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
+    <Icon name="copy" class="text-xs" />
     <span>{sb.copyText}</span>
   </button>
 </div>

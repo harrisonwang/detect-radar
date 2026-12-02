@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getMessages, localePath, type Locale } from '../i18n';
+  import Icon from './Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -13,7 +14,7 @@
     <p>© 2026 DetectRadar.com</p>
     <nav aria-label={m.footer.ariaLabel} class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
       <a href={localePath('/macos/', locale)} class="inline-flex items-center gap-1.5 hover:text-white transition">
-        <i class="fa-brands fa-apple text-[15px] leading-none -translate-y-[0.5px]" aria-hidden="true"></i>
+        <Icon name="apple" class="text-[15px] leading-none -translate-y-[0.5px] shrink-0" />
         <span>{m.footer.macos}</span>
       </a>
       <a href={`${localePath('/macos/', locale)}#modules`} class="hover:text-white transition">{m.footer.proxyPanels}</a>

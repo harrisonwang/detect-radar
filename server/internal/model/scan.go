@@ -10,13 +10,14 @@ type CollectorResult[T any] struct {
 }
 
 type ScanRequest struct {
-	ScanID      string          `json:"scan_id"`
-	Scenario    string          `json:"scenario"`
-	Fingerprint ScanFingerprint `json:"fingerprint"`
-	Environment ScanEnvironment `json:"environment"`
-	Leaks       ScanLeaks       `json:"leaks"`
-	Network     *ScanNetwork    `json:"network,omitempty"`
-	FPJSAudit   *FPJSAudit      `json:"fpjs_audit,omitempty"`
+	ScanID        string          `json:"scan_id"`
+	Scenario      string          `json:"scenario"`
+	Fingerprint   ScanFingerprint `json:"fingerprint"`
+	Environment   ScanEnvironment `json:"environment"`
+	Leaks         ScanLeaks       `json:"leaks"`
+	Network       *ScanNetwork    `json:"network,omitempty"`
+	FPJSAudit     *FPJSAudit      `json:"fpjs_audit,omitempty"`
+	CreateDNSTest bool            `json:"create_dns_test,omitempty"`
 }
 
 type ScanFingerprint struct {
@@ -103,17 +104,18 @@ type FPJSHookAudit struct {
 }
 
 type ScanResponse struct {
-	ScanID           string           `json:"scan_id"`
-	Status           string           `json:"status"`
-	Scenario         string           `json:"scenario,omitempty"`
-	Score            int              `json:"score"`
-	RiskLevel        string           `json:"risk_level"`
-	Diagnosis        []DiagnosisItem  `json:"diagnosis"`
-	Dimensions       []DimensionScore `json:"dimensions"`
-	Analysis         ScanAnalysis     `json:"analysis"`
-	ServerData       ScanServerData   `json:"server_data"`
-	ProcessedAt      string           `json:"processed_at"`
-	ProcessingTimeMs int64            `json:"processing_time_ms"`
+	ScanID           string               `json:"scan_id"`
+	Status           string               `json:"status"`
+	Scenario         string               `json:"scenario,omitempty"`
+	Score            int                  `json:"score"`
+	RiskLevel        string               `json:"risk_level"`
+	Diagnosis        []DiagnosisItem      `json:"diagnosis"`
+	Dimensions       []DimensionScore     `json:"dimensions"`
+	Analysis         ScanAnalysis         `json:"analysis"`
+	ServerData       ScanServerData       `json:"server_data"`
+	ProcessedAt      string               `json:"processed_at"`
+	ProcessingTimeMs int64                `json:"processing_time_ms"`
+	DNSTest          *DNSLeakTestResponse `json:"dns_test,omitempty"`
 }
 
 type DiagnosisItem struct {

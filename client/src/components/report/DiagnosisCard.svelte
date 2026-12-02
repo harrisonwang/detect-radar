@@ -4,6 +4,8 @@
   import { stateVar, stateSoft } from '../../lib/report';
   import type { ScanDiff } from '../../lib/scanHistory';
   import { guideSlugFromHref, specialistToolFromHref, trackEvent } from '../../lib/analytics';
+  import type { IconName } from '../../lib/icons';
+  import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
@@ -154,11 +156,11 @@
     return { kind: 'same' as const };
   });
 
-  let sevMap = $derived<Record<Severity, { color: string; soft: string; label: string; icon: string }>>({
-    leak: { color: 'var(--leak)', soft: 'var(--leak-soft)', label: d.sev.leak, icon: 'fa-triangle-exclamation' },
-    contradiction: { color: 'var(--warn)', soft: 'var(--warn-soft)', label: d.sev.contradiction, icon: 'fa-not-equal' },
-    caution: { color: 'var(--warn)', soft: 'var(--warn-soft)', label: d.sev.caution, icon: 'fa-circle-exclamation' },
-    info: { color: 'var(--unknown)', soft: 'var(--unknown-soft)', label: d.sev.info, icon: 'fa-circle-info' },
+  let sevMap = $derived<Record<Severity, { color: string; soft: string; label: string; icon: IconName }>>({
+    leak: { color: 'var(--leak)', soft: 'var(--leak-soft)', label: d.sev.leak, icon: 'triangle-exclamation' },
+    contradiction: { color: 'var(--warn)', soft: 'var(--warn-soft)', label: d.sev.contradiction, icon: 'not-equal' },
+    caution: { color: 'var(--warn)', soft: 'var(--warn-soft)', label: d.sev.caution, icon: 'circle-exclamation' },
+    info: { color: 'var(--unknown)', soft: 'var(--unknown-soft)', label: d.sev.info, icon: 'circle-info' },
   });
 
   const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
@@ -200,7 +202,7 @@
 
 <div class="glass-card rounded-xl p-6 h-full flex flex-col" class:scan-focus={active}>
   {#if isScanning}
-    <div class="space-y-3">
+    <div class="space-y-3 min-h-[12rem] lg:min-h-0">
       <div class="h-6 w-2/5 bg-slate-800 rounded animate-pulse"></div>
       <div class="h-4 w-4/5 bg-slate-800/70 rounded animate-pulse"></div>
       <div class="h-4 w-3/5 bg-slate-800/50 rounded animate-pulse mt-6"></div>
@@ -218,7 +220,7 @@
       <div class="mt-5 pt-4 border-t border-slate-800 flex-1">
         {#if report.findings.length === 0}
           <div class="flex items-center gap-2 text-sm text-(--slate-300)">
-            <i class="fa-solid fa-circle-check" style="color:var(--sig)"></i> {d.noIssues}
+            <Icon name="circle-check" style="color:var(--sig)" /> {d.noIssues}
           </div>
         {:else}
           <div class="flex items-center justify-between mb-3">
@@ -232,7 +234,7 @@
               {@const href = baseHref ? localePath(baseHref, locale) : undefined}
               <li class="flex items-start gap-2.5">
                 <span class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1" style="color:{m.color}; background:{m.soft}">
-                  <i class="fa-solid {m.icon}"></i>{m.label}
+                  <Icon name={m.icon} />{m.label}
                 </span>
                 <div class="min-w-0 flex-1">
                   {#if href}
@@ -251,7 +253,7 @@
                       }}
                       class="text-sm text-(--slate-200) leading-snug hover:text-(--radar-400) underline decoration-slate-600 underline-offset-4 wrap-anywhere"
                     >
-                      {f.title}<i class="fa-solid fa-arrow-right ml-1.5 text-[10px]" aria-hidden="true"></i>
+                      {f.title}<Icon name="arrow-right" class="ml-1.5 text-[10px]" />
                     </a>
                   {:else}
                     <span class="text-sm text-(--slate-200) leading-snug wrap-anywhere">{f.title}</span>
@@ -271,7 +273,7 @@
           <div class="history-diff-text">
             {#if diffView}
               <span class="history-diff-label">
-                <i class="fa-solid fa-arrow-right-arrow-left text-[10px]" aria-hidden="true"></i>
+                <Icon name="arrow-right-arrow-left" class="text-[10px]" />
                 <span>{h.comparedPrev}</span>
               </span>
               {#if diffView.kind === 'same'}
@@ -283,7 +285,7 @@
                   {:else}
                     <span>{diffView.beforeText}</span>
                   {/if}
-                  <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                  <Icon name="arrow-right" class="text-[10px]" />
                   <strong style="color:{diffView.afterColor}">{diffView.afterText}</strong>
                 </span>
                 {#if diffView.exitNote}
@@ -304,7 +306,7 @@
               class="history-open-btn"
               onclick={onOpenHistory}
             >
-              <i class="fa-solid fa-clock-rotate-left text-[10px]" aria-hidden="true"></i>
+              <Icon name="clock-rotate-left" class="text-[10px]" />
               <span>{h.openBoard(historyCount)}</span>
             </button>
           {/if}
@@ -347,7 +349,7 @@
                 >
                   <span>{d.partnerCodeLabel}</span>
                   <code class="px-1.5 py-0.5 rounded bg-white/5 text-(--slate-300) font-mono text-[11px]">{partner.code}</code>
-                  <i class="fa-regular fa-copy text-[11px]"></i>
+                  <Icon name="copy" class="text-[11px]" />
                 </button>
               {/if}
             </div>

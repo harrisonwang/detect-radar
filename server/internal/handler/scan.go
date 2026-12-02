@@ -13,10 +13,15 @@ import (
 type ScanHandler struct {
 	service *service.ScanService
 	journal *service.Journal
+	dns     *service.DNSService
 }
 
 func NewScanHandler(s *service.ScanService, journal *service.Journal) *ScanHandler {
 	return &ScanHandler{service: s, journal: journal}
+}
+
+func (h *ScanHandler) SetDNSService(dns *service.DNSService) {
+	h.dns = dns
 }
 
 func projectScanResponse(resp *model.ScanResponse, lang string) *model.ScanResponse {
@@ -52,7 +57,13 @@ func (h *ScanHandler) CreateScan(c *fiber.Ctx) error {
 		return storageUnavailable(c, err)
 	}
 	setNoStoreHeaders(c)
-	return c.Status(fiber.StatusCreated).JSON(projectScanResponse(result, util.ResolveLang(c)))
+	projected := projectScanResponse(result, util.ResolveLang(c))
+	if req.CreateDNSTest && h.dns != nil {
+		if dnsTest, dnsErr := h.dns.CreateLeakTest(c.Context(), result.ScanID); dnsErr == nil {
+			projected.DNSTest = dnsTest
+		}
+	}
+	return c.Status(fiber.StatusCreated).JSON(projected)
 }
 
 func (h *ScanHandler) GetScan(c *fiber.Ctx) error {

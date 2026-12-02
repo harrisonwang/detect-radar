@@ -235,17 +235,17 @@
     var usage = String(info.usage_type || '').trim().toLowerCase();
     var raw = String(info.usage_type_raw || '').trim().toLowerCase();
     if (usage === 'private' || raw === 'private' || info.country === 'LOCAL') {
-      return isEN ? 'Private (RSV)' : '内网地址 (RSV)';
+      return isEN ? 'Private' : '内网地址';
     }
     if (isHosting(info)) {
-      return isEN ? 'Datacenter (DCH)' : '数据中心 (DCH)';
+      return isEN ? 'Datacenter' : '数据中心';
     }
-    if (raw === 'residential') return isEN ? 'Residential (RES)' : '住宅 (RES)';
-    if (raw === 'mobile' || info.is_mobile) return isEN ? 'Mobile (MOB)' : '移动 (MOB)';
-    if (raw === 'business') return isEN ? 'Business (COM)' : '商业 (COM)';
-    if (raw === 'education') return isEN ? 'Education (EDU)' : '教育 (EDU)';
-    if (raw === 'government') return isEN ? 'Government (GOV)' : '政府 (GOV)';
-    if (raw === 'satellite') return isEN ? 'Satellite (SAT)' : '卫星 (SAT)';
+    if (raw === 'residential') return isEN ? 'Residential' : '住宅';
+    if (raw === 'mobile' || info.is_mobile) return isEN ? 'Mobile' : '移动网络';
+    if (raw === 'business') return isEN ? 'Business' : '商业';
+    if (raw === 'education') return isEN ? 'Education' : '教育';
+    if (raw === 'government') return isEN ? 'Government' : '政府';
+    if (raw === 'satellite') return isEN ? 'Satellite' : '卫星';
     if (usage === 'isp' || raw === 'isp') return 'ISP';
     return isEN ? 'Unknown' : '未知';
   }
@@ -261,7 +261,7 @@
       tags.push(isEN ? 'Proxy' : '代理');
     }
     if (info && info.is_tor) tags.push('Tor');
-    if (info && info.is_relay) tags.push(isEN ? 'Relay' : '中继 (Relay)');
+    if (info && info.is_relay) tags.push(isEN ? 'Relay' : '中继');
     if (!tags.length) return base;
     return base + ' [' + tags.join(' / ') + ']';
   }

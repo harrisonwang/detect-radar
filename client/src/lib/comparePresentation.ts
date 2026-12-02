@@ -30,7 +30,7 @@ export function formatCompareOperator(ep: CompareEndpoint | null | undefined, lo
 export function formatCompareUsageType(ep: CompareEndpoint | null | undefined, locale: Locale): string {
   const u = getMessages(locale).common.usageType;
   if (!ep) return u.unknown;
-  if (ep.usage_type === 'private') return locale === 'en' ? 'Private (RSV)' : '内网地址 (RSV)';
+  if (ep.usage_type === 'private') return locale === 'en' ? 'Private' : '内网地址';
   if (ep.is_hosting || ep.usage_type === 'hosting' || ep.usage_type_raw === 'hosting' || ep.usage_type_raw === 'datacenter') {
     return u.datacenter;
   }

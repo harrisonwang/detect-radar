@@ -319,23 +319,23 @@ func tzUnknown(expected string) bool {
 func ipTypeLabelZH(ipType string) string {
 	switch ipType {
 	case "private":
-		return "内网地址 (RSV)"
+		return "内网地址"
 	case "datacenter", "hosting":
-		return "数据中心 (DCH)"
+		return "数据中心"
 	case "residential":
-		return "住宅 (RES)"
+		return "住宅"
 	case "isp":
 		return "ISP"
 	case "mobile":
-		return "移动 (MOB)"
+		return "移动网络"
 	case "business":
-		return "商业 (COM)"
+		return "商业"
 	case "education":
-		return "教育 (EDU)"
+		return "教育"
 	case "government":
-		return "政府 (GOV)"
+		return "政府"
 	case "satellite":
-		return "卫星 (SAT)"
+		return "卫星"
 	default:
 		return "未知"
 	}
@@ -344,23 +344,23 @@ func ipTypeLabelZH(ipType string) string {
 func ipTypeLabelEN(ipType string) string {
 	switch ipType {
 	case "private":
-		return "Private (RSV)"
+		return "Private"
 	case "datacenter", "hosting":
-		return "Datacenter (DCH)"
+		return "Datacenter"
 	case "residential":
-		return "Residential (RES)"
+		return "Residential"
 	case "isp":
 		return "ISP"
 	case "mobile":
-		return "Mobile (MOB)"
+		return "Mobile"
 	case "business":
-		return "Business (COM)"
+		return "Business"
 	case "education":
-		return "Education (EDU)"
+		return "Education"
 	case "government":
-		return "Government (GOV)"
+		return "Government"
 	case "satellite":
-		return "Satellite (SAT)"
+		return "Satellite"
 	default:
 		return "Unknown"
 	}

@@ -560,7 +560,7 @@ func formatIntelTypeLine(intel *model.IPIntel, lang string) string {
 		if lang == util.LangEN {
 			tags = append(tags, "[Relay]")
 		} else {
-			tags = append(tags, "[中继 (Relay)]")
+			tags = append(tags, "[中继]")
 		}
 	}
 	if len(tags) == 0 {

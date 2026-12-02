@@ -111,15 +111,15 @@ export const en = {
       unknown: 'Unknown',
     },
     usageTypeNote: {
-      residential: 'RES · Residential broadband range (confirmed via broadband pool, rDNS, or deep intel)',
-      isp: 'ISP · Fixed-line ISP access network (not subdivided into residential vs. commercial)',
-      mobile: 'MOB · Mobile cellular carrier network (4G/5G or shared CGNAT exit)',
-      datacenter: 'DCH · Datacenter, cloud provider, or web hosting network',
-      business: 'COM · Commercial, corporate, or dedicated enterprise network',
-      education: 'EDU · University, academic, or research network',
-      government: 'GOV · Government network',
-      satellite: 'SAT · Satellite internet network (e.g. Starlink)',
-      unknown: 'Insufficient evidence to classify this IP range',
+      residential: 'Home or personal residential broadband',
+      isp: 'ISP access network (home or business broadband)',
+      mobile: 'Mobile cellular network (4G/5G)',
+      datacenter: 'Cloud server or hosting datacenter',
+      business: 'Corporate or commercial broadband',
+      education: 'University or research network',
+      government: 'Government network',
+      satellite: 'Satellite internet (e.g. Starlink)',
+      unknown: 'Unable to determine network type',
     },
     privacyFlags: {
       vpn: 'VPN',
@@ -259,8 +259,8 @@ export const en = {
       stackPref: {
         ipv4: 'IPv4 preferred',
         ipv6: 'IPv6 preferred',
-        tipIpv4: 'Both IPv4 and IPv6 are reachable; your browser preferred IPv4 on dual-stack connections',
-        tipIpv6: 'Both IPv4 and IPv6 are reachable; your browser preferred IPv6 on dual-stack connections',
+        tipIpv4: 'Both IPv4 and IPv6 are reachable; IPv4 is currently preferred',
+        tipIpv6: 'Both IPv4 and IPv6 are reachable; IPv6 is currently preferred',
       },
       location: 'Location',
       operator: 'ISP / Org',
@@ -284,7 +284,7 @@ export const en = {
       humanNoDataTooltip: 'No Cloudflare Radar ASN data available',
       rttTitle: 'Connection Characteristics',
       rttBeta: 'Beta',
-      rttBetaTooltip: 'Connection characteristic thresholds are still being calibrated; informational only and excluded from scoring',
+      rttBetaTooltip: 'Informational only; excluded from scoring',
       rttLatency: 'HTTP RTT',
       rttTcp: 'TCP RTT',
       rttDelta: 'Delta',
@@ -293,12 +293,10 @@ export const en = {
         `Minimum round-trip time to DetectRadar${jitter ? `, jitter ${jitter} ms` : ''}`,
       rttTcpTooltip: 'Server-side TCP RTT measured on the probe connection',
       rttDeltaTooltip: 'Difference between application RTT and server TCP RTT in the same window',
-      rttMtuTooltip: (mss: number | null, ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
+      rttMtuTooltip: (mss: number | null, _ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
         if (!mss) return 'Estimated path MTU from the current TCP connection';
-        const base = `Estimated from peer TCP MSS ${mss} B (${ipVersion === 6 ? 'IPv6 +60' : 'IPv4 +40'}); standard Ethernet is typically 1500`;
-        return clamped && serverMTU
-          ? `${base}. Clamped by probe server link MTU (${serverMTU}), so finer MTU differences above that ceiling cannot be distinguished`
-          : base;
+        const base = `Estimated path MTU from TCP MSS (${mss} B); standard networks are typically 1500`;
+        return clamped && serverMTU ? `${base}, limited by probe server ceiling (${serverMTU})` : base;
       },
       connCharHelpLabel: 'View connection characteristics details',
       connChar: {
@@ -310,8 +308,8 @@ export const en = {
         inconclusive: 'Inconclusive',
       },
       connCharNote: {
-        no_obvious_anomalies: 'Response timing and connection traits look normal, with no obvious proxy or VPN signs (does not guarantee a direct link)',
-        no_obvious_anomalies_clamped: 'Response timing looks normal; finer line traits cannot be distinguished due to the probe server network limit',
+        no_obvious_anomalies: 'Response timing and transport traits look normal, with no obvious proxy or VPN signs',
+        no_obvious_anomalies_clamped: 'Response timing looks normal, with no obvious proxy signs',
         suspected_tunneling: 'Connection shows clear encrypted-tunnel traits, commonly seen when a VPN is active',
         suspected_proxy_relay: 'Web responses take noticeably longer than direct server contact, suggesting traffic is relayed through a proxy',
         inconclusive: 'Not enough connection signals were captured this time to judge line traits',
@@ -439,7 +437,7 @@ export const en = {
       },
       proxyFlag: {
         title: (flags: string) => `Exit IP flagged (${flags})`,
-        fact: (flags: string) => `Public intelligence lists flag this IP (${flags})`,
+        fact: (flags: string) => `This IP is flagged as ${flags}`,
         fix: 'Switch to an unflagged node.',
       },
       torExit: {
@@ -459,7 +457,7 @@ export const en = {
       },
       fraudScore: {
         title: (score: number) => `Elevated IP fraud score (${score}/100)`,
-        fact: (score: number) => `Third-party risk score reported ${score}/100`,
+        fact: (score: number) => `Risk score is ${score}/100`,
         fix: 'Switch to a cleaner IP.',
       },
       tzMismatch: {
@@ -475,7 +473,7 @@ export const en = {
       },
       webdriver: {
         title: 'Automation flag detected',
-        fact: 'navigator.webdriver = true',
+        fact: 'Browser exposes an automation flag (webdriver)',
         fix: 'Use a standard browser session without automation flags.',
       },
       webglMismatch: {
@@ -487,7 +485,7 @@ export const en = {
       },
       fpHooked: {
         title: (which: string) => `${which} API appears hooked`,
-        fact: (which: string) => `Native ${which} methods appear overridden (e.g., by a privacy extension or browser shield)`,
+        fact: (which: string) => `Native ${which} API appears overridden (typical of anti-fingerprinting extensions)`,
         fix: 'Disable or adjust privacy extensions overriding native browser APIs if strict consistency is required.',
       },
       noPlugins: {
@@ -675,7 +673,7 @@ export const en = {
       inspectorBrowser: 'Your Browser: sends an HTTPS exit lookup and 3 rounds of unique subdomain DNS probes in parallel',
       inspectorResolver: (title: string, sub: string) => `DNS Resolver: ${title} — ${sub}`,
       inspectorExit: (name: string, ip: string, asn?: string) => `HTTPS Exit: ${name} (${ip}${asn ? ` · ${asn}` : ''})`,
-      inspectorAuthority: 'DetectRadar Server: correlates your HTTPS exit IP with recursive resolvers captured via DNSTap on our authoritative NS',
+      inspectorAuthority: 'DetectRadar Server: compares your web exit IP against the DNS resolvers that handled the probes',
       ariaIdle: 'DNS path diagram: waiting to test your browser DNS resolvers and HTTPS exit',
       ariaBusy: 'DNS path diagram: concurrently probing DNS resolvers and HTTPS exit',
       ariaResult: (rTitle: string, rSub: string, eName: string, eIP: string, vText: string) =>
@@ -748,10 +746,10 @@ export const en = {
               ? `on ${provider}`
               : `in ${region}`;
         const exitPart = exitRegion && exitRegion !== 'Unknown region' ? ` (${exitRegion})` : '';
-        return `This page went direct${exitPart} while WebRTC exposed a proxy/datacenter IP ${target} (reverse split-tunnel). Route this site through your proxy to test proxy leak protection, or restrict browser WebRTC public ICE candidates.`;
+        return `This page went direct${exitPart}, while WebRTC routed through a proxy/datacenter exit ${target} (reverse split-tunnel).`;
       },
       reverseSplitGeneric:
-        'This page went direct while WebRTC exposed a proxy/datacenter IP (reverse split-tunnel). Route this site through your proxy to test proxy leak protection, or restrict browser WebRTC public ICE candidates.',
+        'This page went direct, while WebRTC routed through a proxy/datacenter exit (reverse split-tunnel).',
       sameNetwork: 'WebRTC exposed another exit IP on the same ISP (common on mobile/CGNAT); no cross-network leak.',
       dualStackSameISP: 'WebRTC exposed a dual-stack IPv4/IPv6 address on the same ISP.',
       dualStackGeneric: 'WebRTC exposed a dual-stack IPv4/IPv6 address on a direct connection.',
@@ -863,7 +861,7 @@ export const en = {
       inspectorStun: (title: string, sub: string) => `${title}: ${sub}`,
       inspectorExit: (name: string, ip: string, asn?: string) => `HTTPS Exit: ${name} (${ip}${asn ? ` · ${asn}` : ''})`,
       inspectorJudge: (vText: string, note: string) =>
-        `Network Check: ${vText}${note ? ` — ${note}` : ''} (same IP and /64 prefix checked locally; differing public IPs checked against local databases without storage)`,
+        `Network Check: ${vText}${note ? ` — ${note}` : ''}`,
       ariaIdle: 'WebRTC path diagram: waiting to test browser WebRTC candidates and HTTPS exit',
       ariaBusy: 'WebRTC path diagram: concurrently probing WebRTC candidates and HTTPS exit',
       ariaResult: (sTitle: string, sSub: string, eName: string, eIP: string, vText: string) =>
@@ -923,8 +921,8 @@ export const en = {
       noticeLimited: 'Some probe requests were rate limited; results may be incomplete.',
       v4Label: 'IPv4 Exit',
       v6Label: 'IPv6 Exit',
-      v4Tooltip: 'Observed via IPv4-only endpoint 4.detectradar.com',
-      v6Tooltip: 'Observed via IPv6-only endpoint 6.detectradar.com',
+      v4Tooltip: 'Observed via an IPv4-only connection',
+      v6Tooltip: 'Observed via an IPv6-only connection',
       badgeLeak: 'ISP Bypass',
       badgeSplit: 'Split Routing',
       mtuLabel: (mtu: number) => `MTU ${mtu}`,
@@ -937,7 +935,7 @@ export const en = {
       waitingTitle: 'Ready to test IPv6',
       waitingDesc: 'Concurrently probes dedicated IPv4-only and IPv6-only endpoints.',
       testingTitle: 'Testing IPv6',
-      testingDesc: 'Probing 4.detectradar.com (IPv4) and 6.detectradar.com (IPv6) in parallel.',
+      testingDesc: 'Probing IPv4 and IPv6 exits in parallel.',
       rules: [
         'Probes dedicated IPv4-only and IPv6-only endpoints simultaneously without relying on WebRTC',
         'IPv6 routing directly via a cross-region ISP, or bypassing an IPv4 proxy/datacenter exit via your local ISP, is flagged as ',
@@ -975,14 +973,14 @@ export const en = {
       wireV6: 'IPv6',
       wireV4: 'IPv4',
       wireDisconnected: 'Offline',
-      inspectorBrowser: 'Your Browser: concurrently connects to 4.detectradar.com (IPv4) and 6.detectradar.com (IPv6)',
+      inspectorBrowser: 'Your Browser: tests IPv4-only and IPv6-only paths in parallel',
       inspectorV6: (name: string, ip: string, asn?: string) => `IPv6 Exit: ${name} (${ip}${asn ? ` · ${asn}` : ''})`,
       inspectorV6Empty: 'IPv6 Exit: unreachable (IPv4-only network)',
-      inspectorV6BothOffline: 'IPv6 Exit: could not reach 6.detectradar.com',
+      inspectorV6BothOffline: 'IPv6 Exit: could not reach the IPv6 probe service',
       inspectorV4: (name: string, ip: string, asn?: string) => `IPv4 Exit: ${name} (${ip}${asn ? ` · ${asn}` : ''})`,
-      inspectorV4Empty: 'IPv4 Exit: could not reach 4.detectradar.com',
+      inspectorV4Empty: 'IPv4 Exit: could not reach the IPv4 probe service',
       inspectorJudge: (vText: string, note: string) => `Dual-Stack Check: ${vText}${note ? ` — ${note}` : ''}`,
-      ariaIdle: 'IPv6 path diagram: waiting to probe 4.detectradar.com and 6.detectradar.com',
+      ariaIdle: 'IPv6 path diagram: waiting to test IPv4 and IPv6 exits in parallel',
       ariaBusy: 'IPv6 path diagram: probing IPv4 and IPv6 exits in parallel',
       ariaResult: (v4Name: string, v4IP: string, v6Name: string, v6IP: string, vText: string) =>
         `IPv6 path diagram: IPv4 ${v4Name} (${v4IP}); IPv6 ${v6Name} (${v6IP}); Verdict: ${vText}`,
@@ -1097,8 +1095,8 @@ export const en = {
       latencyLabel: (ms: number) => `${ms}ms`,
       copyIPTooltip: 'Click to copy exit IP',
       rules: [
-        'All probes run directly from your browser to public echo endpoints (Cloudflare trace, CDN headers, ipip.net, AWS) without relaying through DetectRadar.',
-        'Your baseline and last-run snapshot are stored only in localStorage for side-by-side comparison and are never uploaded.',
+        'All sites are probed directly from your browser without relaying through DetectRadar.',
+        'Baselines and previous runs are stored locally in your browser and never uploaded.',
         'See the full methodology and target list in ',
       ],
       privacyLink: 'Privacy Policy',

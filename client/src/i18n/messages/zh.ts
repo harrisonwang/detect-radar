@@ -109,15 +109,15 @@ export const zh = {
       unknown: '未知',
     },
     usageTypeNote: {
-      residential: 'RES · 住宅宽带网段（由宽带地址池、rDNS 或深度情报确认）',
-      isp: 'ISP · 宽带运营商接入网（未细分住宅或商业，离线 IPv4 通常仅能判定到此层）',
-      mobile: 'MOB · 移动蜂窝运营商网络（4G/5G 基站或共享 CGNAT 出口）',
-      datacenter: 'DCH · 数据中心、云服务器或托管机房网段',
-      business: 'COM · 商业宽带、企业网络或政企专线',
-      education: 'EDU · 教育网、高校或科研院所网络',
-      government: 'GOV · 政府机构专网',
-      satellite: 'SAT · 卫星互联网出口（如 Starlink）',
-      unknown: '暂无足够依据归类该网段的网络类型',
+      residential: '家庭或个人住宅宽带',
+      isp: '运营商接入网（家用或商用宽带）',
+      mobile: '移动蜂窝网络（4G/5G 流量）',
+      datacenter: '云服务器或托管机房',
+      business: '企业宽带或商用专线',
+      education: '高校或科研教育网',
+      government: '政府机构网络',
+      satellite: '卫星宽带（如 Starlink）',
+      unknown: '暂无法确定该网络类型',
     },
     privacyFlags: {
       vpn: 'VPN',
@@ -251,8 +251,8 @@ export const zh = {
       stackPref: {
         ipv4: 'IPv4 优先',
         ipv6: 'IPv6 优先',
-        tipIpv4: '当前 IPv4 与 IPv6 双栈均已连通，浏览器访问双栈域名时优先走了 IPv4',
-        tipIpv6: '当前 IPv4 与 IPv6 双栈均已连通，浏览器访问双栈域名时优先走了 IPv6',
+        tipIpv4: 'IPv4 与 IPv6 均已连通，当前优先走 IPv4',
+        tipIpv6: 'IPv4 与 IPv6 均已连通，当前优先走 IPv6',
       },
       location: '归属地',
       operator: '运营商',
@@ -276,7 +276,7 @@ export const zh = {
       humanNoDataTooltip: 'Cloudflare Radar 暂无该网段数据',
       rttTitle: '连接特征',
       rttBeta: '试运行',
-      rttBetaTooltip: '连接特征阈值仍在标定期，读数与标签不参与评分与判定',
+      rttBetaTooltip: '仅供参考，不计入评分',
       rttLatency: '延迟',
       rttTcp: 'TCP 延迟',
       rttDelta: '延迟差',
@@ -285,12 +285,10 @@ export const zh = {
         `请求本站的耗时，多次采样取最小值${jitter ? `，抖动 ${jitter} ms` : ''}`,
       rttTcpTooltip: '本站从探测窗口内 TCP 连接读取的往返时间',
       rttDeltaTooltip: '同窗口内应用延迟与服务器 TCP 延迟之差，可辅助参考代理中转额外耗时',
-      rttMtuTooltip: (mss: number | null, ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
-        if (!mss) return '由当前 TCP 连接估算的路径最大传输单元';
-        const base = `由对端实测 TCP MSS ${mss} B 换算（${ipVersion === 6 ? 'IPv6 +60' : 'IPv4 +40'}）；标准以太网常见为 1500`;
-        return clamped && serverMTU
-          ? `${base}。受探测节点网卡 MTU（${serverMTU}）封顶截断，低于该上限以上的细微差异暂无法区分`
-          : base;
+      rttMtuTooltip: (mss: number | null, _ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
+        if (!mss) return '由当前 TCP 连接估算的路径 MTU';
+        const base = `根据 TCP MSS（${mss} B）换算的路径 MTU，标准网络通常为 1500`;
+        return clamped && serverMTU ? `${base}，受当前节点上限（${serverMTU}）限制` : base;
       },
       connCharHelpLabel: '查看连接特征说明',
       connChar: {
@@ -302,8 +300,8 @@ export const zh = {
         inconclusive: '无法判断',
       },
       connCharNote: {
-        no_obvious_anomalies: '网络响应速度与传输特征正常，未看出代理或 VPN 痕迹（不能单凭此判断一定是直连）',
-        no_obvious_anomalies_clamped: '网络响应速度正常；受当前测速节点网络上限限制，部分细微线路特征暂无法区分',
+        no_obvious_anomalies: '响应速度与传输特征正常，未见明显代理或 VPN 痕迹',
+        no_obvious_anomalies_clamped: '响应速度正常，未见明显代理痕迹',
         suspected_tunneling: '当前连接有明显的加密隧道痕迹，常见于开启了 VPN 或全局加速工具',
         suspected_proxy_relay: '网页响应比直连明显慢了一截，流量很可能经过了代理服务器中转',
         inconclusive: '本次连接采样信息不够完整，暂时无法判断线路特征',
@@ -427,7 +425,7 @@ export const zh = {
       },
       proxyFlag: {
         title: (flags: string) => `IP 被标记为 ${flags}`,
-        fact: (flags: string) => `公开数据库将该 IP 标记为 ${flags}`,
+        fact: (flags: string) => `该 IP 被标记为 ${flags}`,
         fix: '建议换一个未被标记的节点。',
       },
       torExit: {
@@ -447,7 +445,7 @@ export const zh = {
       },
       fraudScore: {
         title: (score: number) => `IP 欺诈评分偏高（${score}/100）`,
-        fact: (score: number) => `第三方数据源给出的欺诈评分为 ${score}`,
+        fact: (score: number) => `风险评分为 ${score}/100`,
         fix: '更换信誉更好的 IP。',
       },
       tzMismatch: {
@@ -463,7 +461,7 @@ export const zh = {
       },
       webdriver: {
         title: '检测到自动化控制标记',
-        fact: 'navigator.webdriver = true，暴露了自动化控制',
+        fact: '浏览器暴露了自动化控制标记（webdriver）',
         fix: '使用未打标的浏览器或反检测方案。',
       },
       webglMismatch: {
@@ -475,7 +473,7 @@ export const zh = {
       },
       fpHooked: {
         title: (which: string) => `${which} 指纹被篡改`,
-        fact: (which: string) => `${which} 的原生方法被改写（反指纹工具痕迹）`,
+        fact: (which: string) => `${which} 原生接口被改写，常见于反指纹插件`,
         fix: '指纹保护改用 noise 模式，避免完全屏蔽。',
       },
       noPlugins: {
@@ -663,7 +661,7 @@ export const zh = {
       inspectorBrowser: '你的浏览器：并发向 DetectRadar 发起 HTTPS 出口查询与 3 轮随机子域 DNS 探针',
       inspectorResolver: (title: string, sub: string) => `DNS 解析器：${title} — ${sub}`,
       inspectorExit: (name: string, ip: string, asn?: string) => `网页出口：${name}（${ip}${asn ? ` · ${asn}` : ''}）`,
-      inspectorAuthority: 'DetectRadar 服务端：主站 API 记录你的 HTTPS 出口 IP，自建权威 NS 通过 DNSTap 记录来访递归解析器，二者交叉比对得出判定',
+      inspectorAuthority: 'DetectRadar 服务端：比对你的网页出口 IP 与实际收到查询的 DNS 解析器',
       ariaIdle: 'DNS 流量路径图：等待开始检测当前浏览器的 DNS 解析出口与 HTTPS 网页出口',
       ariaBusy: 'DNS 流量路径图：正在并发检测当前浏览器的 DNS 解析出口与 HTTPS 网页出口',
       ariaResult: (rTitle: string, rSub: string, eName: string, eIP: string, vText: string) =>
@@ -734,10 +732,9 @@ export const zh = {
               : `${region} ${provider}`
             : provider || region;
         const exitPart = exitRegion && exitRegion !== '未知地区' ? `（${exitRegion}）` : '';
-        return `当前页面走直连出口${exitPart}，但 WebRTC 经代理/机房节点暴露了归属 ${label} 的公网 IP（反向分流）。如需测试代理防泄露，请将本站加入代理规则或开全局后重测；如要避免直连站点探测到代理节点，可限制浏览器 WebRTC 公网候选。`;
+        return `当前网页走直连${exitPart}，但 WebRTC 走了归属 ${label} 的代理/机房节点（反向分流）。`;
       },
-      reverseSplitGeneric:
-        '当前页面走直连出口，但 WebRTC 经代理/机房节点暴露了不同公网 IP（反向分流）。如需测试代理防泄露，请将本站加入代理规则或开全局后重测；如要避免直连站点探测到代理节点，可限制浏览器 WebRTC 公网候选。',
+      reverseSplitGeneric: '当前网页走直连，但 WebRTC 走了代理/机房节点（反向分流）。',
       sameNetwork: 'WebRTC 测到同一运营商下的其他公网出口（常见于手机或共享出口），未发现跨网泄露。',
       dualStackSameISP: 'WebRTC 测到同一运营商下的另一协议公网 IP（IPv4/IPv6），属正常连接。',
       dualStackGeneric: 'WebRTC 测到另一协议的公网 IP（IPv4/IPv6），属正常连接。',
@@ -849,7 +846,7 @@ export const zh = {
       inspectorStun: (title: string, sub: string) => `${title}：${sub}`,
       inspectorExit: (name: string, ip: string, asn?: string) => `网页出口：${name}（${ip}${asn ? ` · ${asn}` : ''}）`,
       inspectorJudge: (vText: string, note: string) =>
-        `出口归属比对：${vText}${note ? ` — ${note}` : ''}（同 IP 与同 /64 前缀在本地直接比对，不同公网 IP 通过本地库核对归属且不留存）`,
+        `出口归属比对：${vText}${note ? ` — ${note}` : ''}`,
       ariaIdle: 'WebRTC 流量路径图：等待开始检测当前浏览器的 WebRTC 地址与 HTTPS 网页出口',
       ariaBusy: 'WebRTC 流量路径图：正在并发检测当前浏览器的 WebRTC 地址与 HTTPS 网页出口',
       ariaResult: (sTitle: string, sSub: string, eName: string, eIP: string, vText: string) =>
@@ -909,8 +906,8 @@ export const zh = {
       noticeLimited: '部分检测请求过于频繁，结果可能不完整。',
       v4Label: 'IPv4 出口',
       v6Label: 'IPv6 出口',
-      v4Tooltip: '经纯 IPv4 探测节点 4.detectradar.com 测得的出口',
-      v6Tooltip: '经纯 IPv6 探测节点 6.detectradar.com 测得的出口',
+      v4Tooltip: '通过纯 IPv4 线路测得的出口',
+      v6Tooltip: '通过纯 IPv6 线路测得的出口',
       badgeLeak: '旁路直连',
       badgeSplit: '双栈分流',
       mtuLabel: (mtu: number) => `MTU ${mtu}`,
@@ -923,7 +920,7 @@ export const zh = {
       waitingTitle: '待检测 IPv6',
       waitingDesc: '点击开始后将同时测试 IPv4 与 IPv6 实际出口。',
       testingTitle: '正在检测 IPv6',
-      testingDesc: '正在并发探测 IPv4（4.detectradar.com）与 IPv6（6.detectradar.com）出口。',
+      testingDesc: '正在并发探测 IPv4 与 IPv6 出口。',
       rules: [
         '同时测试当前网络的 IPv4 与 IPv6 实际出口',
         'IPv6 经跨地区接入网运营商直连，或 IPv4 走代理/机房而 IPv6 走本机宽带直连时，判为',
@@ -961,14 +958,14 @@ export const zh = {
       wireV6: 'IPv6 探测',
       wireV4: 'IPv4 探测',
       wireDisconnected: '未连通',
-      inspectorBrowser: '你的浏览器：并发连接纯 IPv4（4.detectradar.com）与纯 IPv6（6.detectradar.com）',
+      inspectorBrowser: '你的浏览器：并发测试纯 IPv4 与纯 IPv6 两条线路',
       inspectorV6: (name: string, ip: string, asn?: string) => `IPv6 出口：${name}（${ip}${asn ? ` · ${asn}` : ''}）`,
       inspectorV6Empty: 'IPv6 出口：当前网络未连通 IPv6（仅 IPv4 网络）',
-      inspectorV6BothOffline: 'IPv6 出口：未能连通 6.detectradar.com',
+      inspectorV6BothOffline: 'IPv6 出口：未能连通 IPv6 探测服务',
       inspectorV4: (name: string, ip: string, asn?: string) => `IPv4 出口：${name}（${ip}${asn ? ` · ${asn}` : ''}）`,
-      inspectorV4Empty: 'IPv4 出口：未能连通 4.detectradar.com',
+      inspectorV4Empty: 'IPv4 出口：未能连通 IPv4 探测服务',
       inspectorJudge: (vText: string, note: string) => `出口归属比对：${vText}${note ? ` — ${note}` : ''}`,
-      ariaIdle: 'IPv6 路径图：等待同时测试 4.detectradar.com 与 6.detectradar.com',
+      ariaIdle: 'IPv6 路径图：等待并发测试 IPv4 与 IPv6 出口',
       ariaBusy: 'IPv6 路径图：正在同时测试 IPv4 与 IPv6 出口',
       ariaResult: (v4Name: string, v4IP: string, v6Name: string, v6IP: string, vText: string) =>
         `IPv6 实测路径图：IPv4 为 ${v4Name}（${v4IP}）；IPv6 为 ${v6Name}（${v6IP}）；结论：${vText}`,
@@ -1083,8 +1080,8 @@ export const zh = {
       latencyLabel: (ms: number) => `${ms}ms`,
       copyIPTooltip: '点击复制出口 IP',
       rules: [
-        '全部目标站点均由当前浏览器直接探测公开回显端点（Cloudflare trace / CDN 响应头 / ipip.net / AWS），不经本站中转。',
-        '本地基线与上次记录仅保存在当前浏览器 localStorage，不上传服务器，便于切换网络后核对出口变化。',
+        '全部站点均由当前浏览器直接探测，不经本站中转。',
+        '基线与历史对比仅保存在当前浏览器本地，不会上传。',
         '探测范围与完整说明见 ',
       ],
       privacyLink: '隐私政策',

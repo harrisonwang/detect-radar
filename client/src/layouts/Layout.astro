@@ -297,7 +297,7 @@ const menuCloseLabel = m.nav.closeMenu;
 		<script is:inline type="application/ld+json" set:html={ld(jsonLdGraph)} />
 
 		{analyticsSrc && analyticsId && (
-			<script is:inline defer src={analyticsSrc} data-website-id={analyticsId}></script>
+			<script is:inline defer src={analyticsSrc} data-website-id={analyticsId} data-performance="true"></script>
 		)}
 	</head>
 	<body class="min-h-screen selection:bg-(--radar-500) selection:text-(--space-950)">

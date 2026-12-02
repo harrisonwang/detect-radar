@@ -6,7 +6,7 @@ import type { CollectorResult, IPv6LeakData } from '../types';
 export async function collectIPv6Leak(locale?: Locale): Promise<CollectorResult<IPv6LeakData>> {
   const t0 = performance.now();
   try {
-    const check = await measureIPv6(undefined, { v4Ms: 4000, v6Ms: 2500 }, locale);
+    const check = await measureIPv6(undefined, { v4Ms: 5000, v6Ms: 3500 }, locale);
     return {
       status: 'success',
       data: {

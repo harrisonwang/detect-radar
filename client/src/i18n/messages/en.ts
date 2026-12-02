@@ -297,13 +297,13 @@ export const en = {
         if (!mss) return 'Estimated path MTU from the current TCP connection';
         const base = `Estimated from peer TCP MSS ${mss} B (${ipVersion === 6 ? 'IPv6 +60' : 'IPv4 +40'}); standard Ethernet is typically 1500`;
         return clamped && serverMTU
-          ? `${base}. Clamped by probe server link MTU (${serverMTU}), so 1492 PPPoE and 1500 Ethernet cannot be distinguished`
+          ? `${base}. Clamped by probe server link MTU (${serverMTU}), so finer MTU differences above that ceiling cannot be distinguished`
           : base;
       },
       connCharHelpLabel: 'View connection characteristics details',
       connChar: {
         no_obvious_anomalies: 'No Obvious Anomalies',
-        pppoe: 'PPPoE',
+        pppoe: 'No Obvious Anomalies',
         low_mtu: 'No Obvious Anomalies',
         suspected_tunneling: 'Suspected VPN',
         suspected_proxy_relay: 'Suspected Proxy',
@@ -312,7 +312,6 @@ export const en = {
       connCharNote: {
         no_obvious_anomalies: 'Response timing and connection traits look normal, with no obvious proxy or VPN signs (does not guarantee a direct link)',
         no_obvious_anomalies_clamped: 'Response timing looks normal; finer line traits cannot be distinguished due to the probe server network limit',
-        pppoe: 'Estimated MTU is 1492, matching typical PPPoE dial-up overhead (common on home broadband and some office lines)',
         suspected_tunneling: 'Connection shows clear encrypted-tunnel traits, commonly seen when a VPN is active',
         suspected_proxy_relay: 'Web responses take noticeably longer than direct server contact, suggesting traffic is relayed through a proxy',
         inconclusive: 'Not enough connection signals were captured this time to judge line traits',
@@ -528,8 +527,7 @@ export const en = {
     shareCard: {
       subtitleStrict: 'Network Environment Consistency Report',
       subtitleDaily: 'Network Environment Report · Daily Mode',
-      tierDeep: (tier: string) => `Deep (${tier})`,
-      tierLocal: (tier: string) => `Local (${tier})`,
+      tierDeep: 'Deep check',
       moreFindings: (n: number) => `… +${n} more in full report`,
       terminalCompareTitle: 'Terminal Diff',
       footerTagline: 'Exit IP, consistency & WebRTC / DNS / IPv6 leak checks',
@@ -540,6 +538,7 @@ export const en = {
       summaryLabel: 'Verdict',
       summaryWithCount: (headline: string, n: number) => `${headline} (${n} finding${n === 1 ? '' : 's'})`,
       exitLabel: 'Exit IP',
+      leakedTag: 'Leaked',
       blacklistTag: 'Blocklisted',
       openProxyTag: 'Open proxy port',
       consistencyLabel: 'Consistency',

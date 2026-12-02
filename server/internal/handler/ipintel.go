@@ -187,24 +187,13 @@ func (h *IPIntelHandler) GetMyIPText(c *fiber.Ctx) error {
 }
 
 func formatTCPConnectionCharacteristic(code, lang string) string {
-	if lang == util.LangEN {
-		switch code {
-		case service.ConnCharPPPoE:
-			return "PPPoE"
-		case service.ConnCharSuspectedTunneling:
-			return "Suspected VPN"
-		default:
-			return ""
-		}
-	}
-	switch code {
-	case service.ConnCharPPPoE:
-		return "PPPoE"
-	case service.ConnCharSuspectedTunneling:
-		return "疑似 VPN"
-	default:
+	if code != service.ConnCharSuspectedTunneling {
 		return ""
 	}
+	if lang == util.LangEN {
+		return "Suspected VPN"
+	}
+	return "疑似 VPN"
 }
 
 func formatTCPConnectionSummary(conn *model.TCPConnectionInfo, lang string) string {

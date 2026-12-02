@@ -28,7 +28,7 @@
 - 综合 IP2Location / DB-IP 离线库、ip2region（中国大陆）、云厂商网段、托管 ASN 与全球接入网 ASN 数据库、Team Cymru 实时 BGP 与 rDNS 反向解析识别机房与接入网属性。
 - 展示 Cloudflare Radar 近 30 天所属 ASN 维度的人类流量占比（经 Redis 缓存 24 小时，仅反映所属网段整体构成，非单个 IP 评分）。
 - 检查公开黑名单（Spamhaus / SpamCop / Barracuda / DroneBL）、Tor 出口列表和第三方信誉信息（前端页面不展示端口扫描/暴露标签，绝不主动探测用户端口）。
-- **连接特征（试运行）**：在 `POST /api/v1/scans` 的 `analysis.rtt` 中返回同窗口实测的浏览器延迟 `client_min_ms`、服务端 TCP 延迟 `server_tcp_min_ms`、延迟差 `delta_min_ms`，以及经服务端只读 `NETLINK_SOCK_DIAG` 观测到的对端 `peer_mss`、换算后的 `est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、探测端网卡上限 `server_mtu`、是否触及探测端封顶 `mtu_clamped`、`ip_version` 与非互斥标签数组 `characteristics`（可选值：`no_obvious_anomalies`「未见明显异常」、`pppoe`「PPPoE」、`suspected_tunneling`「疑似 VPN」、`suspected_proxy_relay`「疑似代理」、`inconclusive`「无法判断」；可并存如 `pppoe` + `suspected_proxy_relay` 或 `suspected_tunneling` + `suspected_proxy_relay`）。仅非机房出口且未触及节点封顶的 `1492` MTU 才会标 `pppoe`；当 `mtu_clamped` 为 `true` 或出口已被识别为移动蜂窝网络时不会误报低 MTU 异常；仅机房出口低 MTU 或低 MTU 叠加代理延迟差才标 `suspected_tunneling`。仅作信息参考展示，不计入扣分；「未见明显异常」不证明一定是直连。
+- **连接特征（试运行）**：在 `POST /api/v1/scans` 的 `analysis.rtt` 中返回同窗口实测的浏览器延迟 `client_min_ms`、服务端 TCP 延迟 `server_tcp_min_ms`、延迟差 `delta_min_ms`，以及经服务端只读 `NETLINK_SOCK_DIAG` 观测到的对端 `peer_mss`、换算后的 `est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、探测端网卡上限 `server_mtu`、是否触及探测端封顶 `mtu_clamped`、`ip_version` 与非互斥标签数组 `characteristics`（可选值：`no_obvious_anomalies`「未见明显异常」、`suspected_tunneling`「疑似 VPN」、`suspected_proxy_relay`「疑似代理」、`inconclusive`「无法判断」；可并存如 `suspected_tunneling` + `suspected_proxy_relay`）。当 `mtu_clamped` 为 `true` 或出口已被识别为移动蜂窝网络时不会误报低 MTU 异常；仅机房出口低 MTU（`< 1492`）或低 MTU 叠加代理延迟差才标 `suspected_tunneling`。仅作信息参考展示，不计入扣分；「未见明显异常」不证明一定是直连。
 
 ### 2. 环境一致性
 

@@ -344,6 +344,14 @@ func browserFrom(req *model.ScanRequest) model.BrowserInfo {
 	return b
 }
 
+func canonicalGlobalIPv6(raw string) string {
+	addr, err := netip.ParseAddr(strings.TrimSpace(raw))
+	if err != nil || !addr.Is6() || addr.Is4In6() || !addr.IsGlobalUnicast() {
+		return ""
+	}
+	return addr.String()
+}
+
 func buildPrivacy(req *model.ScanRequest, exitIP string, intel *model.IPIntel) model.PrivacyAnalysis {
 	pa := model.PrivacyAnalysis{
 		WebRTC: model.PrivacyWebRTC{Status: "blocked", LeakedIPs: []string{}, MatchesExitIP: true},
@@ -375,18 +383,25 @@ func buildPrivacy(req *model.ScanRequest, exitIP string, intel *model.IPIntel) m
 		}
 	}
 
+	exitV6 := canonicalGlobalIPv6(exitIP)
 	if v := req.Leaks.IPv6; v != nil && v.Data != nil {
-		if v.Data.Leaked && v.Data.IPv6Address != "" {
+		v6Addr := strings.TrimSpace(v.Data.IPv6Address)
+		if v6Addr == "" {
+			v6Addr = exitV6
+		}
+		if v.Data.Leaked && v6Addr != "" {
 			if exitHasProxyRisk {
-				pa.IPv6 = model.PrivacyIPv6{Status: "danger", Address: v.Data.IPv6Address}
+				pa.IPv6 = model.PrivacyIPv6{Status: "danger", Address: v6Addr}
 			} else {
-				pa.IPv6 = model.PrivacyIPv6{Status: "safe", Address: v.Data.IPv6Address}
+				pa.IPv6 = model.PrivacyIPv6{Status: "safe", Address: v6Addr}
 			}
-		} else if v.Data.IPv6Address != "" {
-			pa.IPv6 = model.PrivacyIPv6{Status: "safe", Address: v.Data.IPv6Address}
+		} else if v6Addr != "" {
+			pa.IPv6 = model.PrivacyIPv6{Status: "safe", Address: v6Addr}
 		} else {
 			pa.IPv6 = model.PrivacyIPv6{Status: "safe"}
 		}
+	} else if exitV6 != "" {
+		pa.IPv6 = model.PrivacyIPv6{Status: "safe", Address: exitV6}
 	}
 
 	pa.OverallStatus = privacyOverallStatus(pa)
@@ -443,10 +458,20 @@ func (s *ScanService) refineIPv6Privacy(
 	v6Req *model.CollectorResult[model.IPv6LeakData],
 	exitIntel *model.IPIntel,
 ) {
-	if s == nil || s.ipIntel == nil || v6Req == nil || v6Req.Data == nil {
+	if s == nil || s.ipIntel == nil {
 		return
 	}
-	addrStr := strings.TrimSpace(v6Req.Data.IPv6Address)
+	var addrStr string
+	if v6Req != nil && v6Req.Data != nil {
+		addrStr = strings.TrimSpace(v6Req.Data.IPv6Address)
+	}
+	exitV6 := ""
+	if exitIntel != nil {
+		exitV6 = canonicalGlobalIPv6(exitIntel.IP)
+	}
+	if addrStr == "" {
+		addrStr = exitV6
+	}
 	if addrStr == "" {
 		return
 	}
@@ -457,19 +482,24 @@ func (s *ScanService) refineIPv6Privacy(
 
 	lookupCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	v6Intel, err := s.ipIntel.Lookup(lookupCtx, addr.String(), LookupOptions{LocalOnly: true})
-	if err != nil || v6Intel == nil || v6Intel.Country == "" || v6Intel.Country == "LOCAL" {
-		return
+	var v6Intel *model.IPIntel
+	if exitV6 != "" && exitV6 == addr.String() && exitIntel != nil && exitIntel.Country != "" && exitIntel.Country != "LOCAL" {
+		v6Intel = exitIntel
+	} else {
+		var lErr error
+		v6Intel, lErr = s.ipIntel.Lookup(lookupCtx, addr.String(), LookupOptions{LocalOnly: true})
+		if lErr != nil || v6Intel == nil || v6Intel.Country == "" || v6Intel.Country == "LOCAL" {
+			return
+		}
 	}
 
 	compareIntel := exitIntel
-	exitIsV6 := false
-	if exitIntel != nil {
-		if eAddr, eErr := netip.ParseAddr(strings.TrimSpace(exitIntel.IP)); eErr == nil && eAddr.Is6() && !eAddr.Is4In6() {
-			exitIsV6 = true
-		}
+	exitIsV6 := exitV6 != ""
+	var v4Str string
+	if v6Req != nil && v6Req.Data != nil {
+		v4Str = strings.TrimSpace(v6Req.Data.IPv4Address)
 	}
-	if v4Str := strings.TrimSpace(v6Req.Data.IPv4Address); v4Str != "" && (compareIntel == nil || exitIsV6) {
+	if v4Str != "" && (compareIntel == nil || exitIsV6) {
 		if v4Addr, v4Err := netip.ParseAddr(v4Str); v4Err == nil && v4Addr.Is4() && v4Addr.IsGlobalUnicast() {
 			if v4Intel, lErr := s.ipIntel.Lookup(lookupCtx, v4Addr.String(), LookupOptions{LocalOnly: true}); lErr == nil && v4Intel != nil && v4Intel.Country != "" && v4Intel.Country != "LOCAL" {
 				compareIntel = v4Intel

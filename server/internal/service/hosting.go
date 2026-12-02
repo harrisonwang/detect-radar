@@ -298,6 +298,26 @@ func (d *HostingDetector) Detect(ipStr string) (*HostingResult, error) {
 		}
 	}
 
+	if !result.ASNStale && d.catalog != nil && result.ASN > 0 {
+		if access, ok := d.catalog.LookupAccessASN(result.ASN); ok {
+			hasHostingKW := false
+			if d.keywordRepo != nil {
+				if match := d.keywordRepo.GetBestMatch(record.ASOrg); match != nil && match.Weight >= 70 {
+					hasHostingKW = true
+				}
+			}
+			if !hasHostingKW {
+				result.IsHosting = false
+				result.IsResidential = true
+				result.IsMobile = access.NetworkKind == "mobile"
+				result.Confidence = 85
+				result.Method = "access_asn"
+				result.NeedsDeepScan = false
+				return result, nil
+			}
+		}
+	}
+
 	rdns, isResidential := d.cachedLookupRDNS(ipStr)
 	result.RDNS = rdns
 
@@ -328,18 +348,6 @@ func (d *HostingDetector) Detect(ipStr string) (*HostingResult, error) {
 			result.IsHosting = true
 			result.Confidence = match.Weight
 			result.Method = "keyword_match"
-			return result, nil
-		}
-	}
-
-	if d.catalog != nil && result.ASN > 0 {
-		if access, ok := d.catalog.LookupAccessASN(result.ASN); ok {
-			result.IsHosting = false
-			result.IsResidential = true
-			result.IsMobile = access.NetworkKind == "mobile"
-			result.Confidence = 85
-			result.Method = "access_asn"
-			result.NeedsDeepScan = false
 			return result, nil
 		}
 	}

@@ -88,6 +88,14 @@ function formatHomeIPv6Leak(row: ReadoutRow, locale: Locale): string {
   return s.ipv6None;
 }
 
+function formatSecondaryExit(report: ReportModel, locale: Locale): string {
+  const { secondaryIp, secondaryFamily, secondaryLeaked } = report.identity;
+  if (!secondaryIp || !secondaryFamily) return '';
+  const addr = maskIPText(secondaryIp);
+  const leaked = secondaryLeaked ? wrapParen(getMessages(locale).home.shareText.leakedTag, locale) : '';
+  return `${secondaryFamily} ${addr}${leaked}`;
+}
+
 export function formatHomeShareText(
   report: ReportModel,
   locale: Locale = 'zh-CN',
@@ -112,11 +120,16 @@ export function formatHomeShareText(
 
   if (report.identity.present) {
     const extraTags: string[] = [...report.identity.flags];
+    if (report.identity.stackPreference) {
+      extraTags.push(m.home.identity.stackPref[report.identity.stackPreference]);
+    }
     if (report.identity.blacklist.length > 0) extraTags.push(s.blacklistTag);
     const geo = report.identity.geo && report.identity.geo !== '—' ? report.identity.geo : '';
     const asn = report.identity.asn && report.identity.asn !== '—' ? report.identity.asn : '';
     const usage = report.identity.status === 'ready' ? report.identity.usageLabel : '';
-    lines.push(kv(s.exitLabel, formatExitLine(report.identity.ip, [geo, asn, usage], extraTags, locale), locale));
+    const primaryExit = formatExitLine(report.identity.ip, [geo, asn, usage], extraTags, locale);
+    const secondaryExit = formatSecondaryExit(report, locale);
+    lines.push(kv(s.exitLabel, secondaryExit ? `${primaryExit}${pipe}${secondaryExit}` : primaryExit, locale));
   } else {
     lines.push(kv(s.exitLabel, m.common.unavailable, locale));
   }
@@ -204,13 +217,18 @@ function buildHomeForumRows(
 
   if (report.identity.present) {
     const extraTags: string[] = [...report.identity.flags];
+    if (report.identity.stackPreference) {
+      extraTags.push(idCopy.stackPref[report.identity.stackPreference]);
+    }
     const geo = report.identity.geo && report.identity.geo !== '—' ? report.identity.geo : '';
     const org = report.identity.org && report.identity.org !== '—' ? report.identity.org : '';
     const asn = report.identity.asn && report.identity.asn !== '—' ? report.identity.asn : '';
     const usage = report.identity.status === 'ready' ? report.identity.usageLabel : '';
+    const primaryExit = formatExitLine(report.identity.ip, [geo, org, asn, usage], extraTags, locale);
+    const secondaryExit = formatSecondaryExit(report, locale);
     rows.push({
       label: s.exitLabel,
-      value: formatExitLine(report.identity.ip, [geo, org, asn, usage], extraTags, locale),
+      value: secondaryExit ? `${primaryExit}${pipe}${secondaryExit}` : primaryExit,
     });
 
     if (typeof report.identity.humanRatio === 'number' && Number.isFinite(report.identity.humanRatio)) {

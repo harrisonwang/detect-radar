@@ -289,13 +289,13 @@ export const zh = {
         if (!mss) return '由当前 TCP 连接估算的路径最大传输单元';
         const base = `由对端实测 TCP MSS ${mss} B 换算（${ipVersion === 6 ? 'IPv6 +60' : 'IPv4 +40'}）；标准以太网常见为 1500`;
         return clamped && serverMTU
-          ? `${base}。受探测节点网卡 MTU（${serverMTU}）封顶截断，暂无法区分 1492 PPPoE 与 1500`
+          ? `${base}。受探测节点网卡 MTU（${serverMTU}）封顶截断，低于该上限以上的细微差异暂无法区分`
           : base;
       },
       connCharHelpLabel: '查看连接特征说明',
       connChar: {
         no_obvious_anomalies: '未见明显异常',
-        pppoe: 'PPPoE',
+        pppoe: '未见明显异常',
         low_mtu: '未见明显异常',
         suspected_tunneling: '疑似 VPN',
         suspected_proxy_relay: '疑似代理',
@@ -304,7 +304,6 @@ export const zh = {
       connCharNote: {
         no_obvious_anomalies: '网络响应速度与传输特征正常，未看出代理或 VPN 痕迹（不能单凭此判断一定是直连）',
         no_obvious_anomalies_clamped: '网络响应速度正常；受当前测速节点网络上限限制，部分细微线路特征暂无法区分',
-        pppoe: '估算 MTU 为 1492，符合 PPPoE 拨号链路特征（常见于家庭宽带，部分办公宽带也会出现）',
         suspected_tunneling: '当前连接有明显的加密隧道痕迹，常见于开启了 VPN 或全局加速工具',
         suspected_proxy_relay: '网页响应比直连明显慢了一截，流量很可能经过了代理服务器中转',
         inconclusive: '本次连接采样信息不够完整，暂时无法判断线路特征',
@@ -516,8 +515,7 @@ export const zh = {
     shareCard: {
       subtitleStrict: '网络环境一致性检测报告',
       subtitleDaily: '网络环境检测报告 · 日常模式',
-      tierDeep: (tier: string) => `深度核验 (${tier})`,
-      tierLocal: (tier: string) => `本地库 (${tier})`,
+      tierDeep: '深度核验',
       moreFindings: (n: number) => `… 另有 ${n} 项，详见完整报告`,
       terminalCompareTitle: '终端对比',
       footerTagline: '核对出口 IP 与浏览器环境 · 检查 WebRTC / DNS / IPv6 泄露',
@@ -528,6 +526,7 @@ export const zh = {
       summaryLabel: '综合结论',
       summaryWithCount: (headline: string, n: number) => `${headline}（发现 ${n} 项异常）`,
       exitLabel: '出口信息',
+      leakedTag: '泄露',
       blacklistTag: '命中黑名单',
       openProxyTag: '开放代理端口',
       consistencyLabel: '环境核对',

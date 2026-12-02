@@ -133,6 +133,50 @@ function chip(
   return w;
 }
 
+function borderedChip(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  label: string,
+  color: string,
+  bg: string,
+  border: string,
+  size = 12,
+  padX = 9,
+): number {
+  ctx.font = font(size, 500, MONO);
+  const w = ctx.measureText(label).width + padX * 2;
+  const h = size + 11;
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x, y - h / 2, w, h, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x + padX, y + 0.5);
+  return w;
+}
+
+function notableConnTraits(
+  rtt: ReportModel["rtt"],
+  locale: Locale,
+): { label: string; color: string; soft: string }[] {
+  if (!rtt?.characteristics?.length) return [];
+  const labels = getMessages(locale).home.identity.connChar;
+  const out: { label: string; color: string; soft: string }[] = [];
+  for (const c of rtt.characteristics) {
+    if (c === "suspected_tunneling" || c === "suspected_proxy_relay") {
+      out.push({ label: labels[c], color: C.warn, soft: C.warnSoft });
+    }
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
 function text(
   ctx: CanvasRenderingContext2D,
   s: string,
@@ -317,8 +361,11 @@ export async function renderShareCard(
     opts.terminalCompare.comparison
       ? opts.terminalCompare
       : null;
+  const hasSecondary = Boolean(
+    report.identity.secondaryMasked && report.identity.secondaryFamily,
+  );
   const compareStripH = compare ? 64 : 0;
-  const idExtraH = 22;
+  const idExtraH = hasSecondary ? 50 : 22;
   const canvasH = H + idExtraH + (compare ? compareStripH + 20 : 0);
 
   const canvas = document.createElement("canvas");
@@ -352,12 +399,7 @@ export async function renderShareCard(
     : new Date();
   const stamp = `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")} ${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
   const rawTier = (report.meta.tier ?? "").trim();
-  const tierLabel =
-    rawTier && rawTier !== "—"
-      ? rawTier.includes("L3")
-        ? sc.tierDeep(rawTier)
-        : sc.tierLocal(rawTier)
-      : "";
+  const tierLabel = rawTier.includes("L3") ? sc.tierDeep : "";
   const metaLine = [
     stamp,
     tierLabel,
@@ -500,23 +542,50 @@ export async function renderShareCard(
   const colsX = PAD + (locale === "en" ? 416 : 396);
   const ix = PAD + 28;
   const leftMaxW = colsX - ix - 22;
-  const topBandH = rtt ? 114 : idH;
+  const topBandH = rtt ? (hasSecondary ? 142 : 114) : idH;
   const colCy = idY + topBandH / 2;
 
-  text(ctx, m.common.exitIP, ix, idY + 24, { font: font(12), color: C.slate500 });
-  ctx.font = font(24, 600, MONO);
+  text(ctx, m.common.exitIP, ix, idY + 22, { font: font(12), color: C.slate500 });
+  const mainIPSize = hasSecondary ? 23 : 24;
+  ctx.font = font(mainIPSize, 600, MONO);
   const ipText = truncate(ctx, report.identity.masked || "—", leftMaxW);
-  text(ctx, ipText, ix, idY + 54, {
-    font: font(24, 600, MONO),
+  text(ctx, ipText, ix, idY + (hasSecondary ? 50 : 54), {
+    font: font(mainIPSize, 600, MONO),
     color: C.white,
   });
+
+  if (hasSecondary && report.identity.secondaryMasked && report.identity.secondaryFamily) {
+    const secY = idY + 80;
+    const tagW = borderedChip(
+      ctx,
+      ix,
+      secY,
+      report.identity.secondaryFamily,
+      C.slate400,
+      "rgba(15, 23, 42, 0.72)",
+      "rgba(255, 255, 255, 0.12)",
+      10.5,
+      6,
+    );
+    ctx.font = font(14, 500, MONO);
+    text(
+      ctx,
+      truncate(ctx, report.identity.secondaryMasked, leftMaxW - tagW - 8),
+      ix + tagW + 8,
+      secY + 0.5,
+      {
+        font: font(14, 500, MONO),
+        color: report.identity.secondaryLeaked ? C.leak : C.slate300,
+      },
+    );
+  }
 
   const usageBadgeState: SignalState =
     report.identity.state === "coherent" &&
     report.identity.ipType === "datacenter"
       ? "unknown"
       : report.identity.state;
-  const badgeY = idY + 89;
+  const badgeY = idY + (hasSecondary ? 114 : 89);
   const badgeFontSize = locale === "en" ? 11.5 : 12;
   let bx = ix;
   bx +=
@@ -534,6 +603,24 @@ export async function renderShareCard(
     const estW = ctx.measureText(flagLabel).width + 18;
     if (bx + estW > colsX - 18) break;
     bx += chip(ctx, bx, badgeY, flagLabel, C.leak, C.leakSoft, badgeFontSize) + 8;
+  }
+  if (report.identity.stackPreference) {
+    const stackLabel = idCopy.stackPref[report.identity.stackPreference];
+    ctx.font = font(badgeFontSize, 500, MONO);
+    const estW = ctx.measureText(stackLabel).width + 18;
+    if (bx + estW <= colsX - 18) {
+      bx +=
+        borderedChip(
+          ctx,
+          bx,
+          badgeY,
+          stackLabel,
+          C.slate300,
+          "rgba(148, 163, 184, 0.14)",
+          "rgba(148, 163, 184, 0.24)",
+          badgeFontSize,
+        ) + 8;
+    }
   }
 
   const rawAsn = (report.identity.asn ?? "").trim();
@@ -614,11 +701,11 @@ export async function renderShareCard(
   if (rtt) {
     ctx.strokeStyle = C.line;
     ctx.beginPath();
-    ctx.moveTo(PAD + 28, idY + 114);
-    ctx.lineTo(W - PAD - 28, idY + 114);
+    ctx.moveTo(PAD + 28, idY + topBandH);
+    ctx.lineTo(W - PAD - 28, idY + topBandH);
     ctx.stroke();
 
-    const ly = idY + 144;
+    const ly = idY + topBandH + 30;
     let rx = PAD + 28;
     ctx.font = font(12, 400, MONO);
     text(ctx, idCopy.rttTitle, rx, ly, {
@@ -653,6 +740,16 @@ export async function renderShareCard(
       ctx.font = font(15, 500, MONO);
       text(ctx, mtuVal, rx, ly, { font: font(15, 500, MONO), color: C.slate200 });
       rx += ctx.measureText(mtuVal).width + 24;
+    }
+
+    ctx.font = font(11);
+    const betaW = ctx.measureText(idCopy.rttBeta).width;
+    const maxTraitX = W - PAD - 28 - betaW - 18;
+    for (const trait of notableConnTraits(rtt, locale)) {
+      ctx.font = font(11.5, 500, MONO);
+      const estW = ctx.measureText(trait.label).width + 18;
+      if (rx + estW > maxTraitX) break;
+      rx += chip(ctx, rx, ly, trait.label, trait.color, trait.soft, 11.5) + 8;
     }
 
     text(ctx, idCopy.rttBeta, W - PAD - 28, ly, {
@@ -822,25 +919,23 @@ async function renderPortraitShareCard(
   const when = report.meta.processedAt ? new Date(report.meta.processedAt) : new Date();
   const stamp = `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, "0")}-${String(when.getDate()).padStart(2, "0")} ${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
   const rawTier = (report.meta.tier ?? "").trim();
-  const tierLabel =
-    rawTier && rawTier !== "—"
-      ? rawTier.includes("L3")
-        ? sc.tierDeep(rawTier)
-        : sc.tierLocal(rawTier)
-      : "";
+  const tierLabel = rawTier.includes("L3") ? sc.tierDeep : "";
   text(ctx, [stamp, tierLabel].filter(Boolean).join(" · "), PW - PPAD, headY + 1, {
     font: font(14, 400, MONO),
     color: C.slate400,
     align: "right",
   });
 
+  const hasSecondary = Boolean(
+    report.identity.secondaryMasked && report.identity.secondaryFamily,
+  );
   const heroY = 108;
-  const heroH = 290;
+  const heroH = hasSecondary ? 274 : 290;
   panel(ctx, PPAD, heroY, IW, heroH);
 
   const radarColW = 340;
-  drawRadar(ctx, report, PPAD + radarColW / 2, heroY + 118, locale === "en" ? 66 : 64, locale);
-  const riskY = heroY + heroH - 28;
+  drawRadar(ctx, report, PPAD + radarColW / 2, heroY + (hasSecondary ? 110 : 118), locale === "en" ? 66 : 64, locale);
+  const riskY = heroY + heroH - 26;
   text(ctx, m.home.overallRisk, PPAD + radarColW / 2 - 8, riskY, {
     font: font(15),
     color: C.slate400,
@@ -855,23 +950,24 @@ async function renderPortraitShareCard(
   const divX = PPAD + radarColW + 10;
   ctx.strokeStyle = C.line;
   ctx.beginPath();
-  ctx.moveTo(divX, heroY + 26);
-  ctx.lineTo(divX, heroY + heroH - 26);
+  ctx.moveTo(divX, heroY + 24);
+  ctx.lineTo(divX, heroY + heroH - 24);
   ctx.stroke();
 
   const vx = divX + 28;
   const vw = PW - PPAD - 28 - vx;
-  dot(ctx, vx + 6, heroY + 46, STATE_COLOR[report.verdict.state], STATE_SOFT[report.verdict.state]);
+  const headTopY = heroY + (hasSecondary ? 42 : 46);
+  dot(ctx, vx + 6, headTopY, STATE_COLOR[report.verdict.state], STATE_SOFT[report.verdict.state]);
   ctx.font = font(28, 700);
   const headLines = wrapLines(ctx, report.verdict.headline, vw - 26, 2);
   headLines.forEach((line, idx) => {
-    text(ctx, line, vx + 26, heroY + 46 + idx * 36, {
+    text(ctx, line, vx + 26, headTopY + idx * 36, {
       font: font(28, 700),
       color: C.white,
     });
   });
 
-  const subTop = heroY + 46 + headLines.length * 36 + 10;
+  const subTop = headTopY + headLines.length * 36 + 10;
   ctx.font = font(16);
   const subLines = wrapLines(ctx, report.verdict.sub, vw, 2);
   subLines.forEach((line, idx) => {
@@ -881,7 +977,7 @@ async function renderPortraitShareCard(
     });
   });
 
-  const tagRowY = heroY + heroH - 42;
+  const tagRowY = heroY + heroH - (hasSecondary ? 36 : 42);
   if (report.findings.length === 0) {
     chip(ctx, vx, tagRowY, m.home.diagnosis.noIssues, C.sig, C.sigSoft, 14);
   } else {
@@ -898,7 +994,7 @@ async function renderPortraitShareCard(
   }
 
   const idY = heroY + heroH + 20;
-  const idH = 310;
+  const idH = hasSecondary ? 342 : 310;
   panel(ctx, PPAD, idY, IW, idH);
   const ix = PPAD + 30;
 
@@ -912,27 +1008,54 @@ async function renderPortraitShareCard(
           ? `AS${rawAsn}`
           : rawAsn;
 
-  text(ctx, m.common.exitIP, ix, idY + 32, { font: font(15), color: C.slate400 });
+  text(ctx, m.common.exitIP, ix, idY + 30, { font: font(15), color: C.slate400 });
   if (asnDisplay !== "—") {
-    text(ctx, asnDisplay, PW - PPAD - 30, idY + 32, {
+    text(ctx, asnDisplay, PW - PPAD - 30, idY + 30, {
       font: font(16, 600, MONO),
       color: C.slate300,
       align: "right",
     });
   }
 
-  ctx.font = font(36, 700, MONO);
-  text(ctx, truncate(ctx, report.identity.masked || "—", IW - 60), ix, idY + 76, {
-    font: font(36, 700, MONO),
+  const portraitMainIPSize = hasSecondary ? 34 : 36;
+  ctx.font = font(portraitMainIPSize, 700, MONO);
+  text(ctx, truncate(ctx, report.identity.masked || "—", IW - 60), ix, idY + (hasSecondary ? 70 : 76), {
+    font: font(portraitMainIPSize, 700, MONO),
     color: C.white,
   });
+
+  if (hasSecondary && report.identity.secondaryMasked && report.identity.secondaryFamily) {
+    const secY = idY + 110;
+    const tagW = borderedChip(
+      ctx,
+      ix,
+      secY,
+      report.identity.secondaryFamily,
+      C.slate400,
+      "rgba(15, 23, 42, 0.72)",
+      "rgba(255, 255, 255, 0.12)",
+      12,
+      8,
+    );
+    ctx.font = font(20, 600, MONO);
+    text(
+      ctx,
+      truncate(ctx, report.identity.secondaryMasked, IW - 60 - tagW - 10),
+      ix + tagW + 10,
+      secY + 0.5,
+      {
+        font: font(20, 600, MONO),
+        color: report.identity.secondaryLeaked ? C.leak : C.slate300,
+      },
+    );
+  }
 
   const usageBadgeState: SignalState =
     report.identity.state === "coherent" && report.identity.ipType === "datacenter"
       ? "unknown"
       : report.identity.state;
   let bx = ix;
-  const badgeY = idY + 124;
+  const badgeY = idY + (hasSecondary ? 150 : 124);
   bx +=
     chip(
       ctx,
@@ -949,11 +1072,30 @@ async function renderPortraitShareCard(
     if (bx + estW > PW - PPAD - 30) break;
     bx += chip(ctx, bx, badgeY, flagLabel, C.leak, C.leakSoft, 14) + 10;
   }
+  if (report.identity.stackPreference) {
+    const stackLabel = idCopy.stackPref[report.identity.stackPreference];
+    ctx.font = font(14, 500, MONO);
+    const estW = ctx.measureText(stackLabel).width + 20;
+    if (bx + estW <= PW - PPAD - 30) {
+      bx +=
+        borderedChip(
+          ctx,
+          bx,
+          badgeY,
+          stackLabel,
+          C.slate300,
+          "rgba(148, 163, 184, 0.14)",
+          "rgba(148, 163, 184, 0.24)",
+          14,
+        ) + 10;
+    }
+  }
 
+  const idDivY = idY + (hasSecondary ? 182 : 158);
   ctx.strokeStyle = C.line;
   ctx.beginPath();
-  ctx.moveTo(ix, idY + 158);
-  ctx.lineTo(PW - PPAD - 30, idY + 158);
+  ctx.moveTo(ix, idDivY);
+  ctx.lineTo(PW - PPAD - 30, idDivY);
   ctx.stroke();
 
   const humanPct =
@@ -971,8 +1113,7 @@ async function renderPortraitShareCard(
         : humanPct >= 40
           ? idCopy.humanMid
           : idCopy.humanLow;
-  const humanColor =
-    humanPct == null ? C.slate500 : humanPct >= 70 ? C.sig : humanPct >= 40 ? C.warn : C.leak;
+  const humanColor = humanPct == null ? C.slate500 : C.slate200;
   const fraudTag =
     report.identity.fraudScore < 25
       ? idCopy.fraudLow
@@ -1006,11 +1147,12 @@ async function renderPortraitShareCard(
   ];
 
   const halfW = (IW - 60 - 24) / 2;
+  const gridStartY = idY + (hasSecondary ? 208 : 186);
   gridCols.forEach((cell, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const gx = ix + col * (halfW + 24);
-    const gy = idY + 186 + row * 62;
+    const gy = gridStartY + row * 62;
     text(ctx, cell.label, gx, gy, { font: font(14), color: C.slate500 });
     ctx.font = font(19, 600);
     text(ctx, truncate(ctx, cell.value, halfW), gx, gy + 28, {
@@ -1023,7 +1165,10 @@ async function renderPortraitShareCard(
   const chkH = 336;
   panel(ctx, PPAD, chkY, IW, chkH);
 
+  ctx.font = font(17, 600);
   text(ctx, m.home.groups.leak, ix, chkY + 34, { font: font(17, 600), color: C.white });
+  let traitX = ix + ctx.measureText(m.home.groups.leak).width + 14;
+  let netSummaryW = 0;
   if (report.rtt) {
     const netSummary = [
       report.rtt.clientMinMS != null ? `${idCopy.rttLatency} ${report.rtt.clientMinMS.toFixed(1)} ms` : "",
@@ -1032,12 +1177,21 @@ async function renderPortraitShareCard(
       .filter(Boolean)
       .join(" · ");
     if (netSummary) {
+      ctx.font = font(14, 400, MONO);
+      netSummaryW = ctx.measureText(netSummary).width;
       text(ctx, netSummary, PW - PPAD - 30, chkY + 34, {
         font: font(14, 400, MONO),
         color: C.slate400,
         align: "right",
       });
     }
+  }
+  const traitLimitX = PW - PPAD - 30 - netSummaryW - (netSummaryW ? 16 : 0);
+  for (const trait of notableConnTraits(report.rtt, locale)) {
+    ctx.font = font(12, 500, MONO);
+    const estW = ctx.measureText(trait.label).width + 18;
+    if (traitX + estW > traitLimitX) break;
+    traitX += chip(ctx, traitX, chkY + 34, trait.label, trait.color, trait.soft, 12) + 8;
   }
 
   const leakRows = [
@@ -1075,6 +1229,16 @@ async function renderPortraitShareCard(
   ctx.lineTo(PW - PPAD - 30, chkY + 190);
   ctx.stroke();
 
+  const stateRank: Record<SignalState, number> = {
+    leak: 0,
+    contradiction: 1,
+    unknown: 2,
+    coherent: 3,
+  };
+  const envRows = report.environment
+    .filter((r) => r.key !== "hardware")
+    .sort((a, b) => stateRank[a.state] - stateRank[b.state])
+    .slice(0, 2);
   const lowerCols = [
     {
       title: m.home.groups.consistency,
@@ -1083,7 +1247,7 @@ async function renderPortraitShareCard(
     },
     {
       title: m.home.groups.environment,
-      rows: report.environment.filter((r) => r.key !== "hardware").slice(0, 2),
+      rows: envRows,
       note: "",
     },
   ];
@@ -1112,7 +1276,7 @@ async function renderPortraitShareCard(
   });
 
   const footStripY = chkY + chkH + 20;
-  const footStripH = 152;
+  const footStripH = hasSecondary ? 136 : 152;
   panel(ctx, PPAD, footStripY, IW, footStripH);
 
   const compare =
@@ -1132,8 +1296,9 @@ async function renderPortraitShareCard(
     const cmpSoft =
       diff.state === "same_ip" ? C.sigSoft : diff.state === "different_exit" ? C.leakSoft : C.unknownSoft;
 
-    text(ctx, sc.terminalCompareTitle, ix, footStripY + 38, { font: font(16, 600), color: C.white });
-    chip(ctx, ix + ctx.measureText(sc.terminalCompareTitle).width + 16, footStripY + 38, verdictLabel, cmpColor, cmpSoft, 14);
+    const cmpHeadY = footStripY + (hasSecondary ? 32 : 38);
+    text(ctx, sc.terminalCompareTitle, ix, cmpHeadY, { font: font(16, 600), color: C.white });
+    chip(ctx, ix + ctx.measureText(sc.terminalCompareTitle).width + 16, cmpHeadY, verdictLabel, cmpColor, cmpSoft, 14);
     const term = compare.terminal;
     const termDetail = [
       maskIP(term.ip),
@@ -1145,16 +1310,17 @@ async function renderPortraitShareCard(
       .filter(Boolean)
       .join(" · ");
     ctx.font = font(16, 500, MONO);
-    text(ctx, truncate(ctx, `${tc.terminalLabel}: ${termDetail}`, IW - 60), ix, footStripY + 86, {
+    text(ctx, truncate(ctx, `${tc.terminalLabel}: ${termDetail}`, IW - 60), ix, footStripY + (hasSecondary ? 74 : 86), {
       font: font(16, 500, MONO),
       color: C.slate200,
     });
     if (report.findings[0]) {
       const f0 = report.findings[0];
       const sm0 = sevs[f0.severity];
-      const cw = chip(ctx, ix, footStripY + 124, sm0.label, sm0.color, sm0.soft, 12);
+      const f0Y = footStripY + (hasSecondary ? 110 : 124);
+      const cw = chip(ctx, ix, f0Y, sm0.label, sm0.color, sm0.soft, 12);
       ctx.font = font(14);
-      text(ctx, truncate(ctx, maskIPsInText(f0.title), IW - 60 - cw - 12), ix + cw + 12, footStripY + 124, {
+      text(ctx, truncate(ctx, maskIPsInText(f0.title), IW - 60 - cw - 12), ix + cw + 12, f0Y, {
         font: font(14),
         color: C.slate400,
       });
@@ -1171,8 +1337,10 @@ async function renderPortraitShareCard(
       color: C.slate400,
     });
   } else {
+    const fStart = hasSecondary ? 36 : 42;
+    const fStep = hasSecondary ? 56 : 62;
     report.findings.slice(0, 2).forEach((f, idx) => {
-      const fy = footStripY + 42 + idx * 62;
+      const fy = footStripY + fStart + idx * fStep;
       const sm = sevs[f.severity];
       const cw = chip(ctx, ix, fy, sm.label, sm.color, sm.soft, 13);
       ctx.font = font(17, 600);
@@ -1182,14 +1350,14 @@ async function renderPortraitShareCard(
       });
       if (f.fact) {
         ctx.font = font(14);
-        text(ctx, truncate(ctx, maskIPsInText(f.fact), IW - 60 - cw - 16), ix + cw + 14, fy + 24, {
+        text(ctx, truncate(ctx, maskIPsInText(f.fact), IW - 60 - cw - 16), ix + cw + 14, fy + (hasSecondary ? 22 : 24), {
           font: font(14),
           color: C.slate400,
         });
       }
     });
     if (report.findings.length > 2) {
-      text(ctx, sc.moreFindings(report.findings.length - 2), PW - PPAD - 30, footStripY + 26, {
+      text(ctx, sc.moreFindings(report.findings.length - 2), PW - PPAD - 30, footStripY + 24, {
         font: font(13, 400, MONO),
         color: C.slate500,
         align: "right",

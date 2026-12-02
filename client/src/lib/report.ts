@@ -458,7 +458,12 @@ function dnsVerdictState(dns: ScanAnalysis["privacy"]["dns"]): DNSVerdict["state
   return dns.status === "blocked" ? "unobserved" : "unknown";
 }
 
-function leakRows(a: ScanAnalysis, exit: DNSExit | null, locale: Locale): ReadoutRow[] {
+function leakRows(
+  a: ScanAnalysis,
+  exit: DNSExit | null,
+  locale: Locale,
+  hasDualStack = false,
+): ReadoutRow[] {
   const r = getMessages(locale).home.readout;
   const dnsLabels = getDnsStatus(locale);
   const pv = a.privacy;
@@ -485,16 +490,20 @@ function leakRows(a: ScanAnalysis, exit: DNSExit | null, locale: Locale): Readou
     return r.webrtcMismatch;
   })();
 
+  const exitIsV6 = Boolean(exitIP && isIPv6Address(exitIP));
+  const effectiveV6 = pv.ipv6.address || (exitIsV6 ? exitIP : "");
   const ipv6Kind: NonNullable<ReadoutRow["meta"]>["ipv6Kind"] =
     pv.ipv6.status === "danger"
       ? "leaked"
       : pv.ipv6.status === "unknown"
         ? "unknown"
-        : !pv.ipv6.address || pv.ipv6.status === "disabled"
+        : !effectiveV6 || (pv.ipv6.status === "disabled" && !exitIsV6)
           ? "none"
-          : exitIP && isIPv6Address(exitIP) && sameIP(pv.ipv6.address, exitIP)
-            ? "matches-exit"
-            : "dual-stack";
+          : hasDualStack
+            ? "dual-stack"
+            : exitIsV6 && sameIP(effectiveV6, exitIP)
+              ? "matches-exit"
+              : "dual-stack";
 
   const ipv6Value =
     ipv6Kind === "leaked"
@@ -711,7 +720,7 @@ export function buildReport(
     identity,
     findings: buildFindings(a, identity, scenario, locale),
     consistency: consistencyRows(a, scenario, locale),
-    leaks: leakRows(a, exit, locale),
+    leaks: leakRows(a, exit, locale, Boolean(identity.secondaryIp)),
     environment: environmentRows(a, collectors, scenario, locale),
     rtt: buildRTT(a),
     meta: {

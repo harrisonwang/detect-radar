@@ -209,7 +209,7 @@
 
   let rawChars = $derived(rtt?.characteristics ?? []);
   let chars = $derived.by(() => {
-    const filtered = rawChars.filter((c) => c !== 'low_mtu');
+    const filtered = rawChars.filter((c) => c !== 'low_mtu' && c !== 'pppoe');
     if (filtered.length > 0) return filtered;
     return rawChars.length > 0 ? (['no_obvious_anomalies'] as ConnectionCharacteristic[]) : [];
   });
@@ -222,8 +222,6 @@
 
   function noteForChar(c: ConnectionCharacteristic): string {
     switch (c) {
-      case 'pppoe':
-        return idCopy.connCharNote.pppoe;
       case 'suspected_tunneling':
         return idCopy.connCharNote.suspected_tunneling;
       case 'suspected_proxy_relay':
@@ -251,8 +249,6 @@
     switch (c) {
       case 'no_obvious_anomalies':
         return 'fa-circle-check';
-      case 'pppoe':
-        return 'fa-house';
       case 'suspected_tunneling':
         return 'fa-shield-halved';
       case 'suspected_proxy_relay':

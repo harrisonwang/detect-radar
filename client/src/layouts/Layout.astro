@@ -20,6 +20,16 @@ interface SoftwareMeta {
 	screenshots?: string[];
 }
 
+interface BreadcrumbItem {
+	name: string;
+	href: string;
+}
+
+interface CollectionItem {
+	name: string;
+	url: string;
+}
+
 interface Props {
 	title?: string;
 	description?: string;
@@ -28,11 +38,14 @@ interface Props {
 	locale?: Locale;
 	noindex?: boolean;
 	alternates?: Alternate[];
-	pageType?: 'home' | 'tool' | 'software' | 'article' | 'static';
+	pageType?: 'home' | 'tool' | 'software' | 'article' | 'collection' | 'static';
 	appName?: string;
+	applicationCategory?: string;
 	featureList?: readonly string[];
 	software?: SoftwareMeta;
 	faqs?: FAQItem[];
+	breadcrumbs?: BreadcrumbItem[];
+	collectionItems?: CollectionItem[];
 	datePublished?: string;
 	dateModified?: string;
 }
@@ -49,11 +62,14 @@ const {
 	alternates,
 	pageType = 'static',
 	appName,
+	applicationCategory,
 	featureList,
 	software,
 	faqs,
+	breadcrumbs,
+	collectionItems,
 	datePublished,
-	dateModified = '2026-11-26',
+	dateModified = '2026-12-02',
 } = Astro.props;
 
 const BRAND = 'DetectRadar';
@@ -75,6 +91,7 @@ const webpageId = `${canonicalURL.href}#webpage`;
 const appId = `${canonicalURL.href}#app`;
 const articleId = `${canonicalURL.href}#article`;
 const faqId = `${canonicalURL.href}#faq`;
+const breadcrumbId = `${canonicalURL.href}#breadcrumb`;
 
 const graphNodes: Record<string, unknown>[] = [
 	{
@@ -99,7 +116,7 @@ const graphNodes: Record<string, unknown>[] = [
 		publisher: { '@id': orgId },
 	},
 	{
-		'@type': 'WebPage',
+		'@type': pageType === 'collection' ? 'CollectionPage' : 'WebPage',
 		'@id': webpageId,
 		url: canonicalURL.href,
 		name: fullTitle,
@@ -108,6 +125,20 @@ const graphNodes: Record<string, unknown>[] = [
 		...(datePublished ? { datePublished } : {}),
 		dateModified,
 		isPartOf: { '@id': websiteId },
+		...(breadcrumbs && breadcrumbs.length > 0 ? { breadcrumb: { '@id': breadcrumbId } } : {}),
+		...(pageType === 'collection' && collectionItems && collectionItems.length > 0
+			? {
+					mainEntity: {
+						'@type': 'ItemList',
+						itemListElement: collectionItems.map((item, idx) => ({
+							'@type': 'ListItem',
+							position: idx + 1,
+							name: item.name,
+							url: new URL(item.url, site).href,
+						})),
+					},
+				}
+			: {}),
 		about:
 			pageType === 'home' || pageType === 'tool' || pageType === 'software'
 				? { '@id': appId }
@@ -124,7 +155,7 @@ if (pageType === 'home' || pageType === 'tool') {
 		'@id': appId,
 		name: appName ?? (title ? `${BRAND} ${title}` : BRAND),
 		url: canonicalURL.href,
-		applicationCategory: 'SecurityApplication',
+		applicationCategory: applicationCategory ?? 'SecurityApplication',
 		operatingSystem: 'Any (Web browser)',
 		browserRequirements: 'Requires JavaScript, HTML5',
 		isAccessibleForFree: true,
@@ -174,6 +205,19 @@ if (pageType === 'article') {
 		author: { '@id': orgId },
 		publisher: { '@id': orgId },
 		mainEntityOfPage: { '@id': webpageId },
+	});
+}
+
+if (breadcrumbs && breadcrumbs.length > 0) {
+	graphNodes.push({
+		'@type': 'BreadcrumbList',
+		'@id': breadcrumbId,
+		itemListElement: breadcrumbs.map((b, i) => ({
+			'@type': 'ListItem',
+			position: i + 1,
+			name: b.name,
+			item: new URL(b.href, site).href,
+		})),
 	});
 }
 

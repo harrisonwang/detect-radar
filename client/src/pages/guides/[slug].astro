@@ -1,0 +1,20 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import GuideDetailView from '../../views/GuideDetailView.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('guides', (e) => e.data.locale === 'zh-CN');
+  return entries.map((entry) => ({
+    params: { slug: entry.data.guideSlug },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'guides'>;
+}
+
+const { entry } = Astro.props;
+---
+
+<GuideDetailView entry={entry} />

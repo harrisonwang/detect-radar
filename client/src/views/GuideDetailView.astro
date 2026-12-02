@@ -1,0 +1,108 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import AppHeader from '../components/report/AppHeader.svelte';
+import SiteFooter from '../components/SiteFooter.svelte';
+import { getMessages, localePath } from '../i18n';
+
+interface Props {
+  entry: CollectionEntry<'guides'>;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { data } = entry;
+const m = getMessages(data.locale);
+const g = m.seo.guides;
+const guidesIndexHref = localePath('/guides/', data.locale);
+
+const allSameLocale = await getCollection('guides', (e) => e.data.locale === data.locale);
+const related = data.relatedSlugs
+  .map((s) => allSameLocale.find((e) => e.data.guideSlug === s))
+  .filter((e): e is CollectionEntry<'guides'> => Boolean(e));
+---
+
+<Layout
+  title={data.title}
+  description={data.description}
+  canonical={data.canonical}
+  ogImage={data.ogImage}
+  locale={data.locale}
+  pageType="article"
+  datePublished={data.datePublished}
+  dateModified={data.dateModified}
+  breadcrumbs={[
+    { name: g.homeCrumb, href: localePath('/', data.locale) },
+    { name: g.h1, href: guidesIndexHref },
+    { name: data.h1, href: data.canonical },
+  ]}
+>
+  <div class="min-h-screen flex flex-col">
+    <AppHeader page="guides" locale={data.locale} currentPath={data.canonical} />
+
+    <main class="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 sm:py-14">
+      <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-500) flex flex-wrap items-center gap-2">
+        <a href={localePath('/', data.locale)} class="hover:text-(--radar-400) transition">{g.homeCrumb}</a>
+        <span aria-hidden="true">/</span>
+        <a href={guidesIndexHref} class="hover:text-(--radar-400) transition">{g.h1}</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-(--slate-300) truncate max-w-[16rem] sm:max-w-md">{data.h1}</span>
+      </nav>
+
+      <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-24 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
+        <h1 class="text-2xl sm:text-3xl leading-snug">{data.h1}</h1>
+
+        <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-500) flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>{data.categoryLabel}</span>
+          <span aria-hidden="true">·</span>
+          <span>{m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time></span>
+        </p>
+
+        <div class="not-prose mb-8 rounded-r-xl border-l-2 border-emerald-400/70 bg-slate-900/55 px-4 py-3.5 sm:px-5">
+          <p class="text-[11px] font-mono uppercase tracking-wider text-(--radar-400) mb-1">{g.tldrLabel}</p>
+          <p class="text-sm text-(--slate-200) leading-7 m-0">{data.tldr}</p>
+        </div>
+
+        <Content />
+      </article>
+
+      <section class="mt-10 rounded-xl border border-slate-800/90 bg-slate-900/55 px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-white">{g.verifyHeading}</p>
+          <p class="mt-0.5 text-xs text-(--slate-400)">{g.verifySub}</p>
+        </div>
+        <a
+          href={data.toolHref}
+          class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
+        >
+          <span>{data.toolLabel}</span>
+          <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+        </a>
+      </section>
+
+      {related.length > 0 && (
+        <section class="mt-8 pt-6 border-t border-slate-800/80">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="text-base font-semibold text-white">{g.relatedHeading}</h2>
+            <a href={guidesIndexHref} class="text-xs font-mono text-(--slate-400) hover:text-(--radar-400) transition">
+              {g.allGuides}
+            </a>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {related.map((item) => (
+              <a
+                href={item.data.canonical}
+                class="rounded-xl border border-slate-800/90 bg-slate-900/45 p-4 hover:border-slate-600/80 transition block"
+              >
+                <p class="text-[11px] font-mono text-(--radar-400) mb-1">{item.data.categoryLabel}</p>
+                <p class="text-sm font-medium text-(--slate-100) leading-snug">{item.data.h1}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
+
+    <SiteFooter locale={data.locale} />
+  </div>
+</Layout>

@@ -1,0 +1,184 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppHeader from '../components/report/AppHeader.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
+import SiteFooter from '../components/SiteFooter.svelte';
+import CardBuilder from '../components/CardBuilder.svelte';
+import { getMessages, localePath, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isEn = locale === 'en';
+const m = getMessages(locale);
+const c = m.seo.card;
+const canonical = localePath('/card/', locale);
+
+const sampleJson = `{
+  "ip": "203.0.113.42",
+  "country": "US",
+  "country_name": "${isEn ? 'United States' : '美国'}",
+  "city": "Los Angeles",
+  "asn": "AS64500",
+  "org": "Example Cloud Services",
+  "isp": "Example Cloud Services",
+  "is_hosting": true,
+  "usage_type": "hosting",
+  "usage_type_raw": "hosting",
+  "human_ratio": 29.0,
+  "connection": { "peer_mss": 1460, "est_mtu": 1500, "ip_version": 4 },
+  "source": "local",
+  "tier": "L1+L2"
+}`;
+
+const endpoints = isEn
+  ? [
+      { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=en', desc: 'Current exit JSON (ASN, network type, 30d Radar human ratio, Est. MTU)' },
+      { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv4-only exit JSON for dual-stack scripts' },
+      { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv6-only exit JSON for dual-stack checks' },
+      { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=en', desc: 'Dynamic visitor SVG card (theme=dark|light, style=card|compact, mask=0|1)' },
+      { method: 'GET', path: 'https://detectradar.com/en/?format=md', desc: 'CLI Markdown / BBCode scorecard (curl -sL, masked IP by default)' },
+    ]
+  : [
+      { method: 'GET', path: 'https://detectradar.com/api/v1/ip', desc: '当前出口 JSON（归属地、ASN、线路类型、30 天人类流量与估算 MTU）' },
+      { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip', desc: '强制纯 IPv4 出口 JSON（供双栈检测脚本调用）' },
+      { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip', desc: '强制纯 IPv6 出口 JSON（排查双栈出口）' },
+      { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg', desc: '动态访客 SVG 卡片（支持 theme=dark|light、style=card|compact、mask=0|1）' },
+      { method: 'GET', path: 'https://detectradar.com/?format=md', desc: '终端 Markdown / BBCode 论坛卡片（curl -sL 调用，默认自动脱敏）' },
+    ];
+
+const fields = isEn
+  ? [
+      { name: 'usage_type', value: 'isp | hosting | unknown', note: 'Stable normalized exit class (no datacenter alias)' },
+      { name: 'usage_type_raw', value: 'residential | mobile | hosting | …', note: 'Optional granular international classification when available' },
+      { name: 'is_hosting', value: 'boolean', note: 'True when matched by cloud IP ranges, hosting ASN, or datacenter signals' },
+      { name: 'human_ratio', value: 'number (0–100, optional)', note: 'Cloudflare Radar 30-day ASN-level HTTP human traffic percentage' },
+      { name: 'connection.est_mtu', value: 'integer (optional)', note: 'Estimated path MTU derived from peer TCP MSS on the active connection' },
+    ]
+  : [
+      { name: 'usage_type', value: 'isp | hosting | unknown', note: '固定标准化出口枚举（无 datacenter 混用）' },
+      { name: 'usage_type_raw', value: 'residential | mobile | hosting | …', note: '可选细分国际网络类型（命中有标注时返回）' },
+      { name: 'is_hosting', value: 'boolean', note: '命中云厂商 IP 段、机房 ASN 或托管特征时为 true' },
+      { name: 'human_ratio', value: 'number (0–100，可选)', note: 'Cloudflare Radar 近 30 天所属 ASN 人类流量占比（非单 IP 评分）' },
+      { name: 'connection.est_mtu', value: 'integer（可选）', note: '根据当前 TCP 连接观测到的对端 MSS 换算的估算 MTU' },
+    ];
+---
+
+<Layout
+  title={c.title}
+  description={c.description}
+  canonical={canonical}
+  locale={locale}
+  pageType="tool"
+  appName={c.h1}
+  applicationCategory="DeveloperApplication"
+  featureList={c.features}
+  datePublished="2026-12-02"
+  dateModified="2026-12-02"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: c.h1, href: canonical },
+  ]}
+>
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
+    <AppHeader page="card" locale={locale} currentPath={canonical} />
+
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+      <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-500) flex items-center gap-2">
+        <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition">{m.seo.guides.homeCrumb}</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-(--slate-300)">{isEn ? 'IP Card & API' : '访客卡片与 API'}</span>
+      </nav>
+
+      <header class="mb-8">
+        <h1 class="report-title">{c.h1}</h1>
+        <p class="mt-3 text-sm sm:text-base text-(--slate-400) leading-relaxed max-w-3xl">{c.subtitle}</p>
+      </header>
+
+      <CardBuilder client:load locale={locale} />
+
+      <section id="api" class="mt-10 glass-card rounded-2xl p-5 sm:p-7">
+        <h2 class="text-xl sm:text-2xl font-bold text-white">{c.apiHeading}</h2>
+        <p class="mt-2.5 text-sm text-(--slate-300) leading-relaxed max-w-3xl">{c.apiIntro}</p>
+
+        <div class="mt-6 overflow-x-auto rounded-xl border border-slate-800/90">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[34rem]">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-900/70 text-(--slate-400) font-mono text-xs">
+                <th class="py-2.5 px-3.5">{isEn ? 'Endpoint' : '接口地址'}</th>
+                <th class="py-2.5 px-3.5">{isEn ? 'Purpose' : '用途说明'}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              {endpoints.map((ep) => (
+                <tr>
+                  <td class="py-2.5 px-3.5 font-mono text-xs text-(--radar-400) break-all">
+                    <span class="text-(--slate-500) mr-1.5">{ep.method}</span>{ep.path}
+                  </td>
+                  <td class="py-2.5 px-3.5 text-(--slate-300)">{ep.desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-white mb-2.5">{isEn ? 'Sample JSON response' : 'JSON 响应示例（RFC 5737 示例地址）'}</h3>
+            <pre class="rounded-xl bg-[#050b18] border border-slate-800/90 p-4 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed"><code>{sampleJson}</code></pre>
+          </div>
+
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-white mb-2.5">{isEn ? 'Key fields' : '核心字段说明'}</h3>
+            <div class="rounded-xl border border-slate-800/90 divide-y divide-slate-800/70 bg-slate-950/40">
+              {fields.map((f) => (
+                <div class="p-3">
+                  <div class="flex flex-wrap items-baseline gap-2">
+                    <code class="text-xs font-mono text-(--radar-400)">{f.name}</code>
+                    <span class="text-[11px] font-mono text-(--slate-400)">{f.value}</span>
+                  </div>
+                  <p class="mt-1 text-xs text-(--slate-300) leading-relaxed">{f.note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-800/80">
+          <ul class="space-y-1.5 text-xs sm:text-sm text-(--slate-400) list-disc pl-5">
+            {c.apiBoundaries.map((line) => (
+              <li>{line}</li>
+            ))}
+          </ul>
+
+          <div class="mt-5 flex flex-wrap gap-3 text-xs sm:text-sm">
+            <a
+              href={localePath('/guides/ai-terminal-exit-mismatch/', locale)}
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:border-(--radar-400) hover:text-white transition"
+            >
+              <span>{isEn ? 'AI Terminal Proxy Guide' : 'AI 终端出口不一致排查'}</span>
+              <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+            </a>
+            <a
+              href={isEn ? '/en/SKILL.md' : '/SKILL.md'}
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:border-(--radar-400) hover:text-white transition font-mono"
+            >
+              <span>SKILL.md</span>
+            </a>
+            <a
+              href={`${localePath('/about/', locale)}#cli`}
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:border-(--radar-400) hover:text-white transition"
+            >
+              <span>{isEn ? 'Full CLI & DNS API docs' : '完整终端与 DNS 接口说明'}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <SiteFooter locale={locale} />
+  </div>
+</Layout>

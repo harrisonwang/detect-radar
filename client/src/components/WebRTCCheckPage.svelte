@@ -603,7 +603,7 @@
         <ul class="rule-note">
           <li>{m.webrtc.page.rules[0]}</li>
           <li>
-            {m.webrtc.page.rules[1]}<strong>{statusMap.leaked.title}</strong>{locale === 'en' ? ' — see the ' : '，完整口径见 '}<a href={localePath('/about/#webrtc', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>
+            {m.webrtc.page.rules[1]}<strong>{statusMap.leaked.title}</strong>{locale === 'en' ? ' — see ' : '，完整口径见 '}<a href={localePath('/about/#webrtc', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ' or ' : '，修复步骤见 '}<a href={localePath('/guides/fix-webrtc-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'WebRTC fix guide' : 'WebRTC 修复指南'}</a>
           </li>
           <li>
             {m.webrtc.page.rules[2]}<a

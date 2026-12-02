@@ -82,9 +82,12 @@ Note: Standalone probes return `assessment.state: "unobserved"` if no queries ar
 3. **Respect rate limits**: Never poll in a loop; avoid calling `/api/v1/ip/reputation` unless needed.
 4. **Point browser issues to the web app**: Never claim "No obvious issues" guarantees passing third-party fraud checks. For connection characteristics (RTT delta & estimated MTU), WebRTC, browser timezone/language, or fingerprints, link directly:
    - Full Environment Check: https://detectradar.com/en/
+   - Split Routing Test: https://detectradar.com/en/split-routing-test/
    - DNS Leak Test: https://detectradar.com/en/dns-leak-test/
    - WebRTC Leak Test: https://detectradar.com/en/webrtc-leak-test/
    - IPv6 Leak Test: https://detectradar.com/en/ipv6-leak-test/
+   - Troubleshooting Guides: https://detectradar.com/en/guides/
+   - Visitor IP Card & API: https://detectradar.com/en/card/
 
 ---
 

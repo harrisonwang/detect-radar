@@ -35,3 +35,10 @@ export function specialistToolFromHref(href?: string): SpecialistTool | null {
   if (normalized.startsWith('/split-routing-test')) return 'split';
   return null;
 }
+
+export function guideSlugFromHref(href?: string): string | null {
+  if (!href) return null;
+  const normalized = href.replace(/^\/en(?=\/|$)/, '').split('#')[0];
+  const m = normalized.match(/^\/guides\/([a-z0-9-]+)\/?$/);
+  return m ? m[1] : null;
+}

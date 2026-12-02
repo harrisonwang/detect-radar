@@ -601,13 +601,9 @@
 
   let switchingShareLayout = $state(false);
 
-  async function handleScreenshot(
-    source: 'header' | 'bar' = 'header',
-    layoutOverride?: ShareCardLayout,
-  ) {
+  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (!report) return;
-    const layout: ShareCardLayout =
-      layoutOverride ?? (isMobileOrInAppBrowser() ? 'portrait' : 'landscape');
+    const layout: ShareCardLayout = isMobileOrInAppBrowser() ? 'portrait' : 'landscape';
     try {
       isCapturing = true;
       startCaptureProgress();
@@ -699,7 +695,6 @@
   onCopyMarkdown={() => handleCopyMarkdown('header')}
   onCopyBBCode={() => handleCopyBBCode('header')}
   onScreenshot={() => handleScreenshot('header')}
-  onPortraitScreenshot={() => handleScreenshot('header', 'portrait')}
   onRescan={() => runScan('retest')}
   isScanning={isScanning}
   ready={!!report && !isScanning}
@@ -843,8 +838,6 @@
             capturing={isCapturing}
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
-            onCopyMarkdown={() => handleCopyMarkdown('bar')}
-            onCopyBBCode={() => handleCopyBBCode('bar')}
           />
           <FeedbackCard {locale} scanId={report.meta.scanId} />
         </div>

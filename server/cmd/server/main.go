@@ -236,6 +236,7 @@ func setupRoutes(app *fiber.App, services *Services) {
 	reputationHandler := handler.NewReputationHandler(services.Reputation)
 	api.Get("/ip", ipIntelHandler.GetMyIPIntel)
 	api.Get("/ip/text", ipIntelHandler.GetMyIPText)
+	api.Get("/card.svg", ipIntelHandler.GetMyIPCardSVG)
 	api.Get("/ip/reputation", reputationHandler.GetCurrentReputation)
 
 	scanHandler := handler.NewScanHandler(services.Scan, services.Journal)

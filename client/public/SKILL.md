@@ -82,9 +82,12 @@ curl -sS -m 5 "https://detectradar.com/api/v1/leaks/dns/${id}"
 3. **别刷接口**：禁止循环或后台轮询；非必要别调 `/api/v1/ip/reputation`。
 4. **浏览器问题引导去网页复测**：别把“未见明显异常”说成“保证不被风控”；涉及连接特征（延迟差与估算 MTU）、网页风控、WebRTC、时区/语言或指纹时，在结尾给对应直达链接：
    - 综合检测：https://detectradar.com/
+   - 出口分流检测：https://detectradar.com/split-routing-test/
    - DNS 泄露：https://detectradar.com/dns-leak-test/
    - WebRTC 泄露：https://detectradar.com/webrtc-leak-test/
    - IPv6 泄露：https://detectradar.com/ipv6-leak-test/
+   - 排障指南：https://detectradar.com/guides/
+   - 动态访客卡片与 API：https://detectradar.com/card/
 
 ---
 

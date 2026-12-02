@@ -3,7 +3,7 @@
   import type { ReportModel, Severity } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
   import type { ScanDiff } from '../../lib/scanHistory';
-  import { specialistToolFromHref, trackEvent } from '../../lib/analytics';
+  import { guideSlugFromHref, specialistToolFromHref, trackEvent } from '../../lib/analytics';
 
   interface Props {
     locale?: Locale;
@@ -20,6 +20,16 @@
     'dns-leak': '/dns-leak-test/',
     'webrtc-leak': '/webrtc-leak-test/',
     'ipv6-leak': '/ipv6-leak-test/',
+    'tz-mismatch': '/guides/timezone-language-mismatch/',
+    'lang-mismatch': '/guides/timezone-language-mismatch/',
+    'datacenter': '/guides/datacenter-vs-residential-ip/',
+    'blacklist': '/guides/datacenter-vs-residential-ip/#blacklist',
+    'proxy-flag': '/guides/datacenter-vs-residential-ip/',
+    'tor-exit': '/guides/datacenter-vs-residential-ip/',
+    'fraud-score': '/guides/understanding-score-and-modes/',
+    'fp-hooked': '/guides/understanding-score-and-modes/',
+    'webgl-mismatch': '/guides/understanding-score-and-modes/',
+    'webdriver': '/guides/understanding-score-and-modes/',
   };
 
   let {
@@ -230,7 +240,14 @@
                       {href}
                       onclick={() => {
                         const to = specialistToolFromHref(href);
-                        if (to) trackEvent('tool-open', { from: 'home', to, source: 'finding' });
+                        if (to) {
+                          trackEvent('tool-open', { from: 'home', to, source: 'finding' });
+                          return;
+                        }
+                        const guide = guideSlugFromHref(href);
+                        if (guide) {
+                          trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
+                        }
                       }}
                       class="text-sm text-(--slate-200) leading-snug hover:text-(--radar-400) underline decoration-slate-600 underline-offset-4 wrap-anywhere"
                     >

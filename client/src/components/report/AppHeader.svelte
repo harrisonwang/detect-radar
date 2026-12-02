@@ -3,14 +3,13 @@
   import { getMessages, localePath, switchLocalePath, type Locale } from '../../i18n';
 
   interface Props {
-    page?: 'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'static';
+    page?: 'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card' | 'static';
     locale?: Locale;
     currentPath?: string;
     onCopyText?: () => void;
     onCopyMarkdown?: () => void;
     onCopyBBCode?: () => void;
     onScreenshot?: () => void;
-    onPortraitScreenshot?: () => void;
     onRescan?: () => void;
     isScanning?: boolean;
     ready?: boolean;
@@ -24,21 +23,26 @@
     onCopyMarkdown,
     onCopyBBCode,
     onScreenshot,
-    onPortraitScreenshot,
     onRescan,
     isScanning = false,
     ready = false,
     failureText,
   }: Props = $props();
 
-  const PAGE_BASE: Record<Exclude<NonNullable<Props['page']>, 'static'>, string> = {
+  const PAGE_BASE: Record<'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card', string> = {
     home: '/',
     dns: '/dns-leak-test/',
     webrtc: '/webrtc-leak-test/',
     ipv6: '/ipv6-leak-test/',
     split: '/split-routing-test/',
+    guides: '/guides/',
+    card: '/card/',
   };
 
+  let isStaticPage = $derived(page === 'static' || page === 'guides' || page === 'card');
+  let isGuidesActive = $derived(
+    page === 'guides' || Boolean(currentPath && currentPath.replace(/^\/en(?=\/|$)/, '').startsWith('/guides')),
+  );
   let m = $derived(getMessages(locale));
   let otherLocale = $derived<Locale>(locale === 'en' ? 'zh-CN' : 'en');
   let switchHref = $derived(
@@ -89,7 +93,7 @@
 
   function handleToolNavClick(target: SpecialistTool) {
     closeNavMenu();
-    if (page !== 'static' && page !== target) {
+    if (!isStaticPage && page !== target) {
       trackEvent('tool-open', { from: page, to: target, source: 'nav' });
     }
   }
@@ -130,11 +134,6 @@
     shareOpen = false;
     onScreenshot?.();
   }
-
-  function runPortraitScreenshot() {
-    shareOpen = false;
-    onPortraitScreenshot?.();
-  }
 </script>
 
 <svelte:window onpointerdown={handleWindowPointerDown} onkeydown={handleWindowKeyDown} />
@@ -155,46 +154,51 @@
           href={localePath('/dns-leak-test/', locale)}
           aria-current={page === 'dns' ? 'page' : undefined}
           onclick={() => handleToolNavClick('dns')}
-          data-umami-event={page === 'static' ? 'tool-open' : undefined}
-          data-umami-event-from={page === 'static' ? 'static' : undefined}
-          data-umami-event-to={page === 'static' ? 'dns' : undefined}
-          data-umami-event-source={page === 'static' ? 'nav' : undefined}
-          data-umami-event-locale={page === 'static' ? locale : undefined}
+          data-umami-event={isStaticPage ? 'tool-open' : undefined}
+          data-umami-event-from={isStaticPage ? 'static' : undefined}
+          data-umami-event-to={isStaticPage ? 'dns' : undefined}
+          data-umami-event-source={isStaticPage ? 'nav' : undefined}
+          data-umami-event-locale={isStaticPage ? locale : undefined}
         >{m.nav.dns}</a>
         <a
           href={localePath('/webrtc-leak-test/', locale)}
           aria-current={page === 'webrtc' ? 'page' : undefined}
           onclick={() => handleToolNavClick('webrtc')}
-          data-umami-event={page === 'static' ? 'tool-open' : undefined}
-          data-umami-event-from={page === 'static' ? 'static' : undefined}
-          data-umami-event-to={page === 'static' ? 'webrtc' : undefined}
-          data-umami-event-source={page === 'static' ? 'nav' : undefined}
-          data-umami-event-locale={page === 'static' ? locale : undefined}
+          data-umami-event={isStaticPage ? 'tool-open' : undefined}
+          data-umami-event-from={isStaticPage ? 'static' : undefined}
+          data-umami-event-to={isStaticPage ? 'webrtc' : undefined}
+          data-umami-event-source={isStaticPage ? 'nav' : undefined}
+          data-umami-event-locale={isStaticPage ? locale : undefined}
         >{m.nav.webrtc}</a>
         <a
           href={localePath('/ipv6-leak-test/', locale)}
           aria-current={page === 'ipv6' ? 'page' : undefined}
           onclick={() => handleToolNavClick('ipv6')}
-          data-umami-event={page === 'static' ? 'tool-open' : undefined}
-          data-umami-event-from={page === 'static' ? 'static' : undefined}
-          data-umami-event-to={page === 'static' ? 'ipv6' : undefined}
-          data-umami-event-source={page === 'static' ? 'nav' : undefined}
-          data-umami-event-locale={page === 'static' ? locale : undefined}
+          data-umami-event={isStaticPage ? 'tool-open' : undefined}
+          data-umami-event-from={isStaticPage ? 'static' : undefined}
+          data-umami-event-to={isStaticPage ? 'ipv6' : undefined}
+          data-umami-event-source={isStaticPage ? 'nav' : undefined}
+          data-umami-event-locale={isStaticPage ? locale : undefined}
         >{m.nav.ipv6}</a>
         <a
           href={localePath('/split-routing-test/', locale)}
           aria-current={page === 'split' ? 'page' : undefined}
           onclick={() => handleToolNavClick('split')}
-          data-umami-event={page === 'static' ? 'tool-open' : undefined}
-          data-umami-event-from={page === 'static' ? 'static' : undefined}
-          data-umami-event-to={page === 'static' ? 'split' : undefined}
-          data-umami-event-source={page === 'static' ? 'nav' : undefined}
-          data-umami-event-locale={page === 'static' ? locale : undefined}
+          data-umami-event={isStaticPage ? 'tool-open' : undefined}
+          data-umami-event-from={isStaticPage ? 'static' : undefined}
+          data-umami-event-to={isStaticPage ? 'split' : undefined}
+          data-umami-event-source={isStaticPage ? 'nav' : undefined}
+          data-umami-event-locale={isStaticPage ? locale : undefined}
         >{m.nav.split}</a>
+        <a
+          href={localePath('/guides/', locale)}
+          aria-current={isGuidesActive ? 'page' : undefined}
+          onclick={closeNavMenu}
+        >{m.nav.guides}</a>
       </nav>
 
       <div class="report-actions">
-        {#if page !== 'static'}
+        {#if !isStaticPage}
           <span class="status-pill text-xs font-mono text-(--slate-500) whitespace-nowrap" role="status" data-nosnippet>
             <span aria-hidden="true" class="dot" style:background={statusColor} style:--_soft="transparent"></span>
             {statusText}
@@ -202,7 +206,7 @@
         {/if}
 
         <div class="icon-actions">
-          {#if page !== 'static' && (ready || !isScanning || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
+          {#if !isStaticPage && (ready || !isScanning || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
             <button type="button" onclick={onRescan} disabled={isScanning} class="hbtn" title={m.nav.rescan} aria-label={m.nav.rescan}>
               <i class="fa-solid fa-rotate-right text-sm" aria-hidden="true"></i>
             </button>
@@ -243,12 +247,6 @@
                       <i class="fa-regular fa-image share-icon" aria-hidden="true"></i>
                       <span>{m.nav.saveImage}</span>
                     </button>
-                    {#if onPortraitScreenshot}
-                      <button type="button" role="menuitem" class="share-item" onclick={runPortraitScreenshot}>
-                        <i class="fa-solid fa-mobile-screen share-icon" aria-hidden="true"></i>
-                        <span>{m.nav.savePortraitImage}</span>
-                      </button>
-                    {/if}
                   </div>
                 {/if}
               </div>
@@ -272,7 +270,7 @@
             aria-label={menuOpen ? m.nav.closeMenu : m.nav.openMenu}
             aria-expanded={menuOpen}
             aria-controls="site-nav"
-            data-nav-toggle={page === 'static' ? 'static' : undefined}
+            data-nav-toggle={isStaticPage ? 'static' : undefined}
           >
             <i class="fa-solid fa-bars text-sm menu-icon-open" aria-hidden="true"></i>
             <i class="fa-solid fa-xmark text-sm menu-icon-close" aria-hidden="true"></i>
@@ -384,7 +382,7 @@
     display: inline-block;
   }
 
-  @media (max-width: 68rem) {
+  @media (max-width: 74rem) {
     .header-row {
       grid-template-areas: "brand actions";
       grid-template-columns: minmax(0, 1fr) auto;

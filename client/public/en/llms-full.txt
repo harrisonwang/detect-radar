@@ -13,6 +13,8 @@
 - **IPv6 Leak Test (https://detectradar.com/en/ipv6-leak-test/)**: Concurrently probes dedicated IPv4-only (`4.detectradar.com`) and IPv6-only (`6.detectradar.com`) endpoints independently of WebRTC, storing the last two runs locally for comparison.
 - **Split Routing Test (https://detectradar.com/en/split-routing-test/)**: Dedicated specialist page probing 35 AI, social, payment, community, dev, crypto, prediction, and domestic public echo endpoints directly from your browser with measured latency, resolving distinct exit city/ISP/ASN via a rate-limited offline-only endpoint (`POST /api/v1/split/exits`, max 8 IPs, local `ip2region` + `IP2Location MMDB` only, zero external API calls, zero retention), rendering a zero-crossing exit fork diagram with category rows, local `localStorage` baseline/last-run diffing, optional terminal `curl` comparison, and local masked share cards.
 - **DetectRadar for macOS (https://detectradar.com/en/macos/)**: Native macOS 13+ menu bar app (`DetectRadarBar`, Apple Silicon / Intel) downloadable as `.dmg` or via Homebrew (`harrisonwang/tap/detectradar-bar`), alongside English AI agent `SKILL.md` and Surge/Stash/Loon panel modules. Supports English and Simplified Chinese UI automatically (or via English/Chinese module URLs) with global IPv6 bypass leak alerts.
+- **Troubleshooting Guides (https://detectradar.com/en/guides/)**: Bilingual step-by-step diagnostic library covering terminal proxy exit mismatch (`/en/guides/ai-terminal-exit-mismatch/`), timezone & language alignment (`/en/guides/timezone-language-mismatch/`), datacenter vs. ISP/residential IP classification (`/en/guides/datacenter-vs-residential-ip/`), fixing WebRTC leaks (`/en/guides/fix-webrtc-leak/`), multiple country split exits (`/en/guides/multiple-exit-ips-split-routing/`), and transparent Strict vs. Daily scoring rules (`/en/guides/understanding-score-and-modes/`).
+- **Visitor IP SVG Card & Open API (https://detectradar.com/en/card/)**: Interactive builder for embeddable live visitor SVG badges (`GET /api/v1/card.svg`, strictly local `L1+L2` + cached Radar data with zero L3 calls; supports `theme=dark|light`, `style=card|compact`, `mask=0|1`, `lang=zh|en`, `radar=0|1`, `mtu=0|1`) alongside zero-key read-only JSON API documentation.
 - **How It Works (https://detectradar.com/en/about/)**: Methodology, data sources, CLI usage, privacy boundaries, and FAQs.
 - **Legal & Contact**: [Privacy Policy](https://detectradar.com/en/privacy/), [Terms of Service](https://detectradar.com/en/terms/), [Contact](https://detectradar.com/en/contact/).
 
@@ -76,6 +78,9 @@
 - DNS Leak Test: https://detectradar.com/en/dns-leak-test/ (ZH: https://detectradar.com/dns-leak-test/)
 - WebRTC Leak Test: https://detectradar.com/en/webrtc-leak-test/ (ZH: https://detectradar.com/webrtc-leak-test/)
 - IPv6 Leak Test: https://detectradar.com/en/ipv6-leak-test/ (ZH: https://detectradar.com/ipv6-leak-test/)
+- Split Routing Test: https://detectradar.com/en/split-routing-test/ (ZH: https://detectradar.com/split-routing-test/)
+- Troubleshooting Guides: https://detectradar.com/en/guides/ (ZH: https://detectradar.com/guides/)
+- Visitor IP Card & Open API: https://detectradar.com/en/card/ (ZH: https://detectradar.com/card/)
 - How It Works & CLI Guide: https://detectradar.com/en/about/ (ZH: https://detectradar.com/about/)
 - DetectRadar for macOS: https://detectradar.com/en/macos/ (ZH: https://detectradar.com/macos/)
 - AI Agent Skill File: https://detectradar.com/en/SKILL.md (ZH: https://detectradar.com/SKILL.md)

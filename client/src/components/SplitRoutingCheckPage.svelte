@@ -771,7 +771,7 @@
       <li>{p.rules[0]}</li>
       <li>{p.rules[1]}</li>
       <li>
-        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ' & ' : ' 与 '}<a href={localePath('/privacy/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.privacyLink}</a>
+        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ', ' : '、'}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'split routing guide' : '分流排查指南'}</a>{locale === 'en' ? ' & ' : ' 与 '}<a href={localePath('/privacy/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.privacyLink}</a>
       </li>
     </ul>
   </aside>

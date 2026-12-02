@@ -17,4 +17,27 @@ const docs = defineCollection({
   }),
 });
 
-export const collections = { docs };
+const guides = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/guides' }),
+  schema: z.object({
+    guideSlug: z.string(),
+    title: z.string(),
+    h1: z.string(),
+    description: z.string(),
+    tldr: z.string(),
+    summary: z.string(),
+    category: z.enum(['routing', 'consistency', 'ip', 'leak', 'scoring']),
+    categoryLabel: z.string(),
+    canonical: z.string(),
+    locale: z.enum(['zh-CN', 'en']),
+    order: z.number(),
+    ogImage: z.string().optional(),
+    datePublished: z.string(),
+    dateModified: z.string(),
+    toolHref: z.string(),
+    toolLabel: z.string(),
+    relatedSlugs: z.array(z.string()).default([]),
+  }),
+});
+
+export const collections = { docs, guides };

@@ -13,6 +13,8 @@
 - **IPv6 泄露检测（https://detectradar.com/ipv6-leak-test/）**：独立并发请求纯 IPv4 节点（`4.detectradar.com`）与纯 IPv6 节点（`6.detectradar.com`）实测真实双栈出口，不依赖浏览器 WebRTC，支持在同一浏览器保留最近两次检测并对比变化。
 - **出口分流检测（https://detectradar.com/split-routing-test/）**：独立专项页面，由当前浏览器直连并发探测 35 个 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点的公开回显端点与往返延迟，并通过严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，零外部调用、不留存）补全各出口的城市、运营商与 ASN，以零交叉平面分叉图按出口与分类成行呈现，支持在本地 `localStorage` 保存个人基线与上次快照，并可同屏汇入终端 `curl` 出口对比及本地导出脱敏文字与分享图。
 - **DetectRadar for macOS（https://detectradar.com/macos/）**：Mac 菜单栏客户端（DetectRadarBar，macOS 13+，Apple Silicon / Intel），支持中英文界面自动切换，在菜单栏随时查看出口 IP 与网络类型（DCH / RES / ISP / MOB），发现 IPv6 旁路泄露时提醒（事件驱动刷新，无后台轮询）；支持安装包与 Homebrew（`harrisonwang/tap/detectradar-bar`）安装，同页附面向 Antigravity / Claude Code / Codex 的 `SKILL.md` 终端自检用法及中英文 Surge / Stash / Loon 面板模块。
+- **排障指南（https://detectradar.com/guides/）**：按真实检出频次整理的中英双语实操排障库，涵盖终端代理出口不一致（`/guides/ai-terminal-exit-mismatch/`）、时区与语言修复（`/guides/timezone-language-mismatch/`）、机房与住宅 IP 归属及多站结果差异（`/guides/datacenter-vs-residential-ip/`）、WebRTC 分客户端修复（`/guides/fix-webrtc-leak/`）、多国出口分流排查（`/guides/multiple-exit-ips-split-routing/`）与严格/日常模式扣分规则（`/guides/understanding-score-and-modes/`）。
+- **动态访客 IP 卡片与开放 API（https://detectradar.com/card/）**：在线生成可嵌入博客、论坛与 README 的实时 SVG 卡片（后端 `GET /api/v1/card.svg`，固定走本地 `L1+L2` 与缓存 Radar 数据，不触发 L3 远程额度；支持 `theme=dark|light`、`style=card|compact`、`mask=0|1`、`lang=zh|en`、`radar=0|1`、`mtu=0|1`），同页附免 Key 只读 JSON API 接入说明。
 - **检测说明（https://detectradar.com/about/）**：说明检测内容、DNS / WebRTC / IPv6 泄露判断标准、局限性与隐私保护、终端查询与 AI 助手用法及常见问题。
 - **隐私政策（https://detectradar.com/privacy/）**、**服务条款（https://detectradar.com/terms/）**、**联系我们（https://detectradar.com/contact/）**。
 
@@ -77,6 +79,9 @@
 - DNS 泄露检测：https://detectradar.com/dns-leak-test/ （EN: https://detectradar.com/en/dns-leak-test/）
 - WebRTC 泄露检测：https://detectradar.com/webrtc-leak-test/ （EN: https://detectradar.com/en/webrtc-leak-test/）
 - IPv6 泄露检测：https://detectradar.com/ipv6-leak-test/ （EN: https://detectradar.com/en/ipv6-leak-test/）
+- 出口分流检测：https://detectradar.com/split-routing-test/ （EN: https://detectradar.com/en/split-routing-test/）
+- 排障指南：https://detectradar.com/guides/ （EN: https://detectradar.com/en/guides/）
+- 动态访客卡片与开放 API：https://detectradar.com/card/ （EN: https://detectradar.com/en/card/）
 - 检测说明与终端查询：https://detectradar.com/about/ （EN: https://detectradar.com/en/about/）
 - DetectRadar for macOS：https://detectradar.com/macos/ （EN: https://detectradar.com/en/macos/）
 - AI Agent 技能文件：https://detectradar.com/SKILL.md （EN: https://detectradar.com/en/SKILL.md）

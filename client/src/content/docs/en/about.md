@@ -7,11 +7,11 @@ locale: "en"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-01"
+dateModified: "2026-12-02"
 hasFaqs: true
 ---
 
-Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human traffic ratio, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check.
+Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human traffic ratio, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check; for step-by-step fixes by symptom, visit [Troubleshooting Guides](/en/guides/), and for embeddable live visitor SVG cards and open read-only API docs, see [Visitor IP Card & API](/en/card/).
 
 ## What Is Checked
 

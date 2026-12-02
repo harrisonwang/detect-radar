@@ -182,6 +182,32 @@ body {
   border-radius: 0.75rem;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
+.guide-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.guide-prose thead {
+  background: rgba(15, 23, 42, 0.72);
+}
+.guide-prose th,
+.guide-prose td {
+  white-space: nowrap;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+}
+@media (min-width: 40rem) {
+  .guide-prose table {
+    display: table;
+  }
+  .guide-prose th,
+  .guide-prose td {
+    white-space: normal;
+  }
+}
 
 .dfs-stage {
   position: relative;
@@ -1332,6 +1358,13 @@ body {
   padding: 0.85rem 1.25rem;
   border-top: 1px solid var(--line);
   background: rgba(2, 6, 23, 0.28);
+}
+
+@media (min-width: 768px) {
+  .result-share-bar,
+  .result-share-strip {
+    display: none;
+  }
 }
 
 .share-modal-backdrop {

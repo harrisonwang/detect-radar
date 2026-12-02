@@ -7,11 +7,11 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-01"
+dateModified: "2026-12-02"
 hasFaqs: true
 ---
 
-打开 DetectRadar 就能查看你当前的出口 IP 类型（如数据中心 DCH、住宅 RES、ISP、移动 MOB 等）、ASN 与所属网段人类流量占比、时区和语言对不对得上、有没有 DNS / WebRTC / IPv6 泄露，以及浏览器指纹是否正常。下面说明各项结果是怎么判断的。
+打开 DetectRadar 就能查看你当前的出口 IP 类型（如数据中心 DCH、住宅 RES、ISP、移动 MOB 等）、ASN 与所属网段人类流量占比、时区和语言对不对得上、有没有 DNS / WebRTC / IPv6 泄露，以及浏览器指纹是否正常。下面说明各项结果是怎么判断的；如需按具体异常查看分客户端修复步骤，可前往[排障指南](/guides/)，如需嵌入博客或论坛签名档的实时访客 IP 卡片与开放 API，可前往[访客卡片 / API](/card/)。
 
 ## 检测哪些内容
 

@@ -1,0 +1,118 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import AppHeader from '../components/report/AppHeader.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
+import SiteFooter from '../components/SiteFooter.svelte';
+import { getMessages, localePath, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const isEn = locale === 'en';
+const m = getMessages(locale);
+const g = m.seo.guides;
+const canonical = localePath('/guides/', locale);
+
+const entries = (await getCollection('guides', (e) => e.data.locale === locale))
+  .sort((a, b) => a.data.order - b.data.order);
+---
+
+<Layout
+  title={g.title}
+  description={g.description}
+  canonical={canonical}
+  locale={locale}
+  pageType="collection"
+  datePublished="2026-12-02"
+  dateModified="2026-12-02"
+  collectionItems={entries.map((entry) => ({
+    name: entry.data.h1,
+    url: entry.data.canonical,
+  }))}
+  breadcrumbs={[
+    { name: g.homeCrumb, href: localePath('/', locale) },
+    { name: g.h1, href: canonical },
+  ]}
+>
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
+    <AppHeader page="guides" locale={locale} currentPath={canonical} />
+
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+      <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-500) flex items-center gap-2">
+        <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition">{g.homeCrumb}</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-(--slate-300)">{g.h1}</span>
+      </nav>
+
+      <header class="mb-8">
+        <h1 class="report-title">{g.h1}</h1>
+        <p class="mt-3 text-sm sm:text-base text-(--slate-400) leading-relaxed max-w-3xl">{g.subtitle}</p>
+      </header>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        {entries.map((entry) => (
+          <article class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition hover:border-slate-600/80">
+            <div>
+              <div class="mb-3">
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/12 text-(--radar-400) border border-emerald-500/25">
+                  {entry.data.categoryLabel}
+                </span>
+              </div>
+              <h2 class="text-base sm:text-lg font-semibold text-white leading-snug">
+                <a href={entry.data.canonical} class="hover:text-(--radar-400) transition">
+                  {entry.data.h1}
+                </a>
+              </h2>
+              <p class="mt-2.5 text-sm text-(--slate-400) leading-relaxed">
+                {entry.data.summary}
+              </p>
+            </div>
+
+            <div class="mt-5 pt-3.5 border-t border-slate-800/80 flex items-center justify-end text-xs font-mono">
+              <a
+                href={entry.data.toolHref}
+                class="inline-flex items-center gap-1.5 text-(--slate-400) hover:text-(--radar-400) transition"
+              >
+                <span>{entry.data.toolLabel}</span>
+                <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <section class="mt-10 glass-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-white">
+            {isEn ? 'Looking for full methodology, CLI scripts, or live SVG cards?' : '需要完整检测口径、动态访客卡片或开放 API？'}
+          </p>
+          <p class="mt-1 text-xs sm:text-sm text-(--slate-400)">
+            {isEn
+              ? 'Read the complete methodology and privacy boundaries, or grab a live visitor IP SVG card for your blog or README.'
+              : '查看检测说明与数据边界，或一键生成可嵌入博客与论坛签名档的实时访客 IP SVG 卡片。'}
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2.5 shrink-0 text-xs sm:text-sm">
+          <a
+            href={localePath('/card/', locale)}
+            class="px-3.5 py-2 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
+          >
+            {m.footer.cardApi}
+          </a>
+          <a
+            href={localePath('/about/', locale)}
+            class="px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:text-white transition"
+          >
+            {m.footer.about}
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <SiteFooter locale={locale} />
+  </div>
+</Layout>

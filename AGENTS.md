@@ -26,7 +26,7 @@
 ## 3. 关键不变式与容易踩的坑
 
 ### Web / SEO / UI 边界
-- 核心检测工具页（`/`、`/dns-leak-test/`、`/webrtc-leak-test/`、`/ipv6-leak-test/`）保持工具本体纯粹聚焦，不在首屏工具流下堆砌长篇百科文字；深度判据、能力边界与 FAQ 集中维护在 `/about/`。
+- 核心检测工具页（`/`、`/dns-leak-test/`、`/webrtc-leak-test/`、`/ipv6-leak-test/`、`/split-routing-test/`）保持工具本体纯粹聚焦，不在首屏工具流下堆砌长篇百科文字；方法论总览、隐私边界与 FAQ 维护在 `/about/`，高意图排障与场景说明拆至独立中英双语 `/guides/` 目录。
 - 全页仅保留 1 个 `<h1>`；实时诊断卡片、骨架屏与侧边栏内部不用 `<h2>`/`<h3>`，统一用 `<p>`。
 - 页面不支持的功能按钮直接条件隐藏，不渲染禁用态占位按钮；长地址文本与 Flex/Grid 容器须防 375px 横向溢出。
 - Astro `client:load` 岛内条件挂载子组件的基础样式统一放 `client/src/styles/global.css`，避免孤立 CSS 未被静态 HTML 链接。

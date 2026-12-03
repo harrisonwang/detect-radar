@@ -64,17 +64,18 @@
 
   let hasAIProbes = $derived(aiToolProbes.length > 0 || aiApiProbes.length > 0);
 
-  // Planar non-crossing order:
-  // When terminal is attached, put failed above sharedTerminalGroups so browser lines never cross terminal lines.
-  // When no terminal is attached, put failed cleanly at the bottom.
-  let browserOnlyGroups = $derived<SplitGroup[]>(view.groups.filter((g) => !g.terminalJoined));
-  let sharedTerminalGroups = $derived<SplitGroup[]>(view.groups.filter((g) => g.terminalJoined));
-  let totalDesktopRows = $derived(
-    browserOnlyGroups.length +
-      (view.failed.length > 0 ? 1 : 0) +
-      sharedTerminalGroups.length +
-      (view.terminalGroup ? 1 : 0),
+  let terminalMatchedGroup = $derived<SplitGroup | null>(
+    hasTerminal ? (view.groups.find((g) => g.terminalJoined) ?? null) : null,
   );
+  let terminalExitGroup = $derived<SplitGroup | null>(
+    hasTerminal ? (view.terminalGroup ?? terminalMatchedGroup) : null,
+  );
+  let hasBrowserExits = $derived(view.groups.length > 0);
+  let hasSelfExit = $derived(view.groups.some((g) => g.isSelf));
+  let terminalSameExit = $derived(
+    Boolean(terminalMatchedGroup && (terminalMatchedGroup.isSelf || !hasSelfExit)),
+  );
+  let browserBranchCount = $derived(view.groups.length + (view.failed.length > 0 ? 1 : 0));
 
   let failedRows = $derived.by<SplitCategoryRow[]>(() => {
     const out: SplitCategoryRow[] = [];
@@ -90,7 +91,8 @@
   interface ActiveFocus {
     id: string;
     branchKey: string;
-    origin: 'browser' | 'terminal' | 'both' | 'none';
+    origin: 'browser' | 'terminal';
+    linkedBranchKey?: string;
     headline: string;
     ip: string;
     meta: string;
@@ -116,7 +118,6 @@
     dashed: boolean;
     d: string;
     arrow: string;
-    junction?: { x: number; y: number };
   }
 
   let svgW = $state(0);
@@ -219,12 +220,32 @@
     return st === 'geo_blocked' || st === 'restricted' || st === 'timeout' || st === 'unreachable';
   }
 
-  function focusForGroup(g: SplitGroup): ActiveFocus {
-    const browserHas = view.groups.some((bg) => bg.key === g.key);
-    const origin: ActiveFocus['origin'] =
-      browserHas && g.terminalJoined ? 'both' : g.terminalJoined ? 'terminal' : 'browser';
+  function buildTerminalMeta(g: SplitGroup): string {
+    const flag = countryFlag(g.countryCode);
+    const placePart = `${flag ? `${flag} ` : ''}${g.place}`.trim();
+    const asnPart = g.asn ? ` (${g.asn})` : '';
+    const parts = [`${placePart}${asnPart}`.trim()];
+    if (g.isIPv6) parts.push('IPv6');
+    if (terminalSameExit) parts.push(s.terminalSameExit);
+    else if (hasBrowserExits) parts.push(s.terminalSplitExit);
+    return parts.filter(Boolean).join(' · ');
+  }
+
+  function focusForBrowserGroup(g: SplitGroup): ActiveFocus {
+    return {
+      id: `browser-group:${g.key}`,
+      branchKey: `browser:${g.key}`,
+      origin: 'browser',
+      linkedBranchKey: hasTerminal && g.terminalJoined ? `terminal:${g.key}` : undefined,
+      headline: '',
+      ip: formatDisplayIP(g.ip),
+      meta: buildGroupMeta(g),
+    };
+  }
+
+  function focusForTerminalGroup(g: SplitGroup): ActiveFocus {
     let subNote: string | undefined;
-    if (g.terminalJoined && terminalDiagnostics?.proxy) {
+    if (terminalDiagnostics?.proxy) {
       const sep = locale === 'en' ? ': ' : '：';
       const routeSummary = fullRouteSummary(terminalDiagnostics);
       const linesOut = [
@@ -234,12 +255,13 @@
       if (linesOut.length > 0) subNote = linesOut.join('\n');
     }
     return {
-      id: `group:${g.key}`,
-      branchKey: g.key,
-      origin,
+      id: `terminal-group:${g.key}`,
+      branchKey: `terminal:${g.key}`,
+      origin: 'terminal',
+      linkedBranchKey: terminalMatchedGroup ? `browser:${g.key}` : undefined,
       headline: '',
       ip: formatDisplayIP(g.ip),
-      meta: buildGroupMeta(g),
+      meta: buildTerminalMeta(g),
       subNote,
     };
   }
@@ -253,7 +275,7 @@
     const routeTag = shortRouteTag(terminalDiagnostics?.proxy);
     return {
       id: `ai:${g.key}:${item.id}`,
-      branchKey: g.key,
+      branchKey: `terminal:${g.key}`,
       origin: 'terminal',
       headline: `${name} · ${statusText}`,
       ip: formatDisplayIP(g.ip),
@@ -264,13 +286,12 @@
   }
 
   function focusForLeaf(g: SplitGroup, leaf: SplitLeaf): ActiveFocus {
-    const isTerm = leaf.kind === 'terminal';
     const d = drifts.get(leaf.key);
     return {
       id: `leaf:${g.key}:${leaf.key}`,
-      branchKey: g.key,
-      origin: isTerm ? 'terminal' : 'browser',
-      headline: isTerm ? s.terminalSees : s.sees(leaf.label),
+      branchKey: `browser:${g.key}`,
+      origin: 'browser',
+      headline: s.sees(leaf.label),
       ip: formatDisplayIP(g.ip),
       meta: buildGroupMeta(g, leaf.latencyMs),
       driftNote: d ? formatDriftNote(d) : undefined,
@@ -281,7 +302,7 @@
     const d = drifts.get(leaf.key);
     return {
       id: `failed:${leaf.key}`,
-      branchKey: '__failed__',
+      branchKey: 'browser:__failed__',
       origin: 'browser',
       headline: leaf.label,
       ip: '',
@@ -340,20 +361,6 @@
     ].join(' ');
   }
 
-  function elbowUpToJunction(x0: number, y0: number, jx: number, jy: number, x1: number): string {
-    const dy = jy - y0;
-    const r = Math.min(6, Math.abs(dy) / 2, Math.max(2, (jx - x0) / 2));
-    const sy = dy > 0 ? 1 : -1;
-    return [
-      `M ${x0} ${y0}`,
-      `L ${jx - r} ${y0}`,
-      `Q ${jx} ${y0} ${jx} ${y0 + sy * r}`,
-      `L ${jx} ${jy}`,
-      `M ${jx} ${jy}`,
-      `L ${x1} ${jy}`,
-    ].join(' ');
-  }
-
   function arrowPath(x1: number, y1: number): string {
     return `M ${x1 - 5} ${y1 - 3.5} L ${x1} ${y1} L ${x1 - 5} ${y1 + 3.5}`;
   }
@@ -385,54 +392,43 @@
 
     headEls.forEach((headEl) => {
       const bKey = headEl.dataset.srHead ?? '';
-      const fromBrowser = headEl.dataset.srBrowser === 'true';
-      const fromTerminal = headEl.dataset.srTerminal === 'true';
+      const origin = headEl.dataset.srOrigin === 'terminal' ? 'terminal' : 'browser';
       const isDashed = headEl.dataset.srDashed === 'true';
 
       const hRect = headEl.getBoundingClientRect();
       const hx = Math.round(hRect.left - gRect.left - 5);
       const hy = Math.round(hRect.top + hRect.height / 2 - gRect.top);
 
-      const gap = Math.max(36, hx - originRight);
-      const browserTrunkX = Math.round(originRight + gap * 0.58);
-      const termTrunkX = Math.round(originRight + gap * 0.28);
-
-      if (fromBrowser) {
+      if (origin === 'browser') {
+        const gap = Math.max(36, hx - originRight);
+        const trunkX = Math.round(originRight + gap * 0.52);
+        const d =
+          browserBranchCount <= 1 && Math.abs(hy - by) <= 3
+            ? `M ${bx} ${hy} L ${hx} ${hy}`
+            : orthogonalPath(bx, by, hx, hy, trunkX);
         nextLines.push({
           key: `b:${bKey}`,
           branchKey: bKey,
           origin: 'browser',
           dashed: isDashed,
-          d: orthogonalPath(bx, by, hx, hy, browserTrunkX),
+          d,
           arrow: arrowPath(hx, hy),
         });
-      }
-
-      if (fromTerminal && tRect) {
-        if (fromBrowser) {
-          const d =
-            ty > hy + 2
-              ? elbowUpToJunction(tx, ty, browserTrunkX, hy, hx)
-              : `${orthogonalPath(tx, ty, browserTrunkX, hy, termTrunkX)} L ${hx} ${hy}`;
-          nextLines.push({
-            key: `t:${bKey}`,
-            branchKey: bKey,
-            origin: 'terminal',
-            dashed: false,
-            d,
-            arrow: arrowPath(hx, hy),
-            junction: { x: browserTrunkX, y: hy },
-          });
-        } else {
-          nextLines.push({
-            key: `t:${bKey}`,
-            branchKey: bKey,
-            origin: 'terminal',
-            dashed: false,
-            d: orthogonalPath(tx, ty, hx, hy, termTrunkX),
-            arrow: arrowPath(hx, hy),
-          });
-        }
+      } else if (tRect) {
+        const gap = Math.max(24, hx - tx);
+        const trunkX = Math.round(tx + gap * 0.5);
+        const d =
+          Math.abs(hy - ty) <= 3
+            ? `M ${tx} ${hy} L ${hx} ${hy}`
+            : orthogonalPath(tx, ty, hx, hy, trunkX);
+        nextLines.push({
+          key: `t:${bKey}`,
+          branchKey: bKey,
+          origin: 'terminal',
+          dashed: false,
+          d,
+          arrow: arrowPath(hx, hy),
+        });
       }
     });
 
@@ -440,17 +436,12 @@
   }
 
   function isLineHighlighted(line: ConnectorLine): boolean {
-    if (!activeFocus || activeFocus.branchKey !== line.branchKey) return false;
-    if (activeFocus.origin === 'both') return true;
-    return activeFocus.origin === line.origin;
+    if (!activeFocus) return false;
+    return activeFocus.branchKey === line.branchKey && activeFocus.origin === line.origin;
   }
 
-  let highlightBrowser = $derived(
-    Boolean(activeFocus && (activeFocus.origin === 'browser' || activeFocus.origin === 'both')),
-  );
-  let highlightTerminal = $derived(
-    Boolean(activeFocus && (activeFocus.origin === 'terminal' || activeFocus.origin === 'both')),
-  );
+  let highlightBrowser = $derived(activeFocus?.origin === 'browser');
+  let highlightTerminal = $derived(activeFocus?.origin === 'terminal');
 
   let orderedLines = $derived(
     [...lines].sort((a, b) => Number(isLineHighlighted(a)) - Number(isLineHighlighted(b))),
@@ -632,7 +623,7 @@
   {/if}
 {/snippet}
 
-{#snippet exitHeaderContent(g: SplitGroup, showTerminalRoute: boolean)}
+{#snippet browserExitHeaderContent(g: SplitGroup)}
   <span class="inline-flex items-center gap-1.5 min-w-0">
     {#if countryFlag(g.countryCode)}
       <span class="emoji shrink-0">{countryFlag(g.countryCode)}</span>
@@ -648,7 +639,27 @@
   {#if typeof g.avgLatencyMs === 'number'}
     <span class="sr-exit-latency font-mono tnum">{s.page.latencyLabel(g.avgLatencyMs)}</span>
   {/if}
-  {#if showTerminalRoute && terminalDiagnostics?.proxy}
+{/snippet}
+
+{#snippet terminalExitHeaderContent(g: SplitGroup)}
+  <span class="inline-flex items-center gap-1.5 min-w-0">
+    {#if countryFlag(g.countryCode)}
+      <span class="emoji shrink-0">{countryFlag(g.countryCode)}</span>
+    {/if}
+    <span class="font-medium text-(--slate-100) truncate">{g.place}</span>
+  </span>
+  {#if g.ip}
+    <span class="sr-exit-ip font-mono">{formatDisplayIP(g.ip)}</span>
+  {/if}
+  {#if g.isIPv6}
+    <span class="sr-exit-tag">IPv6</span>
+  {/if}
+  {#if terminalSameExit}
+    <span class="sr-exit-tag is-same">{s.terminalSameExit}</span>
+  {:else if hasBrowserExits}
+    <span class="sr-exit-tag is-warn">{s.terminalSplitExit}</span>
+  {/if}
+  {#if terminalDiagnostics?.proxy}
     {@const rTag = shortRouteTag(terminalDiagnostics.proxy)}
     {#if rTag}
       <span class="sr-exit-tag is-route">{rTag}</span>
@@ -659,14 +670,14 @@
   {/if}
 {/snippet}
 
-{#snippet aiProbeRows(g: SplitGroup, separated: boolean)}
+{#snippet aiProbeRows(g: SplitGroup)}
   {#if aiToolProbes.length > 0}
-    <div class="sr-cat-row" class:sr-ai-sep={separated}>
+    <div class="sr-cat-row">
       <span class="sr-cat-label">{tc.aiRowTools}</span>
       <div class="sr-leaves">
         {#each aiToolProbes as item (item.id)}
           {@const af = focusForAI(g, item)}
-          {@const selected = activeFocus?.id === af.id || activeFocus?.id === `group:${g.key}`}
+          {@const selected = activeFocus?.id === af.id || activeFocus?.id === `terminal-group:${g.key}`}
           <button
             type="button"
             class="sr-leaf-pill"
@@ -693,12 +704,12 @@
     </div>
   {/if}
   {#if aiApiProbes.length > 0}
-    <div class="sr-cat-row" class:sr-ai-sep={separated && aiToolProbes.length === 0}>
+    <div class="sr-cat-row">
       <span class="sr-cat-label">{tc.aiRowApi}</span>
       <div class="sr-leaves">
         {#each aiApiProbes as item (item.id)}
           {@const af = focusForAI(g, item)}
-          {@const selected = activeFocus?.id === af.id || activeFocus?.id === `group:${g.key}`}
+          {@const selected = activeFocus?.id === af.id || activeFocus?.id === `terminal-group:${g.key}`}
           <button
             type="button"
             class="sr-leaf-pill"
@@ -726,9 +737,9 @@
   {/if}
 {/snippet}
 
-{#snippet categoryMatrixRows(g: SplitGroup, excludeTerminal: boolean)}
+{#snippet categoryMatrixRows(g: SplitGroup)}
   {#each g.rows as row (row.key)}
-    {@const visibleLeaves = excludeTerminal ? row.leaves.filter((l) => l.kind !== 'terminal') : row.leaves}
+    {@const visibleLeaves = row.leaves.filter((l) => l.kind !== 'terminal')}
     {#if visibleLeaves.length > 0}
       <div class="sr-cat-row">
         <span class="sr-cat-label">{row.label}</span>
@@ -736,7 +747,7 @@
           {#each visibleLeaves as leaf (leaf.key)}
             {@const lf = focusForLeaf(g, leaf)}
             {@const drift = drifts.get(leaf.key)}
-            {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `group:${g.key}`}
+            {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `browser-group:${g.key}`}
             <button
               type="button"
               class="sr-leaf-pill"
@@ -760,31 +771,33 @@
   {/each}
 {/snippet}
 
-{#snippet categoryMatrix(g: SplitGroup, excludeTerminal: boolean)}
+{#snippet categoryMatrix(g: SplitGroup)}
   <div class="sr-cat-rows" class:is-en={locale === 'en'}>
-    {@render categoryMatrixRows(g, excludeTerminal)}
+    {@render categoryMatrixRows(g)}
   </div>
 {/snippet}
 
-{#snippet desktopBranchRow(g: SplitGroup)}
-  {@const fromBrowser = view.groups.some((bg) => bg.key === g.key)}
-  {@const branchActive = activeFocus?.branchKey === g.key}
-  {@const branchDimmed = Boolean(activeFocus) && !branchActive}
+{#snippet desktopBrowserBranchRow(g: SplitGroup)}
+  {@const bKey = `browser:${g.key}`}
+  {@const branchActive = activeFocus?.branchKey === bKey}
+  {@const branchLinked = activeFocus?.linkedBranchKey === bKey}
+  {@const branchDimmed = Boolean(activeFocus) && !branchActive && !branchLinked}
   <div class="sr-branch sr-branch-rich" class:is-dimmed={branchDimmed}>
     <div class="sr-exit-head-wrap">
       <button
         type="button"
         class="sr-exit-head"
         class:is-active={branchActive}
-        data-sr-head={g.key}
-        data-sr-browser={fromBrowser}
-        data-sr-terminal={g.terminalJoined}
+        class:is-linked={branchLinked && terminalSameExit}
+        class:is-linked-warn={branchLinked && !terminalSameExit}
+        data-sr-head={bKey}
+        data-sr-origin="browser"
         data-sr-dashed="false"
-        onpointerenter={(e) => enterFocus(focusForGroup(g), e.currentTarget, e.pointerType)}
-        onpointerleave={(e) => leaveFocus(focusForGroup(g), e.pointerType)}
-        onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
+        onpointerenter={(e) => enterFocus(focusForBrowserGroup(g), e.currentTarget, e.pointerType)}
+        onpointerleave={(e) => leaveFocus(focusForBrowserGroup(g), e.pointerType)}
+        onclick={(e) => togglePin(focusForBrowserGroup(g), e.currentTarget, e)}
       >
-        {@render exitHeaderContent(g, g.terminalJoined)}
+        {@render browserExitHeaderContent(g)}
       </button>
       {#if g.ip && onCopyIP}
         <button
@@ -802,27 +815,68 @@
       {/if}
     </div>
 
-    <div class="sr-cat-rows" class:is-en={locale === 'en'}>
-      {#if !fromBrowser && g.terminalJoined && hasAIProbes}
-        {@render aiProbeRows(g, false)}
-      {/if}
-      {@render categoryMatrixRows(g, false)}
-      {#if fromBrowser && g.terminalJoined && hasAIProbes}
-        {@render aiProbeRows(g, true)}
-      {/if}
+    <div class="sr-cat-rows" class:is-en={locale === 'en'} class:is-dimmed={branchLinked}>
+      {@render categoryMatrixRows(g)}
     </div>
   </div>
 {/snippet}
 
+{#snippet desktopTerminalBranchRow(g: SplitGroup)}
+  {@const bKey = `terminal:${g.key}`}
+  {@const branchActive = activeFocus?.branchKey === bKey}
+  {@const branchLinked = activeFocus?.linkedBranchKey === bKey}
+  {@const branchDimmed = Boolean(activeFocus) && !branchActive && !branchLinked}
+  <div class="sr-branch sr-branch-rich" class:is-dimmed={branchDimmed}>
+    <div class="sr-exit-head-wrap">
+      <button
+        type="button"
+        class="sr-exit-head"
+        class:is-active={branchActive}
+        class:is-linked={branchLinked && terminalSameExit}
+        class:is-linked-warn={branchLinked && !terminalSameExit}
+        data-sr-head={bKey}
+        data-sr-origin="terminal"
+        data-sr-dashed="false"
+        onpointerenter={(e) => enterFocus(focusForTerminalGroup(g), e.currentTarget, e.pointerType)}
+        onpointerleave={(e) => leaveFocus(focusForTerminalGroup(g), e.pointerType)}
+        onclick={(e) => togglePin(focusForTerminalGroup(g), e.currentTarget, e)}
+      >
+        {@render terminalExitHeaderContent(g)}
+      </button>
+      {#if g.ip && onCopyIP}
+        <button
+          type="button"
+          class="sr-copy-ip-btn"
+          title={s.page.copyIPTooltip}
+          aria-label={s.page.copyIPTooltip}
+          onclick={(e) => {
+            e.stopPropagation();
+            onCopyIP?.(g.ip);
+          }}
+        >
+          <Icon name="copy" class="text-[11px]" />
+        </button>
+      {/if}
+    </div>
+
+    {#if hasAIProbes}
+      <div class="sr-cat-rows" class:is-en={locale === 'en'} class:is-dimmed={branchLinked}>
+        {@render aiProbeRows(g)}
+      </div>
+    {:else}
+      <p class="sr-term-scope-note">{s.terminalScopeNote}</p>
+    {/if}
+  </div>
+{/snippet}
+
 {#snippet desktopFailedBranch()}
-  {@const failActive = activeFocus?.branchKey === '__failed__'}
+  {@const failActive = activeFocus?.branchKey === 'browser:__failed__'}
   {@const failDimmed = Boolean(activeFocus) && !failActive}
   <div class="sr-branch sr-branch-rich" class:is-dimmed={failDimmed}>
     <span
       class="sr-exit-head is-muted"
-      data-sr-head="__failed__"
-      data-sr-browser="true"
-      data-sr-terminal="false"
+      data-sr-head="browser:__failed__"
+      data-sr-origin="browser"
       data-sr-dashed="true"
     >
       <span class="sr-hollow-dot" aria-hidden="true"></span>
@@ -876,48 +930,42 @@
             {#if line.arrow}
               <path d={line.arrow} fill="none" />
             {/if}
-            {#if line.junction}
-              <circle class="sr-junction" cx={line.junction.x} cy={line.junction.y} r="2" />
-            {/if}
           </g>
         {/each}
       </svg>
     {/if}
 
-    <div class="sr-origins" class:is-spread={hasTerminal && totalDesktopRows >= 2}>
+    <div class="sr-origin-slot" class:is-top={browserBranchCount <= 1}>
       <div class="sr-origin-pill" class:is-active={highlightBrowser} bind:this={browserOriginEl}>
         <Icon name="window-maximize" class="text-[10px] text-(--slate-400)" />
         <span>{s.browser}</span>
       </div>
-      {#if hasTerminal}
+    </div>
+
+    <div class="sr-branches sr-branches-rich">
+      {#each view.groups as g (g.key)}
+        {@render desktopBrowserBranchRow(g)}
+      {/each}
+
+      {#if view.failed.length > 0}
+        {@render desktopFailedBranch()}
+      {/if}
+    </div>
+
+    {#if terminalExitGroup}
+      <div class="sr-section-divider" aria-hidden="true"></div>
+
+      <div class="sr-origin-slot is-top">
         <div class="sr-origin-pill" class:is-active={highlightTerminal} bind:this={terminalOriginEl}>
           <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
           <span>{s.terminal}</span>
         </div>
-      {/if}
-    </div>
+      </div>
 
-    <div class="sr-branches sr-branches-rich">
-      {#each browserOnlyGroups as g (g.key)}
-        {@render desktopBranchRow(g)}
-      {/each}
-
-      {#if hasTerminal && view.failed.length > 0}
-        {@render desktopFailedBranch()}
-      {/if}
-
-      {#each sharedTerminalGroups as g (g.key)}
-        {@render desktopBranchRow(g)}
-      {/each}
-
-      {#if view.terminalGroup}
-        {@render desktopBranchRow(view.terminalGroup)}
-      {/if}
-
-      {#if !hasTerminal && view.failed.length > 0}
-        {@render desktopFailedBranch()}
-      {/if}
-    </div>
+      <div class="sr-branches sr-branches-rich">
+        {@render desktopTerminalBranchRow(terminalExitGroup)}
+      </div>
+    {/if}
   </div>
 
   <!-- Mobile Tree View (< 640px) -->
@@ -930,14 +978,18 @@
       <div class="sr-tree-children">
         {#each view.groups as g, idx (g.key)}
           {@const isLast = idx === view.groups.length - 1 && view.failed.length === 0}
+          {@const bKey = `browser:${g.key}`}
           <div class="sr-tree-item" class:is-last={isLast}>
             <div class="sr-exit-head-wrap">
               <button
                 type="button"
                 class="sr-exit-head"
-                onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
+                class:is-active={activeFocus?.branchKey === bKey}
+                class:is-linked={activeFocus?.linkedBranchKey === bKey && terminalSameExit}
+                class:is-linked-warn={activeFocus?.linkedBranchKey === bKey && !terminalSameExit}
+                onclick={(e) => togglePin(focusForBrowserGroup(g), e.currentTarget, e)}
               >
-                {@render exitHeaderContent(g, false)}
+                {@render browserExitHeaderContent(g)}
               </button>
               {#if g.ip && onCopyIP}
                 <button
@@ -955,7 +1007,7 @@
               {/if}
             </div>
             <div class="mt-2">
-              {@render categoryMatrix(g, true)}
+              {@render categoryMatrix(g)}
             </div>
           </div>
         {/each}
@@ -997,82 +1049,51 @@
       </div>
     </div>
 
-    {#if hasTerminal}
-      {@const termTarget = view.terminalGroup ?? view.groups.find((g) => g.terminalJoined) ?? null}
-      {#if termTarget}
-        <div class="sr-tree-group mt-3">
-          <div class="sr-tree-origin">
-            <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-            <span>{s.terminal}</span>
-          </div>
-          <div class="sr-tree-children">
-            <div class="sr-tree-item is-last">
-              <div class="sr-exit-head-wrap">
+    {#if terminalExitGroup}
+      {@const tKey = `terminal:${terminalExitGroup.key}`}
+      <div class="sr-tree-group sr-tree-terminal">
+        <div class="sr-tree-origin">
+          <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
+          <span>{s.terminal}</span>
+        </div>
+        <div class="sr-tree-children">
+          <div class="sr-tree-item is-last">
+            <div class="sr-exit-head-wrap">
+              <button
+                type="button"
+                class="sr-exit-head"
+                class:is-active={activeFocus?.branchKey === tKey}
+                class:is-linked={activeFocus?.linkedBranchKey === tKey && terminalSameExit}
+                class:is-linked-warn={activeFocus?.linkedBranchKey === tKey && !terminalSameExit}
+                onclick={(e) => togglePin(focusForTerminalGroup(terminalExitGroup), e.currentTarget, e)}
+              >
+                {@render terminalExitHeaderContent(terminalExitGroup)}
+              </button>
+              {#if terminalExitGroup.ip && onCopyIP}
                 <button
                   type="button"
-                  class="sr-exit-head"
-                  onclick={(e) => togglePin(focusForGroup(termTarget), e.currentTarget, e)}
+                  class="sr-copy-ip-btn"
+                  title={s.page.copyIPTooltip}
+                  aria-label={s.page.copyIPTooltip}
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    onCopyIP?.(terminalExitGroup.ip);
+                  }}
                 >
-                  {@render exitHeaderContent(termTarget, true)}
+                  <Icon name="copy" class="text-[11px]" />
                 </button>
-                {#if termTarget.ip && onCopyIP}
-                  <button
-                    type="button"
-                    class="sr-copy-ip-btn"
-                    title={s.page.copyIPTooltip}
-                    aria-label={s.page.copyIPTooltip}
-                    onclick={(e) => {
-                      e.stopPropagation();
-                      onCopyIP?.(termTarget.ip);
-                    }}
-                  >
-                    <Icon name="copy" class="text-[11px]" />
-                  </button>
-                {/if}
-              </div>
-              {#if hasAIProbes}
-                <div class="sr-cat-rows mt-2" class:is-en={locale === 'en'}>
-                  {@render aiProbeRows(termTarget, false)}
-                  {#if termTarget.leaves.some((l) => l.kind === 'terminal')}
-                    <div class="sr-cat-row">
-                      <span class="sr-cat-label">{s.catSite}</span>
-                      <div class="sr-leaves">
-                        {#each termTarget.leaves.filter((l) => l.kind === 'terminal') as leaf (leaf.key)}
-                          {@const lf = focusForLeaf(termTarget, leaf)}
-                          <button
-                            type="button"
-                            class="sr-leaf-pill"
-                            class:is-active={activeFocus?.id === lf.id}
-                            onclick={(e) => togglePin(lf, e.currentTarget, e)}
-                          >
-                            {@render siteMark(leaf)}
-                            <span>{leaf.label}</span>
-                          </button>
-                        {/each}
-                      </div>
-                    </div>
-                  {/if}
-                </div>
-              {:else}
-                <div class="sr-leaves mt-2">
-                  {#each termTarget.leaves.filter((l) => l.kind === 'terminal') as leaf (leaf.key)}
-                    {@const lf = focusForLeaf(termTarget, leaf)}
-                    <button
-                      type="button"
-                      class="sr-leaf-pill"
-                      class:is-active={activeFocus?.id === lf.id}
-                      onclick={(e) => togglePin(lf, e.currentTarget, e)}
-                    >
-                      {@render siteMark(leaf)}
-                      <span>{leaf.label}</span>
-                    </button>
-                  {/each}
-                </div>
               {/if}
             </div>
+            {#if hasAIProbes}
+              <div class="sr-cat-rows mt-2" class:is-en={locale === 'en'}>
+                {@render aiProbeRows(terminalExitGroup)}
+              </div>
+            {:else}
+              <p class="sr-term-scope-note mt-2">{s.terminalScopeNote}</p>
+            {/if}
           </div>
         </div>
-      {/if}
+      </div>
     {/if}
   </div>
 

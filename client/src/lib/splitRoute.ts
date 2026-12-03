@@ -595,15 +595,22 @@ export function buildSplitView(opts: {
     buildRows(terminalGroup);
   }
 
-  const hasDomesticOnly = (g: SplitGroup) =>
-    !g.isSelf && g.rows.length > 0 && g.rows.every((r) => r.key === 'domestic');
+  const hasDomesticOnly = (g: SplitGroup) => {
+    if (g.isSelf) return false;
+    const browserRows = g.rows.filter(
+      (r) => !(r.key === 'site' && r.leaves.every((l) => l.kind === 'terminal')),
+    );
+    return browserRows.length > 0 && browserRows.every((r) => r.key === 'domestic');
+  };
+  const browserLeafCount = (g: SplitGroup) => g.leaves.filter((l) => l.kind !== 'terminal').length;
 
   ordered.sort((a, b) => {
     const aDom = hasDomesticOnly(a) ? 0 : 1;
     const bDom = hasDomesticOnly(b) ? 0 : 1;
     if (aDom !== bDom) return aDom - bDom;
     if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1;
-    if (b.leaves.length !== a.leaves.length) return b.leaves.length - a.leaves.length;
+    const diff = browserLeafCount(b) - browserLeafCount(a);
+    if (diff !== 0) return diff;
     return a.key.localeCompare(b.key);
   });
 

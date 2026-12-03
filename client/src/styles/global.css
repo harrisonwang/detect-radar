@@ -1082,34 +1082,30 @@ body {
   stroke-linejoin: round;
   transition: stroke 0.16s ease, stroke-width 0.16s ease, opacity 0.16s ease;
 }
-.sr-connector .sr-junction {
-  fill: rgba(148, 163, 184, 0.6);
-  transition: fill 0.16s ease, opacity 0.16s ease;
-}
 .sr-connector.is-active path {
   stroke: rgba(248, 250, 252, 0.92);
   stroke-width: 1.85;
 }
-.sr-connector.is-active .sr-junction {
-  fill: rgba(248, 250, 252, 0.95);
-}
-.sr-connector.is-dimmed path,
-.sr-connector.is-dimmed .sr-junction {
+.sr-connector.is-dimmed path {
   opacity: 0.32;
 }
 
-.sr-origins {
+.sr-origin-slot {
   position: relative;
   z-index: 2;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: flex-start;
 }
-.sr-origins.is-spread {
-  justify-content: space-between;
-  padding-block: 0.15rem;
+.sr-origin-slot.is-top {
+  align-items: flex-start;
+}
+
+.sr-section-divider {
+  grid-column: 1 / -1;
+  height: 1px;
+  margin: 1.15rem 0;
+  background: rgba(148, 163, 184, 0.14);
 }
 
 .sr-origin-pill {
@@ -1194,6 +1190,16 @@ body {
   background: rgba(30, 41, 59, 0.92);
   color: white;
 }
+.sr-exit-head.is-linked {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(74, 222, 128, 0.08);
+  color: white;
+}
+.sr-exit-head.is-linked-warn {
+  border-color: rgba(251, 191, 36, 0.5);
+  background: rgba(251, 191, 36, 0.08);
+  color: white;
+}
 .sr-exit-head.is-muted {
   cursor: default;
   border-style: dashed;
@@ -1212,6 +1218,12 @@ body {
   border-radius: 9999px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   color: var(--slate-300);
+}
+.sr-exit-tag.is-same {
+  font-family: inherit;
+  border-color: rgba(74, 222, 128, 0.28);
+  background: rgba(74, 222, 128, 0.07);
+  color: var(--sig);
 }
 .sr-exit-tag.is-route {
   font-family: inherit;
@@ -1255,6 +1267,16 @@ body {
   gap: 0.5rem;
   width: 100%;
   min-width: 0;
+  transition: opacity 0.16s ease;
+}
+.sr-cat-rows.is-dimmed {
+  opacity: 0.48;
+}
+.sr-term-scope-note {
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--slate-500);
+  margin: 0.1rem 0 0;
 }
 .sr-cat-row {
   display: grid;
@@ -1415,11 +1437,6 @@ body {
 .sr-leaf-pill.is-muted .sr-ai-status {
   color: var(--slate-400);
 }
-.sr-ai-sep {
-  padding-top: 0.5rem;
-  margin-top: 0.15rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
 .sr-pill-count {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.65rem;
@@ -1476,6 +1493,11 @@ body {
 
 .sr-tree-group {
   min-width: 0;
+}
+.sr-tree-terminal {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
 }
 .sr-tree-origin {
   display: inline-flex;

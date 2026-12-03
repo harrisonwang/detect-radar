@@ -3,8 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="DetectRadarBar"
-VERSION="${VERSION:-0.1.2}"
-BUILD_NUMBER="${BUILD_NUMBER:-3}"
+VERSION="${VERSION:-0.1.3}"
+BUILD_NUMBER="${BUILD_NUMBER:-4}"
 BUNDLE_ID="com.detectradar.bar"
 ARCH="${ARCH:-$(uname -m)}"
 

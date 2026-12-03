@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-02"
+dateModified: "2026-12-03"
 hasFaqs: true
 ---
 
@@ -17,11 +17,11 @@ hasFaqs: true
 
 - **出口 IP 与线路类型**：查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并标注浏览器 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅 IP）与云服务器/机房 IP；同时展示 Cloudflare Radar 近 30 天所属 ASN 网段的人类流量占比（仅作网段背景参考，非单 IP 评分），并核对公开黑名单与 Tor 出口节点。
 - **连接特征（试运行）**：在同一探测窗口对比浏览器应用延迟与服务端 TCP 延迟（延迟差），并通过服务端只读内核查询对端 TCP MSS 换算估算 MTU（IPv4 按 MSS+40、IPv6 按 MSS+60）。输出非互斥标签（`未见明显异常`、`疑似 VPN`、`疑似代理`、`无法判断`），仅作参考展示，暂不参与总分扣分。
-- **[出口分流检测](/split-routing-test/)**：独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 35 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`、`ipip.net`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`）以及同屏接入终端出口，仅陈述客观观测事实。
+- **[出口分流检测](/split-routing-test/)**：独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 35 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`、`ipip.net`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`），并可同屏接入终端出口与 **`+AI 连通性`**（通过只读脚本读取本机 `TUN / Fake-IP / 系统代理 / PAC / HTTPS_PROXY` 状态，并对 Claude Code / Codex / Antigravity 及 Claude / GPT / Gemini API 发起原生 TLS 接口层连通探测，结果直接融进终端分支；仅反映网络与地区层放行，不含网页人机验证与账号风控）。
 - **时区与语言**：核对浏览器时区、常用语言是否与出口地区一致。页面显示的 CPU、内存等设备参数仅作参考，不计入异常。
 - **网络泄露**：检查 DNS、WebRTC 和 IPv6 有没有绕开当前出口，走回本地宽带或其他线路。
 - **浏览器指纹**：检查网页绘图与音频接口（Canvas / Audio）有没有被插件改写、是否存在自动化脚本标记，以及 WebGL 显卡型号与操作系统是否相符（只核对系统，不对照出口地区）。
-- **严格模式 / 日常模式与本地对比**：首页默认按「严格模式」（含时区、语言、机房 IP 与指纹 Hook）评分；切换到「日常模式」时，仅保留 DNS / WebRTC / IPv6 泄露及黑名单、已知代理、高欺诈分、WebGL 系统不符与自动化等风险扣分，时区、语言、普通机房 IP 与指纹 Hook 只作展示不扣分。检测记录仅保存在当前浏览器本地，切换节点重测时自动展示「和上次比」差异并可查看最近测过的出口。
+- **严格模式 / 日常模式与多节点本地对比**：首页默认按「严格模式」（含时区、语言、机房 IP 与指纹 Hook）评分；切换到「日常模式」时，仅保留 DNS / WebRTC / IPv6 泄露及黑名单、已知代理、高欺诈分、WebGL 系统不符与自动化等风险扣分，时区、语言、普通机房 IP 与指纹 Hook 只作展示不扣分。检测记录仅保存在当前浏览器本地（最多 12 个节点），切换节点重测时自动展示「和上次比」差异，打开「节点对比」可为节点添加自定义备注、固定基准节点、并排对比 IP 类型/欺诈评分/黑名单/泄露/延迟/估算 MTU 6 项指标，并一键复制脱敏 Markdown 对比表。
 
 <h2 id="dns">DNS 泄露怎么判断</h2>
 
@@ -89,15 +89,19 @@ curl -sL "https://detectradar.com/?format=md"
 
 命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），包含黑名单状态与服务端观测到的 TCP 估算 MTU（无应用层延迟差）；需要发到论坛或贴进笔记时，加 `?format=md` 或 `?format=bbcode` 可直接输出 Markdown 表格或 BBCode（默认自动隐藏完整 IP，需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`usage_type` 固定枚举 `isp` / `hosting` / `unknown`，细分国际类型见可选字段 `usage_type_raw`，如 `residential` / `mobile` / `business` / `education` / `datacenter`，住宅代理命中见可选 `is_residential_proxy`），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
 
-### 2. 浏览器与终端双端出口对比
+### 2. 浏览器与终端双端出口对比（含分流页 `+AI 连通性`）
 
-怀疑浏览器走了代理但终端仍在直连（或反之）时，可在[首页](/)「网络身份」卡片点击「对比终端 IP」，生成一个 5 分钟有效的一次性短码并在终端执行：
+怀疑浏览器走了代理但终端仍在直连（或反之）时，可在[首页](/)「网络身份」卡片或[出口分流检测](/split-routing-test/)点击「对比终端 IP」，生成一个 5 分钟有效的一次性短码并在终端执行：
 
 ```bash
+# 仅对比双端出口 IP 与估算 MTU
 curl -s https://detectradar.com/c/<配对码>
+
+# 分流页切换到「+AI 连通性」：顺带核查本机代理链路与 AI 工具/API 连通性
+curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>
 ```
 
-终端会直接输出双端 IP、归属地、ASN、类型、估算 MTU 差异与常见分流排查提示，结果同步回传至当前浏览器页面（以「终端一致 / 终端分流 / 终端同网段」状态胶囊呈现，悬停可查看完整终端出口详情），并支持随报告文字与分享图一并导出（IP 自动脱敏）。
+基础命令会直接在终端输出双端 IP、归属地、ASN、类型、估算 MTU 差异与常见分流排查提示，并在首页呈现「终端一致 / 终端分流 / 终端同网段」状态胶囊；在分流页切换「`+AI 连通性`」时，只读脚本（macOS/Linux `probe.sh`、Windows `probe.ps1`，均支持点开先审源码）还会读取本机代理状态（脱敏，绝不上传代理账密或 API Key）并原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 鉴权层响应，经 `POST /c/<配对码>`（16KB 体积上限与严格字段清洗）将结果直接汇入分流页终端分支，可分清「可用」「地区不支持」「访问受限」「证书异常」「超时 / 无法连接」（仅反映网络与地区层放行，不含网页人机验证与账号风控）。
 
 ### 3. 终端检测 DNS 出口
 
@@ -117,4 +121,4 @@ curl -s "https://detectradar.com/api/v1/leaks/dns/<id>"
 
 ### 4. 让 AI 助手自动排查
 
-把 <span class="break-all">[https://detectradar.com/SKILL.md](/SKILL.md)</span> 发给 Antigravity、Claude Code 或 Codex，就能自动跑完上面的检查。终端接口免鉴权并按 IP 限流（请勿高频轮询），且测不到网页端应用延迟差、浏览器 WebRTC、时区语言与指纹，排查网页环境请直接打开首页检测。
+把 <span class="break-all">[https://detectradar.com/SKILL.md](/SKILL.md)</span> 发给 Antigravity、Claude Code 或 Codex，就能自动跑完终端出口、双栈 IPv6、DNS 泄露及原生 TLS AI 连通性检查，并可配合 `/c/<配对码>` 将脱敏结果同步到网页。终端接口免鉴权并按 IP 限流（请勿高频轮询），且测不到网页端应用延迟差、浏览器 WebRTC、时区语言与指纹，排查网页环境请直接打开首页检测。

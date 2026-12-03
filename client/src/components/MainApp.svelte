@@ -28,8 +28,11 @@
     buildSnapshot,
     clearScanHistory,
     computeScanDiff,
+    loadBaselineId,
     loadScanHistory,
     removeScanSnapshot,
+    saveBaselineId,
+    updateScanLabel,
     upsertScanSnapshot,
     type ScanSnapshot,
   } from '../lib/scanHistory';
@@ -105,6 +108,7 @@
   let revealTimers: number[] = [];
   let lastSignals: ScanSignals | null = null;
   let scanHistory = $state<ScanSnapshot[]>([]);
+  let baselineId = $state<string | null>(null);
   let historyOpen = $state(false);
   let sharePreview = $state.raw<ShareImagePreview | null>(null);
 
@@ -464,7 +468,9 @@
       isScanning = false;
       if (report) {
         const snap = buildSnapshot(report);
-        if (snap) scanHistory = upsertScanSnapshot(scanHistory, snap);
+        if (snap) {
+          recordScanSnapshot(snap);
+        }
       }
     } catch (err) {
       revealTimers.forEach((timer) => window.clearTimeout(timer));
@@ -519,7 +525,9 @@
       if (token !== scenarioSwitchToken || report?.meta.scanId !== currentId) return;
       report = buildReport(updated, signals.collectors, locale);
       const snap = buildSnapshot(report);
-      if (snap) scanHistory = upsertScanSnapshot(scanHistory, snap);
+      if (snap) {
+        recordScanSnapshot(snap);
+      }
     } catch (err) {
       if (token !== scenarioSwitchToken) return;
       if (err instanceof api.ApiError && err.status === 404) {
@@ -543,13 +551,40 @@
 
   let distinctHistoryCount = $derived(new Set(scanHistory.map((s) => s.ip)).size);
 
+  function recordScanSnapshot(snap: ScanSnapshot) {
+    let nextBaseline = baselineId;
+    if (baselineId) {
+      const prevBase = scanHistory.find((item) => item.id === baselineId);
+      if (prevBase && prevBase.ip === snap.ip && prevBase.id !== snap.id) {
+        nextBaseline = snap.id;
+        baselineId = snap.id;
+        saveBaselineId(snap.id);
+      }
+    }
+    scanHistory = upsertScanSnapshot(scanHistory, snap, nextBaseline);
+  }
+
   function handleRemoveHistory(id: string) {
     scanHistory = removeScanSnapshot(scanHistory, id);
+    if (baselineId && !scanHistory.some((item) => item.id === baselineId)) {
+      baselineId = null;
+      saveBaselineId(null);
+    }
   }
 
   function handleClearHistory() {
     scanHistory = clearScanHistory();
+    baselineId = null;
     historyOpen = false;
+  }
+
+  function handleSetBaseline(id: string | null) {
+    baselineId = id;
+    saveBaselineId(id);
+  }
+
+  function handleUpdateHistoryLabel(id: string, label: string) {
+    scanHistory = updateScanLabel(scanHistory, id, label);
   }
 
   function handleGlobalKeydown(e: KeyboardEvent) {
@@ -563,15 +598,15 @@
       const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
     }
-    if (e.key.toLowerCase() === 'r' && !isScanning) {
+    if (e.key.toLowerCase() === 'r' && !isScanning && !historyOpen) {
       e.preventDefault();
-      historyOpen = false;
       void runScan('retest');
     }
   }
 
   onMount(() => {
     scanHistory = loadScanHistory();
+    baselineId = loadBaselineId();
     try {
       if (window.localStorage.getItem(SCENARIO_KEY) === 'daily') {
         scenario = 'daily';
@@ -894,10 +929,14 @@
   open={historyOpen}
   history={scanHistory}
   currentScanId={report?.meta.scanId ?? ''}
+  {baselineId}
   revealed={ipRevealed}
   onClose={() => (historyOpen = false)}
   onRemove={handleRemoveHistory}
   onClear={handleClearHistory}
+  onSetBaseline={handleSetBaseline}
+  onUpdateLabel={handleUpdateHistoryLabel}
+  onFeedback={showToast}
 />
 
 {#if isCapturing}

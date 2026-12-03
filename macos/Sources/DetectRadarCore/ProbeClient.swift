@@ -54,6 +54,7 @@ public final class ProbeClient: Sendable {
     public func probeIP(
         url: URL,
         proxyEndpoint: ProxyEndpoint? = nil,
+        bypassSystemProxy: Bool = true,
         expectedFamily: String? = nil,
         timeoutSeconds: TimeInterval = 5.0
     ) async throws -> IPIntel {
@@ -63,7 +64,7 @@ public final class ProbeClient: Sendable {
         config.timeoutIntervalForResource = timeoutSeconds + 1.0
         if let proxyEndpoint {
             config.connectionProxyDictionary = SystemProxyReader.connectionProxyDictionary(for: proxyEndpoint)
-        } else {
+        } else if bypassSystemProxy {
             config.connectionProxyDictionary = [:]
         }
 
@@ -118,16 +119,21 @@ public final class ProbeClient: Sendable {
         language: AppLanguage = AppLanguage.resolve()
     ) async -> EgressSnapshot {
         let endpoints = ProbeEndpoints(baseDomain: baseDomain, language: language)
-        let systemProxy = SystemProxyReader.readSystemProxy()
+        let localRoute = TunnelStateDetector.readLocalRouteState()
+        let systemProxy = localRoute.systemProxy
         let hasLocalV6 = LocalIPv6Detector.hasGlobalIPv6()
 
         async let activeV4Task: Result<IPIntel, Error> = {
             if let proxy = systemProxy,
-               let proxied = try? await probeIP(url: endpoints.v4IPURL, proxyEndpoint: proxy, expectedFamily: "v4", timeoutSeconds: 5.0) {
+               let proxied = try? await probeIP(url: endpoints.v4IPURL, proxyEndpoint: proxy, bypassSystemProxy: true, expectedFamily: "v4", timeoutSeconds: 5.0) {
                 return .success(proxied)
             }
+            if systemProxy == nil && (localRoute.mode == .pac || localRoute.mode == .tunAndProxy),
+               let pacProxied = try? await probeIP(url: endpoints.v4IPURL, proxyEndpoint: nil, bypassSystemProxy: false, expectedFamily: "v4", timeoutSeconds: 5.0) {
+                return .success(pacProxied)
+            }
             do {
-                return .success(try await probeIP(url: endpoints.v4IPURL, proxyEndpoint: nil, expectedFamily: "v4", timeoutSeconds: 5.0))
+                return .success(try await probeIP(url: endpoints.v4IPURL, proxyEndpoint: nil, bypassSystemProxy: true, expectedFamily: "v4", timeoutSeconds: 5.0))
             } catch {
                 return .failure(error)
             }
@@ -135,7 +141,7 @@ public final class ProbeClient: Sendable {
 
         async let directV6Task: IPIntel? = {
             guard hasLocalV6 else { return nil }
-            return try? await probeIP(url: endpoints.v6IPURL, proxyEndpoint: nil, expectedFamily: "v6", timeoutSeconds: 3.5)
+            return try? await probeIP(url: endpoints.v6IPURL, proxyEndpoint: nil, bypassSystemProxy: true, expectedFamily: "v6", timeoutSeconds: 3.5)
         }()
 
         let activeV4Res = await activeV4Task
@@ -166,7 +172,8 @@ public final class ProbeClient: Sendable {
             directV6: directV6,
             systemProxy: systemProxy,
             ipv6Leak: ipv6Leak,
-            errorMessage: errMessage
+            errorMessage: errMessage,
+            localRoute: localRoute
         )
     }
 }

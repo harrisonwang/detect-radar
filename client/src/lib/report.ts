@@ -57,6 +57,7 @@ export interface ReadoutRow {
   meta?: {
     dnsVerdict?: DNSVerdict;
     ipv6Kind?: "leaked" | "none" | "matches-exit" | "dual-stack" | "unknown";
+    ipv6Carrier?: string;
   };
 }
 
@@ -463,6 +464,7 @@ function leakRows(
   exit: DNSExit | null,
   locale: Locale,
   hasDualStack = false,
+  ipv6Carrier?: string,
 ): ReadoutRow[] {
   const r = getMessages(locale).home.readout;
   const dnsLabels = getDnsStatus(locale);
@@ -541,7 +543,7 @@ function leakRows(
       value: ipv6Value,
       state: ipv6State,
       href: pv.ipv6.status === "danger" ? localePath("/ipv6-leak-test/", locale) : undefined,
-      meta: { ipv6Kind },
+      meta: { ipv6Kind, ipv6Carrier: ipv6Kind === "leaked" ? ipv6Carrier : undefined },
     },
   ];
 }
@@ -720,7 +722,7 @@ export function buildReport(
     identity,
     findings: buildFindings(a, identity, scenario, locale),
     consistency: consistencyRows(a, scenario, locale),
-    leaks: leakRows(a, exit, locale, Boolean(identity.secondaryIp)),
+    leaks: leakRows(a, exit, locale, Boolean(identity.secondaryIp), collectorIpv6?.leaked_carrier),
     environment: environmentRows(a, collectors, scenario, locale),
     rtt: buildRTT(a),
     meta: {

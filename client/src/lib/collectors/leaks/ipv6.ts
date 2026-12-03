@@ -43,6 +43,7 @@ export async function collectIPv6Leak(
         leaked: verdict.state === 'leaked',
         ipv6_address: v6?.ip ?? null,
         ipv4_address: v4?.ip ?? null,
+        leaked_carrier: verdict.leakedCarrier || undefined,
       },
       timing: Math.round(performance.now() - t0),
     };

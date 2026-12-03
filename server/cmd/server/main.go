@@ -271,7 +271,11 @@ func setupRoutes(app *fiber.App, services *Services) {
 	api.Post("/compare", compareHandler.CreateSession)
 	api.Get("/compare/:code", compareHandler.GetSession)
 	api.Get("/compare/:code/terminal", compareHandler.SubmitTerminal)
+	api.Post("/compare/:code/terminal", compareHandler.SubmitTerminal)
+	app.Get("/c/probe.sh", compareHandler.ServeProbeScriptSH)
+	app.Get("/c/probe.ps1", compareHandler.ServeProbeScriptPS1)
 	app.Get("/c/:code", compareHandler.SubmitTerminal)
+	app.Post("/c/:code", compareHandler.SubmitTerminal)
 }
 
 func initInfrastructure(cfg *config.Config) *Infrastructure {

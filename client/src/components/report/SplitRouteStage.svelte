@@ -12,6 +12,13 @@
     type SplitStatus,
     type SplitView,
   } from '../../lib/splitRoute';
+  import type {
+    AIProbeID,
+    AIProbeItem,
+    AIProbeStatus,
+    TerminalDiagnostics,
+    TerminalProxyInfo,
+  } from '../../lib/types';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -19,6 +26,7 @@
     status: SplitStatus;
     view: SplitView;
     hasTerminal?: boolean;
+    terminalDiagnostics?: TerminalDiagnostics | null;
     revealed?: boolean;
     drifts?: Map<string, SplitDrift>;
     onCopyIP?: (ip: string) => void;
@@ -29,6 +37,7 @@
     status,
     view,
     hasTerminal = false,
+    terminalDiagnostics = null,
     revealed = true,
     drifts = new Map(),
     onCopyIP,
@@ -36,6 +45,24 @@
 
   let m = $derived(getMessages(locale));
   let s = $derived(m.split);
+  let tc = $derived(m.home.identity.terminalCompare);
+
+  const AI_TOOL_ORDER: readonly AIProbeID[] = ['claude_code', 'codex', 'antigravity'];
+  const AI_API_ORDER: readonly AIProbeID[] = ['claude_api', 'gpt_api', 'gemini_api'];
+
+  let aiToolProbes = $derived.by<AIProbeItem[]>(() => {
+    const items = terminalDiagnostics?.ai_probes ?? [];
+    const byId = new Map(items.map((i) => [i.id, i]));
+    return AI_TOOL_ORDER.map((id) => byId.get(id)).filter((x): x is AIProbeItem => Boolean(x));
+  });
+
+  let aiApiProbes = $derived.by<AIProbeItem[]>(() => {
+    const items = terminalDiagnostics?.ai_probes ?? [];
+    const byId = new Map(items.map((i) => [i.id, i]));
+    return AI_API_ORDER.map((id) => byId.get(id)).filter((x): x is AIProbeItem => Boolean(x));
+  });
+
+  let hasAIProbes = $derived(aiToolProbes.length > 0 || aiApiProbes.length > 0);
 
   // Planar non-crossing order:
   // When terminal is attached, put failed above sharedTerminalGroups so browser lines never cross terminal lines.
@@ -67,6 +94,8 @@
     headline: string;
     ip: string;
     meta: string;
+    explain?: string;
+    subNote?: string;
     driftNote?: string;
   }
 
@@ -128,10 +157,82 @@
     return parts.filter(Boolean).join(' · ');
   }
 
+  function compactProxyAddr(host?: string): string {
+    if (!host) return '';
+    const matched = host.match(/^(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)$/i);
+    return matched ? `:${matched[1]}` : host;
+  }
+
+  function shortRouteTag(p?: TerminalProxyInfo | null): string {
+    if (!p) return '';
+    switch (p.mode) {
+      case 'tun':
+        return p.fake_ip_dns ? tc.routeTunFakeIPShort : tc.routeTunShort;
+      case 'tun_and_proxy': {
+        const addr = compactProxyAddr(p.system_host || p.pac_host);
+        return addr ? `${tc.routeTunProxyShort} ${addr}` : tc.routeTunProxyShort;
+      }
+      case 'system_proxy': {
+        const addr = compactProxyAddr(p.system_host);
+        return addr ? `${tc.routeSysProxyShort} ${addr}` : tc.routeSysProxyShort;
+      }
+      case 'pac': {
+        const addr = compactProxyAddr(p.pac_host);
+        return addr ? `${tc.routePacShort} ${addr}` : tc.routePacShort;
+      }
+      case 'env_proxy': {
+        const addr = compactProxyAddr(p.env_proxy);
+        return addr ? `${tc.routeEnvShort} ${addr}` : tc.routeEnvShort;
+      }
+      case 'direct':
+        return tc.routeDirectShort;
+      default:
+        return '';
+    }
+  }
+
+  function fullRouteSummary(diag?: TerminalDiagnostics | null): string {
+    const p = diag?.proxy;
+    if (!p) return '';
+    const parts: string[] = [];
+    const modeLabel = tc.diagProxyMode[p.mode] ?? tc.diagProxyMode.unknown;
+    if (p.mode === 'system_proxy' && p.system_host) parts.push(`${modeLabel} ${p.system_host}`);
+    else if (p.mode === 'pac' && p.pac_host) parts.push(`${modeLabel} ${p.pac_host}`);
+    else if (p.mode === 'tun_and_proxy' && (p.system_host || p.pac_host)) {
+      parts.push(`${modeLabel} (${p.system_host || p.pac_host})`);
+    } else {
+      parts.push(modeLabel);
+    }
+    if (p.fake_ip_dns) parts.push(tc.diagFakeIP);
+    if (!p.tun_active && p.mode !== 'direct') parts.push(tc.diagTunOff);
+    if (p.env_proxy) parts.push(`HTTPS_PROXY=${p.env_proxy}`);
+    else if (diag?.source !== 'bar') parts.push(tc.diagEnvUnset);
+    return parts.join(' · ');
+  }
+
+  function formatAILatency(ms?: number): string {
+    if (!ms || ms <= 0) return '';
+    return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`;
+  }
+
+  function isAIFail(st: AIProbeStatus): boolean {
+    return st === 'geo_blocked' || st === 'restricted' || st === 'timeout' || st === 'unreachable';
+  }
+
   function focusForGroup(g: SplitGroup): ActiveFocus {
     const browserHas = view.groups.some((bg) => bg.key === g.key);
     const origin: ActiveFocus['origin'] =
       browserHas && g.terminalJoined ? 'both' : g.terminalJoined ? 'terminal' : 'browser';
+    let subNote: string | undefined;
+    if (g.terminalJoined && terminalDiagnostics?.proxy) {
+      const sep = locale === 'en' ? ': ' : '：';
+      const routeSummary = fullRouteSummary(terminalDiagnostics);
+      const linesOut = [
+        routeSummary ? `${tc.diagRouteRow}${sep}${routeSummary}` : '',
+        terminalDiagnostics.proxy.cli_mismatch ? tc.diagCliMismatch : '',
+      ].filter(Boolean);
+      if (linesOut.length > 0) subNote = linesOut.join('\n');
+    }
     return {
       id: `group:${g.key}`,
       branchKey: g.key,
@@ -139,6 +240,26 @@
       headline: '',
       ip: formatDisplayIP(g.ip),
       meta: buildGroupMeta(g),
+      subNote,
+    };
+  }
+
+  function focusForAI(g: SplitGroup, item: AIProbeItem): ActiveFocus {
+    const name = tc.diagProbeName[item.id] ?? item.id;
+    const statusText = tc.aiShortStatus[item.status] ?? item.status;
+    const flag = countryFlag(g.countryCode);
+    const placePart = `${flag ? `${flag} ` : ''}${g.place}`.trim();
+    const latPart = formatAILatency(item.latency_ms);
+    const routeTag = shortRouteTag(terminalDiagnostics?.proxy);
+    return {
+      id: `ai:${g.key}:${item.id}`,
+      branchKey: g.key,
+      origin: 'terminal',
+      headline: `${name} · ${statusText}`,
+      ip: formatDisplayIP(g.ip),
+      meta: [placePart, latPart, routeTag].filter(Boolean).join(' · '),
+      explain: tc.aiTipExplain[item.status],
+      subNote: terminalDiagnostics?.proxy?.cli_mismatch ? tc.diagCliMismatch : undefined,
     };
   }
 
@@ -173,7 +294,7 @@
     if (!anchor || !stageEl) return;
     const sRect = stageEl.getBoundingClientRect();
     const aRect = anchor.getBoundingClientRect();
-    const tipWidthEst = Math.min(340, sRect.width);
+    const tipWidthEst = Math.min(384, sRect.width);
     const maxLeft = Math.max(0, sRect.width - tipWidthEst);
     const left = Math.max(0, Math.min(aRect.left - sRect.left, maxLeft));
     const top = aRect.bottom - sRect.top + 6;
@@ -339,6 +460,7 @@
     void view;
     void status;
     void hasTerminal;
+    void terminalDiagnostics;
     void revealed;
     void drifts;
     pinnedFocus = null;
@@ -493,7 +615,24 @@
   {/if}
 {/snippet}
 
-{#snippet exitHeaderContent(g: SplitGroup)}
+{#snippet aiMark(id: AIProbeID)}
+  {#if id === 'claude_code' || id === 'claude_api'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true">
+      <path d="M8 2.3v11.4M2.3 8h11.4M4 4l8 8M12 4l-8 8" />
+    </svg>
+  {:else if id === 'codex' || id === 'gpt_api'}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.2" />
+      <path d="M8 2.8v10.4M3.5 5.4l9 5.2M12.5 5.4l-9 5.2" />
+    </svg>
+  {:else}
+    <svg class="sr-brand-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 2.2C8.5 5.4 10.6 7.5 13.8 8 10.6 8.5 8.5 10.6 8 13.8 7.5 10.6 5.4 8.5 2.2 8 5.4 7.5 7.5 5.4 8 2.2Z" />
+    </svg>
+  {/if}
+{/snippet}
+
+{#snippet exitHeaderContent(g: SplitGroup, showTerminalRoute: boolean)}
   <span class="inline-flex items-center gap-1.5 min-w-0">
     {#if countryFlag(g.countryCode)}
       <span class="emoji shrink-0">{countryFlag(g.countryCode)}</span>
@@ -509,41 +648,121 @@
   {#if typeof g.avgLatencyMs === 'number'}
     <span class="sr-exit-latency font-mono tnum">{s.page.latencyLabel(g.avgLatencyMs)}</span>
   {/if}
+  {#if showTerminalRoute && terminalDiagnostics?.proxy}
+    {@const rTag = shortRouteTag(terminalDiagnostics.proxy)}
+    {#if rTag}
+      <span class="sr-exit-tag is-route">{rTag}</span>
+    {/if}
+    {#if terminalDiagnostics.proxy.cli_mismatch}
+      <span class="sr-exit-tag is-warn">{tc.cliMismatchTag}</span>
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet aiProbeRows(g: SplitGroup, separated: boolean)}
+  {#if aiToolProbes.length > 0}
+    <div class="sr-cat-row" class:sr-ai-sep={separated}>
+      <span class="sr-cat-label">{tc.aiRowTools}</span>
+      <div class="sr-leaves">
+        {#each aiToolProbes as item (item.id)}
+          {@const af = focusForAI(g, item)}
+          {@const selected = activeFocus?.id === af.id || activeFocus?.id === `group:${g.key}`}
+          <button
+            type="button"
+            class="sr-leaf-pill"
+            class:is-active={selected}
+            class:is-ai-fail={isAIFail(item.status)}
+            class:is-ai-warn={item.status === 'tls_error'}
+            class:is-muted={item.status === 'unknown'}
+            onpointerenter={(e) => enterFocus(af, e.currentTarget, e.pointerType)}
+            onpointerleave={(e) => leaveFocus(af, e.pointerType)}
+            onclick={(e) => togglePin(af, e.currentTarget, e)}
+          >
+            {@render aiMark(item.id)}
+            <span>{tc.diagProbeName[item.id] ?? item.id}</span>
+            {#if item.status === 'available'}
+              {#if item.latency_ms}
+                <span class="sr-ai-lat font-mono tnum">{formatAILatency(item.latency_ms)}</span>
+              {/if}
+            {:else}
+              <span class="sr-ai-status">· {tc.aiShortStatus[item.status] ?? item.status}</span>
+            {/if}
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+  {#if aiApiProbes.length > 0}
+    <div class="sr-cat-row" class:sr-ai-sep={separated && aiToolProbes.length === 0}>
+      <span class="sr-cat-label">{tc.aiRowApi}</span>
+      <div class="sr-leaves">
+        {#each aiApiProbes as item (item.id)}
+          {@const af = focusForAI(g, item)}
+          {@const selected = activeFocus?.id === af.id || activeFocus?.id === `group:${g.key}`}
+          <button
+            type="button"
+            class="sr-leaf-pill"
+            class:is-active={selected}
+            class:is-ai-fail={isAIFail(item.status)}
+            class:is-ai-warn={item.status === 'tls_error'}
+            class:is-muted={item.status === 'unknown'}
+            onpointerenter={(e) => enterFocus(af, e.currentTarget, e.pointerType)}
+            onpointerleave={(e) => leaveFocus(af, e.pointerType)}
+            onclick={(e) => togglePin(af, e.currentTarget, e)}
+          >
+            {@render aiMark(item.id)}
+            <span>{tc.diagProbeName[item.id] ?? item.id}</span>
+            {#if item.status === 'available'}
+              {#if item.latency_ms}
+                <span class="sr-ai-lat font-mono tnum">{formatAILatency(item.latency_ms)}</span>
+              {/if}
+            {:else}
+              <span class="sr-ai-status">· {tc.aiShortStatus[item.status] ?? item.status}</span>
+            {/if}
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet categoryMatrixRows(g: SplitGroup, excludeTerminal: boolean)}
+  {#each g.rows as row (row.key)}
+    {@const visibleLeaves = excludeTerminal ? row.leaves.filter((l) => l.kind !== 'terminal') : row.leaves}
+    {#if visibleLeaves.length > 0}
+      <div class="sr-cat-row">
+        <span class="sr-cat-label">{row.label}</span>
+        <div class="sr-leaves">
+          {#each visibleLeaves as leaf (leaf.key)}
+            {@const lf = focusForLeaf(g, leaf)}
+            {@const drift = drifts.get(leaf.key)}
+            {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `group:${g.key}`}
+            <button
+              type="button"
+              class="sr-leaf-pill"
+              class:is-active={leafSelected}
+              class:is-self={leaf.kind === 'self'}
+              class:is-drifted={Boolean(drift)}
+              onpointerenter={(e) => enterFocus(lf, e.currentTarget, e.pointerType)}
+              onpointerleave={(e) => leaveFocus(lf, e.pointerType)}
+              onclick={(e) => togglePin(lf, e.currentTarget, e)}
+            >
+              {@render siteMark(leaf)}
+              <span>{leaf.label}</span>
+              {#if drift}
+                <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+  {/each}
 {/snippet}
 
 {#snippet categoryMatrix(g: SplitGroup, excludeTerminal: boolean)}
   <div class="sr-cat-rows" class:is-en={locale === 'en'}>
-    {#each g.rows as row (row.key)}
-      {@const visibleLeaves = excludeTerminal ? row.leaves.filter((l) => l.kind !== 'terminal') : row.leaves}
-      {#if visibleLeaves.length > 0}
-        <div class="sr-cat-row">
-          <span class="sr-cat-label">{row.label}</span>
-          <div class="sr-leaves">
-            {#each visibleLeaves as leaf (leaf.key)}
-              {@const lf = focusForLeaf(g, leaf)}
-              {@const drift = drifts.get(leaf.key)}
-              {@const leafSelected = activeFocus?.id === lf.id || activeFocus?.id === `group:${g.key}`}
-              <button
-                type="button"
-                class="sr-leaf-pill"
-                class:is-active={leafSelected}
-                class:is-self={leaf.kind === 'self'}
-                class:is-drifted={Boolean(drift)}
-                onpointerenter={(e) => enterFocus(lf, e.currentTarget, e.pointerType)}
-                onpointerleave={(e) => leaveFocus(lf, e.pointerType)}
-                onclick={(e) => togglePin(lf, e.currentTarget, e)}
-              >
-                {@render siteMark(leaf)}
-                <span>{leaf.label}</span>
-                {#if drift}
-                  <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
-                {/if}
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/if}
-    {/each}
+    {@render categoryMatrixRows(g, excludeTerminal)}
   </div>
 {/snippet}
 
@@ -565,7 +784,7 @@
         onpointerleave={(e) => leaveFocus(focusForGroup(g), e.pointerType)}
         onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
       >
-        {@render exitHeaderContent(g)}
+        {@render exitHeaderContent(g, g.terminalJoined)}
       </button>
       {#if g.ip && onCopyIP}
         <button
@@ -583,7 +802,15 @@
       {/if}
     </div>
 
-    {@render categoryMatrix(g, false)}
+    <div class="sr-cat-rows" class:is-en={locale === 'en'}>
+      {#if !fromBrowser && g.terminalJoined && hasAIProbes}
+        {@render aiProbeRows(g, false)}
+      {/if}
+      {@render categoryMatrixRows(g, false)}
+      {#if fromBrowser && g.terminalJoined && hasAIProbes}
+        {@render aiProbeRows(g, true)}
+      {/if}
+    </div>
   </div>
 {/snippet}
 
@@ -710,7 +937,7 @@
                 class="sr-exit-head"
                 onclick={(e) => togglePin(focusForGroup(g), e.currentTarget, e)}
               >
-                {@render exitHeaderContent(g)}
+                {@render exitHeaderContent(g, false)}
               </button>
               {#if g.ip && onCopyIP}
                 <button
@@ -780,27 +1007,68 @@
           </div>
           <div class="sr-tree-children">
             <div class="sr-tree-item is-last">
-              <button
-                type="button"
-                class="sr-exit-head"
-                onclick={(e) => togglePin(focusForGroup(termTarget), e.currentTarget, e)}
-              >
-                {@render exitHeaderContent(termTarget)}
-              </button>
-              <div class="sr-leaves mt-2">
-                {#each termTarget.leaves.filter((l) => l.kind === 'terminal') as leaf (leaf.key)}
-                  {@const lf = focusForLeaf(termTarget, leaf)}
+              <div class="sr-exit-head-wrap">
+                <button
+                  type="button"
+                  class="sr-exit-head"
+                  onclick={(e) => togglePin(focusForGroup(termTarget), e.currentTarget, e)}
+                >
+                  {@render exitHeaderContent(termTarget, true)}
+                </button>
+                {#if termTarget.ip && onCopyIP}
                   <button
                     type="button"
-                    class="sr-leaf-pill"
-                    class:is-active={activeFocus?.id === lf.id}
-                    onclick={(e) => togglePin(lf, e.currentTarget, e)}
+                    class="sr-copy-ip-btn"
+                    title={s.page.copyIPTooltip}
+                    aria-label={s.page.copyIPTooltip}
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      onCopyIP?.(termTarget.ip);
+                    }}
                   >
-                    {@render siteMark(leaf)}
-                    <span>{leaf.label}</span>
+                    <Icon name="copy" class="text-[11px]" />
                   </button>
-                {/each}
+                {/if}
               </div>
+              {#if hasAIProbes}
+                <div class="sr-cat-rows mt-2" class:is-en={locale === 'en'}>
+                  {@render aiProbeRows(termTarget, false)}
+                  {#if termTarget.leaves.some((l) => l.kind === 'terminal')}
+                    <div class="sr-cat-row">
+                      <span class="sr-cat-label">{s.catSite}</span>
+                      <div class="sr-leaves">
+                        {#each termTarget.leaves.filter((l) => l.kind === 'terminal') as leaf (leaf.key)}
+                          {@const lf = focusForLeaf(termTarget, leaf)}
+                          <button
+                            type="button"
+                            class="sr-leaf-pill"
+                            class:is-active={activeFocus?.id === lf.id}
+                            onclick={(e) => togglePin(lf, e.currentTarget, e)}
+                          >
+                            {@render siteMark(leaf)}
+                            <span>{leaf.label}</span>
+                          </button>
+                        {/each}
+                      </div>
+                    </div>
+                  {/if}
+                </div>
+              {:else}
+                <div class="sr-leaves mt-2">
+                  {#each termTarget.leaves.filter((l) => l.kind === 'terminal') as leaf (leaf.key)}
+                    {@const lf = focusForLeaf(termTarget, leaf)}
+                    <button
+                      type="button"
+                      class="sr-leaf-pill"
+                      class:is-active={activeFocus?.id === lf.id}
+                      onclick={(e) => togglePin(lf, e.currentTarget, e)}
+                    >
+                      {@render siteMark(leaf)}
+                      <span>{leaf.label}</span>
+                    </button>
+                  {/each}
+                </div>
+              {/if}
             </div>
           </div>
         </div>
@@ -838,6 +1106,16 @@
       {#if activeFocus.meta}
         <div class="text-(--slate-300)" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
           {activeFocus.meta}
+        </div>
+      {/if}
+      {#if activeFocus.explain}
+        <div class="mt-1.5 text-xs text-(--slate-300) leading-relaxed">
+          {activeFocus.explain}
+        </div>
+      {/if}
+      {#if activeFocus.subNote}
+        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 text-xs text-(--slate-400) whitespace-pre-line leading-relaxed">
+          {activeFocus.subNote}
         </div>
       {/if}
       {#if activeFocus.driftNote}

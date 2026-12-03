@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 5
 ogImage: "/og-split.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-02"
+dateModified: "2026-12-03"
 toolHref: "/split-routing-test/"
 toolLabel: "查看 35 站分流拓扑图"
 relatedSlugs:
@@ -58,5 +58,6 @@ Cloudflare、Google、Quad9、阿里、DNSPod 等公共 DNS 跨地区解析属�
 ## 排查步骤
 
 1. 打开 [出口分流检测](/split-routing-test/)，并发实测 35 个涵盖 AI、社媒、跨境支付、技术社区、开发工具、加密、预测市场与国内的代表站点，在平面分叉图里直接核对每个分类实际命中的出口。
-2. 确认当前分流符合预期后，点击 **设为基线** 保存本地快照，后续更新订阅或改规则时就能一眼看出哪些站点发生了漂移。
-3. 若发现本应走代理的站点露出了本地出口，再分别用 [DNS 泄露检测](/dns-leak-test/) 与 [IPv6 泄露检测](/ipv6-leak-test/) 排查；若仅命令行工具异常，参考 [AI 终端出口不一致排查](/guides/ai-terminal-exit-mismatch/)。
+2. 若同时在终端使用 Claude Code、Codex 或 Antigravity，可点击右上角 **对比终端 IP → `+AI 连通性`**，将终端出口、本机代理状态（如 `TUN · Fake-IP`、`未走系统代理`）与 AI 工具/API 连通状态直接汇入同一张拓扑图，快速识别浏览器与终端分叉。
+3. 确认当前分流符合预期后，点击 **设为基线** 保存本地快照，后续更新订阅或改规则时就能一眼看出哪些站点发生了漂移。
+4. 若发现本应走代理的站点露出了本地出口，再分别用 [DNS 泄露检测](/dns-leak-test/) 与 [IPv6 泄露检测](/ipv6-leak-test/) 排查；若仅命令行工具异常，参考 [AI 终端代理与连通性排查](/guides/ai-terminal-exit-mismatch/)。

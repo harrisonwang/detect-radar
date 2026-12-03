@@ -322,6 +322,47 @@ export interface WebRTCAssessmentResponse {
 
 export type CompareUIStatus = 'idle' | 'creating' | 'waiting' | 'completed' | 'expired' | 'error';
 
+export type CompareCmdMode = 'basic' | 'ai';
+
+export type AIProbeID = 'claude_code' | 'codex' | 'antigravity' | 'claude_api' | 'gpt_api' | 'gemini_api';
+
+export type AIProbeStatus =
+  | 'available'
+  | 'geo_blocked'
+  | 'restricted'
+  | 'tls_error'
+  | 'timeout'
+  | 'unreachable'
+  | 'unknown';
+
+export interface TerminalProxyInfo {
+  mode: 'direct' | 'system_proxy' | 'pac' | 'tun' | 'tun_and_proxy' | 'env_proxy' | 'unknown';
+  system_host?: string;
+  pac_host?: string;
+  tun_active?: boolean;
+  fake_ip_dns?: boolean;
+  env_proxy?: string;
+  no_proxy_set?: boolean;
+  cli_mismatch?: boolean;
+}
+
+export interface AIProbeItem {
+  id: AIProbeID;
+  group: 'tool' | 'api';
+  status: AIProbeStatus;
+  http_status?: number;
+  latency_ms?: number;
+  detail?: string;
+}
+
+export interface TerminalDiagnostics {
+  source: 'script' | 'agent' | 'bar' | 'cli';
+  os?: 'macos' | 'linux' | 'windows';
+  proxy?: TerminalProxyInfo;
+  ai_probes?: AIProbeItem[];
+  observed_at: string;
+}
+
 export interface SplitExitGeo {
   ip: string;
   country?: string;
@@ -390,6 +431,7 @@ export interface CompareSession {
   browser: CompareEndpoint;
   terminal?: CompareEndpoint;
   comparison?: CompareDiff;
+  diagnostics?: TerminalDiagnostics;
 }
 
 export interface CreateCompareResponse extends CompareSession {

@@ -27,7 +27,8 @@
   } from '../lib/splitRoute';
   import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
   import { renderSplitShareCard } from '../lib/toolShareCard';
-  import type { CompareSession, CompareUIStatus, SplitExitGeo } from '../lib/types';
+  import { buildCompareCommand, consumeQueryCompareCode, getProbeScriptUrl } from '../lib/compareCommand';
+  import type { CompareCmdMode, CompareSession, CompareUIStatus, SplitExitGeo } from '../lib/types';
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ReportToast from './report/ReportToast.svelte';
@@ -71,6 +72,7 @@
   let compareSession = $state<CompareSession | null>(null);
   let compareUrl = $state('');
   let compareCmdOS = $state<'unix' | 'windows'>(detectDefaultCmdOS());
+  let compareCmdMode = $state<CompareCmdMode>('basic');
   let compareAutoCopied = $state(false);
   let compareRemainingSec = $state(0);
   let cmdPopoverOpen = $state(false);
@@ -85,9 +87,15 @@
       ? compareSession.terminal
       : null,
   );
+  let completedDiagnostics = $derived(
+    compareStatus === 'completed' && compareSession?.diagnostics ? compareSession.diagnostics : null,
+  );
 
   let displayCommand = $derived(
-    compareUrl ? `${compareCmdOS === 'windows' ? 'curl.exe' : 'curl'} -s ${compareUrl}` : '',
+    compareUrl ? buildCompareCommand(compareUrl, compareCmdOS, compareCmdMode) : '',
+  );
+  let scriptSourceUrl = $derived(
+    compareUrl ? getProbeScriptUrl(compareUrl, compareCmdOS) : '',
   );
 
   let view = $derived(
@@ -209,10 +217,6 @@
     showToast(p.baselineCleared);
   }
 
-  function buildCompareCommand(url: string, os: 'unix' | 'windows'): string {
-    return `${os === 'windows' ? 'curl.exe' : 'curl'} -s ${url}`;
-  }
-
   function resolveCompareUrl(created: { code: string; url: string }): string {
     return typeof window !== 'undefined' && !api.API_BASE.startsWith('http')
       ? `${window.location.origin}/c/${created.code}`
@@ -304,7 +308,7 @@
 
     if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
       const cmdBlobPromise = createPromise.then((created) => {
-        const cmd = buildCompareCommand(resolveCompareUrl(created), compareCmdOS);
+        const cmd = buildCompareCommand(resolveCompareUrl(created), compareCmdOS, compareCmdMode);
         return new Blob([cmd], { type: 'text/plain' });
       });
       clipboardWritePromise = navigator.clipboard
@@ -322,7 +326,7 @@
         copiedViaItem = await clipboardWritePromise;
       }
       if (!copiedViaItem) {
-        copiedViaItem = await copyRawText(buildCompareCommand(url, compareCmdOS));
+        copiedViaItem = await copyRawText(buildCompareCommand(url, compareCmdOS, compareCmdMode));
       }
       if (token !== compareToken) return;
 
@@ -332,7 +336,7 @@
       compareExpiresAtMs = Date.now() + Math.max(1, created.ttl_seconds) * 1000;
       compareRemainingSec = Math.max(0, created.ttl_seconds);
       compareStatus = 'waiting';
-      if (!copiedViaItem) cmdPopoverOpen = true;
+      cmdPopoverOpen = true;
       trackEvent('terminal-compare-start', { page: 'split' });
 
       compareTickTimer = window.setInterval(() => {
@@ -362,7 +366,7 @@
 
   async function handleCopyCompareCommand() {
     if (!compareUrl) return;
-    const ok = await copyRawText(buildCompareCommand(compareUrl, compareCmdOS));
+    const ok = await copyRawText(buildCompareCommand(compareUrl, compareCmdOS, compareCmdMode));
     compareAutoCopied = ok;
     showToast(ok ? tcCopy.commandCopied : m.common.copyFailedShort, ok ? 'ok' : 'error');
   }
@@ -371,9 +375,51 @@
     if (compareCmdOS === next) return;
     compareCmdOS = next;
     if (compareUrl) {
-      const ok = await copyRawText(buildCompareCommand(compareUrl, next));
+      const ok = await copyRawText(buildCompareCommand(compareUrl, next, compareCmdMode));
       compareAutoCopied = ok;
       if (ok) showToast(tcCopy.commandCopied);
+    }
+  }
+
+  async function handleChangeCompareMode(next: CompareCmdMode) {
+    if (compareCmdMode === next) return;
+    compareCmdMode = next;
+    if (compareUrl) {
+      const ok = await copyRawText(buildCompareCommand(compareUrl, compareCmdOS, next));
+      compareAutoCopied = ok;
+      if (ok) showToast(tcCopy.commandCopied);
+    }
+  }
+
+  async function hydrateQueryCompare(code: string) {
+    const token = ++compareToken;
+    try {
+      const sess = await api.getCompareSession(code, locale);
+      if (token !== compareToken) return;
+      compareSession = sess;
+      compareUrl = resolveCompareUrl({ code: sess.code, url: `${window.location.origin}/c/${sess.code}` });
+      if (sess.status === 'completed' && sess.terminal && sess.comparison) {
+        compareStatus = 'completed';
+      } else {
+        compareExpiresAtMs = Date.now() + Math.max(1, sess.ttl_seconds) * 1000;
+        compareRemainingSec = Math.max(0, sess.ttl_seconds);
+        compareStatus = 'waiting';
+        stopCompareTimers();
+        compareTickTimer = window.setInterval(() => {
+          if (token !== compareToken || compareStatus !== 'waiting') {
+            stopCompareTimers();
+            return;
+          }
+          const left = Math.max(0, Math.ceil((compareExpiresAtMs - Date.now()) / 1000));
+          compareRemainingSec = left;
+          if (left <= 0) {
+            stopCompareTimers();
+            compareStatus = 'expired';
+          }
+        }, 1000);
+        scheduleComparePoll(sess.code, token);
+      }
+    } catch {
     }
   }
 
@@ -496,6 +542,10 @@
     ready = true;
     if (isAutomatedCrawler()) return;
     void run('auto');
+    const queryCompareCode = consumeQueryCompareCode();
+    if (queryCompareCode) {
+      void hydrateQueryCompare(queryCompareCode);
+    }
   });
 
   onDestroy(() => {
@@ -670,10 +720,25 @@
 
             {#if compareStatus === 'waiting' && cmdPopoverOpen && displayCommand}
               <div class="tc-cmd-popover" role="dialog" aria-label={tcCopy.trigger}>
-                <div class="flex items-center justify-between gap-2 mb-2">
-                  <span class="text-[11px] text-(--slate-400)">
-                    {compareAutoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}
-                  </span>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div
+                    class="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950/80 p-0.5 shrink-0"
+                    role="group"
+                    aria-label={tcCopy.modeSwitchAria}
+                  >
+                    {#each ([['basic', tcCopy.modeBasic], ['ai', tcCopy.modeAI]] as const) as [key, label]}
+                      <button
+                        type="button"
+                        onclick={(e) => {
+                          e.stopPropagation();
+                          void handleChangeCompareMode(key);
+                        }}
+                        class="px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer {compareCmdMode === key
+                          ? 'bg-slate-800 text-white'
+                          : 'text-(--slate-500) hover:text-slate-200'}"
+                      >{label}</button>
+                    {/each}
+                  </div>
                   <div
                     class="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950/80 p-0.5 shrink-0"
                     role="group"
@@ -682,7 +747,10 @@
                     {#each ([['unix', tcCopy.osUnix], ['windows', tcCopy.osWindows]] as const) as [key, label]}
                       <button
                         type="button"
-                        onclick={() => handleChangeCompareOS(key)}
+                        onclick={(e) => {
+                          e.stopPropagation();
+                          void handleChangeCompareOS(key);
+                        }}
                         class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer {compareCmdOS === key
                           ? 'bg-slate-800 text-white'
                           : 'text-(--slate-500) hover:text-slate-200'}"
@@ -702,6 +770,20 @@
                     <span>{compareAutoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
                   </span>
                 </button>
+                <div class="tc-popover-foot">
+                  <span>{compareAutoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}</span>
+                  {#if compareCmdMode === 'ai' && scriptSourceUrl}
+                    <a
+                      href={scriptSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="tc-popover-link"
+                    >
+                      <span>{tcCopy.viewScript}</span>
+                      <Icon name="arrow-up-right-from-square" class="text-[9px]" />
+                    </a>
+                  {/if}
+                </div>
               </div>
             {/if}
           </div>
@@ -744,6 +826,7 @@
           {status}
           {view}
           hasTerminal={Boolean(completedTerminal)}
+          terminalDiagnostics={completedDiagnostics}
           {revealed}
           drifts={driftMap}
           onCopyIP={handleCopyIP}

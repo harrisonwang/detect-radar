@@ -60,6 +60,23 @@ curl -sS -m 5 "https://detectradar.com/api/v1/leaks/dns/${id}?lang=en"
 
 Note: Standalone probes return `assessment.state: "unobserved"` if no queries arrive, or `"unknown"` when resolvers arrive without a bound exit. Compare `dns_servers` against your exit IP from Step 2, or POST `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` to `https://detectradar.com/api/v1/leaks/dns/assessment` for the canonical verdict (`exit.network` from `isp`/`org`, `exit.type`: `"access"` | `"hosting"` | `"proxy"`, `resolvers` from `dns_servers`).
 
+### 4. AI Availability Check & Web Sync (When Diagnosing Claude Code / Codex / Antigravity or Given `/c/<code>`)
+
+Use native TLS against API/auth endpoints only (measures network and region reachability, never account risk scoring):
+
+```bash
+curl -sS -m 5 -o /dev/null -w "anthropic=%{http_code} %{time_starttransfer}s\n" "https://api.anthropic.com/v1/models"
+curl -sS -m 5 -o /dev/null -w "openai=%{http_code} %{time_starttransfer}s\n" "https://api.openai.com/v1/models"
+curl -sS -m 5 -o /dev/null -w "openai_auth=%{http_code} %{time_starttransfer}s\n" "https://auth.openai.com/.well-known/openid-configuration"
+curl -sS -m 5 -o /dev/null -w "gemini=%{http_code} %{time_starttransfer}s\n" "https://generativelanguage.googleapis.com/v1beta/models?key=invalid"
+curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -w "antigravity=%{http_code} %{time_starttransfer}s\n" "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
+```
+
+- Reachable baseline: JSON `401` on Anthropic / OpenAI / CloudCode, JSON `200` on `auth.openai.com`, and JSON `400` (`API_KEY_INVALID`) on Gemini `?key=invalid` indicate **Available**; unsupported-region messages indicate **Region Unsupported**; non-JSON `403` / WAF challenges indicate **Restricted**.
+- When the user provides a web pairing code `<code>`:
+  - Basic exit match: `curl -s https://detectradar.com/c/<code>`
+  - Sync local route + AI availability to the browser tab: `POST https://detectradar.com/c/<code>` with sanitized JSON (`{ "source": "agent", "os": "macos|linux|windows", "proxy": { "mode": "direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown", "system_host": "...", "tun_active": false, "fake_ip_dns": false, "env_proxy": "...", "cli_mismatch": false }, "ai_probes": [ { "id": "claude_code|codex|antigravity|claude_api|gpt_api|gemini_api", "status": "available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown", "http_status": 401, "latency_ms": 180 } ] }`). Never transmit proxy credentials or API keys.
+
 ---
 
 ## Field Contracts & Leak Rules (Strict Facts Only)

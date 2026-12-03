@@ -1,9 +1,12 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
@@ -12,6 +15,8 @@ import (
 	"detect-radar/internal/service"
 	"detect-radar/internal/util"
 )
+
+const maxCompareDiagnosticsBodyBytes = 16 * 1024
 
 type CompareHandler struct {
 	compare    *service.CompareService
@@ -87,13 +92,44 @@ func (h *CompareHandler) fallbackConnFromScan(scanID string, clientIP string, in
 	return service.BuildTCPConnectionInfo(meta, intel)
 }
 
+func isSafeLocalHost(raw string) bool {
+	if raw == "" {
+		return false
+	}
+	host := strings.ToLower(raw)
+	portStr := ""
+	if strings.Contains(host, ":") {
+		h, p, err := net.SplitHostPort(host)
+		if err != nil {
+			return false
+		}
+		host = h
+		portStr = p
+	}
+	if host != "localhost" && host != "127.0.0.1" {
+		return false
+	}
+	if portStr == "" {
+		return true
+	}
+	n, err := strconv.Atoi(portStr)
+	return err == nil && n >= 1 && n <= 65535
+}
+
 func publicCompareOrigin(c *fiber.Ctx) string {
-	host := strings.ToLower(strings.TrimSpace(c.Hostname()))
+	rawHost := strings.TrimSpace(c.Get("Host"))
+	hostOnly := strings.ToLower(strings.TrimSpace(c.Hostname()))
+	if h, _, err := net.SplitHostPort(hostOnly); err == nil {
+		hostOnly = strings.ToLower(h)
+	}
 	switch {
-	case host == "detectradar.com" || strings.HasSuffix(host, ".detectradar.com"):
-		return "https://" + host
-	case host == "localhost" || host == "127.0.0.1":
-		return c.Protocol() + "://" + c.Get("Host")
+	case hostOnly == "detectradar.com" || strings.HasSuffix(hostOnly, ".detectradar.com"):
+		return "https://" + hostOnly
+	case hostOnly == "localhost" || hostOnly == "127.0.0.1":
+		if isSafeLocalHost(rawHost) {
+			return c.Protocol() + "://" + strings.ToLower(rawHost)
+		}
+		return c.Protocol() + "://" + hostOnly
 	default:
 		return "https://detectradar.com"
 	}
@@ -166,6 +202,40 @@ func wantsCompareJSON(c *fiber.Ctx) bool {
 	return strings.Contains(accept, "application/json") && !strings.Contains(accept, "*/*") && !strings.Contains(accept, "text/plain")
 }
 
+type submitDiagnosticsEnvelope struct {
+	Diagnostics *service.TerminalDiagnostics `json:"diagnostics"`
+	Source      string                       `json:"source"`
+	OS          string                       `json:"os"`
+	Proxy       *service.TerminalProxyInfo   `json:"proxy"`
+	AIProbes    []service.AIProbeItem        `json:"ai_probes"`
+}
+
+func parseSubmitDiagnostics(c *fiber.Ctx) (*service.TerminalDiagnostics, int, string) {
+	if c.Method() != fiber.MethodPost || len(c.Body()) == 0 {
+		return nil, 0, ""
+	}
+	body := c.Body()
+	if len(body) > maxCompareDiagnosticsBodyBytes {
+		return nil, fiber.StatusRequestEntityTooLarge, "diagnostics payload too large"
+	}
+	var env submitDiagnosticsEnvelope
+	if err := json.Unmarshal(body, &env); err != nil {
+		return nil, fiber.StatusBadRequest, "invalid diagnostics JSON"
+	}
+	if env.Diagnostics != nil {
+		return env.Diagnostics, 0, ""
+	}
+	if env.Proxy != nil || len(env.AIProbes) > 0 {
+		return &service.TerminalDiagnostics{
+			Source:   env.Source,
+			OS:       env.OS,
+			Proxy:    env.Proxy,
+			AIProbes: env.AIProbes,
+		}, 0, ""
+	}
+	return nil, 0, ""
+}
+
 func (h *CompareHandler) SubmitTerminal(c *fiber.Ctx) error {
 	code := strings.ToLower(strings.TrimSpace(c.Params("code")))
 	langOverride := strings.TrimSpace(c.Query("lang"))
@@ -177,6 +247,15 @@ func (h *CompareHandler) SubmitTerminal(c *fiber.Ctx) error {
 
 	if !service.IsValidCompareCode(code) {
 		return sendCompareNotFound(c, langOverride, wantJSON)
+	}
+
+	diag, parseStatus, parseMsg := parseSubmitDiagnostics(c)
+	if parseStatus != 0 {
+		if wantJSON {
+			return util.Error(c, parseStatus, parseMsg, "")
+		}
+		c.Set("Content-Type", "text/plain; charset=utf-8")
+		return c.Status(parseStatus).SendString(parseMsg + "\n")
 	}
 
 	intel, err := h.resolveLocalIPIntel(c)
@@ -192,7 +271,7 @@ func (h *CompareHandler) SubmitTerminal(c *fiber.Ctx) error {
 	}
 
 	conn := h.inspectConn(c, intel)
-	sess, err := h.compare.RecordTerminal(code, intel, conn, langOverride)
+	sess, err := h.compare.RecordTerminalWithDiagnostics(code, intel, conn, diag, langOverride)
 	if err != nil {
 		if errors.Is(err, service.ErrCompareNotFound) {
 			return sendCompareNotFound(c, langOverride, wantJSON)
@@ -365,6 +444,131 @@ func formatCompareVerdictAndHint(diff *service.CompareDiff, lang string) (string
 	}
 }
 
+func formatAIProbeName(id string) string {
+	switch id {
+	case "claude_code":
+		return "Claude Code"
+	case "codex":
+		return "Codex"
+	case "antigravity":
+		return "Antigravity"
+	case "claude_api":
+		return "Claude API"
+	case "gpt_api":
+		return "GPT API"
+	case "gemini_api":
+		return "Gemini API"
+	default:
+		return id
+	}
+}
+
+func formatAIProbeStatus(status, lang string) string {
+	if lang == util.LangEN {
+		switch status {
+		case "available":
+			return "Available"
+		case "geo_blocked":
+			return "Region unsupported"
+		case "restricted":
+			return "Restricted"
+		case "tls_error":
+			return "TLS / Cert error"
+		case "timeout":
+			return "Timeout"
+		case "unreachable":
+			return "Unreachable"
+		default:
+			return "Inconclusive"
+		}
+	}
+	switch status {
+	case "available":
+		return "可用"
+	case "geo_blocked":
+		return "地区不支持"
+	case "restricted":
+		return "访问受限"
+	case "tls_error":
+		return "证书/TLS 异常"
+	case "timeout":
+		return "连接超时"
+	case "unreachable":
+		return "无法连接"
+	default:
+		return "无法判断"
+	}
+}
+
+func formatProxyModeText(p *service.TerminalProxyInfo, lang string) string {
+	if p == nil {
+		return ""
+	}
+	var parts []string
+	if lang == util.LangEN {
+		switch p.Mode {
+		case "tun_and_proxy":
+			parts = append(parts, "TUN + System Proxy")
+		case "tun":
+			parts = append(parts, "TUN")
+		case "system_proxy":
+			parts = append(parts, "System Proxy")
+		case "pac":
+			parts = append(parts, "PAC")
+		case "env_proxy":
+			parts = append(parts, "Env Proxy")
+		case "direct":
+			parts = append(parts, "Direct")
+		default:
+			parts = append(parts, "Unknown")
+		}
+		if p.SystemHost != "" {
+			parts = append(parts, p.SystemHost)
+		} else if p.PACHost != "" {
+			parts = append(parts, p.PACHost)
+		}
+		if p.FakeIPDNS {
+			parts = append(parts, "Fake-IP DNS")
+		}
+		if p.EnvProxy != "" {
+			parts = append(parts, "HTTPS_PROXY="+p.EnvProxy)
+		} else {
+			parts = append(parts, "HTTPS_PROXY unset")
+		}
+		return strings.Join(parts, " · ")
+	}
+	switch p.Mode {
+	case "tun_and_proxy":
+		parts = append(parts, "TUN 与系统代理并存")
+	case "tun":
+		parts = append(parts, "TUN 接管")
+	case "system_proxy":
+		parts = append(parts, "系统代理")
+	case "pac":
+		parts = append(parts, "PAC 自动配置")
+	case "env_proxy":
+		parts = append(parts, "终端环境变量代理")
+	case "direct":
+		parts = append(parts, "直连")
+	default:
+		parts = append(parts, "未知")
+	}
+	if p.SystemHost != "" {
+		parts = append(parts, p.SystemHost)
+	} else if p.PACHost != "" {
+		parts = append(parts, p.PACHost)
+	}
+	if p.FakeIPDNS {
+		parts = append(parts, "Fake-IP DNS")
+	}
+	if p.EnvProxy != "" {
+		parts = append(parts, "HTTPS_PROXY="+p.EnvProxy)
+	} else {
+		parts = append(parts, "HTTPS_PROXY 未设置")
+	}
+	return strings.Join(parts, " · ")
+}
+
 func formatCompareText(sess *service.CompareSession) string {
 	lang := sess.Lang
 	verdict, hint := formatCompareVerdictAndHint(sess.Comparison, lang)
@@ -378,6 +582,21 @@ func formatCompareText(sess *service.CompareSession) string {
 		if sess.Comparison != nil && sess.Comparison.MTUAsymmetry {
 			fmt.Fprintf(&b, "MTU Diff: Browser %d vs. Terminal %d (asymmetric tunnel/link path)\n",
 				sess.Comparison.BrowserEstMTU, sess.Comparison.TerminalEstMTU)
+		}
+		if sess.Diagnostics != nil {
+			if sess.Diagnostics.Proxy != nil {
+				fmt.Fprintf(&b, "Route:    %s\n", formatProxyModeText(sess.Diagnostics.Proxy, lang))
+			}
+			if len(sess.Diagnostics.AIProbes) > 0 {
+				b.WriteString("AI Check:\n")
+				for _, item := range sess.Diagnostics.AIProbes {
+					lat := ""
+					if item.LatencyMS > 0 {
+						lat = fmt.Sprintf(" (%dms)", item.LatencyMS)
+					}
+					fmt.Fprintf(&b, "  - %-12s %s%s\n", formatAIProbeName(item.ID), formatAIProbeStatus(item.Status, lang), lat)
+				}
+			}
 		}
 		if hint != "" {
 			fmt.Fprintf(&b, "Hint:     %s\n", hint)
@@ -393,6 +612,21 @@ func formatCompareText(sess *service.CompareSession) string {
 	if sess.Comparison != nil && sess.Comparison.MTUAsymmetry {
 		fmt.Fprintf(&b, "MTU 差异: 浏览器 %d vs 终端 %d（双端链路封装不一致）\n",
 			sess.Comparison.BrowserEstMTU, sess.Comparison.TerminalEstMTU)
+	}
+	if sess.Diagnostics != nil {
+		if sess.Diagnostics.Proxy != nil {
+			fmt.Fprintf(&b, "本机链路: %s\n", formatProxyModeText(sess.Diagnostics.Proxy, lang))
+		}
+		if len(sess.Diagnostics.AIProbes) > 0 {
+			b.WriteString("AI 可用性:\n")
+			for _, item := range sess.Diagnostics.AIProbes {
+				lat := ""
+				if item.LatencyMS > 0 {
+					lat = fmt.Sprintf(" (%dms)", item.LatencyMS)
+				}
+				fmt.Fprintf(&b, "  - %-12s %s%s\n", formatAIProbeName(item.ID), formatAIProbeStatus(item.Status, lang), lat)
+			}
+		}
 	}
 	if hint != "" {
 		fmt.Fprintf(&b, "排查提示: %s\n", hint)

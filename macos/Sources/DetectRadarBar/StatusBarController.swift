@@ -9,6 +9,7 @@ final class StatusBarController: NSObject, NSWindowDelegate {
     private let panel = MenuBarPanel()
     private let contentView = PopoverContentView()
     private let probeClient = ProbeClient()
+    private let aiClient = AIAvailabilityClient()
     private var monitor: NetworkEventMonitor?
     private var outsideClickMonitor: Any?
     private var spaceChangeObserver: NSObjectProtocol?
@@ -17,6 +18,10 @@ final class StatusBarController: NSObject, NSWindowDelegate {
     private var snapshot: EgressSnapshot?
     private var isRefreshing = false
     private var lastRefreshAt: Date = .distantPast
+    private var aiPanelExpanded = false
+    private var isCheckingAI = false
+    private var aiReport: AIAvailabilityReport?
+    private var aiCheckTask: Task<Void, Never>?
     private let isBundledApp = Bundle.main.bundleURL.pathExtension == "app"
     private let language: AppLanguage
 
@@ -97,6 +102,9 @@ final class StatusBarController: NSObject, NSWindowDelegate {
         contentView.configure(
             snapshot: snapshot,
             isRefreshing: isRefreshing,
+            aiExpanded: aiPanelExpanded,
+            isCheckingAI: isCheckingAI,
+            aiReport: aiReport,
             language: language,
             launchAtLoginEnabled: loginEnabled,
             launchAtLoginAvailable: isBundledApp,
@@ -113,6 +121,9 @@ final class StatusBarController: NSObject, NSWindowDelegate {
                     await self?.refresh(force: true)
                 }
             },
+            onToggleAI: { [weak self] in
+                self?.toggleAIPanel()
+            },
             onOpenWebHome: { [weak self] in
                 self?.closePanel()
                 self?.openWebHome()
@@ -122,7 +133,14 @@ final class StatusBarController: NSObject, NSWindowDelegate {
             },
             onSilentRefresh: { [weak self] in
                 Task { @MainActor [weak self] in
-                    await self?.refresh(force: true)
+                    guard let self else { return }
+                    if self.aiPanelExpanded {
+                        async let exitDone: Void = self.refresh(force: true)
+                        async let aiDone: Void = self.runAICheck(restartIfRunning: true)
+                        _ = await (exitDone, aiDone)
+                    } else {
+                        await self.refresh(force: true)
+                    }
                 }
             },
             onClosePopover: { [weak self] in
@@ -138,6 +156,45 @@ final class StatusBarController: NSObject, NSWindowDelegate {
         } else {
             panel.setContentSize(size)
         }
+    }
+
+    private func toggleAIPanel() {
+        aiPanelExpanded.toggle()
+        if aiPanelExpanded {
+            let stale = aiReport.map { Date().timeIntervalSince($0.timestamp) >= 30.0 } ?? true
+            if !isCheckingAI && stale {
+                isCheckingAI = true
+                syncPanelContent(forceRebuild: true)
+                startAICheckTask()
+                return
+            }
+        }
+        syncPanelContent(forceRebuild: true)
+    }
+
+    private func startAICheckTask() {
+        aiCheckTask?.cancel()
+        aiCheckTask = Task { @MainActor [weak self] in
+            await self?.runAICheck(restartIfRunning: false, alreadyMarkedChecking: true)
+        }
+    }
+
+    private func runAICheck(restartIfRunning: Bool = false, alreadyMarkedChecking: Bool = false) async {
+        if isCheckingAI && !alreadyMarkedChecking {
+            if !restartIfRunning { return }
+            aiCheckTask?.cancel()
+            aiCheckTask = nil
+        }
+        isCheckingAI = true
+        if !alreadyMarkedChecking {
+            syncPanelContent(forceRebuild: true)
+        }
+
+        let report = await aiClient.runCheck(route: TunnelStateDetector.readLocalRouteState())
+        guard !Task.isCancelled else { return }
+        aiReport = report
+        isCheckingAI = false
+        syncPanelContent(forceRebuild: true)
     }
 
     @objc private func togglePanel(_ sender: AnyObject?) {
@@ -364,6 +421,9 @@ final class PopoverContentView: NSView {
     private struct RenderSignature: Equatable {
         let snapshot: EgressSnapshot?
         let isRefreshingWhileNil: Bool
+        let aiExpanded: Bool
+        let isCheckingAI: Bool
+        let aiReport: AIAvailabilityReport?
         let language: AppLanguage
         let launchAtLoginEnabled: Bool
         let launchAtLoginAvailable: Bool
@@ -396,6 +456,9 @@ final class PopoverContentView: NSView {
     static func make(
         snapshot: EgressSnapshot?,
         isRefreshing: Bool,
+        aiExpanded: Bool = false,
+        isCheckingAI: Bool = false,
+        aiReport: AIAvailabilityReport? = nil,
         language: AppLanguage = .zh,
         launchAtLoginEnabled: Bool,
         launchAtLoginAvailable: Bool,
@@ -403,6 +466,7 @@ final class PopoverContentView: NSView {
         onCopyIP: @escaping (String) -> Void = { _ in },
         onOpenIPv6Check: @escaping () -> Void = {},
         onRetry: @escaping () -> Void = {},
+        onToggleAI: @escaping () -> Void = {},
         onOpenWebHome: @escaping () -> Void = {},
         onToggleLaunchAtLogin: @escaping () -> Void = {},
         onSilentRefresh: @escaping () -> Void = {},
@@ -413,6 +477,9 @@ final class PopoverContentView: NSView {
         view.configure(
             snapshot: snapshot,
             isRefreshing: isRefreshing,
+            aiExpanded: aiExpanded,
+            isCheckingAI: isCheckingAI,
+            aiReport: aiReport,
             language: language,
             launchAtLoginEnabled: launchAtLoginEnabled,
             launchAtLoginAvailable: launchAtLoginAvailable,
@@ -420,6 +487,7 @@ final class PopoverContentView: NSView {
             onCopyIP: onCopyIP,
             onOpenIPv6Check: onOpenIPv6Check,
             onRetry: onRetry,
+            onToggleAI: onToggleAI,
             onOpenWebHome: onOpenWebHome,
             onToggleLaunchAtLogin: onToggleLaunchAtLogin,
             onSilentRefresh: onSilentRefresh,
@@ -499,6 +567,9 @@ final class PopoverContentView: NSView {
     func configure(
         snapshot: EgressSnapshot?,
         isRefreshing: Bool,
+        aiExpanded: Bool,
+        isCheckingAI: Bool,
+        aiReport: AIAvailabilityReport?,
         language: AppLanguage,
         launchAtLoginEnabled: Bool,
         launchAtLoginAvailable: Bool,
@@ -506,6 +577,7 @@ final class PopoverContentView: NSView {
         onCopyIP: @escaping (String) -> Void,
         onOpenIPv6Check: @escaping () -> Void,
         onRetry: @escaping () -> Void,
+        onToggleAI: @escaping () -> Void,
         onOpenWebHome: @escaping () -> Void,
         onToggleLaunchAtLogin: @escaping () -> Void,
         onSilentRefresh: @escaping () -> Void,
@@ -519,6 +591,9 @@ final class PopoverContentView: NSView {
         let sig = RenderSignature(
             snapshot: snapshot,
             isRefreshingWhileNil: snapshot == nil && isRefreshing,
+            aiExpanded: aiExpanded,
+            isCheckingAI: isCheckingAI,
+            aiReport: aiReport,
             language: language,
             launchAtLoginEnabled: launchAtLoginEnabled,
             launchAtLoginAvailable: launchAtLoginAvailable
@@ -535,9 +610,13 @@ final class PopoverContentView: NSView {
             onRetry: onRetry
         )
         rebuildActionZone(
+            aiExpanded: aiExpanded,
+            isCheckingAI: isCheckingAI,
+            aiReport: aiReport,
             language: language,
             launchAtLoginEnabled: launchAtLoginEnabled,
             launchAtLoginAvailable: launchAtLoginAvailable,
+            onToggleAI: onToggleAI,
             onOpenWebHome: onOpenWebHome,
             onToggleLaunchAtLogin: onToggleLaunchAtLogin,
             onQuit: onQuit
@@ -678,18 +757,34 @@ final class PopoverContentView: NSView {
             toastField.centerYAnchor.constraint(equalTo: providerField.centerYAnchor),
         ])
 
+        let routeState = snapshot?.localRoute ?? .direct
+        let routeField = makeLabel(
+            routeState.displayLine(language: language),
+            font: .systemFont(ofSize: 11, weight: .regular),
+            color: .tertiaryLabelColor
+        )
+        routeField.toolTip = routeState.tooltip(language: language)
+        routeField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        displayZone.addSubview(routeField)
+
+        constraints.append(contentsOf: [
+            routeField.topAnchor.constraint(equalTo: providerField.bottomAnchor, constant: 3),
+            routeField.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 14),
+            routeField.trailingAnchor.constraint(lessThanOrEqualTo: displayZone.trailingAnchor, constant: -14),
+        ])
+
         if let snap = snapshot, case .leaked(let carrier, _) = snap.ipv6Leak {
             let leakRow = IPv6LeakRowView(carrier: carrier, language: language, onAction: onOpenIPv6Check)
             displayZone.addSubview(leakRow)
             constraints.append(contentsOf: [
-                leakRow.topAnchor.constraint(equalTo: providerField.bottomAnchor, constant: 6),
+                leakRow.topAnchor.constraint(equalTo: routeField.bottomAnchor, constant: 6),
                 leakRow.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 6),
                 leakRow.trailingAnchor.constraint(equalTo: displayZone.trailingAnchor, constant: -6),
                 leakRow.bottomAnchor.constraint(equalTo: displayZone.bottomAnchor, constant: -6),
             ])
         } else {
             constraints.append(
-                providerField.bottomAnchor.constraint(equalTo: displayZone.bottomAnchor, constant: -12)
+                routeField.bottomAnchor.constraint(equalTo: displayZone.bottomAnchor, constant: -11)
             )
         }
 
@@ -697,14 +792,28 @@ final class PopoverContentView: NSView {
     }
 
     private func rebuildActionZone(
+        aiExpanded: Bool,
+        isCheckingAI: Bool,
+        aiReport: AIAvailabilityReport?,
         language: AppLanguage,
         launchAtLoginEnabled: Bool,
         launchAtLoginAvailable: Bool,
+        onToggleAI: @escaping () -> Void,
         onOpenWebHome: @escaping () -> Void,
         onToggleLaunchAtLogin: @escaping () -> Void,
         onQuit: @escaping () -> Void
     ) {
         actionZone.subviews.forEach { $0.removeFromSuperview() }
+
+        let aiRow = PopoverActionRow(
+            title: language == .en ? "AI Connectivity" : "AI 连通性",
+            shortcut: aiExpanded ? (isCheckingAI ? (language == .en ? "Checking…" : "检测中…") : "▾") : "▸",
+            isEnabled: true,
+            onAction: onToggleAI
+        )
+        aiRow.toolTip = language == .en
+            ? "Checks if desktop apps, CLI tools, and APIs can reach Claude, OpenAI, and Gemini.\nExcludes web captchas and account risk checks. Press ⌘R to refresh."
+            : "检测桌面端、CLI 工具与 API 能否连通 Claude、OpenAI、Gemini\n不包含网页人机验证与账号风控；按 ⌘R 可刷新"
 
         let webRow = PopoverActionRow(
             title: language == .en ? "Full Web Check" : "网页完整检测",
@@ -730,24 +839,59 @@ final class PopoverContentView: NSView {
             onAction: onQuit
         )
 
-        actionZone.addSubview(webRow)
-        actionZone.addSubview(loginRow)
-        actionZone.addSubview(quitRow)
-
-        NSLayoutConstraint.activate([
-            webRow.topAnchor.constraint(equalTo: actionZone.topAnchor, constant: 6),
-            webRow.leadingAnchor.constraint(equalTo: actionZone.leadingAnchor, constant: 6),
-            webRow.trailingAnchor.constraint(equalTo: actionZone.trailingAnchor, constant: -6),
-
-            loginRow.topAnchor.constraint(equalTo: webRow.bottomAnchor, constant: 2),
-            loginRow.leadingAnchor.constraint(equalTo: actionZone.leadingAnchor, constant: 6),
-            loginRow.trailingAnchor.constraint(equalTo: actionZone.trailingAnchor, constant: -6),
-
-            quitRow.topAnchor.constraint(equalTo: loginRow.bottomAnchor, constant: 2),
-            quitRow.leadingAnchor.constraint(equalTo: actionZone.leadingAnchor, constant: 6),
-            quitRow.trailingAnchor.constraint(equalTo: actionZone.trailingAnchor, constant: -6),
-            quitRow.bottomAnchor.constraint(equalTo: actionZone.bottomAnchor, constant: -6),
+        var constraints: [NSLayoutConstraint] = []
+        actionZone.addSubview(aiRow)
+        constraints.append(contentsOf: [
+            aiRow.topAnchor.constraint(equalTo: actionZone.topAnchor, constant: 6),
+            aiRow.leadingAnchor.constraint(equalTo: actionZone.leadingAnchor, constant: 6),
+            aiRow.trailingAnchor.constraint(equalTo: actionZone.trailingAnchor, constant: -6),
         ])
+        var prevBottom: NSLayoutYAxisAnchor = aiRow.bottomAnchor
+
+        if aiExpanded {
+            if let report = aiReport {
+                let summaries = report.serviceSummaries(language: language)
+                for (idx, item) in summaries.enumerated() {
+                    let row = AIServiceRowView(item: item, language: language)
+                    actionZone.addSubview(row)
+                    constraints.append(contentsOf: [
+                        row.topAnchor.constraint(equalTo: prevBottom, constant: idx == 0 ? 3 : 1),
+                        row.leadingAnchor.constraint(equalTo: actionZone.leadingAnchor, constant: 20),
+                        row.trailingAnchor.constraint(equalTo: actionZone.trailingAnchor, constant: -14),
+                    ])
+                    prevBottom = row.bottomAnchor
+                }
+            } else {
+                let loadingField = makeLabel(
+                    isCheckingAI
+                        ? (language == .en ? "Checking…" : "正在检测…")
+                        : (language == .en ? "No data" : "暂无结果"),
+                    font: .systemFont(ofSize: 11.5, weight: .regular),
+                    color: .tertiaryLabelColor
+                )
+                actionZone.addSubview(loadingField)
+                constraints.append(contentsOf: [
+                    loadingField.topAnchor.constraint(equalTo: prevBottom, constant: 4),
+                    loadingField.leadingAnchor.constraint(equalTo: actionZone.leadingAnchor, constant: 20),
+                    loadingField.trailingAnchor.constraint(lessThanOrEqualTo: actionZone.trailingAnchor, constant: -14),
+                ])
+                prevBottom = loadingField.bottomAnchor
+            }
+        }
+
+        let tailRows: [NSView] = [webRow, loginRow, quitRow]
+        for (idx, row) in tailRows.enumerated() {
+            actionZone.addSubview(row)
+            let gap: CGFloat = idx == 0 ? (aiExpanded ? 6 : 2) : 2
+            constraints.append(contentsOf: [
+                row.topAnchor.constraint(equalTo: prevBottom, constant: gap),
+                row.leadingAnchor.constraint(equalTo: actionZone.leadingAnchor, constant: 6),
+                row.trailingAnchor.constraint(equalTo: actionZone.trailingAnchor, constant: -6),
+            ])
+            prevBottom = row.bottomAnchor
+        }
+        constraints.append(prevBottom.constraint(equalTo: actionZone.bottomAnchor, constant: -6))
+        NSLayoutConstraint.activate(constraints)
     }
 
     private func flashCopiedToast() {
@@ -1075,7 +1219,7 @@ private final class IPv6LeakRowView: HoverableRowView {
     init(carrier: String, language: AppLanguage, onAction: @escaping () -> Void) {
         self.onAction = onAction
         super.init(isEnabled: true)
-        toolTip = language == .en ? "Open DetectRadar IPv6 leak test" : "前往 DetectRadar IPv6 泄露专项页面排查"
+        toolTip = language == .en ? "Click to open the IPv6 leak test in your browser" : "点击在浏览器中打开 IPv6 泄露检测页查看详情"
 
         let warnIcon = SymbolIconView(
             symbolName: "exclamationmark.triangle.fill",
@@ -1085,7 +1229,7 @@ private final class IPv6LeakRowView: HoverableRowView {
         )
 
         let textField = NSTextField(
-            labelWithString: language == .en ? "IPv6 Leak · \(carrier) direct" : "IPv6 泄露 · \(carrier)直连"
+            labelWithString: language == .en ? "IPv6 Leak (\(carrier))" : "IPv6 泄露 (\(carrier))"
         )
         textField.font = .systemFont(ofSize: 12, weight: .medium)
         textField.textColor = .labelColor
@@ -1141,6 +1285,72 @@ private final class IPv6LeakRowView: HoverableRowView {
         guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
         isHovered = false
         onAction()
+    }
+}
+
+@MainActor
+private final class AIServiceRowView: NSView {
+    init(item: AIServiceSummary, language: AppLanguage) {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        toolTip = item.tooltip
+
+        let nameField = NSTextField(labelWithString: item.name)
+        nameField.font = .systemFont(ofSize: 12, weight: .regular)
+        nameField.textColor = .labelColor
+        nameField.lineBreakMode = .byTruncatingTail
+        nameField.translatesAutoresizingMaskIntoConstraints = false
+
+        let isAvailable = item.status == .available
+        let isPartial = item.isPartialAvailable
+        let statusField = NSTextField(labelWithString: item.statusText(language: language))
+        statusField.font = .systemFont(ofSize: 11.5, weight: .regular)
+        if isAvailable {
+            statusField.textColor = .secondaryLabelColor
+        } else if isPartial {
+            statusField.textColor = NSColor.systemOrange.withAlphaComponent(0.9)
+        } else {
+            statusField.textColor = NSColor.systemRed.withAlphaComponent(0.85)
+        }
+        statusField.setContentHuggingPriority(.required, for: .horizontal)
+        statusField.setContentCompressionResistancePriority(.required, for: .horizontal)
+        statusField.translatesAutoresizingMaskIntoConstraints = false
+
+        addSubview(nameField)
+        addSubview(statusField)
+
+        var constraints: [NSLayoutConstraint] = [
+            heightAnchor.constraint(equalToConstant: 21),
+            nameField.leadingAnchor.constraint(equalTo: leadingAnchor),
+            nameField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            statusField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            nameField.trailingAnchor.constraint(lessThanOrEqualTo: statusField.leadingAnchor, constant: -8),
+        ]
+
+        if (isAvailable || isPartial), item.latencyMS > 0 {
+            let latField = NSTextField(labelWithString: AIAvailabilityClient.formatLatency(item.latencyMS))
+            latField.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+            latField.textColor = .tertiaryLabelColor
+            latField.alignment = .right
+            latField.setContentHuggingPriority(.required, for: .horizontal)
+            latField.setContentCompressionResistancePriority(.required, for: .horizontal)
+            latField.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(latField)
+            constraints.append(contentsOf: [
+                latField.trailingAnchor.constraint(equalTo: trailingAnchor),
+                latField.centerYAnchor.constraint(equalTo: centerYAnchor),
+                statusField.trailingAnchor.constraint(equalTo: latField.leadingAnchor, constant: -6),
+            ])
+        } else {
+            constraints.append(statusField.trailingAnchor.constraint(equalTo: trailingAnchor))
+        }
+
+        NSLayoutConstraint.activate(constraints)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError()
     }
 }
 

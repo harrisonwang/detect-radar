@@ -60,6 +60,24 @@ curl -sS -m 5 "https://detectradar.com/api/v1/leaks/dns/${id}"
 
 说明：单跑这 3 步时，若无解析记录到达 `assessment.state` 为 `unobserved`，捕获到记录但未绑定出口时为 `unknown`。拿 `dns_servers` 对照第 2 步的出口归属判断，或把 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 发给 `POST https://detectradar.com/api/v1/leaks/dns/assessment` 拿标准结论（`exit.network` 取 `isp`/`org`，`exit.type` 可填 `access` / `hosting` / `proxy`，`resolvers` 填 `dns_servers`）。
 
+### 4. AI 可用性检测与回传网页（当用户排查 Claude Code / Codex / Antigravity 或提供 `/c/<code>` 口令时）
+
+只测原生 TLS 到接口层的网络与地区放行（不含账号风控，绝不伪造浏览器指纹或访问登录页）：
+
+```bash
+# 按需探测（无 Key 仅看鉴权层响应与耗时）
+curl -sS -m 5 -o /dev/null -w "anthropic=%{http_code} %{time_starttransfer}s\n" "https://api.anthropic.com/v1/models"
+curl -sS -m 5 -o /dev/null -w "openai=%{http_code} %{time_starttransfer}s\n" "https://api.openai.com/v1/models"
+curl -sS -m 5 -o /dev/null -w "openai_auth=%{http_code} %{time_starttransfer}s\n" "https://auth.openai.com/.well-known/openid-configuration"
+curl -sS -m 5 -o /dev/null -w "gemini=%{http_code} %{time_starttransfer}s\n" "https://generativelanguage.googleapis.com/v1beta/models?key=invalid"
+curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -w "antigravity=%{http_code} %{time_starttransfer}s\n" "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
+```
+
+- 正常放行参考：Anthropic / OpenAI / CloudCode 返回 JSON `401`、`auth.openai.com` 返回 JSON `200`、Gemini `?key=invalid` 返回 JSON `400`（`API_KEY_INVALID`）均代表**可用**；返回地区不支持文案为**地区不支持**；非业务 JSON `403`/WAF 验证为**访问受限**。
+- 如果用户提供了网页端配对短码 `<code>`：
+  - 仅对比出口：`curl -s https://detectradar.com/c/<code>`
+  - 附带本机链路与 AI 可用性回传网页：用 `POST https://detectradar.com/c/<code>` 提交脱敏 JSON（`{ "source": "agent", "os": "macos|linux|windows", "proxy": { "mode": "direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown", "system_host": "...", "tun_active": false, "fake_ip_dns": false, "env_proxy": "...", "cli_mismatch": false }, "ai_probes": [ { "id": "claude_code|codex|antigravity|claude_api|gpt_api|gemini_api", "status": "available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown", "http_status": 401, "latency_ms": 180 } ] }`），绝不上传代理账密或 API Key。
+
 ---
 
 ## 字段口径与判断标准（照这条读，别自己编）

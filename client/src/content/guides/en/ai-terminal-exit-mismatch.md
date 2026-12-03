@@ -1,10 +1,10 @@
 ---
 guideSlug: "ai-terminal-exit-mismatch"
-title: "Fix AI Terminal Proxy Exit Mismatch (CLI)"
-h1: "Browser Works, Terminal Fails? Fix Claude Code, Codex & Antigravity CLI Exit Mismatch"
-description: "Fix timeouts and region errors in Claude Code, Codex, Antigravity CLI, or Git when your browser works: compare exits, check proxy vars, and align TUN routing."
-tldr: "When sites load in your browser but CLI tools time out or hit region blocks, the terminal is usually bypassing your system proxy or exiting in another country. Use Compare Terminal on DetectRadar to verify both exits side by side."
-summary: "Diagnose why your browser reaches AI services while terminal CLIs (Claude Code, Codex, Antigravity CLI, Git) fail or route elsewhere."
+title: "Fix AI Terminal Proxy & Connectivity (CLI)"
+h1: "Browser Works, Terminal Fails? Fix Claude Code, Codex & Antigravity Proxy & Connectivity"
+description: "Fix timeouts, region blocks, restricted IPs, and TLS errors in Claude Code, Codex, Antigravity CLI, or AI APIs: compare exits, check TUN/PAC/system proxy routing, and test +AI Connectivity."
+tldr: "When sites load in your browser but CLI tools fail, your terminal is usually bypassing a system/PAC proxy, or the exit itself hits a region block, IP restriction, or TLS cert error. Switch to +AI Connectivity on Split Routing Test to inspect local routing and all 6 AI endpoints together."
+summary: "Diagnose why your browser reaches AI sites while Claude Code, Codex, Antigravity, or AI APIs time out, hit region/IP restrictions, or fail TLS checks."
 category: "routing"
 categoryLabel: "Terminal & Routing"
 canonical: "/en/guides/ai-terminal-exit-mismatch/"
@@ -12,7 +12,7 @@ locale: "en"
 order: 1
 ogImage: "/og-split-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-02"
+dateModified: "2026-12-03"
 toolHref: "/en/split-routing-test/"
 toolLabel: "Open Split Routing Test"
 relatedSlugs:
@@ -20,31 +20,46 @@ relatedSlugs:
   - "datacenter-vs-residential-ip"
 ---
 
-## Why Your Browser Works While CLI Tools Fail
+## Why Your Browser Works While CLI Tools or AI APIs Fail
 
-Desktop proxy apps usually enable a system HTTP/SOCKS proxy by default. Browsers follow that setting automatically, while terminal processes — `curl`, `git`, Node.js, Python, Claude Code, Codex, and Antigravity CLI — typically ignore system proxy settings unless explicitly configured or captured at the network interface layer.
+Desktop proxy apps usually enable a system HTTP/SOCKS proxy or PAC auto-config by default. Browsers follow those settings automatically, while terminal processes — `curl`, `git`, Node.js, Python, Claude Code, Codex, and Antigravity CLI — typically ignore system proxies and PAC unless explicitly configured or captured via TUN.
 
-Two mismatches cover most failures:
+Three patterns cover most failures:
 
 | Symptom | Common Cause | Immediate Effect |
 | --- | --- | --- |
-| Browser uses proxy; terminal is direct | TUN mode is off and shell lacks `HTTP_PROXY` / `HTTPS_PROXY` | Timeouts, TLS resets, or region access errors |
-| Both use a proxy, but different countries | Browser follows domain rules; terminal hits the fallback node | Web app and CLI appear from different countries |
+| Browser uses proxy; terminal is direct | Only System Proxy or PAC is on; TUN is off and `HTTPS_PROXY` is unset | Timeouts, connection errors, or region blocks in CLI |
+| Both use a proxy, but different countries | Browser follows domain rules while terminal hits fallback, or TUN + System Proxy overlap | Web app and CLI appear from different regions |
+| Same exit, yet specific AI tools/APIs fail | Exit region is unsupported, IP is challenged at the edge, or proxy HTTPS decryption breaks TLS | Some AI endpoints work while others fail on the same node |
 
-## Step 1: Compare Browser and Terminal Exits
+## Step 1: Check Exits, Local Routing & `+AI Connectivity` Together
 
-### 1. Side-by-Side Comparison
+### 1. Side-by-Side Comparison + AI Connectivity
 
-1. Open [DetectRadar](/en/) or the [Split Routing Test](/en/split-routing-test/) and click **Compare Terminal** in the exit card to generate a 5-minute pairing code.
-2. Run the command in the exact shell where your CLI runs:
+1. Open the [Split Routing Test](/en/split-routing-test/) (or [DetectRadar Home](/en/) for exit IP only) and click **Compare Terminal** to generate a 5-minute pairing code.
+2. When troubleshooting AI tools or APIs, switch the popover to **`+AI Connectivity`** (you can inspect the read-only script source first) and run it in the affected terminal:
 
 ```bash
+# Exit IP and estimated MTU comparison only
 curl -s https://detectradar.com/c/<code-from-page>
+
+# Split Routing "+AI Connectivity" (macOS / Linux; Windows popover provides probe.ps1)
+curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code-from-page>
 ```
 
-Your terminal prints both exits' IP, region, ASN/org, and estimated MTU, while the browser badge updates inline to **Terminal matches**, **Terminal split**, or **Same network**.
+Results render directly inside the `>_ Terminal` branch of the split-routing fork diagram: exit IP, local route tags (such as `TUN · Fake-IP`, `Proxy :7890`, or `CLI direct`), and 6 native TLS probes (`AI Tools`: Claude Code, Codex, Antigravity; `AI APIs`: Claude, GPT, Gemini). The script is read-only and never transmits proxy credentials or API keys.
 
-### 2. Direct Terminal & Dual-Stack Check
+### 2. Read the AI Connectivity Statuses
+
+| Status | Meaning | Next Step |
+| --- | --- | --- |
+| **Reachable** (with latency) | Service endpoint responded normally (network & region reachability only; web apps may still show captchas or account checks) | Network path is healthy; check API key or account status if errors persist |
+| **Unsupported** | Provider rejected the current exit region | Switch to a supported region (note: Codex auth vs. OpenAI API and Antigravity vs. Gemini API are separate endpoints and can diverge) |
+| **Restricted** | Exit IP triggered edge risk filtering or security challenges | Switch to a cleaner node and re-test |
+| **TLS error** | TLS / certificate handshake failed | Check proxy HTTPS decryption / MITM certificate settings |
+| **Timeout / Unreachable** | Could not reach the service or local proxy port | Verify your proxy is running, check port numbers, or enable TUN / export proxy env vars below |
+
+### 3. Direct Terminal & Dual-Stack Check
 
 ```bash
 # Default exit, ASN, human traffic ratio, and blocklist check
@@ -89,17 +104,20 @@ $env:HTTPS_PROXY="http://127.0.0.1:7890"
 
 Prefer `socks5h://` over `socks5://` so DNS lookups also run through the proxy. If you customize `NO_PROXY`, keep `localhost,127.0.0.1` so local dev servers are not proxied.
 
-### Case 2: Browser and Terminal Exit in Different Countries
+### Case 2: Different Exit Countries or Overlapping TUN + System Proxy
 
-Run the [Split Routing Test](/en/split-routing-test/) to check which exit Claude, ChatGPT, OpenRouter, GitLab, and npm actually see:
+Run the [Split Routing Test](/en/split-routing-test/) to compare all 35 browser targets against your `>_ Terminal` exit and AI probes in one fork diagram:
 
 - Check whether your rule set pins AI domains to a dedicated group while terminal env vars fall through to the default node.
+- If both TUN and System Proxy are enabled simultaneously, browsers and terminal apps may route through different exits; disable redundant System Proxy when running TUN.
+- If only PAC auto-config is enabled, most CLI tools ignore PAC files — enable TUN or export `HTTPS_PROXY` explicitly.
 - Some Node.js CLIs handle `HTTP_PROXY` / `HTTPS_PROXY` more reliably than `ALL_PROXY=socks5://...`; set both HTTP/HTTPS variables to your mixed port.
 
-### Case 3: Let Your AI Agent Run the Check
+### Case 3: Quick macOS Checks or AI Agent Self-Check
 
-Share [SKILL.md](/en/SKILL.md) with Antigravity CLI, Claude Code, or Codex to automate redacted env checks, dual-stack probes, and authoritative DNS checks; for script integrations, see the [Open Read-Only API](/en/card/#api).
+- **macOS menu bar quick check**: On macOS, [DetectRadar for macOS](/en/macos/) (`DetectRadarBar`) displays your live local routing mode (`TUN`, `PAC`, `System Proxy`, or `Direct`) and includes an on-demand **AI Connectivity** check for Claude, OpenAI, and Gemini (explicitly labeling partial reachability such as `API only`, `Codex only`, or `Antigravity only`; press `⌘R` to refresh exit and AI probes concurrently).
+- **AI agent self-check**: Share [SKILL.md](/en/SKILL.md) with Antigravity CLI, Claude Code, or Codex to automate redacted env checks, dual-stack probes, authoritative DNS checks, and native TLS AI endpoint checks (with optional `/c/<code>` web sync); for script integrations, see the [Open Read-Only API](/en/card/#api).
 
 ## Step 3: Verify
 
-Re-run `curl -s https://detectradar.com/en/` or **Compare Terminal**. Matching exits confirm your local browser and terminal paths are aligned.
+Re-run `curl -s https://detectradar.com/en/` or Split Routing **`+AI Connectivity`**. Matching exits and **Reachable** statuses confirm your local proxy routing and node-level connectivity are clear (web captchas and account-level checks remain independent on each provider's platform).

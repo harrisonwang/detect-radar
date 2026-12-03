@@ -5,9 +5,11 @@ import (
 	"errors"
 	"math/big"
 	"net/netip"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"detect-radar/internal/model"
 	"detect-radar/internal/util"
@@ -57,16 +59,45 @@ type CompareDiff struct {
 	TerminalEstMTU int    `json:"terminal_est_mtu,omitempty"`
 }
 
+type TerminalProxyInfo struct {
+	Mode        string `json:"mode"`
+	SystemHost  string `json:"system_host,omitempty"`
+	PACHost     string `json:"pac_host,omitempty"`
+	TUNActive   bool   `json:"tun_active,omitempty"`
+	FakeIPDNS   bool   `json:"fake_ip_dns,omitempty"`
+	EnvProxy    string `json:"env_proxy,omitempty"`
+	NoProxySet  bool   `json:"no_proxy_set,omitempty"`
+	CLIMismatch bool   `json:"cli_mismatch,omitempty"`
+}
+
+type AIProbeItem struct {
+	ID         string `json:"id"`
+	Group      string `json:"group"`
+	Status     string `json:"status"`
+	HTTPStatus int    `json:"http_status,omitempty"`
+	LatencyMS  int    `json:"latency_ms,omitempty"`
+	Detail     string `json:"detail,omitempty"`
+}
+
+type TerminalDiagnostics struct {
+	Source     string             `json:"source"`
+	OS         string             `json:"os,omitempty"`
+	Proxy      *TerminalProxyInfo `json:"proxy,omitempty"`
+	AIProbes   []AIProbeItem      `json:"ai_probes,omitempty"`
+	ObservedAt time.Time          `json:"observed_at"`
+}
+
 type CompareSession struct {
-	Code       string           `json:"code"`
-	Lang       string           `json:"lang"`
-	Status     string           `json:"status"`
-	CreatedAt  time.Time        `json:"created_at"`
-	ExpiresAt  time.Time        `json:"expires_at"`
-	TTLSeconds int              `json:"ttl_seconds"`
-	Browser    *CompareEndpoint `json:"browser"`
-	Terminal   *CompareEndpoint `json:"terminal,omitempty"`
-	Comparison *CompareDiff     `json:"comparison,omitempty"`
+	Code        string               `json:"code"`
+	Lang        string               `json:"lang"`
+	Status      string               `json:"status"`
+	CreatedAt   time.Time            `json:"created_at"`
+	ExpiresAt   time.Time            `json:"expires_at"`
+	TTLSeconds  int                  `json:"ttl_seconds"`
+	Browser     *CompareEndpoint     `json:"browser"`
+	Terminal    *CompareEndpoint     `json:"terminal,omitempty"`
+	Comparison  *CompareDiff         `json:"comparison,omitempty"`
+	Diagnostics *TerminalDiagnostics `json:"diagnostics,omitempty"`
 }
 
 type compareSample struct {
@@ -82,6 +113,7 @@ type compareRecord struct {
 	expiresAt       time.Time
 	browser         compareSample
 	terminal        *compareSample
+	diagnostics     *TerminalDiagnostics
 	terminalUpdates int
 }
 
@@ -265,11 +297,16 @@ func (s *CompareService) Get(code, langOverride string) (*CompareSession, bool) 
 }
 
 func (s *CompareService) RecordTerminal(code string, terminalIntel *model.IPIntel, terminalConn *model.TCPConnectionInfo, langOverride string) (*CompareSession, error) {
+	return s.RecordTerminalWithDiagnostics(code, terminalIntel, terminalConn, nil, langOverride)
+}
+
+func (s *CompareService) RecordTerminalWithDiagnostics(code string, terminalIntel *model.IPIntel, terminalConn *model.TCPConnectionInfo, diag *TerminalDiagnostics, langOverride string) (*CompareSession, error) {
 	code = strings.ToLower(strings.TrimSpace(code))
 	if !IsValidCompareCode(code) {
 		return nil, ErrCompareNotFound
 	}
 	now := s.now()
+	cleanDiag := SanitizeTerminalDiagnostics(diag, now)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -294,6 +331,7 @@ func (s *CompareService) RecordTerminal(code string, terminalIntel *model.IPInte
 		conn:       connCopy,
 		observedAt: now,
 	}
+	rec.diagnostics = cleanDiag
 	rec.terminalUpdates++
 
 	lang := rec.lang
@@ -301,6 +339,185 @@ func (s *CompareService) RecordTerminal(code string, terminalIntel *model.IPInte
 		lang = normalizeCompareLang(langOverride)
 	}
 	return projectCompareSession(rec, lang, now), nil
+}
+
+var allowedAIProbeGroup = map[string]string{
+	"claude_code": "tool",
+	"codex":       "tool",
+	"antigravity": "tool",
+	"claude_api":  "api",
+	"gpt_api":     "api",
+	"gemini_api":  "api",
+}
+
+func SanitizeTerminalDiagnostics(in *TerminalDiagnostics, now time.Time) *TerminalDiagnostics {
+	if in == nil {
+		return nil
+	}
+	source := strings.ToLower(strings.TrimSpace(in.Source))
+	switch source {
+	case "script", "agent", "bar", "cli":
+	default:
+		source = "cli"
+	}
+
+	osName := strings.ToLower(strings.TrimSpace(in.OS))
+	switch osName {
+	case "macos", "linux", "windows":
+	default:
+		osName = ""
+	}
+
+	var proxy *TerminalProxyInfo
+	if in.Proxy != nil {
+		mode := strings.ToLower(strings.TrimSpace(in.Proxy.Mode))
+		switch mode {
+		case "direct", "system_proxy", "pac", "tun", "tun_and_proxy", "env_proxy", "unknown":
+		default:
+			mode = "unknown"
+		}
+		proxy = &TerminalProxyInfo{
+			Mode:        mode,
+			SystemHost:  sanitizeEndpointHost(in.Proxy.SystemHost, false),
+			PACHost:     sanitizeEndpointHost(in.Proxy.PACHost, false),
+			TUNActive:   in.Proxy.TUNActive,
+			FakeIPDNS:   in.Proxy.FakeIPDNS,
+			EnvProxy:    sanitizeEnvProxyValue(in.Proxy.EnvProxy),
+			NoProxySet:  in.Proxy.NoProxySet,
+			CLIMismatch: in.Proxy.CLIMismatch,
+		}
+	}
+
+	var probes []AIProbeItem
+	if len(in.AIProbes) > 0 {
+		seen := make(map[string]struct{}, len(in.AIProbes))
+		for _, item := range in.AIProbes {
+			id := strings.ToLower(strings.TrimSpace(item.ID))
+			group, ok := allowedAIProbeGroup[id]
+			if !ok {
+				continue
+			}
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+
+			status := strings.ToLower(strings.TrimSpace(item.Status))
+			switch status {
+			case "available", "geo_blocked", "restricted", "tls_error", "timeout", "unreachable", "unknown":
+			default:
+				status = "unknown"
+			}
+
+			httpStatus := item.HTTPStatus
+			if httpStatus < 0 || httpStatus > 599 {
+				httpStatus = 0
+			}
+			latency := item.LatencyMS
+			if latency < 0 {
+				latency = 0
+			}
+			if latency > 30000 {
+				latency = 30000
+			}
+
+			probes = append(probes, AIProbeItem{
+				ID:         id,
+				Group:      group,
+				Status:     status,
+				HTTPStatus: httpStatus,
+				LatencyMS:  latency,
+				Detail:     sanitizeShortText(item.Detail, 80),
+			})
+			if len(probes) >= len(allowedAIProbeGroup) {
+				break
+			}
+		}
+	}
+
+	if proxy == nil && len(probes) == 0 {
+		return nil
+	}
+
+	return &TerminalDiagnostics{
+		Source:     source,
+		OS:         osName,
+		Proxy:      proxy,
+		AIProbes:   probes,
+		ObservedAt: now,
+	}
+}
+
+func cloneDiagnostics(in *TerminalDiagnostics) *TerminalDiagnostics {
+	if in == nil {
+		return nil
+	}
+	cp := *in
+	if in.Proxy != nil {
+		p := *in.Proxy
+		cp.Proxy = &p
+	}
+	if len(in.AIProbes) > 0 {
+		cp.AIProbes = make([]AIProbeItem, len(in.AIProbes))
+		copy(cp.AIProbes, in.AIProbes)
+	}
+	return &cp
+}
+
+func sanitizeEnvProxyValue(raw string) string {
+	v := strings.TrimSpace(raw)
+	if v == "" || strings.EqualFold(v, "unset") || strings.EqualFold(v, "none") {
+		return ""
+	}
+	if strings.EqualFold(v, "set") {
+		return "set"
+	}
+	return sanitizeEndpointHost(v, true)
+}
+
+func sanitizeEndpointHost(raw string, keepScheme bool) string {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return ""
+	}
+	candidate := v
+	if !strings.Contains(candidate, "://") {
+		candidate = "http://" + candidate
+	}
+	u, err := url.Parse(candidate)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	host := sanitizeShortText(u.Host, 64)
+	if host == "" {
+		return ""
+	}
+	if keepScheme {
+		scheme := strings.ToLower(u.Scheme)
+		switch scheme {
+		case "http", "https", "socks5", "socks5h", "socks4":
+			if strings.Contains(v, "://") {
+				return scheme + "://" + host
+			}
+		}
+	}
+	return host
+}
+
+func sanitizeShortText(raw string, maxRunes int) string {
+	var b strings.Builder
+	count := 0
+	for _, r := range strings.TrimSpace(raw) {
+		if unicode.IsControl(r) || r == '<' || r == '>' {
+			continue
+		}
+		b.WriteRune(r)
+		count++
+		if count >= maxRunes {
+			break
+		}
+	}
+	return strings.TrimSpace(b.String())
 }
 
 func projectCompareEndpoint(sample compareSample, lang string) *CompareEndpoint {
@@ -350,6 +567,9 @@ func projectCompareSession(rec *compareRecord, lang string, now time.Time) *Comp
 		sess.Terminal = projectCompareEndpoint(*rec.terminal, lang)
 		diff := EvaluateCompareDiff(rec.browser.intel, rec.browser.conn, rec.terminal.intel, rec.terminal.conn)
 		sess.Comparison = &diff
+	}
+	if rec.diagnostics != nil {
+		sess.Diagnostics = cloneDiagnostics(rec.diagnostics)
 	}
 	return sess
 }

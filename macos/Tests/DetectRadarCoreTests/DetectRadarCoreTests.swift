@@ -231,3 +231,214 @@ func globalIPv6LeakRulesAndEndpoints() {
     #expect(enEp.webHomeURL.absoluteString == "https://detectradar.com/en/")
     #expect(enEp.ipv6CheckURL.absoluteString == "https://detectradar.com/en/ipv6-leak-test/")
 }
+
+@Test
+func pacSanitizationAndLocalRouteStates() {
+    let pacDict: [String: Any] = [
+        "ProxyAutoConfigEnable": 1,
+        "ProxyAutoConfigURLString": "http://user:secret@127.0.0.1:9090/proxy.pac?token=abc",
+    ]
+    #expect(SystemProxyReader.parsePACHost(pacDict) == "127.0.0.1:9090")
+    #expect(SystemProxyReader.sanitizeURLHostPort("http://[::1]:7890/pac") == "[::1]:7890")
+    #expect(SystemProxyReader.sanitizeURLHostPort("http://127.0.0.1:99999/pac") == nil)
+
+    let proxy = ProxyEndpoint(scheme: .http, host: "127.0.0.1", port: 7890)
+
+    let tunFakeIP = TunnelStateDetector.evaluate(
+        systemProxy: nil,
+        pacHost: nil,
+        primaryInterface: "utun4",
+        dnsServers: ["198.18.0.2"]
+    )
+    #expect(tunFakeIP.mode == .tun)
+    #expect(tunFakeIP.tunActive == true)
+    #expect(tunFakeIP.fakeIPDNS == true)
+    #expect(tunFakeIP.cliMismatch == false)
+    #expect(tunFakeIP.displayLine(language: .zh) == "代理  TUN 接管 · Fake-IP")
+
+    let splitRouteTUN = TunnelStateDetector.evaluate(
+        systemProxy: nil,
+        pacHost: nil,
+        primaryInterface: "en0",
+        dnsServers: ["1.1.1.1"],
+        routeInterface: "utun5"
+    )
+    #expect(splitRouteTUN.mode == .tun)
+    #expect(splitRouteTUN.tunActive == true)
+    #expect(splitRouteTUN.fakeIPDNS == false)
+    #expect(splitRouteTUN.cliMismatch == false)
+
+    let both = TunnelStateDetector.evaluate(
+        systemProxy: proxy,
+        pacHost: nil,
+        primaryInterface: "utun4",
+        dnsServers: ["198.18.0.2"]
+    )
+    #expect(both.mode == .tunAndProxy)
+    #expect(both.displayLine(language: .zh).contains("并存"))
+
+    let sysOnly = TunnelStateDetector.evaluate(
+        systemProxy: proxy,
+        pacHost: nil,
+        primaryInterface: "en0",
+        dnsServers: ["1.1.1.1"]
+    )
+    #expect(sysOnly.mode == .systemProxy)
+    #expect(sysOnly.cliMismatch == true)
+    #expect(sysOnly.displayLine(language: .zh) == "代理  系统代理 · 127.0.0.1:7890")
+
+    let pacOnly = TunnelStateDetector.evaluate(
+        systemProxy: nil,
+        pacHost: "127.0.0.1:9090",
+        primaryInterface: "en0",
+        dnsServers: ["1.1.1.1"]
+    )
+    #expect(pacOnly.mode == .pac)
+    #expect(pacOnly.cliMismatch == true)
+    #expect(pacOnly.tooltip(language: .zh)?.contains("PAC") == true)
+
+    let pacEmptyURL = TunnelStateDetector.evaluate(
+        systemProxy: nil,
+        pacHost: "",
+        primaryInterface: "en0",
+        dnsServers: ["1.1.1.1"]
+    )
+    #expect(pacEmptyURL.mode == .pac)
+    #expect(pacEmptyURL.pacHost == nil)
+    #expect(pacEmptyURL.cliMismatch == true)
+
+    let direct = TunnelStateDetector.evaluate(
+        systemProxy: nil,
+        pacHost: nil,
+        primaryInterface: "en0",
+        dnsServers: ["223.5.5.5"]
+    )
+    #expect(direct.mode == .direct)
+    #expect(direct.cliMismatch == false)
+}
+
+@Test
+func aiAvailabilityClassifierAndServiceSummaries() {
+    let antOK = AIAvailabilityClient.classifyHTTP(
+        kind: .anthropic,
+        statusCode: 401,
+        contentType: "application/json",
+        location: "",
+        cfMitigated: "",
+        bodySnippet: #"{"type":"error","error":{"type":"authentication_error"}}"#
+    )
+    #expect(antOK.status == .available)
+
+    let antWAF = AIAvailabilityClient.classifyHTTP(
+        kind: .anthropic,
+        statusCode: 403,
+        contentType: "text/html",
+        location: "",
+        cfMitigated: "challenge",
+        bodySnippet: "<html>Attention Required</html>"
+    )
+    #expect(antWAF.status == .restricted)
+    #expect(antWAF.status.label(language: .zh) == "访问受限")
+
+    let oaiGeo = AIAvailabilityClient.classifyHTTP(
+        kind: .openai,
+        statusCode: 403,
+        contentType: "application/json",
+        location: "",
+        cfMitigated: "",
+        bodySnippet: #"{"error":{"code":"unsupported_country_region_territory"}}"#
+    )
+    #expect(oaiGeo.status == .geoBlocked)
+
+    let oaiAuthWAF = AIAvailabilityClient.classifyHTTP(
+        kind: .openaiAuth,
+        statusCode: 403,
+        contentType: "text/html",
+        location: "",
+        cfMitigated: "",
+        bodySnippet: "<html>Cloudflare region edge block</html>"
+    )
+    #expect(oaiAuthWAF.status == .restricted)
+
+    let gemOK = AIAvailabilityClient.classifyHTTP(
+        kind: .gemini,
+        statusCode: 400,
+        contentType: "application/json; charset=UTF-8",
+        location: "",
+        cfMitigated: "",
+        bodySnippet: #"{"error":{"code":400,"message":"API key not valid.","details":[{"reason":"API_KEY_INVALID"}]}}"#
+    )
+    #expect(gemOK.status == .available)
+
+    let gemGeo = AIAvailabilityClient.classifyHTTP(
+        kind: .gemini,
+        statusCode: 400,
+        contentType: "application/json; charset=UTF-8",
+        location: "",
+        cfMitigated: "",
+        bodySnippet: #"{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}"#
+    )
+    #expect(gemGeo.status == .geoBlocked)
+
+    let agyOK = AIAvailabilityClient.classifyHTTP(
+        kind: .cloudcode,
+        statusCode: 401,
+        contentType: "application/json; charset=UTF-8",
+        location: "",
+        cfMitigated: "",
+        bodySnippet: #"{"error":{"code":401,"message":"Request is missing required authentication credential."}}"#
+    )
+    #expect(agyOK.status == .available)
+
+    #expect(AIAvailabilityClient.classifyURLError(.serverCertificateUntrusted).status == .tlsError)
+    #expect(AIAvailabilityClient.classifyURLError(.timedOut).status == .timeout)
+    #expect(AIAvailabilityClient.classifyURLError(.cancelled).status == .unknown)
+    #expect(AIAvailabilityClient.classifyURLError(.cannotConnectToHost).status == .unreachable)
+
+    let report = AIAvailabilityReport(
+        timestamp: Date(),
+        route: .direct,
+        probes: [
+            AIProbeResult(id: .claudeCode, status: .available, httpStatus: 401, latencyMS: 186),
+            AIProbeResult(id: .claudeCode, status: .available, httpStatus: 401, latencyMS: 186),
+            AIProbeResult(id: .claudeAPI, status: .available, httpStatus: 401, latencyMS: 186),
+            AIProbeResult(id: .codex, status: .restricted, httpStatus: 403, latencyMS: 150),
+            AIProbeResult(id: .gptAPI, status: .available, httpStatus: 401, latencyMS: 140),
+            AIProbeResult(id: .antigravity, status: .available, httpStatus: 401, latencyMS: 210),
+            AIProbeResult(id: .geminiAPI, status: .geoBlocked, httpStatus: 400, latencyMS: 165),
+        ]
+    )
+    let summaries = report.serviceSummaries(language: .zh)
+    #expect(summaries.count == 3)
+    #expect(summaries[0].name == "Claude" && summaries[0].statusText(language: .zh) == "可用" && !summaries[0].isPartialAvailable)
+    #expect(summaries[0].tooltip.contains("可连接"))
+    #expect(summaries[0].tooltip.contains("网页版"))
+    #expect(!summaries[0].tooltip.contains("HTTP 401"))
+    #expect(summaries[1].name == "OpenAI" && summaries[1].statusText(language: .zh) == "仅 API 可用" && summaries[1].isPartialAvailable)
+    #expect(summaries[1].latencyMS == 140)
+    #expect(summaries[1].tooltip.contains("建议切换更干净的节点"))
+    #expect(!summaries[1].tooltip.contains("HTTP 403"))
+    #expect(summaries[2].name == "Gemini" && summaries[2].statusText(language: .zh) == "仅 Antigravity 可用" && summaries[2].isPartialAvailable)
+    #expect(summaries[2].latencyMS == 210)
+    #expect(!summaries[2].tooltip.contains("HTTP 400"))
+
+    let enSummaries = report.serviceSummaries(language: .en)
+    #expect(enSummaries[0].tooltip.contains("Reachable"))
+    #expect(enSummaries[0].tooltip.contains("web apps"))
+    #expect(!enSummaries[0].tooltip.contains("HTTP 401"))
+    #expect(enSummaries[1].statusText(language: .en) == "API only")
+    #expect(enSummaries[2].statusText(language: .en) == "Antigravity only")
+
+    let allBlocked = AIAvailabilityReport(
+        timestamp: Date(),
+        route: .direct,
+        probes: [
+            AIProbeResult(id: .codex, status: .restricted, httpStatus: 403, latencyMS: 150),
+            AIProbeResult(id: .gptAPI, status: .restricted, httpStatus: 403, latencyMS: 140),
+        ]
+    )
+    let blockedSummaries = allBlocked.serviceSummaries(language: .zh)
+    #expect(blockedSummaries.count == 1)
+    #expect(blockedSummaries[0].statusText(language: .zh) == "不可用 · 访问受限")
+    #expect(!blockedSummaries[0].isPartialAvailable)
+}

@@ -25,6 +25,15 @@
       <a href={localePath('/privacy/', locale)} class="hover:text-white transition">{m.footer.privacy}</a>
       <a href={localePath('/terms/', locale)} class="hover:text-white transition">{m.footer.terms}</a>
       <a href={localePath('/contact/', locale)} class="hover:text-white transition">{m.footer.contact}</a>
+      <a
+        href="https://github.com/harrisonwang/detect-radar"
+        target="_blank"
+        rel="me noopener noreferrer"
+        class="inline-flex items-center gap-1.5 hover:text-white transition"
+      >
+        <Icon name="github" class="text-[14px] leading-none shrink-0" />
+        <span>{m.footer.github}</span>
+      </a>
     </nav>
   </div>
 </footer>

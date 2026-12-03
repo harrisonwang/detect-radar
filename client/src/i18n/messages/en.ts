@@ -33,6 +33,7 @@ export const en = {
     privacy: 'Privacy',
     terms: 'Terms',
     contact: 'Contact',
+    github: 'GitHub',
   },
   common: {
     idle: 'Ready',

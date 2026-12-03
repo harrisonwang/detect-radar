@@ -31,6 +31,7 @@ export const zh = {
     privacy: '隐私政策',
     terms: '服务条款',
     contact: '联系我们',
+    github: 'GitHub',
   },
   common: {
     idle: '待检测',

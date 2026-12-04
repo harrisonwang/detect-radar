@@ -93,7 +93,7 @@
   }
 </script>
 
-<section class="glass-card rounded-2xl p-5 sm:p-7">
+<section class="glass-card rounded-2xl p-5 sm:p-7" data-nosnippet>
   <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
     <div class="lg:col-span-7 min-w-0">
       <div class="flex items-center justify-between gap-3 mb-3">

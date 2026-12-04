@@ -11,25 +11,32 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
+const canonical = localePath('/split-routing-test/', locale);
 ---
 
 <Layout
   title={m.seo.split.title}
-  canonical={localePath('/split-routing-test/', locale)}
+  canonical={canonical}
   locale={locale}
   ogImage={locale === 'en' ? '/og-split-en.png' : '/og-split.png'}
   description={m.seo.split.description}
   pageType="tool"
   appName={m.seo.split.appName}
   featureList={m.seo.split.features}
-  dateModified="2026-12-03"
+  dateModified="2026-12-04"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: m.nav.split, href: canonical },
+  ]}
 >
   <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
     <ReportBackdrop />
     <SplitRoutingCheckPage client:load {locale} />
-    <noscript>
-      <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.split.noscript}</p>
-    </noscript>
+    <div data-nosnippet>
+      <noscript>
+        <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.split.noscript}</p>
+      </noscript>
+    </div>
     <SiteFooter {locale} />
   </div>
 </Layout>

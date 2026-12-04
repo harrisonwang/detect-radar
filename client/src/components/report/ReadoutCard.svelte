@@ -40,7 +40,7 @@
       <p class="text-sm font-semibold text-white tracking-wide">{title}</p>
     </div>
     {#if referenceOnly && !isScanning && rows.length > 0}
-      <span class="text-[11px] font-mono text-(--slate-500)">{m.home.readout.referenceOnly}</span>
+      <span class="text-[11px] font-mono text-(--slate-500)" data-nosnippet>{m.home.readout.referenceOnly}</span>
     {:else}
       <span class="dot" style="background:{stateVar(state)}; --_soft:{stateSoft(state)}"></span>
     {/if}
@@ -56,9 +56,9 @@
       {/each}
     </div>
   {:else if rows.length === 0}
-    <p class="text-sm text-(--slate-500)">{m.common.idle}</p>
+    <div class="text-sm text-(--slate-500)" data-nosnippet>{m.common.idle}</div>
   {:else}
-    <div class="space-y-3" class:scan-settle={settled}>
+    <div class="space-y-3" class:scan-settle={settled} data-nosnippet>
       {#each rows as r}
         <div class="flex items-center gap-2.5">
           <span class="dot" style="background:{stateVar(r.state)}; --_soft:{stateSoft(r.state)}"></span>

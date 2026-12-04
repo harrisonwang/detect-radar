@@ -11,25 +11,32 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
+const canonical = localePath('/dns-leak-test/', locale);
 ---
 
 <Layout
   title={m.seo.dns.title}
-  canonical={localePath('/dns-leak-test/', locale)}
+  canonical={canonical}
   locale={locale}
   ogImage={locale === 'en' ? '/og-dns-en.png' : '/og-dns.png'}
   description={m.seo.dns.description}
   pageType="tool"
   appName={m.seo.dns.appName}
   featureList={m.seo.dns.features}
-  dateModified="2026-12-01"
+  dateModified="2026-12-04"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: m.nav.dns, href: canonical },
+  ]}
 >
   <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
     <ReportBackdrop />
     <DNSCheckPage client:load {locale} />
-    <noscript>
-      <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.dns.noscript}</p>
-    </noscript>
+    <div data-nosnippet>
+      <noscript>
+        <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.dns.noscript}</p>
+      </noscript>
+    </div>
     <SiteFooter {locale} />
   </div>
 </Layout>

@@ -312,7 +312,7 @@
       <p class="text-sm font-semibold text-white tracking-wide">{idCopy.title}</p>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex items-center gap-2 shrink-0" data-nosnippet>
       {#if showCompareTrigger}
         <div class="tc-anchor" bind:this={compareAnchorEl}>
           {#if compareStatus === 'creating'}
@@ -471,9 +471,9 @@
       <div class="h-5 w-28 bg-slate-800/40 rounded-full animate-pulse"></div>
     </div>
   {:else if idle}
-    <p class="text-sm text-(--slate-500)">{m.common.idle}</p>
+    <div class="text-sm text-(--slate-500)" data-nosnippet>{m.common.idle}</div>
   {:else}
-    <div class:scan-settle={settled}>
+    <div class:scan-settle={settled} data-nosnippet>
       <div class="flex flex-col md:flex-row gap-6">
         <div
           class="md:w-[30%] md:border-r border-slate-800 md:pr-6 flex flex-col justify-center min-w-0"

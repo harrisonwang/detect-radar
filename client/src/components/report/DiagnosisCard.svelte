@@ -208,7 +208,7 @@
       <div class="h-4 w-3/5 bg-slate-800/50 rounded animate-pulse mt-6"></div>
     </div>
   {:else if report}
-    <div class="flex flex-col flex-1 scan-settle">
+    <div class="flex flex-col flex-1 scan-settle" data-nosnippet>
       <div class="flex items-start gap-3">
         <span class="dot mt-2" style="background:{stateVar(report.verdict.state)}; --_soft:{stateSoft(report.verdict.state)}"></span>
         <div>
@@ -359,17 +359,19 @@
     </div>
   {:else}
     <div class="flex flex-col items-start justify-center h-full gap-2.5">
-      <p class="text-lg font-semibold text-white">{msg.common.idle}</p>
+      <div class="text-lg font-semibold text-white" data-nosnippet>{msg.common.idle}</div>
       <p class="text-sm text-(--slate-400) leading-relaxed max-w-xl">
         {d.idleDesc}
       </p>
       {#if onStart}
-        <button
-          type="button"
-          onclick={onStart}
-          class="mt-1 text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer"
-          style="color:var(--radar-400); background:var(--sig-soft)"
-        >{msg.common.startScan}</button>
+        <div data-nosnippet>
+          <button
+            type="button"
+            onclick={onStart}
+            class="mt-1 text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer"
+            style="color:var(--radar-400); background:var(--sig-soft)"
+          >{msg.common.startScan}</button>
+        </div>
       {/if}
     </div>
   {/if}

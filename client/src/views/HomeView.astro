@@ -18,14 +18,16 @@ const m = getMessages(locale);
   locale={locale}
   ogImage={locale === 'en' ? '/og-default-en.png' : '/og-default.png'}
   pageType="home"
-  dateModified="2026-12-03"
+  dateModified="2026-12-04"
 >
   <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
     <ReportBackdrop />
     <MainApp client:load {locale} />
-    <noscript>
-      <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.homeNoscript}</p>
-    </noscript>
+    <div data-nosnippet>
+      <noscript>
+        <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.homeNoscript}</p>
+      </noscript>
+    </div>
     <SiteFooter {locale} />
   </div>
 </Layout>

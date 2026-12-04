@@ -11,25 +11,32 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
+const canonical = localePath('/ipv6-leak-test/', locale);
 ---
 
 <Layout
   title={m.seo.ipv6.title}
-  canonical={localePath('/ipv6-leak-test/', locale)}
+  canonical={canonical}
   locale={locale}
   ogImage={locale === 'en' ? '/og-ipv6-en.png' : '/og-ipv6.png'}
   description={m.seo.ipv6.description}
   pageType="tool"
   appName={m.seo.ipv6.appName}
   featureList={m.seo.ipv6.features}
-  dateModified="2026-11-30"
+  dateModified="2026-12-04"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: m.nav.ipv6, href: canonical },
+  ]}
 >
   <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
     <ReportBackdrop />
     <IPv6CheckPage client:load {locale} />
-    <noscript>
-      <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.ipv6.noscript}</p>
-    </noscript>
+    <div data-nosnippet>
+      <noscript>
+        <p class="report-main pt-0 text-sm text-(--slate-300)">{m.seo.ipv6.noscript}</p>
+      </noscript>
+    </div>
     <SiteFooter {locale} />
   </div>
 </Layout>

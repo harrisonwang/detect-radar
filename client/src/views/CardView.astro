@@ -77,7 +77,7 @@ const fields = isEn
   applicationCategory="DeveloperApplication"
   featureList={c.features}
   datePublished="2026-12-02"
-  dateModified="2026-12-02"
+  dateModified="2026-12-04"
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: c.h1, href: canonical },
@@ -88,11 +88,13 @@ const fields = isEn
     <AppHeader page="card" locale={locale} currentPath={canonical} />
 
     <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-10 pb-16">
-      <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-500) flex items-center gap-2">
-        <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition">{m.seo.guides.homeCrumb}</a>
-        <span aria-hidden="true">/</span>
-        <span class="text-(--slate-300)">{isEn ? 'IP Card & API' : '访客卡片与 API'}</span>
-      </nav>
+      <div data-nosnippet>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-500) flex items-center gap-2">
+          <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition">{m.seo.guides.homeCrumb}</a>
+          <span aria-hidden="true">/</span>
+          <span class="text-(--slate-300)">{isEn ? 'IP Card & API' : '访客卡片与 API'}</span>
+        </nav>
+      </div>
 
       <header class="mb-8">
         <h1 class="report-title">{c.h1}</h1>

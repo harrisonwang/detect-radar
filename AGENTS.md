@@ -26,7 +26,8 @@
 ## 3. 关键不变式与容易踩的坑
 
 ### Web / SEO / UI 边界
-- 核心检测工具页（`/`、`/dns-leak-test/`、`/webrtc-leak-test/`、`/ipv6-leak-test/`、`/split-routing-test/`）保持工具本体纯粹聚焦，不在首屏工具流下堆砌长篇百科文字；方法论总览、隐私边界与 FAQ 维护在 `/about/`，高意图排障与场景说明拆至独立中英双语 `/guides/` 目录。
+- 核心检测工具页（`/`、`/dns-leak-test/`、`/webrtc-leak-test/`、`/ipv6-leak-test/`、`/split-routing-test/`）保持工具本体纯粹聚焦，严禁为做 SEO 在工具页外挂或底部拼接静态口径表、FAQ、百科说明块破坏单屏美观；工具页的可索引正文直接由页面原有的 `<h1>`、副标题、维度标题、待测引导及子工具页内嵌 `<aside>`（检测说明）配合 `<meta name="description">` 与 JSON-LD `featureList` 自然承担，方法论总览维护在 `/about/`，高意图排障拆至独立中英双语 `/guides/` 目录。
+- 搜索摘要（Snippet）与 `data-nosnippet` 铁律：严禁在页面主容器上“一刀切”包裹 `data-nosnippet` 把静态标题与功能说明一并封死；仅对动态跳变读数、加载/待测状态词（如 `检测中` / `Scanning`、`待检测` / `Ready`）、交互配置控件、视觉面包屑及页内快捷跳转条精准局部加 `data-nosnippet`。所有 `<noscript>` 必须把 `<div data-nosnippet>` 包在 **`<noscript>` 标签外层**（即 `<div data-nosnippet><noscript>...</noscript></div>`），严禁写在 `<noscript>` 内部（开启脚本的 Chromium / Googlebot WRS 会将 `<noscript>` 内部按 `RAWTEXT` 解析，导致内部属性失效并把 `"Please enable JavaScript..."` 抓为搜索摘要）。
 - 全页仅保留 1 个 `<h1>`；实时诊断卡片、骨架屏与侧边栏内部不用 `<h2>`/`<h3>`，统一用 `<p>`。
 - 页面不支持的功能按钮直接条件隐藏，不渲染禁用态占位按钮；长地址文本与 Flex/Grid 容器须防 375px 横向溢出。
 - Astro `client:load` 岛内条件挂载子组件的基础样式统一放 `client/src/styles/global.css`，避免孤立 CSS 未被静态 HTML 链接。

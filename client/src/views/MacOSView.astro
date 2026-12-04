@@ -109,7 +109,11 @@ const copiedFallback = m.macos.copiedFallback;
   locale={locale}
   description={m.seo.macos.description}
   pageType="software"
-  dateModified="2026-12-03"
+  dateModified="2026-12-04"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: 'DetectRadar for macOS', href: canonical },
+  ]}
   software={{
     name: 'DetectRadar for macOS',
     alternateName: 'DetectRadarBar',
@@ -128,13 +132,15 @@ const copiedFallback = m.macos.copiedFallback;
     <AppHeader page="static" {locale} currentPath={canonical} />
 
     <main class="relative z-10 flex-1 mx-auto w-full max-w-[1104px] px-4 sm:px-6 lg:px-8 pt-8 pb-14 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-20 min-w-0">
-      <a
-        href="#modules"
-        class="lg:hidden mb-6 flex items-center justify-between gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-xs text-(--slate-200) hover:border-emerald-500/45 hover:text-white transition-colors"
-      >
-        <span class="min-w-0 leading-snug">{m.macos.mobileModulesJump}</span>
-        <Icon name="arrow-down" class="text-[11px] text-(--radar-400) shrink-0" />
-      </a>
+      <div data-nosnippet class="lg:hidden mb-6">
+        <a
+          href="#modules"
+          class="flex items-center justify-between gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-xs text-(--slate-200) hover:border-emerald-500/45 hover:text-white transition-colors"
+        >
+          <span class="min-w-0 leading-snug">{m.macos.mobileModulesJump}</span>
+          <Icon name="arrow-down" class="text-[11px] text-(--radar-400) shrink-0" />
+        </a>
+      </div>
 
       <section
         aria-label={m.macos.heroAria}
@@ -266,7 +272,7 @@ const copiedFallback = m.macos.copiedFallback;
             ))}
           </div>
 
-          <div class="mt-4 flex justify-center">
+          <div class="mt-4 flex justify-center" data-nosnippet>
             <div
               role="group"
               aria-label={m.macos.previewGroupAria}
@@ -402,7 +408,7 @@ const copiedFallback = m.macos.copiedFallback;
         </div>
       </section>
 
-      <span class="sr-only" aria-live="polite" data-copy-status></span>
+      <span class="sr-only" aria-live="polite" data-copy-status data-nosnippet></span>
     </main>
 
     <SiteFooter {locale} />

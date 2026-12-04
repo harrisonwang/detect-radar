@@ -794,7 +794,7 @@
     </div>
   </div>
 
-  <div data-nosnippet>
+  <div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
       <div class="lg:col-span-4">
         <RadarCard
@@ -825,7 +825,7 @@
     </div>
 
     {#if scanError}
-      <div class="glass-card rounded-xl p-8 text-center">
+      <div class="glass-card rounded-xl p-8 text-center" data-nosnippet>
         <Icon name="plug-circle-xmark" class="text-2xl mb-3" style="color:var(--leak)" />
         <p class="text-[15px] text-white">{m.home.errors.incomplete}</p>
         <p class="mt-1.5 text-xs text-(--slate-500) max-w-md mx-auto">{scanError}</p>
@@ -899,7 +899,7 @@
       </div>
 
       {#if report && !isScanning}
-        <div class="mt-7 flex flex-col items-center gap-4">
+        <div class="mt-7 flex flex-col items-center gap-4" data-nosnippet>
           <ResultShareBar
             {locale}
             capturing={isCapturing}

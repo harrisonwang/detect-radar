@@ -55,7 +55,7 @@
   const labelAnchor = (i: number) => (i === 1 ? 'start' : i === 3 ? 'end' : 'middle');
 </script>
 
-<div class="glass-card rounded-xl p-5 h-full flex flex-col items-center justify-center">
+<div class="glass-card rounded-xl p-5 h-full flex flex-col items-center justify-center" data-nosnippet>
   <div class="relative w-full max-w-80">
     <svg viewBox="0 0 360 256" class="w-full h-auto overflow-visible" role="img" aria-label={m.home.radarAria}>
       {#each rings as r}

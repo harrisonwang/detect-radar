@@ -13,48 +13,63 @@ Disallow: /c/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /c/
 
 User-agent: Baiduspider
 Allow: /
+Disallow: /c/
 
 User-agent: Bytespider
 Allow: /
+Disallow: /c/
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /c/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /c/
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /c/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /c/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /c/
 
 User-agent: Claude-SearchBot
 Allow: /
+Disallow: /c/
 
 User-agent: Claude-User
 Allow: /
+Disallow: /c/
 
 User-agent: anthropic-ai
 Allow: /
+Disallow: /c/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /c/
 
 User-agent: Perplexity-User
 Allow: /
+Disallow: /c/
 
 User-agent: DuckAssistBot
 Allow: /
+Disallow: /c/
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /c/
 
 # Machine-Readable Documentation: /llms.txt and /llms-full.txt
 Sitemap: https://detectradar.com/sitemap.xml

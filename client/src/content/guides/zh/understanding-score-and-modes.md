@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 6
 ogImage: "/og-default.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-02"
+dateModified: "2026-12-06"
 toolHref: "/"
 toolLabel: "回首页查看扣分明细"
 relatedSlugs:

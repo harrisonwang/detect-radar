@@ -1,6 +1,6 @@
 ---
 guideSlug: "ai-terminal-exit-mismatch"
-title: "浏览器能用终端不通？AI 终端代理与连通性排查"
+title: "Claude Code 代理与终端连通性排查（Codex / CLI）"
 h1: "浏览器能用但终端不通？Claude Code / Codex / Antigravity 代理与连通性排查"
 description: "排查浏览器正常但 Claude Code、Codex、Antigravity CLI 或 API 超时、地区不支持、访问受限与证书异常：核对双端出口、TUN/PAC/系统代理链路与 +AI 连通性。"
 tldr: "浏览器正常但终端 CLI 报错，常见是仅开系统代理/PAC 未接管终端，或出口本身触发地区不支持、访问受限与证书异常。在出口分流检测页切到「+AI 连通性」即可一次看清本机链路与各服务状态。"
@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 1
 ogImage: "/og-split.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-03"
+dateModified: "2026-12-06"
 toolHref: "/split-routing-test/"
 toolLabel: "打开出口分流检测"
 relatedSlugs:

@@ -1,8 +1,8 @@
 ---
 guideSlug: "ai-terminal-exit-mismatch"
-title: "Fix AI Terminal Proxy & Connectivity (CLI)"
+title: "Fix Claude Code & Codex Proxy Routing (CLI)"
 h1: "Browser Works, Terminal Fails? Fix Claude Code, Codex & Antigravity Proxy & Connectivity"
-description: "Fix timeouts, region blocks, restricted IPs, and TLS errors in Claude Code, Codex, Antigravity CLI, or AI APIs: compare exits, check TUN/PAC/system proxy routing, and test +AI Connectivity."
+description: "Fix Claude Code, Codex & Antigravity CLI proxy timeouts, region blocks, and TLS errors: export HTTPS_PROXY or TUN, compare exits, and test +AI Connectivity."
 tldr: "When sites load in your browser but CLI tools fail, your terminal is usually bypassing a system/PAC proxy, or the exit itself hits a region block, IP restriction, or TLS cert error. Switch to +AI Connectivity on Split Routing Test to inspect local routing and all 6 AI endpoints together."
 summary: "Diagnose why your browser reaches AI sites while Claude Code, Codex, Antigravity, or AI APIs time out, hit region/IP restrictions, or fail TLS checks."
 category: "routing"
@@ -12,7 +12,7 @@ locale: "en"
 order: 1
 ogImage: "/og-split-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-03"
+dateModified: "2026-12-06"
 toolHref: "/en/split-routing-test/"
 toolLabel: "Open Split Routing Test"
 relatedSlugs:
@@ -74,7 +74,7 @@ If `4.detectradar.com` shows your proxy exit while `6.detectradar.com` shows you
 
 ## Step 2: Fix the Mismatch
 
-### Case 1: Terminal Connects Direct
+### Case 1: Claude Code / CLI Connects Direct (Bypassing System Proxy)
 
 Check whether your current shell exports proxy variables:
 

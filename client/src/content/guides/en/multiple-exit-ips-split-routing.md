@@ -12,7 +12,7 @@ locale: "en"
 order: 5
 ogImage: "/og-split-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-03"
+dateModified: "2026-12-06"
 toolHref: "/en/split-routing-test/"
 toolLabel: "Open Split Routing Test"
 relatedSlugs:
@@ -60,4 +60,4 @@ Check both stacks concurrently on the [IPv6 Leak Test](/en/ipv6-leak-test/).
 1. Run the [Split Routing Test](/en/split-routing-test/) to probe 35 endpoints across AI, social, payment, dev, crypto, prediction, community, and domestic categories in a single fork diagram.
 2. If you also run Claude Code, Codex, or Antigravity in the terminal, click **Compare Terminal → `+AI Connectivity`** to attach your terminal exit, local proxy mode (`TUN · Fake-IP`, `CLI direct`, etc.), and AI tool/API reachability directly onto the same diagram.
 3. Once routing matches your expectations, click **Pin baseline** to save a local snapshot so future subscription updates highlight any unexpected drift immediately.
-4. If a proxied site falls back to your local IP, follow up with the [DNS Leak Test](/en/dns-leak-test/) and [IPv6 Leak Test](/en/ipv6-leak-test/), or check [AI Terminal Proxy & Connectivity](/en/guides/ai-terminal-exit-mismatch/) when only CLI apps diverge.
+4. If a proxied site falls back to your local IP, follow up with the [DNS Leak Test](/en/dns-leak-test/) and [IPv6 Leak Test](/en/ipv6-leak-test/), or check the [Claude Code & AI CLI proxy guide](/en/guides/ai-terminal-exit-mismatch/) when only terminal tools diverge.

@@ -466,7 +466,7 @@
           <li>{m.dns.page.rules[0]}</li>
           <li>{m.dns.page.rules[1]}<strong>{statusMap.suspected.title}</strong></li>
           <li>
-            {m.dns.page.rules[2]}<strong>{statusMap.clear.title}</strong>{locale === 'en' ? ' — see the ' : '，完整口径见 '}<a href={localePath('/about/#dns', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>
+            {m.dns.page.rules[2]}<strong>{statusMap.clear.title}</strong>{locale === 'en' ? ' — see ' : '，完整口径见 '}<a href={localePath('/about/#dns', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ' or ' : '，修复步骤见 '}<a href={localePath('/guides/fix-dns-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'DNS fix guide' : 'DNS 修复指南'}</a>
           </li>
         </ul>
       </aside>

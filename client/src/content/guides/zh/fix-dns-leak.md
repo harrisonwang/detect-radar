@@ -1,0 +1,55 @@
+---
+guideSlug: "fix-dns-leak"
+title: "DNS 泄露怎么修：Clash Fake-IP、Surge 与浏览器排查"
+h1: "什么是 DNS 泄露？怎么在 Clash、Surge、v2rayN 与浏览器中彻底修复"
+description: "拆解为何 38% 完成观测的扫描检出本地运营商 DNS 泄露，区分公共 Anycast DNS 误报，附 Clash Fake-IP、Surge、Shadowrocket 与浏览器修法。"
+tldr: "DNS 泄露指网页流量走了代理，但域名解析仍发给了本地宽带运营商 DNS。优先在客户端启用 TUN + Fake-IP 或远程加密 DNS；同时无需对 Cloudflare、Google、阿里、DNSPod 等公共 DNS 的跨区解析过度焦虑，DetectRadar 不会将公共 DNS 误报为泄露。"
+summary: "分清真实本地运营商 DNS 泄露与公共 Anycast DNS 误报，附主流代理客户端与浏览器的分步修法。"
+category: "leak"
+categoryLabel: "泄露修复"
+canonical: "/guides/fix-dns-leak/"
+locale: "zh-CN"
+order: 9
+ogImage: "/og-dns.png"
+datePublished: "2026-12-06"
+dateModified: "2026-12-06"
+toolHref: "/dns-leak-test/"
+toolLabel: "打开 DNS 泄露检测"
+relatedSlugs:
+  - "fix-ipv6-leak"
+  - "multiple-exit-ips-split-routing"
+---
+
+## 真 DNS 泄露 vs 公共 Anycast DNS 误报
+
+访问任意网站前，系统都会先向递归 DNS 服务器查询域名对应的 IP。[DNS 泄露检测](/dns-leak-test/) 通过自建权威域名服务器（`*.leak.detectradar.com`）配合 DNSTap 日志，直接捕获本次检测中真正向本站发来解析请求的递归 DNS 出口 IP。
+
+在我们的 [2.3 万次实测报告](/guides/exit-ip-leak-benchmark-2026/) 中，完成权威 DNS 观测的 **17,730 次扫描里仍有 38.0%（6,743 次）检出本地运营商 DNS 泄露**，是网络层占比最高的泄露项。
+
+但必须先分清一个高频误区——**看到 Cloudflare（`1.1.1.1`）、Google（`8.8.8.8`）、Quad9、NextDNS、阿里 DNS 或 DNSPod 落在不同国家，并不是 DNS 泄露**：
+
+- **泄露**：网页出口在海外或经机房/代理访问，但观测到的递归 DNS 解析器中出现了**本地接入网运营商**（如本机宽带电信/联通/移动或海外本地家宽运营商）。
+- **未泄露**：仅经代理远端 DNS、同地区网络或已识别的**公共 DNS**（Anycast 公共解析天然会就近调度到新加坡、日本或美国节点，与 HTTP 出口国家不同属正常现象）。
+
+## 为什么 DNS 查询会绕开代理？
+
+绝大多数真实 DNS 泄露都来自以下 4 种配置：
+
+1. **仅开系统 HTTP 代理，未接管 UDP 53**：浏览器把 HTTP 请求送给代理端口，但操作系统或部分应用仍通过本地路由器直连运营商 DNS。
+2. **Redir-Host 模式本地先解析**：部分客户端在匹配 IP 规则（如 `GEOIP`）前，先用本地运营商 DNS 解析海外域名，导致域名查询直接暴露给本地宽带。
+3. **浏览器开启“使用当前服务商的安全 DNS（DoH）”**：Chrome、Edge 或 Firefox 启用内置 DoH 后，可能绕过系统代理直接走运营商 DoH。
+4. **Windows 多宿主并发解析（SMHNR）**：Windows 会同时向物理网卡与虚拟网卡并发发送 DNS 请求，物理网卡上的运营商 DNS 抢先响应即造成泄露。
+
+## 主流客户端与浏览器修复方法
+
+| 客户端 / 浏览器 | 推荐调整方式 |
+| --- | --- |
+| **Clash Verge / Mihomo** | 开启 **TUN 模式** + **`enhanced-mode: fake-ip`**（本机直接返回虚拟 IP，真实域名交由远端节点解析）。若坚持用 `redir-host`，请开启 `respect-rules: true` 并配置加密 `nameserver-policy`，避免把本地运营商 UDP DNS 放进默认组。 |
+| **Surge / Stash** | 开启 **增强模式（VIF）** 并保持 Fake-IP 开启；不要把本地运营商 DNS 写进全局 `dns-server`，仅限国内域名分流使用。 |
+| **Shadowrocket（iOS）** | 在 **设置 → DNS** 使用加密远程 DNS（DoH/DoT），确认海外与检测域名未命中直连本地 DNS 规则。 |
+| **v2rayN（Windows）** | 开启 **Tun 模式**，在核心 DNS 设置启用 `fakedns` 或远程 DoH，仅对国内直连域名（`geosite:cn`）使用国内 DNS。 |
+| **Chrome / Edge / Firefox** | 打开浏览器 **隐私和安全 → 使用安全 DNS**：若已由代理客户端 TUN/Fake-IP 统一接管 DNS，建议关闭浏览器自带 DoH，或显式改为全球公共 DoH，不要选择“使用您当前的服务提供商”。 |
+
+## 同页复测确认
+
+改完配置后回到 [DNS 泄露检测](/dns-leak-test/) 重新检测。页面会自动对比上一次记录并标出已消失的解析器——当列表中不再出现本地宽带运营商、结论转为 **未泄露** 时，说明 DNS 链路已经收口。

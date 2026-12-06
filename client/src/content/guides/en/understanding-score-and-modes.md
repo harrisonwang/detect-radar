@@ -1,8 +1,8 @@
 ---
 guideSlug: "understanding-score-and-modes"
-title: "How Scoring Works: Strict vs. Daily Mode"
-h1: "How to Read Your Score: Strict vs. Daily Mode"
-description: "Transparent breakdown of the 0–100 scoring rules, four dimension caps, five risk levels, and the exact five checks relaxed in Daily mode."
+title: "IP Quality Score Explained: Strict vs. Daily"
+h1: "How Our IP Quality & Consistency Score Works: Strict vs. Daily Mode"
+description: "Transparent 0–100 IP quality and leak scoring rules: DNSBL blocklists, datacenter/proxy flags, fraud score caps, and the 5 checks relaxed in Daily mode."
 tldr: "Scoring starts at 100 with capped deductions across four dimensions, mapped to five risk levels on the home page. A 70-point run can mean harmless locale mismatches or an active leak — always read the specific findings."
 summary: "Full transparent deduction table (0–100), four dimension caps, five risk levels, and the exact 5 checks relaxed in Daily mode."
 category: "scoring"
@@ -12,7 +12,7 @@ locale: "en"
 order: 6
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-02"
+dateModified: "2026-12-06"
 toolHref: "/en/"
 toolLabel: "Inspect Your Score Breakdown"
 relatedSlugs:

@@ -1256,8 +1256,8 @@ export const en = {
   },
   seo: {
     titleSep: ' | ',
-    defaultTitle: 'DetectRadar | IP Reputation, Leak & Fingerprint Test',
-    defaultDescription: 'Check your exit IP reputation (ISP vs. datacenter), timezone and language consistency, DNS/WebRTC/IPv6 leaks, and browser fingerprint with shareable reports.',
+    defaultTitle: 'IP Quality, Leak & Fingerprint Test | DetectRadar',
+    defaultDescription: 'Free IP quality, leak & fingerprint test: check ISP vs. datacenter IP, ASN human traffic, DNS/WebRTC/IPv6 leaks, and timezone match — zero signup needed.',
     defaultHomeFeatures: [
       'Browser timezone vs. exit IP timezone consistency',
       'Browser language vs. exit IP country consistency',
@@ -1284,8 +1284,8 @@ export const en = {
       ],
     },
     webrtc: {
-      title: 'WebRTC Leak Test: Check Public & Local IPs',
-      description: 'Free online WebRTC leak test comparing exposed public STUN ICE candidates, LAN/CGNAT addresses, global IPv6, and mDNS (*.local) privacy against your exit IP.',
+      title: 'WebRTC Leak Test: Check VPN & Proxy IP Leaks',
+      description: 'Instant free WebRTC leak test via our same-domain STUN server. Catch exposed public, LAN, Fake-IP & IPv6 candidates and verify mDNS masking side by side.',
       appName: 'DetectRadar WebRTC Leak Test',
       noscript: 'Please enable JavaScript to run the WebRTC leak test.',
       features: [
@@ -1296,8 +1296,8 @@ export const en = {
       ],
     },
     ipv6: {
-      title: 'IPv6 Leak Test: Compare IPv4 & IPv6 Exits',
-      description: 'Free online IPv6 leak test probing dedicated IPv4-only and IPv6-only endpoints simultaneously to catch ISP IPv6 bypass leaks without relying on browser WebRTC.',
+      title: 'IPv6 Leak Test: Check VPN & Proxy IPv6 Bypass',
+      description: 'Free IPv6 leak test for VPN & proxy setups. Probes real IPv4 and IPv6 exits in parallel — works even with WebRTC off — with local before/after diff.',
       appName: 'DetectRadar IPv6 Leak Test',
       noscript: 'Please enable JavaScript to run the IPv6 leak test.',
       features: [

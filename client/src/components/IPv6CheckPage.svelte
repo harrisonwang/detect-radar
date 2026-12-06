@@ -411,7 +411,7 @@
           <li>{m.ipv6.page.rules[0]}</li>
           <li>{m.ipv6.page.rules[1]}<strong>{statusMap.leaked.title}</strong></li>
           <li>
-            {m.ipv6.page.rules[2]}<strong>{statusMap.clear.title}</strong>{locale === 'en' ? ' — see the ' : '，完整口径见 '}<a href={localePath('/about/#ipv6', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>
+            {m.ipv6.page.rules[2]}<strong>{statusMap.clear.title}</strong>{locale === 'en' ? ' — see ' : '，完整口径见 '}<a href={localePath('/about/#ipv6', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ' or ' : '，修复步骤见 '}<a href={localePath('/guides/fix-ipv6-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'IPv6 fix guide' : 'IPv6 修复指南'}</a>
           </li>
         </ul>
       </aside>

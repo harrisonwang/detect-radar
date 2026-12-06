@@ -1241,8 +1241,8 @@ export const zh = {
   },
   seo: {
     titleSep: '｜',
-    defaultTitle: 'DetectRadar｜网络环境一致性检测：IP、DNS、WebRTC 与指纹自检',
-    defaultDescription: '免费免注册在线检测当前出口 IP（住宅宽带与机房识别）、浏览器时区与语言一致性，同步排查 DNS、WebRTC 与 IPv6 代理泄露及 Canvas/WebGL 指纹异常；展示 Cloudflare Radar 网段人类流量占比并支持本地脱敏生成诊断报告与分享卡片。',
+    defaultTitle: '网络环境检测：免费查出口 IP、DNS/WebRTC/IPv6 泄露｜DetectRadar',
+    defaultDescription: '免费免注册网络环境检测：一键查出口 IP（住宅/机房/ASN 人类流量）、时区语言一致性，以及 DNS、WebRTC、IPv6 泄露与浏览器指纹，支持同页前后复测对比。',
     defaultHomeFeatures: [
       '浏览器时区↔IP 时区一致性',
       '系统语言↔IP 国家常用语一致性',
@@ -1270,8 +1270,8 @@ export const zh = {
       ],
     },
     webrtc: {
-      title: 'WebRTC 泄露检测：查看浏览器暴露的公网与内网 IP',
-      description: '免费在线 WebRTC 泄露检测：在浏览器本地通过 STUN ICE 采集公网与内网候选地址并与当前出口 IP 比对，清晰呈现局域网、CGNAT、Fake-IP 暴露、全局 IPv6 及 mDNS（*.local）隐私保护状态，支持改配置后在当前浏览器同页复测对比。',
+      title: 'WebRTC 泄露检测：免费测浏览器真实公网与内网 IP',
+      description: '免费在线 WebRTC 泄露检测：自建同域 STUN 实测浏览器暴露的公网/局域网 IP、Fake-IP 与 mDNS 隐藏状态，支持改配置后同页前后对比。',
       appName: 'DetectRadar WebRTC 泄露检测',
       noscript: '请启用 JavaScript 后再检测 WebRTC。',
       features: [
@@ -1283,7 +1283,7 @@ export const zh = {
     },
     ipv6: {
       title: 'IPv6 泄露检测：核对 IPv4 与 IPv6 出口是否一致',
-      description: '免费在线 IPv6 泄露检测：并发探测纯 IPv4（4.detectradar.com）与纯 IPv6（6.detectradar.com）真实出口，不依赖 WebRTC 即可排查代理仅接管 IPv4 导致的本机运营商 IPv6 旁路直连泄露，并支持改配置后同页复测对比。',
+      description: '免费在线 IPv6 泄露检测：并发实测纯 IPv4 与纯 IPv6 真实出口，不依赖 WebRTC 即可排查代理旁路直连泄露，支持同页前后复测对比。',
       appName: 'DetectRadar IPv6 泄露检测',
       noscript: '请启用 JavaScript 后再检测 IPv6。',
       features: [

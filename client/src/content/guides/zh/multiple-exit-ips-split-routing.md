@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 5
 ogImage: "/og-split.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-03"
+dateModified: "2026-12-06"
 toolHref: "/split-routing-test/"
 toolLabel: "查看 35 站分流拓扑图"
 relatedSlugs:

@@ -1,58 +1,77 @@
 # DetectRadar
 
-**免费、免注册的网络环境一致性与代理泄露检测工具。** 核对当前出口 IP（普通宽带 / 机房）、浏览器时区与语言一致性，检查 DNS、WebRTC 与 IPv6 泄露、多站出口分流及浏览器指纹，生成可对比、可分享的诊断报告。
+**English** · [简体中文](./README_zh.md)
 
-[在线体验](https://detectradar.com/) · [English](https://detectradar.com/en/) · [DNS 泄露](https://detectradar.com/dns-leak-test/) · [WebRTC 泄露](https://detectradar.com/webrtc-leak-test/) · [IPv6 泄露](https://detectradar.com/ipv6-leak-test/) · [出口分流](https://detectradar.com/split-routing-test/) · [排障指南](https://detectradar.com/guides/) · [访客卡片 / API](https://detectradar.com/card/) · [macOS 版](https://detectradar.com/macos/) · [检测说明](https://detectradar.com/about/) · [隐私政策](https://detectradar.com/privacy/)
+**Free, zero-signup network consistency, proxy leak, and browser environment diagnostics.** Inspect your live exit IP (residential ISP vs. datacenter/hosting), Cloudflare Radar 30-day ASN human traffic ratio, DNS / WebRTC / dual-stack IPv6 leaks, multi-target split routing, and browser timezone/language/fingerprint consistency—with side-by-side before/after comparison and privacy-masked sharing.
 
-![DetectRadar：网络环境一致性检测](client/public/og-default.png)
+[Live Tool](https://detectradar.com/en/) · [DNS Leak Test](https://detectradar.com/en/dns-leak-test/) · [WebRTC Leak Test](https://detectradar.com/en/webrtc-leak-test/) · [IPv6 Leak Test](https://detectradar.com/en/ipv6-leak-test/) · [Split Routing](https://detectradar.com/en/split-routing-test/) · [Guides](https://detectradar.com/en/guides/) · [2026 Benchmark](https://detectradar.com/en/guides/exit-ip-leak-benchmark-2026/) · [IP Card & API](https://detectradar.com/en/card/) · [macOS App](https://detectradar.com/en/macos/) · [How It Works](https://detectradar.com/en/about/) · [Privacy](https://detectradar.com/en/privacy/)
 
-## 核心功能
+![DetectRadar — Network Consistency & Leak Diagnostics](client/public/og-default-en.png)
 
-- **综合环境检测（严格模式 / 日常模式）**：核对出口 IP 归属地、ASN、运营商、住宅/机房属性、Cloudflare Radar 近 30 天网段人类流量占比、公开黑名单与代理端口，并比对浏览器时区、语言及 Canvas / Audio / WebGL 指纹与自动化标记，支持浏览器与终端出口实时对照。
-- **四大独立专项页**：自建权威 DNS（CoreDNS + DNSTap）检测、同域自建 UDP STUN（`:3478`）WebRTC 候选归属与反向分流识别、独立纯 IPv4 / IPv6（`4.` / `6.`）双栈旁路检测，以及覆盖 35 个常用站点/AI 服务的出口分流拓扑检测。
-- **排障指南（中英双语）**：独立的 [`/guides/`](https://detectradar.com/guides/) 排障目录，针对 AI 终端与浏览器出口不一致、时区/语言偏差、机房与住宅 IP 判定差异、WebRTC 泄露、多国出口分流与评分口径提供按客户端拆解的排查步骤。
-- **动态访客 SVG 卡片 & 免 Key 开放 API**：[`/card/`](https://detectradar.com/card/) 提供实时渲染访客当前出口的 SVG 卡片（`GET /api/v1/card.svg`，支持深浅主题、紧凑模式、IP 打码与 Markdown / BBCode / HTML 一键复制），并开放免 Key 只读 JSON 接口 `GET /api/v1/ip`（含 `4.` / `6.` 双栈、`human_ratio` 与估算 MTU）。
-- **终端与 AI 助手自检**：终端直接运行 `curl -s https://detectradar.com` 查看出口卡片（支持 `?format=md` / `?format=bbcode`），或将 [`SKILL.md`](https://detectradar.com/SKILL.md) 提供给 Claude Code / Codex / Antigravity 自动排查终端网络。
-- **桌面与代理客户端伴侣**：提供原生 macOS 状态栏应用 [DetectRadarBar](macos/README.md) 以及 [Surge / Stash / Loon 面板模块](modules/README.md)。
-- **脱敏分享**：支持一键复制脱敏摘要 / Markdown / BBCode 或本地生成 Canvas 分享图（桌面横版 / 移动 4:5 竖版自动适配），自动对完整 IP 打码。
+## Key Capabilities
 
-### 动态访客出口卡片示例
+- **Composite Environment Diagnostics (Strict & Daily Modes)**: Evaluates exit IP geolocation, ASN, operator, residential ISP vs. hosting/datacenter (`DCH`) classification, Cloudflare Radar 30-day ASN HTTP human traffic ratio, public DNSBLs, and proxy port signals alongside browser timezone, locale, Canvas / Audio / WebGL consistency, automation flags, and live browser-vs-terminal pairing.
+- **Four Standalone Leak & Routing Checkers**:
+  - [DNS Leak Test](https://detectradar.com/en/dns-leak-test/) — Self-hosted authoritative DNS (`CoreDNS` + `DNSTap`) observing actual recursive resolvers without false-alarming on public Anycast DNS.
+  - [WebRTC Leak Test](https://detectradar.com/en/webrtc-leak-test/) — Same-domain UDP STUN (`:3478`) inspecting public ICE candidates and reverse split-tunnel mismatches.
+  - [IPv6 Leak Test](https://detectradar.com/en/ipv6-leak-test/) — Dedicated single-stack `4.` / `6.` endpoints catching dual-stack ISP bypasses behind IPv4-only tunnels.
+  - [Split Routing Test](https://detectradar.com/en/split-routing-test/) — Client-side egress topology matrix across 35 common global, regional, and AI endpoints.
+- **Bilingual Troubleshooting Guides & Empirical Data**: Step-by-step client fixes under [`/en/guides/`](https://detectradar.com/en/guides/) covering [DNS leaks](https://detectradar.com/en/guides/fix-dns-leak/), [IPv6 leaks](https://detectradar.com/en/guides/fix-ipv6-leak/), [WebRTC leaks](https://detectradar.com/en/guides/fix-webrtc-leak/), [AI terminal exit mismatches](https://detectradar.com/en/guides/ai-terminal-exit-mismatch/), [timezone/language alignment](https://detectradar.com/en/guides/timezone-language-mismatch/), and the [2026 Exit IP, ASN & Proxy Leak Benchmark (22,909 anonymized scans)](https://detectradar.com/en/guides/exit-ip-leak-benchmark-2026/).
+- **Live Visitor SVG Card & Zero-Key Read-Only API**: [`/en/card/`](https://detectradar.com/en/card/) renders a real-time visitor exit SVG badge (`GET /api/v1/card.svg`, supporting dark/light themes, compact layout, IP masking, and Markdown / BBCode / HTML snippets) plus a free, no-key JSON API (`GET /api/v1/ip` across default, `4.`, and `6.` endpoints with `human_ratio` and estimated TCP MTU).
+- **Terminal CLI & AI Coding Agent Self-Check**: Run `curl -s https://detectradar.com/en/` in any terminal (supports `?format=md` and `?format=bbcode`), or point Claude Code, Codex, or Antigravity to [`SKILL.md`](https://detectradar.com/en/SKILL.md) (`client/public/en/SKILL.md`) for automated zero-install terminal routing diagnostics.
+- **Native macOS Menu Bar Companion & Proxy Panel Modules**: Includes **[DetectRadarBar](macos/README.en.md)** (pure Swift 6 + AppKit, zero third-party dependencies, displaying live exit IP, `DCH / RES / ISP / MOB` network badge, `TUN / PAC / System Proxy` routing state, IPv6 leak alerts, and on-demand Claude / OpenAI / Gemini reachability) plus [Surge / Stash / Loon modules](modules/README.md).
 
-[![DetectRadar 动态访客出口卡片](https://detectradar.com/api/v1/card.svg?lang=zh&mask=1)](https://detectradar.com/card/)
+### Live Visitor Exit Card Example
 
-> 在个人博客、论坛签名档或文档中直接嵌入上方 SVG 即可按访客当前出口实时渲染（GitHub README 经 Camo 代理中转时会显示 GitHub 代理节点出口）。自定义深浅色、紧凑版式与展示字段见 [`detectradar.com/card/`](https://detectradar.com/card/)。
+[![DetectRadar Live Visitor Exit Card](https://detectradar.com/api/v1/card.svg?lang=en&mask=1)](https://detectradar.com/en/card/)
 
-## 能力边界与隐私
+> Embed the SVG above in personal blogs, forum signatures, or documentation to render each visitor's live exit connection on the fly (when viewed inside GitHub READMEs, GitHub's Camo image proxy displays GitHub's proxy egress). Customize theme, layout, and fields at [`detectradar.com/en/card/`](https://detectradar.com/en/card/).
 
-- 仅观测发起请求的当前连接，不支持查询任意第三方 IP。
-- “未见明显异常”仅表示本次各项信号自洽且未发现泄露，不保证目标网站不会风控；本站不提供代理或改指纹服务。
-- Canvas 绘图结果在浏览器本地计算为不可逆哈希后提交（不上传原始画面），Audio 仅核对原生接口是否被改写，WebGL 仅提交显卡渲染器型号用于核对操作系统，分享图在本地生成；详见[检测说明](https://detectradar.com/about/)与[隐私政策](https://detectradar.com/privacy/)。
+## Scope, Non-Goals & Privacy
 
-## 项目结构
+- **Current connection only**: DetectRadar only inspects the connection initiating the request; querying arbitrary third-party IP addresses is not supported.
+- **No anti-ban / risk-control guarantees**: "No obvious issues" only means observed network and browser signals are internally consistent with no detected leaks during this run—never a guarantee against any third-party platform's internal fraud or account checks. DetectRadar does not sell proxies, VPNs, or fingerprint-spoofing tools.
+- **Privacy by design**: Canvas rendering is reduced locally to an irreversible hash before transmission (raw pixel data is never uploaded), Audio checks only verify native interface integrity, WebGL reads only renderer strings for OS alignment, and share cards are rendered locally with IPs masked by default. Full details in [How It Works](https://detectradar.com/en/about/) and [Privacy Policy](https://detectradar.com/en/privacy/).
 
-| 目录 | 说明 |
+## Repository Structure
+
+| Directory | Description |
 | --- | --- |
-| `client/` | Astro 5 + Svelte 5 + Tailwind CSS v4 静态前端 |
-| `server/` | Go + Fiber 后端，负责出口 IP 识别、一致性评估、泄露复核与评分 |
-| `crawler/` | 爬虫工具集（`crawler/cloud-ip/` 云厂商与机房 IP 段抓取，`crawler/catalog/` 运营商 ASN/别名/地名增量同步），产出 `hosting.db` 与 MMDB，见 [crawler/cloud-ip/README.md](crawler/cloud-ip/README.md) |
-| `macos/` | 原生 Swift 6 + AppKit macOS 顶部状态栏伴侣（DetectRadarBar），见 [macos/README.md](macos/README.md) |
-| `modules/` | Surge / Stash / Loon 代理面板模块，见 [modules/README.md](modules/README.md) |
-| `deploy/` | Docker Compose、Nginx 与 CoreDNS 部署模板，见 [deploy/README.md](deploy/README.md) |
+| `client/` | Astro 5 + Svelte 5 + Tailwind CSS v4 static frontend (bilingual `zh` / `en`, `SKILL.md`, `llms.txt`) |
+| `server/` | Go + Fiber backend handling exit IP intelligence, consistency evaluation, authoritative DNS/STUN leak verification, and scoring |
+| `crawler/` | Data pipeline (`crawler/cloud-ip/` cloud/datacenter CIDR crawler, `crawler/catalog/` ASN/alias/geo incremental sync) building `hosting.db` and MMDBs — see [crawler/cloud-ip/README.en.md](crawler/cloud-ip/README.en.md) |
+| `macos/` | **DetectRadarBar** — native Swift 6 + AppKit macOS 13+ menu bar app — see [macos/README.en.md](macos/README.en.md) |
+| `modules/` | Surge (`.sgmodule`), Stash (`.stoverride`), and Loon (`.plugin`) panel modules — see [modules/README.md](modules/README.md) |
+| `deploy/` | Docker Compose, Nginx, and CoreDNS production deployment templates — see [deploy/README.md](deploy/README.md) |
 
-## 快速开始
+## Quick Start
 
-### 终端与开放 API 快速查看当前出口
+### 1. Terminal CLI & Read-Only JSON API
 
 ```bash
-curl -s https://detectradar.com
-curl -s https://4.detectradar.com
-curl -s https://6.detectradar.com
-curl -s https://detectradar.com/api/v1/ip
+curl -s https://detectradar.com/en/
+curl -s https://4.detectradar.com/en/
+curl -s https://6.detectradar.com/en/
+curl -s "https://detectradar.com/api/v1/ip?lang=en"
 ```
 
-### Docker 自托管部署
+### 2. macOS Menu Bar App (`DetectRadarBar`)
 
-准备一台公网 Linux 服务器，放行 TCP `80`、`443`、TCP/UDP `53` 与 UDP `3478` 端口；域名托管在 Cloudflare（关闭橙云 Proxy），准备具备 `Zone DNS Edit` 和 `Zone Read` 权限的 API 令牌（`CF_Token`）：
+Install via Homebrew Cask (or download the Universal `.dmg` from [GitHub Releases](https://github.com/harrisonwang/detect-radar/releases)):
+
+```bash
+brew install --cask harrisonwang/tap/detectradar-bar
+```
+
+Or build from source on macOS 13+ with Xcode Command Line Tools (`swift` 6.0+):
+
+```bash
+cd macos && ./scripts/build-app.sh && open dist/DetectRadarBar.app
+```
+
+### 3. Self-Hosted Docker Deployment
+
+Prepare a public Linux host with TCP `80`, `443`, TCP/UDP `53`, and UDP `3478` open; manage DNS on Cloudflare (**with orange-cloud proxy disabled**) and create an API token (`CF_Token`) with `Zone DNS Edit` and `Zone Read` permissions:
 
 ```bash
 mkdir detect-radar && cd detect-radar
@@ -60,21 +79,21 @@ curl -fsSLO https://raw.githubusercontent.com/harrisonwang/detect-radar/main/dep
 curl -fsSL https://raw.githubusercontent.com/harrisonwang/detect-radar/main/deploy/.env.example -o .env
 
 chmod 600 .env
-vi .env    # 填写 DOMAIN、CF_Token 和 ACME_EMAIL
+vi .env    # Set DOMAIN, CF_Token, and ACME_EMAIL
 docker compose up -d
 ```
 
-详细维护与排查见 [deploy/README.md](deploy/README.md)；反馈邮件通知等可选配置见 [server/configs/config.yaml.example](server/configs/config.yaml.example)。
+See [deploy/README.md](deploy/README.md) for operations and troubleshooting, and [server/configs/config.yaml.example](server/configs/config.yaml.example) for optional settings.
 
-### 本地开发
+### 4. Local Development
 
-后端运行前需在 `server/data/` 准备地理/ASN 与机房数据库：
+Prepare GeoIP / ASN and hosting databases under `server/data/` before starting the backend:
 
 ```bash
-# 后端
+# Backend (Go)
 cd server && cp configs/config.yaml.example configs/config.yaml && make run
 
-# 前端（另开终端，默认调用 http://127.0.0.1:8080，可用 PUBLIC_API_BASE 覆盖）
+# Frontend (separate terminal; defaults to http://127.0.0.1:8080, override with PUBLIC_API_BASE)
 cd client && npm install && npm run dev
 ```
 

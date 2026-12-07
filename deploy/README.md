@@ -1,25 +1,22 @@
-# 使用 Docker 部署 DetectRadar
+# Self-Hosting DetectRadar with Docker
 
-DetectRadar 可以通过 Docker Compose 启动网站、API、DNS 服务和 HTTPS 证书服务。
+**English** · [简体中文](./README_zh.md)
 
-## 部署前准备
+Deploy the DetectRadar web frontend, Go API, authoritative DNS (`CoreDNS` + `DNSTap`), same-domain UDP STUN (`:3478`), and automated ACME TLS certificates with Docker Compose.
 
-需要准备：
+## Prerequisites
 
-- Linux 服务器和公网 IP；
-- TCP 80、443，TCP/UDP 53，以及 UDP 3478（自建同域 WebRTC STUN）端口；
-- 一个托管在 Cloudflare 的域名；
-- Docker Engine 和 Docker Compose；
-- 一个 Cloudflare API 令牌。
+- A public Linux server (IPv4 + optional IPv6);
+- Open inbound ports: TCP `80`, `443`, TCP/UDP `53`, and UDP `3478` (same-domain WebRTC STUN);
+- A domain managed on Cloudflare (**with orange-cloud proxy disabled**);
+- Docker Engine and Docker Compose;
+- A Cloudflare API token (`CF_Token`) with:
+  - `Zone` → `DNS` → `Edit`
+  - `Zone` → `Zone` → `Read`
 
-API 令牌需要具备以下权限：
+> **Host networking required**: The stack runs with `network_mode: host` so Nginx/Go observe the real client IP (and TCP `rtt`/`mss`) and CoreDNS binds port `53` directly. Run Docker as root—do not switch to rootless Docker or bridge networking.
 
-- Zone → DNS → Edit
-- Zone → Zone → Read
-
-项目使用 Docker 的主机网络模式（host）。这样 API 才能获取真实客户端 IP，DNS 服务也能直接监听 53 端口。请使用 root 权限运行 Docker，不要改成 rootless Docker 或 bridge 网络。
-
-## 开始部署
+## Quick Deployment
 
 ```bash
 mkdir detect-radar
@@ -33,73 +30,67 @@ vi .env
 docker compose up -d
 ```
 
-`.env` 中必须填写：
+Required fields in `.env`:
 
 ```dotenv
-DOMAIN=你的域名
-CF_Token=Cloudflare API 令牌
-ACME_EMAIL=你的邮箱
+DOMAIN=your-domain.example
+CF_Token=your_cloudflare_api_token
+ACME_EMAIL=you@example.com
 ```
 
-非正式主站的测试或验证子域请在 `.env` 中额外设置 `ROBOTS_NOINDEX=1`，由 Nginx 对全站响应下发 `X-Robots-Tag: noindex, nofollow`。
+For non-production staging or preview subdomains, also set `ROBOTS_NOINDEX=1` in `.env` so Nginx emits `X-Robots-Tag: noindex, nofollow` across all responses.
 
-首次启动会自动完成以下工作：
+On first boot, the `setup` entrypoint automatically:
 
-- 创建或更新 Cloudflare DNS 记录（主域、`4.`/`6.` 双栈探测子域及 `leak.` 委派）；
-- 生成 API、nginx 和 DNS 配置；
-- 启动网站、API 与同域 UDP STUN 服务；
-- 由 acme 服务申请 HTTPS 证书；
-- 启动云厂商 IP 与网络目录数据更新服务（`crawler/`）。
+- Creates or updates DNS records on Cloudflare (`proxied: false` on root, `4.` / `6.` dual-stack subdomains, and `leak.` NS delegation);
+- Renders API, Nginx, and CoreDNS configs;
+- Starts the static site, Go API, and UDP `:3478` STUN listener;
+- Issues Let's Encrypt TLS certificates via DNS-01 (`acme.sh`);
+- Starts scheduled cloud IP & ASN catalog crawlers (`crawler/`).
 
-首次申请证书和等待 DNS 生效可能需要几分钟。
+Initial DNS propagation and certificate issuance may take a few minutes.
 
-## 检查服务
+## Verification
 
-查看容器状态：
+Check container status and API logs:
 
 ```bash
 docker compose ps
-```
-
-查看 API 日志：
-
-```bash
 docker compose logs --tail=100 server
 ```
 
-检查网站：
+Verify HTTP health and authoritative DNS delegation:
 
 ```bash
-curl https://你的域名/health
+curl https://your-domain.example/health
+dig NS leak.your-domain.example @1.1.1.1
+dig A test.leak.your-domain.example @<YOUR_SERVER_IPV4>
 ```
 
-检查 DNS：
+Once healthy, open `https://your-domain.example` in a browser and run a full scan.
 
-```bash
-dig NS leak.你的域名 @1.1.1.1
-dig A test.leak.你的域名 @你的服务器IP
-```
+## Updating Config & Images
 
-确认服务正常后，用浏览器打开网站并完成一次扫描。
-
-## 更新配置和镜像
-
-修改 `.env` 后执行：
+After editing `.env`:
 
 ```bash
 docker compose up -d
 docker compose restart server coredns web
 ```
 
-更新镜像：
+Pull and roll out newer container images:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-查看证书状态：
+Inspect ACME certificate renewal state:
 
 ```bash
 docker compose exec acme acme.sh --list
 ```
+
+## License
+
+[MIT](../LICENSE)

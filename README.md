@@ -19,7 +19,7 @@
 - **Bilingual Troubleshooting Guides & Empirical Data**: Step-by-step client fixes under [`/en/guides/`](https://detectradar.com/en/guides/) covering [DNS leaks](https://detectradar.com/en/guides/fix-dns-leak/), [IPv6 leaks](https://detectradar.com/en/guides/fix-ipv6-leak/), [WebRTC leaks](https://detectradar.com/en/guides/fix-webrtc-leak/), [AI terminal exit mismatches](https://detectradar.com/en/guides/ai-terminal-exit-mismatch/), [timezone/language alignment](https://detectradar.com/en/guides/timezone-language-mismatch/), and the [2026 Exit IP, ASN & Proxy Leak Benchmark (22,909 anonymized scans)](https://detectradar.com/en/guides/exit-ip-leak-benchmark-2026/).
 - **Live Visitor SVG Card & Zero-Key Read-Only API**: [`/en/card/`](https://detectradar.com/en/card/) renders a real-time visitor exit SVG badge (`GET /api/v1/card.svg`, supporting dark/light themes, compact layout, IP masking, and Markdown / BBCode / HTML snippets) plus a free, no-key JSON API (`GET /api/v1/ip` across default, `4.`, and `6.` endpoints with `human_ratio` and estimated TCP MTU).
 - **Terminal CLI & AI Coding Agent Self-Check**: Run `curl -s https://detectradar.com/en/` in any terminal (supports `?format=md` and `?format=bbcode`), or point Claude Code, Codex, or Antigravity to [`SKILL.md`](https://detectradar.com/en/SKILL.md) (`client/public/en/SKILL.md`) for automated zero-install terminal routing diagnostics.
-- **Native macOS Menu Bar Companion & Proxy Panel Modules**: Includes **[DetectRadarBar](macos/README.en.md)** (pure Swift 6 + AppKit, zero third-party dependencies, displaying live exit IP, `DCH / RES / ISP / MOB` network badge, `TUN / PAC / System Proxy` routing state, IPv6 leak alerts, and on-demand Claude / OpenAI / Gemini reachability) plus [Surge / Stash / Loon modules](modules/README.md).
+- **Native macOS Menu Bar Companion & Proxy Panel Modules**: Includes **[DetectRadarBar](macos/README.md)** (pure Swift 6 + AppKit, zero third-party dependencies, displaying live exit IP, `DCH / RES / ISP / MOB` network badge, `TUN / PAC / System Proxy` routing state, IPv6 leak alerts, and on-demand Claude / OpenAI / Gemini reachability) plus [Surge / Stash / Loon modules](modules/README.md).
 
 ### Live Visitor Exit Card Example
 
@@ -39,8 +39,8 @@
 | --- | --- |
 | `client/` | Astro 5 + Svelte 5 + Tailwind CSS v4 static frontend (bilingual `zh` / `en`, `SKILL.md`, `llms.txt`) |
 | `server/` | Go + Fiber backend handling exit IP intelligence, consistency evaluation, authoritative DNS/STUN leak verification, and scoring |
-| `crawler/` | Data pipeline (`crawler/cloud-ip/` cloud/datacenter CIDR crawler, `crawler/catalog/` ASN/alias/geo incremental sync) building `hosting.db` and MMDBs — see [crawler/cloud-ip/README.en.md](crawler/cloud-ip/README.en.md) |
-| `macos/` | **DetectRadarBar** — native Swift 6 + AppKit macOS 13+ menu bar app — see [macos/README.en.md](macos/README.en.md) |
+| `crawler/` | Data pipeline (`crawler/cloud-ip/` cloud/datacenter CIDR crawler, `crawler/catalog/` ASN/alias/geo incremental sync) building `hosting.db` and MMDBs — see [crawler/cloud-ip/README.md](crawler/cloud-ip/README.md) |
+| `macos/` | **DetectRadarBar** — native Swift 6 + AppKit macOS 13+ menu bar app — see [macos/README.md](macos/README.md) |
 | `modules/` | Surge (`.sgmodule`), Stash (`.stoverride`), and Loon (`.plugin`) panel modules — see [modules/README.md](modules/README.md) |
 | `deploy/` | Docker Compose, Nginx, and CoreDNS production deployment templates — see [deploy/README.md](deploy/README.md) |
 

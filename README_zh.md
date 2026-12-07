@@ -19,7 +19,7 @@
 - **双语排障指南与实测基准报告**：独立的 [`/guides/`](https://detectradar.com/guides/) 排障目录，提供 [DNS 泄露修复](https://detectradar.com/guides/fix-dns-leak/)、[IPv6 泄露修复](https://detectradar.com/guides/fix-ipv6-leak/)、[WebRTC 泄露修复](https://detectradar.com/guides/fix-webrtc-leak/)、[AI 终端与浏览器出口不一致](https://detectradar.com/guides/ai-terminal-exit-mismatch/)、[时区与语言偏差](https://detectradar.com/guides/timezone-language-mismatch/) 按客户端拆解的排查步骤，以及基于真实匿名样本的 [2026 出口 IP、ASN 与代理泄露实测基准报告（22,909 次扫描）](https://detectradar.com/guides/exit-ip-leak-benchmark-2026/)。
 - **动态访客 SVG 卡片 & 免 Key 开放 API**：[`/card/`](https://detectradar.com/card/) 提供实时渲染访客当前出口的 SVG 卡片（`GET /api/v1/card.svg`，支持深浅主题、紧凑模式、IP 打码与 Markdown / BBCode / HTML 一键复制），并开放免 Key 只读 JSON 接口 `GET /api/v1/ip`（含 `4.` / `6.` 双栈、`human_ratio` 与估算 TCP MTU）。
 - **终端与 AI 编程助手自检**：终端直接运行 `curl -s https://detectradar.com` 查看出口卡片（支持 `?format=md` / `?format=bbcode`），或将 [`SKILL.md`](https://detectradar.com/SKILL.md)（`client/public/SKILL.md`）提供给 Claude Code / Codex / Antigravity 自动排查终端代理路由。
-- **原生 macOS 状态栏应用与代理面板模块**：提供原生 macOS 13+ 状态栏伴侣 **[DetectRadarBar](macos/README.md)**（纯 Swift 6 + AppKit、零第三方依赖，常驻显示出口 IP 与 `DCH / RES / ISP / MOB` 类型简码、`TUN / PAC / 系统代理` 路由状态、IPv6 泄露提醒及按需 Claude / OpenAI / Gemini 接口连通性检测），以及 [Surge / Stash / Loon 面板模块](modules/README.md)。
+- **原生 macOS 状态栏应用与代理面板模块**：提供原生 macOS 13+ 状态栏伴侣 **[DetectRadarBar](macos/README_zh.md)**（纯 Swift 6 + AppKit、零第三方依赖，常驻显示出口 IP 与 `DCH / RES / ISP / MOB` 类型简码、`TUN / PAC / 系统代理` 路由状态、IPv6 泄露提醒及按需 Claude / OpenAI / Gemini 接口连通性检测），以及 [Surge / Stash / Loon 面板模块](modules/README_zh.md)。
 
 ### 动态访客出口卡片示例
 
@@ -39,10 +39,10 @@
 | --- | --- |
 | `client/` | Astro 5 + Svelte 5 + Tailwind CSS v4 静态前端（中英双语、`SKILL.md`、`llms.txt`） |
 | `server/` | Go + Fiber 后端，负责出口 IP 识别、一致性评估、权威 DNS / STUN 泄露复核与评分 |
-| `crawler/` | 爬虫工具集（`crawler/cloud-ip/` 云厂商与机房 IP 段抓取，`crawler/catalog/` 运营商 ASN/别名/地名增量同步），产出 `hosting.db` 与 MMDB，见 [crawler/cloud-ip/README.md](crawler/cloud-ip/README.md) |
-| `macos/` | **DetectRadarBar** — 原生 Swift 6 + AppKit macOS 13+ 顶部状态栏伴侣，见 [macos/README.md](macos/README.md) |
-| `modules/` | Surge（`.sgmodule`）、Stash（`.stoverride`）与 Loon（`.plugin`）代理面板模块，见 [modules/README.md](modules/README.md) |
-| `deploy/` | Docker Compose、Nginx 与 CoreDNS 生产部署模板，见 [deploy/README.md](deploy/README.md) |
+| `crawler/` | 爬虫工具集（`crawler/cloud-ip/` 云厂商与机房 IP 段抓取，`crawler/catalog/` 运营商 ASN/别名/地名增量同步），产出 `hosting.db` 与 MMDB，见 [crawler/cloud-ip/README_zh.md](crawler/cloud-ip/README_zh.md) |
+| `macos/` | **DetectRadarBar** — 原生 Swift 6 + AppKit macOS 13+ 顶部状态栏伴侣，见 [macos/README_zh.md](macos/README_zh.md) |
+| `modules/` | Surge（`.sgmodule`）、Stash（`.stoverride`）与 Loon（`.plugin`）代理面板模块，见 [modules/README_zh.md](modules/README_zh.md) |
+| `deploy/` | Docker Compose、Nginx 与 CoreDNS 生产部署模板，见 [deploy/README_zh.md](deploy/README_zh.md) |
 
 ## 快速开始
 
@@ -83,7 +83,7 @@ vi .env    # 填写 DOMAIN、CF_Token 和 ACME_EMAIL
 docker compose up -d
 ```
 
-详细维护与排查见 [deploy/README.md](deploy/README.md)；反馈邮件通知等可选配置见 [server/configs/config.yaml.example](server/configs/config.yaml.example)。
+详细维护与排查见 [deploy/README_zh.md](deploy/README_zh.md)；反馈邮件通知等可选配置见 [server/configs/config.yaml.example](server/configs/config.yaml.example)。
 
 ### 4. 本地开发
 

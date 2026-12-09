@@ -4,6 +4,24 @@ import (
 	"time"
 )
 
+type UsageType string
+
+const (
+	UsageTypeISP     UsageType = "isp"
+	UsageTypeHosting UsageType = "hosting"
+	UsageTypeUnknown UsageType = "unknown"
+	UsageTypePrivate UsageType = "private"
+)
+
+func (u UsageType) IsValidPublic() bool {
+	switch u {
+	case UsageTypeISP, UsageTypeHosting, UsageTypeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 type LocalizedGeo struct {
 	CountryName string `json:"country_name,omitempty"`
 	Region      string `json:"region,omitempty"`
@@ -47,7 +65,7 @@ type IPIntel struct {
 	IsMobile           bool `json:"is_mobile"`
 	IsAnonymous        bool `json:"is_anonymous"`
 
-	UsageType     string   `json:"usage_type"`
+	UsageType     UsageType `json:"usage_type"`
 	UsageTypeRaw  string   `json:"usage_type_raw,omitempty"`
 	Confidence    int      `json:"confidence,omitempty"`
 	DetectMethod  string   `json:"detect_method,omitempty"`
@@ -66,33 +84,33 @@ func (i *IPIntel) HasProxy() bool {
 	return i.IsVPN || i.IsProxy || i.IsResidentialProxy || i.IsTor || i.IsRelay || i.IsAnonymous
 }
 
-func (i *IPIntel) InferUsageType() string {
+func (i *IPIntel) InferUsageType() UsageType {
 	if i.IsHosting {
-		return "hosting"
+		return UsageTypeHosting
 	}
 	if i.IsMobile {
-		return "isp"
+		return UsageTypeISP
 	}
 
 	if i.UsageTypeRaw != "" {
 		switch i.UsageTypeRaw {
 		case "isp", "mobile", "residential", "satellite", "business", "education", "government":
-			return "isp"
+			return UsageTypeISP
 		case "hosting", "datacenter":
-			return "hosting"
+			return UsageTypeHosting
 		}
 	}
 
 	if i.UsageType != "" {
 		switch i.UsageType {
-		case "isp", "mobile", "residential", "satellite", "business", "education", "government":
-			return "isp"
-		case "hosting", "datacenter":
-			return "hosting"
+		case UsageTypeISP, "mobile", "residential", "satellite", "business", "education", "government":
+			return UsageTypeISP
+		case UsageTypeHosting, "datacenter":
+			return UsageTypeHosting
 		}
 	}
 
-	return "unknown"
+	return UsageTypeUnknown
 }
 
 func (i *IPIntel) EffectiveIPType() string {

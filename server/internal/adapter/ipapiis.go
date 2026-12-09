@@ -178,13 +178,13 @@ func (a *IPAPIISAdapter) transform(resp *ipapisResponse) *model.IPIntel {
 	return intel
 }
 
-func (a *IPAPIISAdapter) mapUsageType(t string) string {
+func (a *IPAPIISAdapter) mapUsageType(t string) model.UsageType {
 	switch t {
 	case "isp", "business", "education", "government":
-		return "isp"
+		return model.UsageTypeISP
 	case "hosting", "datacenter":
-		return "hosting"
+		return model.UsageTypeHosting
 	default:
-		return "unknown"
+		return model.UsageTypeUnknown
 	}
 }

@@ -39,7 +39,7 @@ type CompareEndpoint struct {
 	ISP         string                   `json:"isp,omitempty"`
 	Org         string                   `json:"org,omitempty"`
 	ASN          string                   `json:"asn,omitempty"`
-	UsageType    string                   `json:"usage_type"`
+	UsageType    model.UsageType          `json:"usage_type"`
 	UsageTypeRaw string                   `json:"usage_type_raw,omitempty"`
 	IsHosting    bool                     `json:"is_hosting,omitempty"`
 	IsMobile     bool                     `json:"is_mobile,omitempty"`

@@ -95,7 +95,7 @@ ${ROBOTS_NOINDEX_HEADER}
         proxy_set_header X-Forwarded-Host $host;
 
         # 出口 IP↔本机的 TCP 往返时延（µs）。真值只有持有客户端连接的 nginx 看得见；
-        # proxy_set_header 会覆写客户端自带的同名头，杜绝伪造。见 docs/rtt-phase1.md。
+        # proxy_set_header 会覆写客户端自带的同名头，杜绝伪造。见 server/internal/service/rtt.go。
         proxy_set_header X-TCP-RTT    $tcpinfo_rtt;
         proxy_set_header X-TCP-RTTVAR $tcpinfo_rttvar;
         proxy_set_header X-Client-Port $remote_port;

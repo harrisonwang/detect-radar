@@ -17,6 +17,9 @@ export interface TCPConnectionInfo {
   characteristic?: ConnectionCharacteristic;
 }
 
+export type PublicUsageType = 'isp' | 'hosting' | 'unknown';
+export type UsageType = PublicUsageType | 'private';
+
 export interface NetworkIdentity {
   ip: string;
   country: string;
@@ -30,7 +33,7 @@ export interface NetworkIdentity {
   org?: string;
   isp?: string;
   fraud_score?: number;
-  usage_type: string;
+  usage_type: UsageType;
   usage_type_raw?: string;
   confidence?: number;
   detect_method?: string;
@@ -401,7 +404,7 @@ export interface CompareEndpoint {
   isp?: string;
   org?: string;
   asn?: string;
-  usage_type: string;
+  usage_type: UsageType;
   usage_type_raw?: string;
   is_hosting?: boolean;
   is_mobile?: boolean;

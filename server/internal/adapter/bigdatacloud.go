@@ -112,19 +112,19 @@ func (a *BigDataCloudAdapter) transform(resp *bdcResponse) *model.IPIntel {
 	return intel
 }
 
-func (a *BigDataCloudAdapter) inferUsageType(resp *bdcResponse) (string, string) {
+func (a *BigDataCloudAdapter) inferUsageType(resp *bdcResponse) (model.UsageType, string) {
 	h := resp.HazardReport
 	if h.IsHostingAsn || h.HostingLikelihood >= 8 {
-		return "hosting", "hosting"
+		return model.UsageTypeHosting, "hosting"
 	}
 	if h.IsCellular {
-		return "isp", "mobile"
+		return model.UsageTypeISP, "mobile"
 	}
 	if strings.Contains(strings.ToLower(resp.SecurityThreat), "hosting") {
-		return "hosting", "hosting"
+		return model.UsageTypeHosting, "hosting"
 	}
 	if h.HostingLikelihood <= 2 {
-		return "isp", ""
+		return model.UsageTypeISP, ""
 	}
-	return "unknown", ""
+	return model.UsageTypeUnknown, ""
 }

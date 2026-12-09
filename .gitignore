@@ -83,6 +83,8 @@ testdata/
 
 *_test.go
 !crawler/**/*_test.go
+!server/internal/model/ipintel_test.go
+!server/internal/handler/contract_test.go
 server/scripts/
 
 # Swift / macOS

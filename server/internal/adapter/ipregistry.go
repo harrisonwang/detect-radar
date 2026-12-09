@@ -152,13 +152,13 @@ func (a *IPRegistryAdapter) transform(resp *iprResponse) *model.IPIntel {
 	return intel
 }
 
-func (a *IPRegistryAdapter) mapUsageType(t string) string {
+func (a *IPRegistryAdapter) mapUsageType(t string) model.UsageType {
 	switch t {
 	case "isp", "business", "education", "government":
-		return "isp"
+		return model.UsageTypeISP
 	case "hosting", "datacenter":
-		return "hosting"
+		return model.UsageTypeHosting
 	default:
-		return "unknown"
+		return model.UsageTypeUnknown
 	}
 }

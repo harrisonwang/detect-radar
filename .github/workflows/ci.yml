@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  client-and-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Astro typecheck & build
+        working-directory: client
+        run: npx astro check && npm run build
+
+      - name: Repo contract checks
+        run: node scripts/check-contracts.mjs
+
+      - name: Mobile 375px & desktop zero-overflow check
+        env:
+          REQUIRE_CHROME: '1'
+        run: node scripts/check-overflow.mjs
+
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: server/go.sum
+
+      - name: Go vet & test
+        run: go vet ./... && go test ./...
+
+      - name: Pure Go linux/amd64 build
+        run: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/detectradar-server ./cmd/server

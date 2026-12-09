@@ -134,7 +134,7 @@ func (a *IP2LocationAdapter) transform(resp *ip2lResponse) *model.IPIntel {
 	return intel
 }
 
-func (a *IP2LocationAdapter) mapUsageType(code string) string {
+func (a *IP2LocationAdapter) mapUsageType(code string) model.UsageType {
 
 	if strings.Contains(code, "/") {
 		code = strings.Split(code, "/")[0]
@@ -142,11 +142,11 @@ func (a *IP2LocationAdapter) mapUsageType(code string) string {
 
 	switch code {
 	case "ISP", "MOB", "RES", "COM", "ORG", "EDU", "GOV", "MIL", "LIB":
-		return "isp"
+		return model.UsageTypeISP
 	case "DCH", "CDN", "SES":
-		return "hosting"
+		return model.UsageTypeHosting
 	default:
-		return "unknown"
+		return model.UsageTypeUnknown
 	}
 }
 

@@ -121,8 +121,16 @@ function parseBingDate(raw) {
   return new Date(ms);
 }
 
+function utcDayMs(d) {
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
 function fmtDate(d) {
   return d ? d.toISOString().slice(0, 10) : '-';
+}
+
+function fmtDayMs(ms) {
+  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : '-';
 }
 
 function fmtPct(v) {
@@ -212,11 +220,11 @@ function resolveSiteUrl(requested, sites) {
   );
 }
 
-function aggregateByKey(rows, keyField, cutoffMs) {
+function aggregateByKey(rows, keyField, cutoffDayMs) {
   const map = new Map();
   for (const r of rows || []) {
     const dt = parseBingDate(r.Date);
-    if (dt && dt.getTime() < cutoffMs) continue;
+    if (dt && utcDayMs(dt) < cutoffDayMs) continue;
     const key = String(r[keyField] || '').trim();
     if (!key) continue;
     const impr = Number(r.Impressions || 0);
@@ -240,19 +248,37 @@ function aggregateByKey(rows, keyField, cutoffMs) {
   }));
 }
 
-function sumTrafficWindow(rows, startMs, endMs) {
+function sumTrafficWindow(rows, startDayMs, endDayMs) {
   let clicks = 0;
   let impressions = 0;
+  const seenDays = new Set();
   for (const r of rows || []) {
     const dt = parseBingDate(r.Date);
     if (!dt) continue;
-    const t = dt.getTime();
-    if (t >= startMs && t < endMs) {
+    const t = utcDayMs(dt);
+    if (t >= startDayMs && t <= endDayMs) {
       clicks += Number(r.Clicks || 0);
       impressions += Number(r.Impressions || 0);
+      seenDays.add(t);
     }
   }
-  return { clicks, impressions, ctr: impressions > 0 ? clicks / impressions : 0 };
+  return {
+    clicks,
+    impressions,
+    ctr: impressions > 0 ? clicks / impressions : 0,
+    daysWithData: seenDays.size,
+  };
+}
+
+function latestDayMs(rows) {
+  let maxMs = -Infinity;
+  for (const r of rows || []) {
+    const dt = parseBingDate(r.Date);
+    if (!dt) continue;
+    const dayMs = utcDayMs(dt);
+    if (dayMs > maxMs) maxMs = dayMs;
+  }
+  return Number.isFinite(maxMs) ? maxMs : null;
 }
 
 function fmtDelta(curr, prev) {
@@ -274,21 +300,31 @@ async function runReport(apiKey, siteUrl, days) {
     bingGet('GetUrlSubmissionQuota', apiKey, { siteUrl }).catch(() => null),
   ]);
 
-  const nowMs = Date.now();
-  const dayMs = 86400 * 1000;
-  const currStart = nowMs - days * dayMs;
-  const prevStart = nowMs - days * 2 * dayMs;
+  const DAY_MS = 86400 * 1000;
+  const todayDayMs = utcDayMs(new Date());
+  const anchorTrafficEnd = latestDayMs(trafficRows) ?? todayDayMs;
+  const currStart = anchorTrafficEnd - (days - 1) * DAY_MS;
+  const prevEnd = currStart - DAY_MS;
+  const prevStart = prevEnd - (days - 1) * DAY_MS;
 
-  const currTraffic = sumTrafficWindow(trafficRows, currStart, nowMs);
-  const prevTraffic = sumTrafficWindow(trafficRows, prevStart, currStart);
+  const rangeCurr = { startDate: fmtDayMs(currStart), endDate: fmtDayMs(anchorTrafficEnd) };
+  const rangePrev = { startDate: fmtDayMs(prevStart), endDate: fmtDayMs(prevEnd) };
+
+  const currTraffic = sumTrafficWindow(trafficRows, currStart, anchorTrafficEnd);
+  const prevTraffic = sumTrafficWindow(trafficRows, prevStart, prevEnd);
 
   const sortedCrawl = (crawlRows || [])
     .map((r) => ({ ...r, _date: parseBingDate(r.Date) }))
     .filter((r) => r._date)
-    .sort((a, b) => b._date.getTime() - a._date.getTime());
+    .map((r) => ({ ...r, _dayMs: utcDayMs(r._date) }))
+    .sort((a, b) => b._dayMs - a._dayMs);
   const latestCrawl = sortedCrawl[0] || null;
-  const recentCrawl = sortedCrawl.filter((r) => r._date.getTime() >= currStart);
+  const crawlEnd = latestCrawl ? latestCrawl._dayMs : anchorTrafficEnd;
+  const crawlStart = crawlEnd - (days - 1) * DAY_MS;
+  const recentCrawl = sortedCrawl.filter((r) => r._dayMs >= crawlStart && r._dayMs <= crawlEnd);
   const crawlWindow = {
+    startDate: fmtDayMs(crawlStart),
+    endDate: fmtDayMs(crawlEnd),
     crawledPages: recentCrawl.reduce((s, r) => s + Number(r.CrawledPages || 0), 0),
     crawlErrors: recentCrawl.reduce((s, r) => s + Number(r.CrawlErrors || 0), 0),
     code2xx: recentCrawl.reduce((s, r) => s + Number(r.Code2xx || 0), 0),
@@ -329,6 +365,8 @@ async function runReport(apiKey, siteUrl, days) {
   return {
     siteUrl,
     days,
+    rangeCurr,
+    rangePrev,
     currTraffic,
     prevTraffic,
     latestCrawl: latestCrawl
@@ -349,7 +387,16 @@ async function runReport(apiKey, siteUrl, days) {
 }
 
 function formatReportMd(rep) {
-  const lines = [`# Bing Webmaster Report — ${rep.siteUrl}`, `- Window: last **${rep.days} days** vs. previous ${rep.days} days`, ''];
+  const currCoverage =
+    rep.currTraffic.daysWithData < rep.days ? ` (${rep.currTraffic.daysWithData}/${rep.days}d with data)` : '';
+  const prevCoverage =
+    rep.prevTraffic.daysWithData < rep.days ? ` (${rep.prevTraffic.daysWithData}/${rep.days}d with data)` : '';
+  const lines = [
+    `# Bing Webmaster Report — ${rep.siteUrl}`,
+    `- Current window: \`${rep.rangeCurr.startDate}\` → \`${rep.rangeCurr.endDate}\`${currCoverage}`,
+    `- Previous window: \`${rep.rangePrev.startDate}\` → \`${rep.rangePrev.endDate}\`${prevCoverage}`,
+    '',
+  ];
 
   lines.push('## 1. Search Traffic Summary');
   lines.push('| Metric | Current | Previous | Delta |');
@@ -366,7 +413,7 @@ function formatReportMd(rep) {
     );
   }
   lines.push(
-    `- Last ${rep.days}d crawl totals: Crawled=${rep.crawlWindow.crawledPages} | 2xx=${rep.crawlWindow.code2xx} | 4xx=${rep.crawlWindow.code4xx} | 5xx=${rep.crawlWindow.code5xx} | Errors=${rep.crawlWindow.crawlErrors} | RobotsBlocked=${rep.crawlWindow.blockedByRobots}`,
+    `- Last ${rep.days}d crawl totals (\`${rep.crawlWindow.startDate}\` → \`${rep.crawlWindow.endDate}\`): Crawled=${rep.crawlWindow.crawledPages} | 2xx=${rep.crawlWindow.code2xx} | 4xx=${rep.crawlWindow.code4xx} | 5xx=${rep.crawlWindow.code5xx} | Errors=${rep.crawlWindow.crawlErrors} | RobotsBlocked=${rep.crawlWindow.blockedByRobots}`,
   );
   if (rep.crawlIssues !== null) {
     lines.push(`- Active crawl issues (\`GetCrawlIssues\`): **${rep.crawlIssues.length}**`);
@@ -480,15 +527,32 @@ async function bingGetUrlInfoWithRetry(apiKey, siteUrl, targetUrl) {
 async function runInspect(apiKey, siteUrl, urls, concurrency, delayMs = 350) {
   const results = new Array(urls.length);
   let cursor = 0;
+  let consecutiveThrottles = 0;
+  let throttledAbort = false;
 
   async function worker() {
     while (true) {
       const idx = cursor++;
       if (idx >= urls.length) break;
       const targetUrl = urls[idx];
+      if (throttledAbort) {
+        results[idx] = {
+          url: targetUrl,
+          isPage: false,
+          httpStatus: 0,
+          discovered: '-',
+          lastCrawled: '-',
+          anchorCount: 0,
+          docSize: 0,
+          ok: false,
+          error: 'Skipped after repeated Bing ThrottleHost responses',
+        };
+        continue;
+      }
       if (idx > 0 && delayMs > 0) await sleep(delayMs);
       try {
         const info = await bingGetUrlInfoWithRetry(apiKey, siteUrl, targetUrl);
+        consecutiveThrottles = 0;
         const httpStatus = Number(info.HttpStatus || 0);
         const lastCrawled = fmtDate(parseBingDate(info.LastCrawledDate));
         const discovered = fmtDate(parseBingDate(info.DiscoveryDate));
@@ -506,6 +570,13 @@ async function runInspect(apiKey, siteUrl, urls, concurrency, delayMs = 350) {
           error: null,
         };
       } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/Throttle/i.test(msg)) {
+          consecutiveThrottles += 1;
+          if (consecutiveThrottles >= 3) throttledAbort = true;
+        } else {
+          consecutiveThrottles = 0;
+        }
         results[idx] = {
           url: targetUrl,
           isPage: false,
@@ -515,7 +586,7 @@ async function runInspect(apiKey, siteUrl, urls, concurrency, delayMs = 350) {
           anchorCount: 0,
           docSize: 0,
           ok: false,
-          error: err instanceof Error ? err.message : String(err),
+          error: msg,
         };
       }
     }

@@ -37,6 +37,14 @@ const guides = defineCollection({
     toolHref: z.string(),
     toolLabel: z.string(),
     relatedSlugs: z.array(z.string()).default([]),
+    faqs: z
+      .array(
+        z.object({
+          question: z.string(),
+          answer: z.string(),
+        }),
+      )
+      .optional(),
   }),
 });
 

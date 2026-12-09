@@ -4,7 +4,7 @@ title: "Why Proxies Show Multiple Country Exit IPs"
 h1: "Why Proxy Tests Show Multiple Country Exit IPs"
 description: "Why one proxy node shows multiple countries or your home ISP IP: rule-based split routing, server-side unlock relays, Anycast DNS, and IPv6 bypass."
 tldr: "Seeing several countries or your home ISP on one proxy usually comes from rule-based split routing, server-side unlock relays, Anycast DNS locations, or an IPv6 dual-stack bypass."
-summary: "Understand why selecting one proxy node can produce two or three countries — or your local ISP IP — across different websites."
+summary: "Understand why selecting one proxy node can produce two or three countries (or your local ISP IP) across different websites."
 category: "routing"
 categoryLabel: "Split Routing"
 canonical: "/en/guides/multiple-exit-ips-split-routing/"
@@ -26,7 +26,7 @@ Selecting a Japan node yet seeing Singapore, US, Japan, or even your home ISP ac
 
 ### 1. Rule-Based Split Routing (Rule Mode)
 
-This is the most common — and usually intentional — setup. Your client routes each domain by rule:
+This is the most common, and usually intentional, setup. Your client routes each domain by rule:
 
 - Domestic/local services → `DIRECT` via your local ISP;
 - Dedicated policy groups (Claude, ChatGPT, Wise, etc.) → pinned to a US or Singapore node;
@@ -42,7 +42,7 @@ Some proxy providers transparently forward specific domains (AI APIs, streaming 
 
 ### 3. Confusing Anycast DNS Location With Exit IP
 
-Sometimes the extra country is your DNS resolver rather than your HTTP exit — for example, exiting in Japan while resolving via Cloudflare (Anycast routed to Singapore) or Google Public DNS (often geolocated to the US).
+Sometimes the extra country is your DNS resolver rather than your HTTP exit. For example, you might exit in Japan while resolving via Cloudflare (Anycast routed to Singapore) or Google Public DNS (often geolocated to the US).
 
 Cross-region public DNS resolvers (Cloudflare, Google, Quad9, NextDNS, AdGuard, etc.) are **not a DNS leak**. Only queries hitting your local access-network ISP resolver count as a leak; verify on the [DNS Leak Test](/en/dns-leak-test/).
 

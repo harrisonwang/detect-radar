@@ -22,7 +22,7 @@ relatedSlugs:
 
 ## Why Your Browser Works While CLI Tools or AI APIs Fail
 
-Desktop proxy apps usually enable a system HTTP/SOCKS proxy or PAC auto-config by default. Browsers follow those settings automatically, while terminal processes — `curl`, `git`, Node.js, Python, Claude Code, Codex, and Antigravity CLI — typically ignore system proxies and PAC unless explicitly configured or captured via TUN.
+Desktop proxy apps usually enable a system HTTP/SOCKS proxy or PAC auto-config by default. Browsers follow those settings automatically, while terminal tools (`curl`, `git`, Node.js, Python, Claude Code, Codex, and Antigravity CLI) typically ignore system proxies and PAC unless explicitly configured or captured via TUN.
 
 Three patterns cover most failures:
 
@@ -70,7 +70,7 @@ curl -s "https://4.detectradar.com/?lang=en"
 curl -s "https://6.detectradar.com/?lang=en"
 ```
 
-If `4.detectradar.com` shows your proxy exit while `6.detectradar.com` shows your local ISP, your terminal IPv6 is bypassing the tunnel — confirm on the [IPv6 Leak Test](/en/ipv6-leak-test/).
+If `4.detectradar.com` shows your proxy exit while `6.detectradar.com` shows your local ISP, your terminal IPv6 is bypassing the tunnel. You can confirm on the [IPv6 Leak Test](/en/ipv6-leak-test/).
 
 ## Step 2: Fix the Mismatch
 
@@ -110,7 +110,7 @@ Run the [Split Routing Test](/en/split-routing-test/) to compare all 35 browser 
 
 - Check whether your rule set pins AI domains to a dedicated group while terminal env vars fall through to the default node.
 - If both TUN and System Proxy are enabled simultaneously, browsers and terminal apps may route through different exits; disable redundant System Proxy when running TUN.
-- If only PAC auto-config is enabled, most CLI tools ignore PAC files — enable TUN or export `HTTPS_PROXY` explicitly.
+- If only PAC auto-config is enabled, most CLI tools ignore PAC files; enable TUN or export `HTTPS_PROXY` explicitly.
 - Some Node.js CLIs handle `HTTP_PROXY` / `HTTPS_PROXY` more reliably than `ALL_PROXY=socks5://...`; set both HTTP/HTTPS variables to your mixed port.
 
 ### Case 3: Quick macOS Checks or AI Agent Self-Check

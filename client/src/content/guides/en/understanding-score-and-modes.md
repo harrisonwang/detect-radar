@@ -3,7 +3,7 @@ guideSlug: "understanding-score-and-modes"
 title: "IP Quality Score Explained: Strict vs. Daily"
 h1: "How Our IP Quality & Consistency Score Works: Strict vs. Daily Mode"
 description: "Transparent 0–100 IP quality and leak scoring rules: DNSBL blocklists, datacenter/proxy flags, fraud score caps, and the 5 checks relaxed in Daily mode."
-tldr: "Scoring starts at 100 with capped deductions across four dimensions, mapped to five risk levels on the home page. A 70-point run can mean harmless locale mismatches or an active leak — always read the specific findings."
+tldr: "Scoring starts at 100 with capped deductions across four dimensions, mapped to five risk levels on the home page. A 70-point run can mean harmless locale mismatches or an active leak, so always read the specific findings."
 summary: "Full transparent deduction table (0–100), four dimension caps, five risk levels, and the exact 5 checks relaxed in Daily mode."
 category: "scoring"
 categoryLabel: "Scoring & Modes"
@@ -66,5 +66,5 @@ Cloudflare Radar's 30-day ASN human traffic ratio and connection characteristics
 
 Switching modes at the top of [DetectRadar](/en/) re-scores your existing scan immediately without re-running network probes:
 
-- **Daily Mode**: Built for everyday VPN, VPS, and privacy-extension use. Relaxes five checks — datacenter IP, unclassified IP type, timezone, language, and Canvas/Audio hooks — keeping focus on active leaks, blocklists, proxy/Tor flags, and WebGL or automation anomalies.
+- **Daily Mode**: Built for everyday VPN, VPS, and privacy-extension use. Relaxes five checks (datacenter IP, unclassified IP type, timezone, language, and Canvas/Audio hooks) so only active leaks, blocklists, proxy/Tor flags, and WebGL or automation issues deduct points.
 - **Strict Mode (default)**: Keeps all five checks active so you can audit full exit-to-browser alignment and verify fixes with the inline diff.

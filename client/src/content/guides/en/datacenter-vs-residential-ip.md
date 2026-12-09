@@ -36,11 +36,11 @@ For everyday browsing on a clean VPS, switch to **Daily mode** on the [home page
 
 ## Can Any Website Really Count Shared Users on an IP?
 
-No. An external checker sees only the source IP of your request to itself — it cannot read your proxy server's active connections or session counts on other platforms. Any displayed "shared user count" or black-box "purity percentage" is an indirect heuristic.
+No. An external checker sees only the source IP of your request to itself. It cannot read your proxy server's active connections or session counts on other platforms. Any displayed "shared user count" or black-box "purity percentage" is an indirect heuristic.
 
 DetectRadar skips invented user counts and shows three verifiable signals instead:
 
-| Signal | What Is Checked | What It Does — and Does Not — Prove |
+| Signal | What Is Checked | What It Does (and Does Not) Prove |
 | --- | --- | --- |
 | **Exit Type & ASN** | Cloud CIDR lists, access-network ASN catalog, BGP routing, and rDNS | Distinguishes hosting from consumer access networks; cannot prove whether a VPS is private or shared |
 | **Cloudflare Radar Human Ratio** | 30-day global HTTP human vs. bot ratio for the IP's ASN | Shows overall automation density across the entire ASN; not a single-IP score |
@@ -54,4 +54,4 @@ When the report shows **Exit IP listed on blocklists**:
 2. **Shared proxy node**: Switch to another node or exit region and re-test on [DetectRadar](/en/). To compare multiple candidate nodes objectively, open **Node Comparison** on the home page to add custom notes, pin a baseline, and inspect IP type, fraud score, blocklists, leaks, RTT, and estimated MTU side by side (stored locally in your browser only).
 3. **Self-hosted server**: Verify no open proxy ports or compromised mailers are running on your host. Because commercial ranges sometimes inherit prior tenant history, requesting an IP swap from your provider is often faster than appealing each list individually (note: DetectRadar filters residential-only Spamhaus PBL entries to avoid false alarms on home broadband).
 
-Clean metadata (residential/ISP, zero blocklists, and high ASN human traffic) only means no obvious anomalies were observed — never a guarantee against any third-party platform's risk policy. For real-world numbers across AWS, DMIT, BandwagonHost, Oracle, AT&T, HiNet, and 14 other top ASNs, see our [2026 Exit IP & Leak Benchmark (22,909 Scans)](/en/guides/exit-ip-leak-benchmark-2026/).
+Clean metadata (residential/ISP, zero blocklists, and high ASN human traffic) only means no obvious anomalies were observed. It does not guarantee how any third-party platform scores your traffic. For real-world numbers across AWS, DMIT, BandwagonHost, Oracle, AT&T, HiNet, and 14 other top ASNs, see our [2026 Exit IP & Leak Benchmark (22,909 Scans)](/en/guides/exit-ip-leak-benchmark-2026/).

@@ -1,10 +1,10 @@
 ---
 guideSlug: "fix-webrtc-leak"
-title: "How to Fix WebRTC Leaks on Browsers & Proxies"
-h1: "How to Fix WebRTC Leaks on Browsers and Proxy Clients"
-description: "Stop WebRTC STUN from leaking your real public IP or causing reverse split-tunneling on Firefox, Brave, Chrome, Clash Verge, Surge, Stash, and Shadowrocket."
-tldr: "WebRTC leaks occur when browsers send UDP STUN packets outside your proxy. Fix them either by disabling non-proxied UDP in the browser or by enabling TUN mode with UDP relay in your proxy client."
-summary: "Why WebRTC still exposes your real public IP behind a proxy, what reverse split-tunneling means, and exact fixes per browser and client."
+title: "How to Fix WebRTC Leaks (Chrome, Firefox, VPN)"
+h1: "How to Fix WebRTC Leaks on Chrome, Firefox, Brave, VPNs & Proxy Clients"
+description: "16.8% of proxy scans leak real IPs via WebRTC UDP. Fix Chrome, Firefox, Brave, Edge, VPNs, and Clash/Surge while keeping voice calls working."
+tldr: "WebRTC leaks happen when browsers send UDP STUN packets outside your VPN or proxy. Fix them by routing UDP through your VPN or TUN client (keeps calls working), or by disabling non-proxied UDP in the browser."
+summary: "Why 16.8% of proxy tests leak WebRTC IPs, how to keep voice calls working via TUN/UDP relay, and exact browser fixes for Chrome, Firefox, Brave, Edge, and Safari."
 category: "leak"
 categoryLabel: "Leak Fix"
 canonical: "/en/guides/fix-webrtc-leak/"
@@ -12,51 +12,89 @@ locale: "en"
 order: 4
 ogImage: "/og-webrtc-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-02"
+dateModified: "2026-12-09"
 toolHref: "/en/webrtc-leak-test/"
 toolLabel: "Open WebRTC Leak Test"
 relatedSlugs:
-  - "multiple-exit-ips-split-routing"
-  - "timezone-language-mismatch"
+  - "fix-ipv6-leak"
+  - "fix-dns-leak"
+faqs:
+  - question: "Will fixing a WebRTC leak break Google Meet, Zoom, or Discord calls?"
+    answer: "Not if you fix it at the VPN or proxy client layer by enabling TUN mode and UDP relay so STUN and media packets share your exit tunnel. Completely disabling WebRTC (such as Firefox's media.peerconnection.enabled = false) or disabling non-proxied UDP over an HTTP-only proxy without UDP relay will block browser P2P calls."
+  - question: "Is a .local address in a WebRTC test an IP leak?"
+    answer: "No. Modern Chrome, Edge, Firefox, and Safari replace private LAN IPv4 addresses with random mDNS hostnames ending in .local so websites cannot read your internal network address. DetectRadar treats mDNS-masked candidates as No leak."
+  - question: "Why does WebRTC still expose my real IP when my browser proxy is active?"
+    answer: "Standard HTTP/HTTPS browser proxies handle web requests over TCP, while WebRTC probes STUN servers over UDP. Unless the browser blocks non-proxied UDP or a system-level VPN or TUN client captures UDP traffic, those STUN packets go straight through your local ISP."
 ---
 
 ## How WebRTC Leaks and Reverse Split-Tunneling Happen
 
-Before setting up peer-to-peer audio or video, WebRTC probes a STUN server over UDP to gather reachable IP candidates (ICE). DetectRadar runs a same-domain UDP STUN server (`stun:detectradar.com:3478`) and compares gathered public candidates against your current HTTP exit IP:
+Before starting browser audio or video, WebRTC sends UDP probes to a STUN server to gather reachable IP addresses (ICE candidates). Because HTTP proxies do not carry UDP, those packets often escape over your local ISP even while web traffic stays inside your proxy.
 
-- **Standard leak**: Your web page exits via a proxy, while WebRTC UDP packets escape over your local ISP and expose your true public IP.
-- **Reverse split-tunnel**: Your web page connects directly via your local ISP, while WebRTC UDP packets route through a proxy or datacenter exit.
+In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **16.8%** of scans (`14.8%` in Policy v3) exposed a mismatched public WebRTC IP, including **21.5%** on AWS (`AS16509`), **18.7%** on DMIT (`AS906`), and **33.5%** on Oracle Cloud (`AS31898`). These leaks are usually caused by local client UDP routing, not by the server provider.
+
+DetectRadar runs a same-domain UDP STUN server (`stun:detectradar.com:3478`) and compares gathered public candidates against your HTTP exit IP:
+
+- **Standard leak**: Your web page exits via a VPN or proxy, while WebRTC UDP escapes through your local ISP and reveals your real public IP.
+- **Reverse split-tunnel**: Your web page connects directly via your local ISP, while WebRTC UDP exits through a proxy or datacenter node.
 - **No leak**: Matching public IP, mDNS-masked hostnames (`*.local`), or disabled WebRTC. On the dedicated [WebRTC Leak Test](/en/webrtc-leak-test/) page, LAN-only private candidates also pass as **No leak** (the home overview marks them for review).
+
+## Choose Browser Fix vs. Client Fix
+
+| Your Setup | Best Fix | Voice & Video Calls |
+| --- | --- | --- |
+| **Full VPN or TUN proxy client** | Route UDP through the tunnel (TUN + UDP relay / kill-switch) | Keep working normally |
+| **Browser HTTP / SOCKS proxy only** | Set browser WebRTC policy to `disable_non_proxied_udp` | Works over SOCKS5 UDP/TCP relay; may fail on HTTP-only proxies |
+| **No browser calls needed (Firefox)** | Set `media.peerconnection.enabled = false` in `about:config` | Disabled completely |
 
 ## Browser-Level Fixes
 
-### 1. Firefox
+### 1. Chrome & Edge (Desktop)
 
-1. Open `about:config` and accept the prompt.
-2. If you do not need browser voice or video calls, set `media.peerconnection.enabled` to `false` to turn off WebRTC completely.
-3. To keep video calls working, leave it enabled and set `media.peerconnection.ice.proxy_only_if_behind_proxy` to `true`. Note that this option applies only when Firefox itself is configured with a browser proxy — if you rely solely on system-wide TUN, apply the client settings below as well.
+Modern Chrome and Edge already mask local LAN IPs via mDNS (`*.local`), but public candidates can still leak if UDP bypasses your proxy:
 
-### 2. Brave, Chrome, and Edge
+- **Launch flag (isolated profiles or automation, no extension needed)**: Start Chrome or Edge with the built-in policy flag:
 
-- **Brave**: Open **Settings → Privacy and security → WebRTC IP handling policy** and pick **Disable non-proxied UDP**.
-- **Chrome / Edge**: Install Google's official **WebRTC Network Limiter** extension and choose **Disable non-proxied UDP** (or configure enterprise policy `WebRtcIPHandling` to `disable_non_proxied_udp`). Note that over HTTP-only proxies without UDP relay, disabling non-proxied UDP may break browser calls.
-- Modern Chrome and Edge already mask local LAN IPs via mDNS (`*.local`), but public candidates can still leak if UDP bypasses your proxy.
+```bash
+# macOS
+open -na "Google Chrome" --args --force-webrtc-ip-handling-policy=disable_non_proxied_udp
 
-### 3. Safari (macOS / iOS)
+# Linux / Windows (pass the same flag to chrome / msedge)
+google-chrome --force-webrtc-ip-handling-policy=disable_non_proxied_udp
+```
 
-Safari heavily restricts ICE candidates until camera or microphone permissions are granted. When an iOS device still reports a WebRTC leak, the cause is usually UDP routing or rule alignment inside the proxy client.
+- **Extension or managed policy**: Install Google's official **WebRTC Network Limiter** extension and choose **Disable non-proxied UDP**, or set the Chrome Enterprise policy `WebRtcIPHandling` to `disable_non_proxied_udp`. Over HTTP-only proxies without UDP relay, disabling non-proxied UDP can prevent browser voice and video calls from connecting.
 
-## Proxy Client Fixes (Keep Calls Working)
+### 2. Brave
 
-Routing UDP through the same tunnel fixes leaks without disabling browser media:
+Brave has a built-in setting for this:
+
+1. Open **Settings → Privacy and security → WebRTC IP handling policy**.
+2. Select **Disable non-proxied UDP**.
+
+### 3. Firefox
+
+1. Open `about:config` and accept the warning.
+2. **Disable WebRTC completely** (no browser calls): set `media.peerconnection.enabled` to `false`.
+3. **Keep calls working behind a browser proxy**: leave `media.peerconnection.enabled` on `true` and set `media.peerconnection.ice.proxy_only_if_behind_proxy` to `true` (or `media.peerconnection.ice.proxy_only` to `true` to force proxy-only ICE unconditionally). These preferences apply only when Firefox itself is configured with a proxy. If you rely on a system-wide VPN or TUN client, apply the client settings below as well.
+
+### 4. Safari (macOS / iOS) & Mobile Browsers
+
+- **Safari (macOS / iOS)**: Restricts ICE candidates heavily until camera or microphone permission is granted. When iOS still leaks a public WebRTC IP, the cause is usually UDP routing or split-tunnel rules in the VPN or proxy app.
+- **Android (Chrome / Firefox)**: Mobile Chrome does not expose a native WebRTC toggle, so fix leaks at the VPN or TUN client layer below.
+
+## VPN & Proxy Client Fixes (Keep Calls Working)
+
+Capturing UDP on the same tunnel fixes WebRTC leaks across every browser and app without breaking calls:
 
 | Client | What to Check | Recommended Change |
 | --- | --- | --- |
-| **Clash Verge / Mihomo** | TUN & `udp: true` | HTTP system proxy does not capture UDP; enable **TUN mode** and confirm the node has `udp: true` (nodes missing it can still leak or drop UDP) |
-| **Surge / Stash** | Enhanced Mode & `udp-relay` | Enable Enhanced Mode (VIF/TUN), set `udp-relay=true` on the node, and keep STUN and HTTPS on the same exit |
-| **Shadowrocket** | Global & node UDP | Enable **Settings → UDP** plus **UDP Forwarding** on the active node, and keep UDP 3478 aligned with web rules |
+| **WireGuard / OpenVPN / VPN Apps** | Split-tunneling & kill-switch | Make sure your browser is not excluded from the tunnel, route UDP through the VPN (full tunnel), and enable the kill-switch so STUN cannot fall back to Wi-Fi or cellular |
+| **Clash Verge / Mihomo** | TUN & `udp: true` | System HTTP proxy does not capture UDP; enable **TUN mode** and confirm the node has `udp: true` (nodes missing it can still leak or drop UDP) |
+| **Surge / Stash** | Enhanced Mode & `udp-relay` | Enable Enhanced Mode (VIF/TUN), set `udp-relay=true` on the node, and keep STUN (`UDP 3478`) and HTTPS on the same exit |
+| **Shadowrocket (iOS)** | Global & node UDP | Enable **Settings → UDP** plus **UDP Forwarding** on the active node, and keep UDP 3478 aligned with web rules |
 | **v2rayN (Windows)** | System proxy vs. TUN | Enable **TUN mode** and verify the outbound supports UDP relay |
 
-## Verify
+## Verify Your Fix
 
-Re-run the [WebRTC Leak Test](/en/webrtc-leak-test/) to compare before and after in the same browser. If an extra IPv6 address appears among your public candidates, double-check dual-stack routing on the [IPv6 Leak Test](/en/ipv6-leak-test/).
+Re-run the [WebRTC Leak Test](/en/webrtc-leak-test/) in the same browser to see an inline before/after comparison. If an extra IPv6 address appears among your public candidates, check dual-stack routing on the [IPv6 Leak Test](/en/ipv6-leak-test/). You can also verify recursive resolvers on the [DNS Leak Test](/en/dns-leak-test/).

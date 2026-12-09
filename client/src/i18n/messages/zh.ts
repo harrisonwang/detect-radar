@@ -1318,6 +1318,7 @@ export const zh = {
       tldrLabel: '要点速览',
       verifyHeading: '改完配置后立即复测',
       verifySub: '免注册检测当前连接，浏览器本地自动记录前后变化。',
+      faqHeading: '常见问题',
       relatedHeading: '相关指南',
       allGuides: '全部指南',
       readMore: '阅读指南',

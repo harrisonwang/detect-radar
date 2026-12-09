@@ -1332,6 +1332,7 @@ export const en = {
       tldrLabel: 'Summary',
       verifyHeading: 'Verify your changes live',
       verifySub: 'Zero signup, current connection only, with local before/after comparison.',
+      faqHeading: 'Frequently Asked Questions',
       relatedHeading: 'Related Guides',
       allGuides: 'All guides',
       readMore: 'Read guide',

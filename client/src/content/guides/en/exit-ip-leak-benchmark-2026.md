@@ -24,9 +24,9 @@ relatedSlugs:
 
 Between **July 6, 2026 and December 6, 2026**, DetectRadar recorded **22,909 anonymized browser diagnostic scans** across **873 distinct ASNs** (22,025 scans with structured diagnostic findings; 17,730 with completed authoritative DNS observation; 9,290 within the latest Policy v3 window starting November 20, 2026).
 
-All figures below are **aggregated strictly at the category or ASN level** — individual visitor IPs are never published. Cloudflare Radar 28-day HTTP human-vs-bot ratios were sampled on **December 6, 2026** via Cloudflare Radar's `BOT_CLASS` endpoint.
+All figures below are **aggregated at the category or ASN level**; individual visitor IPs are never published. Cloudflare Radar 28-day HTTP human-vs-bot ratios were sampled on **December 6, 2026** via Cloudflare Radar's `BOT_CLASS` endpoint.
 
-**Sampling disclaimer**: DetectRadar visitors are self-selected users auditing VPNs, proxies, VPS exits, and dual-stack routing — not a random sample of global consumer traffic. These rates describe real-world proxy and self-hosted setups rather than general broadband populations.
+**Sampling disclaimer**: DetectRadar visitors are self-selected users auditing VPNs, proxies, VPS exits, and dual-stack routing, not a random sample of global consumer traffic. These rates describe real-world proxy and self-hosted setups rather than general broadband populations.
 
 ## 1. Headline Numbers (22,909 Scans)
 
@@ -51,7 +51,7 @@ Both the full 5-month dataset (`n = 22,025`) and the latest Policy v3 window (`n
 | `IPV6_LEAK` (Dual-stack ISP bypass) | 4.6% | 4.3% | [Fix IPv6 leaks](/en/guides/fix-ipv6-leak/) & verify on [IPv6 Leak Test](/en/ipv6-leak-test/) |
 | `IP_PROXY` / `AUTOMATION_DETECTED` | 3.2% / 0.8% | 2.2% / 0.3% | Audit proxy flags or remove automation drivers |
 
-**Key takeaway**: Over **one in three** completed DNS runs (`38.0%`) and **one in six** scans (`16.8%`) leaked through either recursive DNS or WebRTC UDP — even after DetectRadar explicitly stopped false-alarming on public Anycast DNS resolvers (Cloudflare, Google, Quad9, AliDNS, DNSPod).
+**Key takeaway**: Over **one in three** completed DNS runs (`38.0%`) and **one in six** scans (`16.8%`) leaked through either recursive DNS or WebRTC UDP, even after DetectRadar stopped flagging public Anycast DNS resolvers (Cloudflare, Google, Quad9, AliDNS, DNSPod).
 
 ## 3. Top 20 Most-Observed ASNs (Real Scan Breakdown)
 
@@ -95,9 +95,9 @@ Comparing major consumer ISPs against major cloud and VPS ASNs (including high-i
 Three practical conclusions follow directly from the data:
 
 1. **Blocklists and ASN automation measure different risks**: An AWS (`AS16509`) or Oracle (`AS31898`) exit can be 99%+ clean on public DNSBLs while sitting inside an ASN that is 95%+ automated HTTP traffic. Conversely, a residential ISP like HiNet (`AS3462`) has 73.8% human traffic yet frequently inherits prior-tenant DNSBL entries on dynamic pools.
-2. **Client-side leaks dwarf IP reputation errors**: Across hosting exits like AWS, DMIT, BandwagonHost, and Oracle, **17%–34% leaked WebRTC** and **22%–36% leaked DNS** — both caused by local client settings (missing TUN / UDP relay / remote DNS) rather than the VPS provider itself.
-3. **Always separate network facts from platform claims**: Even a residential ISP with zero leaks and zero blocklists only proves clean observable telemetry — never a guarantee against any third-party platform's internal risk scoring.
+2. **Client-side leaks dwarf IP reputation errors**: Across hosting exits like AWS, DMIT, BandwagonHost, and Oracle, **17%–34% leaked WebRTC** and **22%–36% leaked DNS**. Both stem from local client settings (missing TUN, UDP relay, or remote DNS) rather than the VPS provider.
+3. **Always separate network facts from platform claims**: Even a residential ISP with zero leaks and zero blocklists only shows clean observable telemetry. It is not a guarantee against any third-party platform's internal risk scoring.
 
 ## How to Benchmark Your Own Exit
 
-Run [DetectRadar](/en/) in your browser (or `curl -sL https://detectradar.com/en/` from your terminal) to inspect your live exit IP, ASN classification, 30-day Cloudflare Radar human traffic ratio, DNSBL status, and DNS/WebRTC/IPv6 leaks side by side — zero signup, no arbitrary third-party IP tracking.
+Run [DetectRadar](/en/) in your browser (or `curl -sL https://detectradar.com/en/` from your terminal) to inspect your live exit IP, ASN classification, 30-day Cloudflare Radar human traffic ratio, DNSBL status, and DNS/WebRTC/IPv6 leaks side by side, with no signup required.

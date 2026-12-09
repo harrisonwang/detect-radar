@@ -3,7 +3,7 @@ guideSlug: "fix-ipv6-leak"
 title: "How to Fix IPv6 Leaks on VPNs & Proxy Clients"
 h1: "How to Fix IPv6 Leaks on VPNs, Clash, Surge & Browsers"
 description: "Why IPv6 bypasses IPv4-only VPNs and proxies, how dual-stack probing works without WebRTC, and exact fixes for Clash Verge, Surge, Shadowrocket, and v2rayN."
-tldr: "IPv6 leaks happen when your ISP provides native IPv6 while your VPN or proxy only tunnels IPv4 — modern browsers prefer IPv6 by default (Happy Eyeballs). Fix them by enabling full dual-stack proxying or disabling IPv6 bypass in your client."
+tldr: "IPv6 leaks happen when your ISP provides native IPv6 while your VPN or proxy only tunnels IPv4, since modern browsers prefer IPv6 by default (Happy Eyeballs). Fix them by enabling full dual-stack proxying or disabling IPv6 bypass in your client."
 summary: "Why dual-stack sites expose your real ISP IPv6 behind an IPv4 proxy, how to interpret WARP/split verdicts, and exact fixes by client."
 category: "leak"
 categoryLabel: "Leak Fix"
@@ -24,7 +24,7 @@ relatedSlugs:
 
 Most home broadband and mobile carriers now assign native global IPv6 alongside IPv4. Modern operating systems and browsers implement **Happy Eyeballs (RFC 8305)**, which prefers IPv6 whenever a website publishes an `AAAA` record.
 
-If your VPN or proxy client only captures IPv4 — or your remote server lacks IPv6 outbound connectivity and your client falls back to `DIRECT` — IPv4-only sites see your proxy exit while dual-stack sites connect straight through your local ISP's IPv6 address.
+If your VPN or proxy client only captures IPv4 (or your remote server lacks IPv6 outbound connectivity and your client falls back to `DIRECT`), IPv4-only sites see your proxy exit while dual-stack sites connect straight through your local ISP's IPv6 address.
 
 ## How DetectRadar Tests IPv6 (Without WebRTC)
 
@@ -39,7 +39,7 @@ Verdicts distinguish genuine ISP bypass from harmless setups:
 - **No leak**: IPv4-only connectivity, IPv6-only connectivity, same-region direct dual-stack, or datacenter/Cloudflare WARP split routing where IPv6 does not expose your local access ISP.
 - **MTU corroboration**: When both stacks report uncapped TCP MSS estimates and one side drops below `1492` while the other stays at or above `1492` (difference ≥ 20 bytes), DetectRadar highlights the asymmetric tunnel encapsulation as extra proof that IPv4 and IPv6 took different paths.
 
-Across our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **4.6%** of all scans triggered an active IPv6 bypass leak — and on some mixed proxy setups, IPv6 leak rates exceeded 30%.
+Across our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **4.6%** of all scans triggered an active IPv6 bypass leak, and on some mixed proxy setups the rate exceeded 30%.
 
 ## Fixes by Proxy Client & Operating System
 
@@ -66,4 +66,4 @@ If `4.detectradar.com` shows your proxy exit while `6.detectradar.com` prints yo
 
 ## Verify Your Fix
 
-Return to the [IPv6 Leak Test](/en/ipv6-leak-test/) and re-run — the page stores your previous run locally so you can immediately verify that the verdict flips from **Leak detected** to **No leak** (either IPv4-only or aligned dual-stack).
+Return to the [IPv6 Leak Test](/en/ipv6-leak-test/) and re-run. The page stores your previous run locally so you can verify that the verdict flips from **Leak detected** to **No leak** (either IPv4-only or aligned dual-stack).

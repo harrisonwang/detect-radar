@@ -1,5 +1,6 @@
 export {
   SUPPORTED_LOCALES,
+  CORE_LOCALIZED_PATHS,
   DEFAULT_LOCALE,
   X_DEFAULT_LOCALE,
   LOCALE_CONFIGS,
@@ -10,6 +11,7 @@ export {
   normalizeLocale,
   apiLang,
   isChineseLocale,
+  resolveLocaleDateModified,
   type Locale,
   type LocaleConfig,
 } from './registry';

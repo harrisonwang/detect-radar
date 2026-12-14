@@ -19,7 +19,7 @@ export const zhCommon = {
     openMenu: '打开导航菜单',
     closeMenu: '关闭导航菜单',
     switchLabel: 'EN',
-    switchTitle: '切换到英文 (English)',
+    switchTitle: '切换语言',
   },
   footer: {
     ariaLabel: '站点信息',

@@ -13,7 +13,7 @@
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
 
-  import { getMessages, type Locale } from '../i18n';
+  import { getMessages, isChineseLocale, type Locale } from '../i18n';
   import { collectDNSLeak } from '../lib/collectors/leaks';
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
@@ -808,9 +808,9 @@
         class="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer max-w-[175px]"
         aria-label="选择模拟场景"
       >
-        <option value="live">{locale === 'en' ? 'Live scan (real API)' : '真实检测（本机接口）'}</option>
+        <option value="live">{!isChineseLocale(locale) ? 'Live scan (real API)' : '真实检测（本机接口）'}</option>
         {#each devDemoMod.DEV_DEMO_PRESETS as p}
-          <option value={p.id}>[{p.badge}] {locale === 'en' ? p.labelEn : p.labelZh}</option>
+          <option value={p.id}>[{p.badge}] {!isChineseLocale(locale) ? p.labelEn : p.labelZh}</option>
         {/each}
       </select>
 
@@ -819,7 +819,7 @@
         disabled={!devDemoId}
         onclick={() => devDemoId && applyDevDemo(devDemoId, true)}
         class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-slate-300 hover:text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
-      >{locale === 'en' ? 'Replay scan' : '回放扫描'}</button>
+      >{!isChineseLocale(locale) ? 'Replay scan' : '回放扫描'}</button>
 
       <button
         type="button"
@@ -828,21 +828,21 @@
         class="px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed {devComparePreview
           ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
           : 'bg-slate-900 border-white/10 text-slate-300 hover:text-white'}"
-      >{locale === 'en' ? 'vs. prev' : '和上次比'}</button>
+      >{!isChineseLocale(locale) ? 'vs. prev' : '和上次比'}</button>
 
       <button
         type="button"
         disabled={!report || isScanning}
         onclick={previewDevPoster}
         class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
-      >{locale === 'en' ? 'Preview poster' : '预览海报'}</button>
+      >{!isChineseLocale(locale) ? 'Preview poster' : '预览海报'}</button>
 
       <button
         type="button"
         onclick={() => (devDockOpen = false)}
         class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
-        aria-label={locale === 'en' ? 'Collapse DEV toolbar' : '收起 DEV 栏'}
-        title={locale === 'en' ? 'Collapse' : '收起'}
+        aria-label={!isChineseLocale(locale) ? 'Collapse DEV toolbar' : '收起 DEV 栏'}
+        title={!isChineseLocale(locale) ? 'Collapse' : '收起'}
       >✕</button>
     </div>
   {:else}
@@ -851,6 +851,6 @@
       onclick={() => (devDockOpen = true)}
       class="fixed bottom-4 right-4 z-40 rounded-full border border-emerald-400/30 bg-slate-950/90 px-3 py-1.5 text-xs font-mono text-emerald-300 shadow-lg backdrop-blur-md hover:bg-slate-900 cursor-pointer"
       data-nosnippet
-    >DEV {devDemoId ? `· ${devDemoId}` : locale === 'en' ? '· Demo' : '· 场景'}</button>
+    >DEV {devDemoId ? `· ${devDemoId}` : !isChineseLocale(locale) ? '· Demo' : '· 场景'}</button>
   {/if}
 {/if}

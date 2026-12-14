@@ -14,8 +14,9 @@
 - **出口分流检测（https://detectradar.com/split-routing-test/）**：独立专项页面，由当前浏览器直连并发探测 34 个 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点的公开回显端点与往返延迟，并通过严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，零外部调用、不留存）补全各出口的城市、运营商与 ASN，以零交叉平面分叉图按出口与分类成行呈现，支持在本地 `localStorage` 保存个人基线与上次快照，并可同屏汇入终端 `curl` 出口对比及 **`+AI 连通性`**（通过只读 `probe.sh` / `probe.ps1` 读取本机 TUN / Fake-IP / 系统代理 / PAC 链路并原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 连通性，直接融进终端分支），支持本地导出脱敏文字与分享图。
 - **DetectRadar for macOS（https://detectradar.com/macos/）**：Mac 菜单栏客户端（DetectRadarBar，macOS 13+，Apple Silicon / Intel），支持中英文界面自动切换，在菜单栏随时查看出口 IP、网络类型（DCH / RES / ISP / MOB）与本机代理链路（TUN / Fake-IP / PAC / 系统代理 / 直连），发现 IPv6 旁路泄露时提醒（事件驱动刷新，无后台轮询），并支持按需展开「AI 连通性」快检 Claude / OpenAI / Gemini 的桌面端/CLI 与 API 连通状态（单端连通时明确标示「仅 API 可用」/「仅 Codex 可用」/「仅 Antigravity 可用」）；支持安装包与 Homebrew（`harrisonwang/tap/detectradar-bar`）安装，同页附面向 Antigravity / Claude Code / Codex 的 `SKILL.md` 终端自检用法及中英文 Surge / Stash / Loon 面板模块。
 - **排障指南与实测报告（https://detectradar.com/guides/）**：按真实检出频次整理的中英双语实操排障库，涵盖 Claude Code 与终端代理排查（`/guides/ai-terminal-exit-mismatch/`）、时区与语言修复（`/guides/timezone-language-mismatch/`）、机房与住宅 IP 归属及多站结果差异（`/guides/datacenter-vs-residential-ip/`）、WebRTC 分客户端修复（`/guides/fix-webrtc-leak/`）、IPv6 旁路泄露修复（`/guides/fix-ipv6-leak/`）、DNS 泄露修复（`/guides/fix-dns-leak/`）、多国出口分流排查（`/guides/multiple-exit-ips-split-routing/`）、SS–D 评级与严格/日常模式规则（`/guides/understanding-score-and-modes/`），以及基于 22,909 次匿名扫描的《2026 出口 IP、热门 ASN 与代理泄露实测报告》（`/guides/exit-ip-leak-benchmark-2026/`，含 Top 20 实测 ASN 及 Cloudflare Radar 人类流量对照）。
-- **动态访客 IP 卡片与开放 API（https://detectradar.com/card/）**：在线生成可嵌入博客、论坛与 README 的实时 SVG 卡片（后端 `GET /api/v1/card.svg`，固定走本地 `L1+L2` 与缓存 Radar 数据，不触发 L3 远程额度；支持 `theme=dark|light`、`style=card|compact`、`mask=0|1`、`lang=zh|en`、`radar=0|1`、`mtu=0|1`），同页附免 Key 只读 JSON API 接入说明。
+- **动态访客 IP 卡片与开放 API（https://detectradar.com/card/）**：在线生成可嵌入博客、论坛与 README 的实时 SVG 卡片（后端 `GET /api/v1/card.svg`，固定走本地 `L1+L2` 与缓存 Radar 数据，不触发 L3 远程额度；支持 `theme=dark|light`、`style=card|compact`、`mask=0|1`、`lang=zh|en|de|ja`、`radar=0|1`、`mtu=0|1`），同页附免 Key 只读 JSON API 接入说明。
 - **检测说明（https://detectradar.com/about/）**：说明检测内容、DNS / WebRTC / IPv6 泄露判断标准、局限性与隐私保护、终端查询与 AI 助手用法及常见问题。
+- **多语言核心站（`/en/`、`/de/`、`/ja/`）**：英语站提供全站页面；德语（`/de/`）与日语（`/ja/`）提供 6 个核心页（首页、DNS / WebRTC / IPv6 泄露检测、出口分流检测、检测说明），并同步支持 `?lang=de` / `?lang=ja` 接口与 SVG 卡片。
 - **隐私政策（https://detectradar.com/privacy/）**、**服务条款（https://detectradar.com/terms/）**、**联系我们（https://detectradar.com/contact/）**。
 
 ---
@@ -62,7 +63,7 @@
 
 ## 3. 终端查询与 AI Agent 集成（SKILL.md）
 
-- **查终端当前出口**：命令行直接执行 `curl -sS https://detectradar.com`（英文摘要可用 `https://detectradar.com/en/` 或 `?lang=en`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要，包含黑名单状态与服务端观测到的 TCP 估算 MTU；需要发到论坛或贴进笔记时，可加 `?format=md` 或 `?format=bbcode` 直接输出已隐藏完整 IP 的 Markdown 表格或 BBCode（需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh` / `?lang=en`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）、`tier` 及可选 `connection`（`peer_mss`、`est_mtu`、`server_mtu`、`mtu_clamped`、`ip_version`、`characteristic`）。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
+- **查终端当前出口**：命令行直接执行 `curl -sS https://detectradar.com`（英文可用 `https://detectradar.com/en/`，多语言支持 `?lang=zh|en|de|ja`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要，包含黑名单状态与服务端观测到的 TCP 估算 MTU；需要发到论坛或贴进笔记时，可加 `?format=md` 或 `?format=bbcode` 直接输出已隐藏完整 IP 的 Markdown 表格或 BBCode（需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh|en|de|ja`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）、`tier` 及可选 `connection`（`peer_mss`、`est_mtu`、`server_mtu`、`mtu_clamped`、`ip_version`、`characteristic`）。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
 - **浏览器 vs 终端双端对比与 `+AI 连通性` 回传**：网页端通过 `POST /api/v1/compare` 生成 5 分钟有效的一次性短码（仅记录当前连接真实出口，不接受任意第三方 IP，单会话最多 8 次终端更新）；终端执行 `curl -sS https://detectradar.com/c/<code>`（亦支持 `GET /api/v1/compare/<code>/terminal`）记录双端出口与估算 MTU 并返回纯文本结论；分流页 `+AI 连通性` 模式提供可先审计的只读脚本 `GET /c/probe.sh`（macOS/Linux）与 `GET /c/probe.ps1`（Windows），采集脱敏本机代理模式（`proxy.mode`：`direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown`）与 6 项原生 TLS 探针（`claude_code|codex|antigravity|claude_api|gpt_api|gemini_api`，状态枚举 `available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown`），经 `POST /c/<code>`（或 `POST /api/v1/compare/<code>/terminal`，16KB 请求体上限，服务端强制剥离代理账密与路径、钳制时延至 `0..30000ms`）回传至浏览器 `GET /api/v1/compare/<code>`（重跑基础 `GET /c/<code>` 时清空旧诊断）。仅反映网络与地区层连通性，不含网页人机验证与账号风控。
 - **终端 3 步 DNS 探测**：`POST https://detectradar.com/api/v1/leaks/dns` 获取 `id` 与 `test_domain` → `dig +short "r1.<test_domain>"` 触发真实解析 → `GET https://detectradar.com/api/v1/leaks/dns/<id>` 获取实际捕获到的 `dns_servers`（无查询到达时 `assessment.state` 为 `unobserved`，未绑定 `scan_id` 时为 `unknown`；可对照出口判断，或将 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 提交至 `POST /api/v1/leaks/dns/assessment`，其中 `exit.type` 为 `access` / `hosting` / `proxy`）。
 - **Agent 技能文件**：https://detectradar.com/SKILL.md （英文版 https://detectradar.com/en/SKILL.md，纯文本 Markdown，供 Antigravity、Claude Code、Codex 等直接读取）。
@@ -81,11 +82,11 @@
 
 ## 5. 相关链接
 
-- 在线检测：https://detectradar.com/ （EN: https://detectradar.com/en/）
-- DNS 泄露检测：https://detectradar.com/dns-leak-test/ （EN: https://detectradar.com/en/dns-leak-test/）
-- WebRTC 泄露检测：https://detectradar.com/webrtc-leak-test/ （EN: https://detectradar.com/en/webrtc-leak-test/）
-- IPv6 泄露检测：https://detectradar.com/ipv6-leak-test/ （EN: https://detectradar.com/en/ipv6-leak-test/）
-- 出口分流检测：https://detectradar.com/split-routing-test/ （EN: https://detectradar.com/en/split-routing-test/）
+- 在线检测：https://detectradar.com/ （EN: https://detectradar.com/en/ ｜ DE: https://detectradar.com/de/ ｜ JA: https://detectradar.com/ja/）
+- DNS 泄露检测：https://detectradar.com/dns-leak-test/ （EN / DE / JA 对应子目录）
+- WebRTC 泄露检测：https://detectradar.com/webrtc-leak-test/ （EN / DE / JA 对应子目录）
+- IPv6 泄露检测：https://detectradar.com/ipv6-leak-test/ （EN / DE / JA 对应子目录）
+- 出口分流检测：https://detectradar.com/split-routing-test/ （EN / DE / JA 对应子目录）
 - 排障指南：https://detectradar.com/guides/ （EN: https://detectradar.com/en/guides/）
 - 2026 出口 IP 与泄露实测报告（22,909 次扫描）：https://detectradar.com/guides/exit-ip-leak-benchmark-2026/ （EN: https://detectradar.com/en/guides/exit-ip-leak-benchmark-2026/）
 - 动态访客卡片与开放 API：https://detectradar.com/card/ （EN: https://detectradar.com/en/card/）

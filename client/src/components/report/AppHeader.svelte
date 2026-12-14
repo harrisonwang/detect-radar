@@ -1,6 +1,15 @@
 <script lang="ts">
   import { trackEvent, type SpecialistTool } from '../../lib/analytics';
-  import { getAlternateLocale, getMessages, localePath, stripLocalePrefix, switchLocalePath, type Locale } from '../../i18n';
+  import {
+    LOCALE_CONFIGS,
+    SUPPORTED_LOCALES,
+    getLocaleConfig,
+    getMessages,
+    localePath,
+    stripLocalePrefix,
+    switchLocalePath,
+    type Locale,
+  } from '../../i18n';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -45,22 +54,21 @@
     page === 'guides' || Boolean(currentPath && stripLocalePrefix(currentPath).startsWith('/guides')),
   );
   let m = $derived(getMessages(locale));
-  let otherLocale = $derived<Locale>(getAlternateLocale(locale));
-  let switchHref = $derived(
-    currentPath
-      ? switchLocalePath(currentPath, otherLocale)
-      : page !== 'static'
-        ? localePath(PAGE_BASE[page], otherLocale)
-        : localePath('/', otherLocale),
-  );
+  let currentLocaleCfg = $derived(getLocaleConfig(locale));
+  let basePath = $derived(currentPath ?? (page !== 'static' ? PAGE_BASE[page] : '/'));
+  function localeHref(target: Locale): string {
+    return switchLocalePath(basePath, target);
+  }
   let statusText = $derived(isScanning ? m.nav.scanning : failureText || (ready ? m.nav.done : m.nav.idle));
   let statusColor = $derived(isScanning ? 'var(--warn)' : ready && !failureText ? 'var(--sig)' : 'var(--unknown)');
   let canShare = $derived(Boolean(onCopyText || onScreenshot));
   let shareDisabled = $derived(isScanning || !ready);
 
   let shareOpen = $state(false);
+  let langOpen = $state(false);
   let menuOpen = $state(false);
   let shareWrap: HTMLDivElement | undefined = $state();
+  let langWrap: HTMLDivElement | undefined = $state();
   let headerEl: HTMLElement | undefined = $state();
 
   $effect(() => {
@@ -74,18 +82,38 @@
     if (onCopyText && onScreenshot) {
       const next = !shareOpen;
       shareOpen = next;
-      if (next) menuOpen = false;
+      if (next) {
+        menuOpen = false;
+        langOpen = false;
+      }
       return;
     }
     menuOpen = false;
+    langOpen = false;
     if (onCopyText) onCopyText();
     else if (onScreenshot) onScreenshot();
+  }
+
+  function toggleLangMenu() {
+    const next = !langOpen;
+    langOpen = next;
+    if (next) {
+      shareOpen = false;
+      menuOpen = false;
+    }
+  }
+
+  function closeLangMenu() {
+    langOpen = false;
   }
 
   function toggleNavMenu() {
     const next = !menuOpen;
     menuOpen = next;
-    if (next) shareOpen = false;
+    if (next) {
+      shareOpen = false;
+      langOpen = false;
+    }
   }
 
   function closeNavMenu() {
@@ -104,6 +132,9 @@
     if (shareOpen && shareWrap && target && !shareWrap.contains(target)) {
       shareOpen = false;
     }
+    if (langOpen && langWrap && target && !langWrap.contains(target)) {
+      langOpen = false;
+    }
     if (menuOpen && headerEl && target && !headerEl.contains(target)) {
       menuOpen = false;
     }
@@ -112,6 +143,7 @@
   function handleWindowKeyDown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       shareOpen = false;
+      langOpen = false;
       menuOpen = false;
     }
   }
@@ -254,13 +286,43 @@
             {/if}
           {/if}
 
-          <a
-            href={switchHref}
-            hreflang={otherLocale}
-            class="hbtn lang-btn"
-            title={m.nav.switchTitle}
-            aria-label={m.nav.switchTitle}
-          ><span lang={otherLocale}>{m.nav.switchLabel}</span></a>
+          <div class="lang-wrap" bind:this={langWrap}>
+            <button
+              type="button"
+              onclick={toggleLangMenu}
+              class="hbtn lang-btn"
+              class:is-open={langOpen}
+              title={m.nav.switchTitle}
+              aria-label={m.nav.switchTitle}
+              aria-haspopup="menu"
+              aria-expanded={langOpen}
+              aria-controls="lang-menu"
+              data-lang-toggle={isStaticPage ? 'static' : undefined}
+            >
+              <span lang={currentLocaleCfg.htmlLang}>{currentLocaleCfg.shortLabel}</span>
+              <svg aria-hidden="true" class="lang-caret" viewBox="0 0 10 6" fill="none">
+                <path d="M1.5 1.5L5 5L8.5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <div id="lang-menu" class="lang-menu" class:is-open={langOpen} role="menu" aria-label={m.nav.switchTitle}>
+              {#each SUPPORTED_LOCALES as code}
+                {@const cfg = LOCALE_CONFIGS[code]}
+                <a
+                  href={localeHref(code)}
+                  hreflang={cfg.hreflang}
+                  lang={cfg.htmlLang}
+                  role="menuitem"
+                  class="lang-item"
+                  class:is-active={code === locale}
+                  aria-current={code === locale ? 'true' : undefined}
+                  onclick={closeLangMenu}
+                >
+                  <span>{cfg.nativeLabel}</span>
+                  <span class="lang-code">{cfg.hreflang.toUpperCase()}</span>
+                </a>
+              {/each}
+            </div>
+          </div>
 
           <button
             type="button"
@@ -350,15 +412,87 @@
     cursor: pointer;
     flex-shrink: 0;
   }
+  .lang-wrap {
+    position: relative;
+  }
   .lang-btn {
     width: auto;
     min-width: 38px;
-    padding-inline: 0.5rem;
+    padding-inline: 0.48rem;
+    gap: 0.25rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     white-space: nowrap;
+  }
+  .lang-caret {
+    width: 0.55rem;
+    height: 0.35rem;
+    opacity: 0.72;
+    transition: transform 0.16s ease;
+    flex-shrink: 0;
+  }
+  .lang-btn.is-open .lang-caret {
+    transform: rotate(180deg);
+  }
+  .lang-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    z-index: 60;
+    min-width: 8.5rem;
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.3rem;
+    border-radius: 0.65rem;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.96);
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.6);
+    backdrop-filter: blur(14px);
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .lang-menu.is-open {
+    display: flex;
+  }
+  .lang-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.45rem;
+    white-space: nowrap;
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--slate-200);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-item:hover,
+  .lang-item:focus-visible {
+    background: rgba(30, 41, 59, 0.85);
+    color: #fff;
+    outline: none;
+  }
+  .lang-item:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--radar-400);
+  }
+  .lang-item.is-active {
+    color: var(--radar-400);
+    background: rgba(74, 222, 128, 0.08);
+    font-weight: 600;
+  }
+  .lang-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+    color: var(--slate-500);
+    letter-spacing: 0.03em;
+  }
+  .lang-item.is-active .lang-code {
+    color: var(--radar-400);
   }
   .hbtn:hover:not(:disabled),
   .hbtn.is-open {

@@ -1,4 +1,4 @@
-import type { Locale } from '../i18n';
+import { isChineseLocale, type Locale } from '../i18n';
 import type { AllCollectorResults } from './collectors/types';
 import { DNS_POLICY_VERSION } from './dnsPresentation';
 import type { ConnectionCharacteristic, RTTAnalysis, ScanResponse, ScanScenario } from './types';
@@ -127,7 +127,7 @@ export function buildDevDemoScan(
   locale: Locale = 'zh-CN',
 ): ScanResponse {
   const res = buildDevDemoScanRaw(presetId, scenario);
-  if (locale === 'en' && res.server_data?.ip_intel) {
+  if (!isChineseLocale(locale) && res.server_data?.ip_intel) {
     const intel = res.server_data.ip_intel;
     if (intel.city && EN_DEMO_CITIES[intel.city]) {
       intel.city = EN_DEMO_CITIES[intel.city];

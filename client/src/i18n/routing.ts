@@ -29,6 +29,16 @@ export function stripLocalePrefix(pathname: string): string {
   return cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
 }
 
+export function isPathAvailableInLocale(pathname: string, locale: Locale): boolean {
+  const allowed = getLocaleConfig(locale).availablePaths;
+  if (!allowed) return true;
+  let base = stripLocalePrefix(pathname);
+  if (base !== '/' && !base.endsWith('/') && !/\.[a-z0-9]+$/i.test(base)) {
+    base = `${base}/`;
+  }
+  return allowed.includes(base);
+}
+
 export function localePath(path: string, locale: Locale): string {
   const prefix = getLocaleConfig(locale).pathPrefix;
   if (!path) return prefix ? `${prefix}/` : '/';
@@ -45,19 +55,27 @@ export function localePath(path: string, locale: Locale): string {
   if (base !== '/' && !base.endsWith('/') && !/\.[a-z0-9]+$/i.test(base)) {
     base = `${base}/`;
   }
-  if (prefix) {
-    return base === '/' ? `${prefix}/${suffix}` : `${prefix}${base}${suffix}`;
+  const effectiveLocale = isPathAvailableInLocale(base, locale) ? locale : X_DEFAULT_LOCALE;
+  const effectivePrefix = getLocaleConfig(effectiveLocale).pathPrefix;
+  if (effectivePrefix) {
+    return base === '/' ? `${effectivePrefix}/${suffix}` : `${effectivePrefix}${base}${suffix}`;
   }
   return `${base}${suffix}`;
 }
 
 export function switchLocalePath(pathname: string, targetLocale: Locale): string {
-  return localePath(stripLocalePrefix(pathname), targetLocale);
+  const base = stripLocalePrefix(pathname);
+  if (!isPathAvailableInLocale(base, targetLocale)) {
+    return localePath('/', targetLocale);
+  }
+  return localePath(base, targetLocale);
 }
 
 export function getAlternates(canonicalPath: string): AlternateLink[] {
   const base = stripLocalePrefix(canonicalPath);
-  const links: AlternateLink[] = SUPPORTED_LOCALES.map((code) => ({
+  const links: AlternateLink[] = SUPPORTED_LOCALES.filter((code) =>
+    isPathAvailableInLocale(base, code),
+  ).map((code) => ({
     hreflang: LOCALE_CONFIGS[code].hreflang,
     href: localePath(base, code),
   }));

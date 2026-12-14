@@ -21,7 +21,7 @@ export const enCommon = {
     openMenu: 'Open navigation menu',
     closeMenu: 'Close navigation menu',
     switchLabel: '中文',
-    switchTitle: 'Switch to Chinese (中文)',
+    switchTitle: 'Switch language',
   },
   footer: {
     ariaLabel: 'Site links',

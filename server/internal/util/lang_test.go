@@ -25,7 +25,10 @@ func TestResolveLang_ExplicitQueryOnly(t *testing.T) {
 		{"explicit_en", "/t?lang=en", "", LangEN},
 		{"explicit_en_us", "/t?lang=en-US", "zh-CN,zh;q=0.9", LangEN},
 		{"explicit_zh", "/t?lang=zh-CN", "en-US,en;q=0.9", LangZH},
-		{"unknown_query_falls_back_zh", "/t?lang=ja", "en-US,en;q=0.9", LangZH},
+		{"explicit_de", "/t?lang=de", "", "de"},
+		{"explicit_de_de", "/t?lang=de-DE", "zh-CN,zh;q=0.9", "de"},
+		{"explicit_ja", "/t?lang=ja", "", "ja"},
+		{"unknown_query_falls_back_zh", "/t?lang=fr", "en-US,en;q=0.9", LangZH},
 	}
 
 	for _, tc := range cases {

@@ -31,6 +31,18 @@ const ROUTES = [
   '/en/guides/exit-ip-leak-benchmark-2026/',
   '/en/card/',
   '/en/macos/',
+  '/de/',
+  '/de/dns-leak-test/',
+  '/de/webrtc-leak-test/',
+  '/de/ipv6-leak-test/',
+  '/de/split-routing-test/',
+  '/de/about/',
+  '/ja/',
+  '/ja/dns-leak-test/',
+  '/ja/webrtc-leak-test/',
+  '/ja/ipv6-leak-test/',
+  '/ja/split-routing-test/',
+  '/ja/about/',
 ];
 
 const VIEWPORTS = [

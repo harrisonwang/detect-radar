@@ -26,7 +26,7 @@ env | grep -iE '^(http|https|all|no)_proxy=' | sed -E 's#://[^/@]+@#://***@#g' |
 ### 2. 查终端出口（默认 + IPv4 / IPv6）
 
 ```bash
-# 当前终端默认出口（走代理变量）
+# 当前终端默认出口（走代理变量；多语言可选 ?lang=zh|en|de|ja）
 curl -sS -m 5 https://detectradar.com/api/v1/ip
 
 # 分别测纯 IPv4 / 纯 IPv6（排查 IPv6 绕过代理直连）

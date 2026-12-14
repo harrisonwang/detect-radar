@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { apiLang, getMessages, localePath, type Locale } from '../i18n';
+  import { LOCALE_CONFIGS, SUPPORTED_LOCALES, apiLang, getMessages, localePath, type Locale } from '../i18n';
   import { trackEvent } from '../lib/analytics';
   import Icon from './Icon.svelte';
 
@@ -12,14 +12,14 @@
 
   type CardTheme = 'dark' | 'light';
   type CardStyle = 'card' | 'compact';
-  type CardLang = 'zh' | 'en';
   type SnippetTab = 'markdown' | 'bbcode' | 'html' | 'url';
 
   const SITE_ORIGIN = 'https://detectradar.com';
 
   let theme = $state<CardTheme>('dark');
   let style = $state<CardStyle>('card');
-  let cardLang = $state<CardLang>(apiLang(locale) === 'en' ? 'en' : 'zh');
+  let cardLocale = $state<Locale>(locale);
+  let cardLang = $derived(apiLang(cardLocale));
   let mask = $state(false);
   let showRadar = $state(true);
   let showMtu = $state(true);
@@ -41,7 +41,6 @@
 
   let svgPublicUrl = $derived(`${SITE_ORIGIN}/api/v1/card.svg?${queryString}`);
   let previewSrc = $derived(`/api/v1/card.svg?${queryString}${previewNonce > 0 ? `&_=${previewNonce}` : ''}`);
-  let cardLocale = $derived<Locale>(cardLang === 'en' ? 'en' : 'zh-CN');
   let landingUrl = $derived(`${SITE_ORIGIN}${localePath('/', cardLocale)}`);
   let altText = $derived(getMessages(cardLocale).seo.card.altText);
 
@@ -206,12 +205,11 @@
       <div>
         <p class="text-xs font-mono text-(--slate-400) mb-2">{m.langLabel}</p>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick={() => (cardLang = 'zh')} class={optionBtnClass(cardLang === 'zh')}>
-            {m.langZh}
-          </button>
-          <button type="button" onclick={() => (cardLang = 'en')} class={optionBtnClass(cardLang === 'en')}>
-            {m.langEn}
-          </button>
+          {#each SUPPORTED_LOCALES as code}
+            <button type="button" onclick={() => (cardLocale = code)} class={optionBtnClass(cardLocale === code)}>
+              {LOCALE_CONFIGS[code].nativeLabel}
+            </button>
+          {/each}
         </div>
       </div>
 

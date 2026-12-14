@@ -9,12 +9,27 @@ import sitemap from '@astrojs/sitemap';
 
 import tailwindcss from '@tailwindcss/vite';
 
+const CORE_LOCALIZED_PATHS = new Set([
+  '/',
+  '/dns-leak-test/',
+  '/webrtc-leak-test/',
+  '/ipv6-leak-test/',
+  '/split-routing-test/',
+  '/about/',
+]);
+
 /** @type {Record<string, { priority: number; changefreq: 'weekly' | 'yearly'; lastmod: string }>} */
 const SITEMAP_META = {
   '/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
   '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
   '/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
+  '/de/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/de/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/de/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/ja/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/ja/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/ja/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/guides/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/guides/ai-terminal-exit-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
@@ -39,7 +54,7 @@ export default defineConfig({
   trailingSlash: 'always',
   i18n: {
     defaultLocale: 'zh',
-    locales: ['zh', 'en'],
+    locales: ['zh', 'en', 'de', 'ja'],
     routing: {
       prefixDefaultLocale: false,
     },
@@ -55,15 +70,20 @@ export default defineConfig({
         locales: {
           zh: 'zh',
           en: 'en',
+          de: 'de',
+          ja: 'ja',
         },
       },
       serialize(item) {
         const parsed = new URL(item.url);
-        const basePath = parsed.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+        const basePath = parsed.pathname.replace(/^\/(?:en|de|ja)(?=\/|$)/, '') || '/';
         const meta = SITEMAP_META[parsed.pathname] ?? SITEMAP_META[basePath];
         const enPath = basePath === '/' ? '/en/' : `/en${basePath}`;
         const defaultUrl = new URL(enPath, parsed.origin).href;
-        const links = item.links ? [...item.links] : [];
+        const allowedLangs = CORE_LOCALIZED_PATHS.has(basePath)
+          ? new Set(['zh', 'en', 'de', 'ja'])
+          : new Set(['zh', 'en']);
+        const links = (item.links ? [...item.links] : []).filter((l) => allowedLangs.has(l.lang));
         if (!links.some((l) => l.lang === 'x-default')) {
           links.push({ lang: 'x-default', url: defaultUrl });
         }

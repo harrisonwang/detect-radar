@@ -7,6 +7,7 @@ import {
 	getAlternates,
 	getLocaleConfig,
 	getMessages,
+	isPathAvailableInLocale,
 	type Locale,
 } from '../i18n';
 
@@ -94,7 +95,9 @@ const canonicalURL = new URL(canonicalPath, site);
 const resolvedAlternates = alternates ?? getAlternates(canonicalPath);
 const ogImageURL = ogImage ? new URL(ogImage, site) : undefined;
 const ogLocale = localeCfg.ogLocale;
-const altOgLocales = SUPPORTED_LOCALES.filter((code) => code !== locale).map((code) => LOCALE_CONFIGS[code].ogLocale);
+const altOgLocales = SUPPORTED_LOCALES.filter(
+	(code) => code !== locale && isPathAvailableInLocale(canonicalPath, code),
+).map((code) => LOCALE_CONFIGS[code].ogLocale);
 
 const ld = (o: Record<string, unknown>) => JSON.stringify(o).replace(/</g, '\\u003c');
 
@@ -323,9 +326,19 @@ const menuCloseLabel = m.nav.closeMenu;
 			(() => {
 				const btn = document.querySelector('[data-nav-toggle="static"]');
 				const nav = document.getElementById('site-nav');
-				if (!btn || !nav) return;
-				const header = btn.closest('header');
-				const setOpen = (open) => {
+				const langBtn = document.querySelector('[data-lang-toggle="static"]');
+				const langMenu = document.getElementById('lang-menu');
+				if (!btn && !langBtn) return;
+				const header = (btn || langBtn).closest('header');
+				const langWrap = langBtn ? langBtn.closest('.lang-wrap') : null;
+				const setLangOpen = (open) => {
+					if (!langBtn || !langMenu) return;
+					langMenu.classList.toggle('is-open', open);
+					langBtn.classList.toggle('is-open', open);
+					langBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+				};
+				const setNavOpen = (open) => {
+					if (!btn || !nav) return;
 					nav.classList.toggle('is-open', open);
 					btn.classList.toggle('is-open', open);
 					btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -333,16 +346,39 @@ const menuCloseLabel = m.nav.closeMenu;
 					btn.setAttribute('aria-label', label);
 					btn.setAttribute('title', label);
 				};
-				btn.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
-				nav.querySelectorAll('a').forEach((link) => {
-					link.addEventListener('click', () => setOpen(false));
-				});
+				if (btn && nav) {
+					btn.addEventListener('click', () => {
+						const next = !nav.classList.contains('is-open');
+						setNavOpen(next);
+						if (next) setLangOpen(false);
+					});
+					nav.querySelectorAll('a').forEach((link) => {
+						link.addEventListener('click', () => setNavOpen(false));
+					});
+				}
+				if (langBtn && langMenu) {
+					langBtn.addEventListener('click', () => {
+						const next = !langMenu.classList.contains('is-open');
+						setLangOpen(next);
+						if (next) setNavOpen(false);
+					});
+					langMenu.querySelectorAll('a').forEach((link) => {
+						link.addEventListener('click', () => setLangOpen(false));
+					});
+				}
 				document.addEventListener('pointerdown', (e) => {
-					if (!nav.classList.contains('is-open')) return;
-					if (header && e.target instanceof Node && !header.contains(e.target)) setOpen(false);
+					if (nav && nav.classList.contains('is-open') && header && e.target instanceof Node && !header.contains(e.target)) {
+						setNavOpen(false);
+					}
+					if (langMenu && langMenu.classList.contains('is-open') && langWrap && e.target instanceof Node && !langWrap.contains(e.target)) {
+						setLangOpen(false);
+					}
 				});
 				document.addEventListener('keydown', (e) => {
-					if (e.key === 'Escape' && nav.classList.contains('is-open')) setOpen(false);
+					if (e.key === 'Escape') {
+						setNavOpen(false);
+						setLangOpen(false);
+					}
 				});
 			})();
 		</script>

@@ -1,6 +1,15 @@
-export const SUPPORTED_LOCALES = ['zh-CN', 'en'] as const;
+export const SUPPORTED_LOCALES = ['zh-CN', 'en', 'de', 'ja'] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
+
+export const CORE_LOCALIZED_PATHS = [
+  '/',
+  '/dns-leak-test/',
+  '/webrtc-leak-test/',
+  '/ipv6-leak-test/',
+  '/split-routing-test/',
+  '/about/',
+] as const;
 
 export interface LocaleConfig {
   readonly code: Locale;
@@ -9,6 +18,10 @@ export interface LocaleConfig {
   readonly hreflang: string;
   readonly htmlLang: string;
   readonly ogLocale: string;
+  readonly shortLabel: string;
+  readonly nativeLabel: string;
+  readonly availablePaths?: readonly string[];
+  readonly initialLaunchDate?: string;
   readonly listSeparator: string;
   readonly commaSeparator: string;
   readonly semicolonSeparator: string;
@@ -48,6 +61,8 @@ export const LOCALE_CONFIGS: Record<Locale, LocaleConfig> = {
     hreflang: 'zh',
     htmlLang: 'zh-CN',
     ogLocale: 'zh_CN',
+    shortLabel: '中文',
+    nativeLabel: '简体中文',
     listSeparator: '、',
     commaSeparator: '，',
     semicolonSeparator: '；',
@@ -82,6 +97,8 @@ export const LOCALE_CONFIGS: Record<Locale, LocaleConfig> = {
     hreflang: 'en',
     htmlLang: 'en',
     ogLocale: 'en_US',
+    shortLabel: 'EN',
+    nativeLabel: 'English',
     listSeparator: ', ',
     commaSeparator: ', ',
     semicolonSeparator: '; ',
@@ -109,7 +126,88 @@ export const LOCALE_CONFIGS: Record<Locale, LocaleConfig> = {
     brandAlternateNames: [],
     searchFallback: '',
   },
+  de: {
+    code: 'de',
+    pathPrefix: '/de',
+    apiLang: 'de',
+    hreflang: 'de',
+    htmlLang: 'de',
+    ogLocale: 'de_DE',
+    shortLabel: 'DE',
+    nativeLabel: 'Deutsch',
+    availablePaths: CORE_LOCALIZED_PATHS,
+    initialLaunchDate: '2026-12-14',
+    listSeparator: ', ',
+    commaSeparator: ', ',
+    semicolonSeparator: '; ',
+    colonSeparator: ': ',
+    pipeSeparator: ' | ',
+    locationSeparator: ', ',
+    parenOpen: ' (',
+    parenClose: ')',
+    verdictNoteStyle: 'dash',
+    isChinese: false,
+    isWideLabels: true,
+    usesChineseTimezoneNames: false,
+    assetSuffix: '-en',
+    telemetrySuffix: 'DE',
+    skillPath: '/en/SKILL.md',
+    skillTitle: 'AI Agent Skill (English)',
+    llmsFullPath: '/en/llms-full.txt',
+    llmsFullTitle: 'LLM & Agent Documentation (English)',
+    siteDisplay: 'detectradar.com/de/',
+    siteUrl: 'https://detectradar.com/de/',
+    cliCmd: 'curl -sSL "https://detectradar.com/?lang=de"',
+    defaultOgImage: '/og-default-en.png',
+    brandTagline: '',
+    brandTitleSuffix: 'DetectRadar',
+    brandAlternateNames: [],
+    searchFallback: '',
+  },
+  ja: {
+    code: 'ja',
+    pathPrefix: '/ja',
+    apiLang: 'ja',
+    hreflang: 'ja',
+    htmlLang: 'ja',
+    ogLocale: 'ja_JP',
+    shortLabel: 'JA',
+    nativeLabel: '日本語',
+    availablePaths: CORE_LOCALIZED_PATHS,
+    initialLaunchDate: '2026-12-14',
+    listSeparator: '・',
+    commaSeparator: '、',
+    semicolonSeparator: '；',
+    colonSeparator: '：',
+    pipeSeparator: '｜',
+    locationSeparator: ' · ',
+    parenOpen: '（',
+    parenClose: '）',
+    verdictNoteStyle: 'paren',
+    isChinese: false,
+    isWideLabels: false,
+    usesChineseTimezoneNames: false,
+    assetSuffix: '-en',
+    telemetrySuffix: 'JA',
+    skillPath: '/en/SKILL.md',
+    skillTitle: 'AI Agent Skill (English)',
+    llmsFullPath: '/en/llms-full.txt',
+    llmsFullTitle: 'LLM & Agent Documentation (English)',
+    siteDisplay: 'detectradar.com/ja/',
+    siteUrl: 'https://detectradar.com/ja/',
+    cliCmd: 'curl -sSL "https://detectradar.com/?lang=ja"',
+    defaultOgImage: '/og-default-en.png',
+    brandTagline: '',
+    brandTitleSuffix: 'DetectRadar',
+    brandAlternateNames: [],
+    searchFallback: '',
+  },
 };
+
+export function resolveLocaleDateModified(baseDate: string, locale: Locale = DEFAULT_LOCALE): string {
+  const launch = getLocaleConfig(locale).initialLaunchDate;
+  return launch && launch > baseDate ? launch : baseDate;
+}
 
 export function getLocaleConfig(locale: Locale = DEFAULT_LOCALE): LocaleConfig {
   return LOCALE_CONFIGS[locale] ?? LOCALE_CONFIGS[DEFAULT_LOCALE];

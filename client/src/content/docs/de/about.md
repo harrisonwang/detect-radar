@@ -1,0 +1,73 @@
+---
+title: "Methodik: DNS-, WebRTC-, IPv6- & IP-Check erklärt"
+h1: "So funktioniert DetectRadar"
+description: "Transparente Methodik für Exit-IP-Bewertung, SS–D-Stufen, DNS-, WebRTC- und IPv6-Leak-Tests, Verbindungsmerkmale, CLI-Abfragen und Datenschutzgrenzen."
+canonical: "/de/about/"
+locale: "de"
+ogImage: "/og-about-en.png"
+pageType: "article"
+datePublished: "2026-12-14"
+dateModified: "2026-12-14"
+hasFaqs: true
+---
+
+DetectRadar prüft deine aktuelle Verbindung direkt im Browser: Exit-IP (Privatanschluss vs. Rechenzentrum), ASN und 30-Tage-ASN-Menschanteil, Zeitzone und Sprache, DNS-/WebRTC-/IPv6-Leaks, Verbindungsmerkmale und Browser-Konsistenz. Vertiefende Anleitungen (auf Englisch) findest du in den [Anleitungen](/en/guides/), einbettbare SVG-Karten und die offene Read-Only-API unter [IP-Karte & API](/en/card/).
+
+## Was geprüft wird
+
+- **Exit-IP & Netztyp**: Ermittelt Standort, ISP/Organisation und ASN (bei Dual-Stack inklusive IPv4- und IPv6-Exit sowie `IPv4 bevorzugt` / `IPv6 bevorzugt`), unterscheidet Privat-/Mobilfunk-ISPs von Cloud- und Hosting-Netzen und zeigt den Cloudflare-Radar-30-Tage-ASN-Menschanteil (netzweiter HTTP-Kontext, kein Einzel-IP-Score), öffentliche Sperrlisten und Tor-Exit-Listen. DetectRadar führt niemals aktive Portscans durch.
+- **Verbindungsmerkmale**: Vergleicht die HTTP-RTT im selben Zeitfenster mit der serverseitig gemessenen TCP-RTT (RTT-Delta) und liest die Peer-TCP-MSS über Nur-Lese-Kernelabfragen (`NETLINK_SOCK_DIAG`), um die geschätzte Pfad-MTU (`MSS+40` für IPv4, `MSS+60` für IPv6) zu berechnen. Die Ausgabe ist nicht gegenseitig ausschließend (`Unauffällig`, `Verdacht VPN`, `Verdacht Proxy`, `Nicht bestimmbar`; bei beiden positiven Signalen `Proxy / VPN` auf dem äußeren Hinweisring). Im Streng-Modus deckeln positive Hinweise oder fehlende RTT-Daten die Stufe bei `S` (ohne Abwertung auf `B`/`C`/`D`); `SS` erfordert unauffällige Verbindungsmerkmale. Im Alltagsmodus ausgenommen.
+- **[Split-Routing-Test](/de/split-routing-test/)**: Spezialseite, auf der dein Browser 34 öffentliche Echo-Endpunkte parallel direkt abfragt, eindeutige Exits offline über `POST /api/v1/split/exits` auflöst (max. 8 IPs, rein lokale Datenbanken, null Speicherung), ein überschneidungsfreies Exit-Diagramm mit Latenz sowie lokalem Referenzvergleich zeichnet und optional Browser-vs.-Terminal-Abgleich samt **`+AI-Konnektivität`** bietet.
+- **Zeitzone & Sprache**: Vergleicht Browser-Zeitzone und bevorzugte Sprache mit der Region der Exit-IP. Hardware-Angaben (CPU-Kerne, RAM, Touch) dienen nur zur Anzeige.
+- **Netzwerk-Leaks**: Prüft, ob DNS-Anfragen, WebRTC-ICE-Kandidaten oder IPv6-Verkehr am aktuellen Exit vorbeilaufen.
+- **Browser-Umgebung**: Prüft, ob native Canvas- oder Audio-APIs überschrieben wirken, ob `navigator.webdriver` gesetzt ist und ob der WebGL-GPU-Renderer zum angegebenen Betriebssystem passt.
+- **SS–D-Bewertung & Streng vs. Alltag**: Die Startseite bewertet von `SS` bis `D` (oder `?` bei unvollständigen Daten) über ein 4-Quadranten-Radar mit 3 Ringen — ohne intransparente 0–100-Gewichtung. Der Streng-Modus prüft zusätzlich Exit-Typ, niedrigen ASN-Menschanteil (`< 10%` im Rechenzentrum), Zeitzone, Sprache, API-Hooks und Verbindungsmerkmale; nur hier ist `SS` erreichbar. Der Alltagsmodus fokussiert auf Leaks, Sperrlisten, Proxy-/Tor-Flags und GPU-/WebDriver-Konflikte (Rechenzentrum-Exits nur als Hinweis, Obergrenze `S`).
+
+<h2 id="dns">DNS-Leak-Test</h2>
+
+Der [DNS Leak Test](/de/dns-leak-test/) erzeugt bei jedem Lauf frische zufällige Subdomains, um lokale DNS-Caches zu umgehen und die tatsächlich an unserem autoritativen Nameserver ankommenden rekursiven Resolver zu beobachten.
+
+- **Leak erkannt**: Lokale ISP-DNS-Resolver aus einer anderen Region als deine Exit-IP, oder lokale ISP-Resolver auf einem anderen ASN neben einem Rechenzentrum-/Proxy-Exit.
+- **Kein Leak**: Direkte ISP-Verbindung derselben Region sowie öffentliche DNS-Resolver (Cloudflare, Google, Quad9, OpenDNS, NextDNS, Control D, AdGuard, Mullvad DNS usw.) und Rechenzentrum-Resolver.
+- **Kein DNS-Ergebnis / Unklar**: Wenn Inhaltsblocker oder Timeouts Abfragen verhindern bzw. Exit-/Resolver-Daten unvollständig sind.
+
+<h2 id="webrtc">WebRTC-Leak-Test</h2>
+
+Der [WebRTC Leak Test](/de/webrtc-leak-test/) sammelt Browser-ICE-Kandidaten über unseren selbst betriebenen Same-Domain-STUN-Server (`stun:detectradar.com:3478`) und vergleicht öffentliche Adressen mit deiner aktuellen Exit-IP, ohne Kandidaten-IPs zu speichern.
+
+- **Leak erkannt**: Öffentliche ICE-Kandidaten aus anderer Region, anderem ISP oder am Proxy-/Rechenzentrum-Exit vorbei (sowie Reverse-Split, wenn die Seite direkt geht, WebRTC aber über Proxy/Rechenzentrum austritt).
+- **Kein Leak**: Übereinstimmende öffentliche IP, Dual-Stack IPv4/IPv6 beim selben ISP, gleiches `/64`-IPv6-Präfix, geteilte CGNAT-Exits beim selben ISP, reine LAN-/mDNS-(*.local)-Adressen oder deaktiviertes WebRTC.
+- **Unklar**: Öffentliche Kandidaten gesehen, aber Exit-IP konnte nicht abgerufen werden.
+
+<h2 id="ipv6">IPv6-Leak-Test</h2>
+
+Der [IPv6 Leak Test](/de/ipv6-leak-test/) und die Startseite prüfen dedizierte reine IPv4- (`4.detectradar.com`) und IPv6-Endpunkte (`6.detectradar.com`) parallel — völlig unabhängig von WebRTC.
+
+- **Leak erkannt**: IPv6 geht direkt über einen Fremdregion-ISP oder umgeht einen IPv4-Proxy/Rechenzentrum-Exit über den lokalen ISP.
+- **Kein Leak**: Nur IPv4, nur IPv6, direktes Dual-Stack in derselben Region oder Rechenzentrum-/WARP-Split-Routing.
+- **Unklar**: Weder IPv4 noch IPv6 erreichbar oder nicht klassifizierbarer IPv6-Netztyp.
+
+<h2 id="boundaries">Grenzen & Datenschutz</h2>
+
+- DetectRadar prüft ausschließlich die aktuelle Verbindung des Aufrufers; Abfragen beliebiger Fremd-IPs sind deaktiviert.
+- „Keine Auffälligkeiten“ bedeutet lediglich, dass in diesem Lauf keine Widersprüche oder Leaks gemessen wurden — keine Garantie gegenüber fremden Risiko- oder Anti-Bot-Systemen.
+- Canvas-Ausgaben werden lokal im Browser in einen nicht umkehrbaren Hash umgewandelt (keine Rohpixel übertragen). Teilen-Karten und Textberichte werden lokal erzeugt und maskieren vollständige IP-Adressen automatisch. Details in [Datenschutz](/en/privacy/) und [Nutzungsbedingungen](/en/terms/).
+
+<h2 id="sources">Datenquellen & Open Source</h2>
+
+- **Standort & ASN**: Offline-Datenbanken IP2Location / DB-IP, ip2region, PeeringDB, Team-Cymru-BGP und rDNS-Heuristiken.
+- **Reputation**: Öffentliche DNSBLs (Spamhaus, SpamCop, Barracuda, DroneBL) sowie die offizielle Tor-Exit-Liste.
+- **ASN-Menschanteil**: Cloudflare Radar 30-Tage-ASN-HTTP-Menschanteil (24 Std. zwischengespeichert).
+- **Open Source**: Kostenlos, ohne Anmeldung, MIT-lizenziert auf <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>.
+
+<h2 id="cli">CLI & Terminal-Abgleich</h2>
+
+```bash
+curl -sSL "https://detectradar.com/?lang=de"
+curl -sSL "https://4.detectradar.com/?lang=de"
+curl -sSL "https://6.detectradar.com/?lang=de"
+# Maskierte Forum-Karte (Markdown oder BBCode)
+curl -sSL "https://detectradar.com/?lang=de&format=md"
+```
+
+Für strukturiertes JSON steht `/api/v1/ip?lang=de` (`Cache-Control: no-store`, `usage_type` strikt `isp` | `hosting` | `unknown`) zur Verfügung. Mit **Terminal prüfen** auf der [Startseite](/de/) oder im [Split-Routing-Test](/de/split-routing-test/) lässt sich ein 5-Minuten-Einmalcode für `curl -sS https://detectradar.com/c/<code>` erzeugen, um Browser- und Terminal-Exit direkt abzugleichen.

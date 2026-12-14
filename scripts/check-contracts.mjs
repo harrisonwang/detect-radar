@@ -131,17 +131,28 @@ async function checkBuiltSite() {
   }
 
   const CORE_TOOLS = new Set([
-    '/', '/en/',
-    '/dns-leak-test/', '/en/dns-leak-test/',
-    '/webrtc-leak-test/', '/en/webrtc-leak-test/',
-    '/ipv6-leak-test/', '/en/ipv6-leak-test/',
-    '/split-routing-test/', '/en/split-routing-test/',
+    '/', '/en/', '/de/', '/ja/',
+    '/dns-leak-test/', '/en/dns-leak-test/', '/de/dns-leak-test/', '/ja/dns-leak-test/',
+    '/webrtc-leak-test/', '/en/webrtc-leak-test/', '/de/webrtc-leak-test/', '/ja/webrtc-leak-test/',
+    '/ipv6-leak-test/', '/en/ipv6-leak-test/', '/de/ipv6-leak-test/', '/ja/ipv6-leak-test/',
+    '/split-routing-test/', '/en/split-routing-test/', '/de/split-routing-test/', '/ja/split-routing-test/',
   ]);
 
   const htmlFiles = (await walkDistHtml(DIST_DIR)).sort();
   if (htmlFiles.length === 0) {
     fail('No built HTML files found in client/dist');
     return;
+  }
+
+  const builtRoutes = new Set(
+    htmlFiles.map((f) => '/' + path.relative(DIST_DIR, f).replace(/index\.html$/, '').replace(/\\/g, '/')),
+  );
+
+  for (const m of sitemapXml.matchAll(/<xhtml:link\b[^>]*rel="alternate"[^>]*href="([^"]+)"/g)) {
+    const targetPath = new URL(m[1]).pathname;
+    if (!builtRoutes.has(targetPath)) {
+      fail(`sitemap.xml: xhtml:link hreflang points to missing route ${targetPath}`);
+    }
   }
 
   for (const htmlFile of htmlFiles) {
@@ -159,6 +170,13 @@ async function checkBuiltSite() {
     }
 
     checkDomNesting(html, rel);
+
+    for (const m of html.matchAll(/<link\b[^>]*rel="alternate"[^>]*hreflang="([^"]+)"[^>]*href="([^"]+)"/gi)) {
+      const targetPath = new URL(m[2]).pathname;
+      if (!builtRoutes.has(targetPath)) {
+        fail(`${rel}: hreflang="${m[1]}" points to missing route ${targetPath}`);
+      }
+    }
 
     const expectedLastmod = sitemapDates.get(rel);
     if (!expectedLastmod) {
@@ -198,14 +216,14 @@ async function checkBuiltSite() {
         fail(`${rel}: core tool page must not bolt on static <table> criteria tables; keep methodology in /about/`);
       }
       const asideCount = (mainChunk.match(/<aside\b/gi) ?? []).length;
-      const isHome = rel === '/' || rel === '/en/';
+      const isHome = rel === '/' || rel === '/en/' || rel === '/de/' || rel === '/ja/';
       const maxAsides = isHome ? 0 : 1;
       if (asideCount > maxAsides) {
         fail(`${rel}: core tool page exceeds static <aside> ceiling (${asideCount} > ${maxAsides}); keep tool single-screen and link guides inline`);
       }
       const mainTextLen = mainChunk.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length;
-      const isEn = rel.startsWith('/en/');
-      const maxChars = isHome ? (isEn ? 500 : 300) : (isEn ? 950 : 550);
+      const isWide = rel.startsWith('/en/') || rel.startsWith('/de/');
+      const maxChars = isHome ? (isWide ? 500 : 300) : (isWide ? 950 : 550);
       if (mainTextLen > maxChars) {
         fail(`${rel}: core tool page static <main> text too verbose (${mainTextLen} > ${maxChars} chars); move prose to /about/ or /guides/`);
       }
@@ -899,7 +917,13 @@ async function checkI18nContract() {
   if (i18n.localePath('/dns-leak-test/', 'en') !== '/en/dns-leak-test/') {
     fail('i18n[routing]: en localePath mismatch');
   }
-  if (i18n.stripLocalePrefix('/en/dns-leak-test/') !== '/dns-leak-test/') {
+  if (i18n.localePath('/dns-leak-test/', 'de') !== '/de/dns-leak-test/' || i18n.localePath('/dns-leak-test/', 'ja') !== '/ja/dns-leak-test/') {
+    fail('i18n[routing]: de/ja core localePath mismatch');
+  }
+  if (i18n.localePath('/guides/', 'de') !== '/en/guides/' || i18n.localePath('/guides/', 'ja') !== '/en/guides/') {
+    fail('i18n[routing]: partial-locale fallback to /en/ failed');
+  }
+  if (i18n.stripLocalePrefix('/en/dns-leak-test/') !== '/dns-leak-test/' || i18n.stripLocalePrefix('/de/dns-leak-test/') !== '/dns-leak-test/' || i18n.stripLocalePrefix('/ja/about/') !== '/about/') {
     fail('i18n[routing]: stripLocalePrefix mismatch');
   }
   if (i18n.switchLocalePath('/en/guides/fix-dns-leak/', 'zh-CN') !== '/guides/fix-dns-leak/') {
@@ -908,10 +932,19 @@ async function checkI18nContract() {
   if (i18n.switchLocalePath('/guides/fix-dns-leak/', 'en') !== '/en/guides/fix-dns-leak/') {
     fail('i18n[routing]: switchLocalePath zh->en mismatch');
   }
-  if (i18n.normalizeLocale('zh-TW') !== 'zh-CN' || i18n.normalizeLocale('en-US') !== 'en') {
+  if (i18n.switchLocalePath('/guides/fix-dns-leak/', 'de') !== '/de/' || i18n.switchLocalePath('/dns-leak-test/', 'ja') !== '/ja/dns-leak-test/') {
+    fail('i18n[routing]: switchLocalePath de/ja mismatch');
+  }
+  if (i18n.getAlternates('/dns-leak-test/').map((a) => a.hreflang).join(',') !== 'zh,en,de,ja,x-default') {
+    fail('i18n[routing]: getAlternates core route hreflang mismatch');
+  }
+  if (i18n.getAlternates('/guides/').map((a) => a.hreflang).join(',') !== 'zh,en,x-default') {
+    fail('i18n[routing]: getAlternates non-core route leaked unlocalized hreflang');
+  }
+  if (i18n.normalizeLocale('zh-TW') !== 'zh-CN' || i18n.normalizeLocale('en-US') !== 'en' || i18n.normalizeLocale('de-DE') !== 'de' || i18n.normalizeLocale('ja-JP') !== 'ja') {
     fail('i18n[registry]: normalizeLocale primary subtag fallback failed');
   }
-  if (i18n.joinList(['A', 'B'], 'zh-CN') !== 'A、B' || i18n.joinList(['A', 'B'], 'en') !== 'A, B') {
+  if (i18n.joinList(['A', 'B'], 'zh-CN') !== 'A、B' || i18n.joinList(['A', 'B'], 'en') !== 'A, B' || i18n.joinList(['A', 'B'], 'de') !== 'A, B' || i18n.joinList(['A', 'B'], 'ja') !== 'A・B') {
     fail('i18n[format]: joinList separator mismatch');
   }
   if (i18n.ogImagePath('dns', 'zh-CN') !== '/og-dns.png' || i18n.ogImagePath('dns', 'en') !== '/og-dns-en.png') {
@@ -1043,7 +1076,7 @@ async function checkReportAndGeoContract() {
     network: {},
   };
 
-  for (const loc of ['zh-CN', 'en']) {
+  for (const loc of ['zh-CN', 'en', 'de', 'ja']) {
     const clean = reportMod.buildReport(mkResp(), emptyCollectors, loc);
     expectEq(`clean-grade-${loc}`, clean.modes.strict.grade, 'SS');
     expectEq(`clean-daily-grade-${loc}`, clean.modes.daily.grade, 'S');

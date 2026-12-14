@@ -26,7 +26,7 @@ env | grep -iE '^(http|https|all|no)_proxy=' | sed -E 's#://[^/@]+@#://***@#g' |
 ### 2. Check Terminal Exit IP (Default + IPv4 / IPv6)
 
 ```bash
-# Default terminal exit (honors proxy env vars)
+# Default terminal exit (honors proxy env vars; supports lang=zh|en|de|ja)
 curl -sS -m 5 "https://detectradar.com/api/v1/ip?lang=en"
 
 # Dedicated IPv4-only and IPv6-only endpoints (detects IPv6 proxy bypass)

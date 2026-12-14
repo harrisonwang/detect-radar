@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import IPv6CheckPage from '../components/IPv6CheckPage.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
-import { getMessages, localePath, ogImagePath, type Locale } from '../i18n';
+import { getMessages, localePath, ogImagePath, resolveLocaleDateModified, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -23,7 +23,7 @@ const canonical = localePath('/ipv6-leak-test/', locale);
   pageType="tool"
   appName={m.seo.ipv6.appName}
   featureList={m.seo.ipv6.features}
-  dateModified="2026-12-06"
+  dateModified={resolveLocaleDateModified('2026-12-06', locale)}
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: m.nav.ipv6, href: canonical },

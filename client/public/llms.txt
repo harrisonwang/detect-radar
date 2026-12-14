@@ -18,6 +18,11 @@
 - [AI Agent Skill (EN)](https://detectradar.com/en/SKILL.md): Concise Markdown instructions for Antigravity, Claude Code, and Codex to run terminal exit IP, IPv6, DNS, and native TLS AI reachability checks with optional `/c/<code>` web sync (`?lang=en`).
 - [Full Documentation (EN)](https://detectradar.com/en/llms-full.txt): Complete English technical specification, API contracts, leak policies, and boundaries.
 
+## German & Japanese Pages (`/de/`, `/ja/`)
+
+- [IP-Check & Leak-Radar (DE)](https://detectradar.com/de/): German home diagnostic (`SS–D` radar grading), plus [DNS Leak Test](https://detectradar.com/de/dns-leak-test/), [WebRTC Leak Test](https://detectradar.com/de/webrtc-leak-test/), [IPv6 Leak Test](https://detectradar.com/de/ipv6-leak-test/), [Split-Routing-Test](https://detectradar.com/de/split-routing-test/), and [Methodik](https://detectradar.com/de/about/).
+- [IPアドレス確認・環境診断レーダー (JA)](https://detectradar.com/ja/): Japanese home diagnostic (`SS–D` radar grading), plus [DNS リークテスト](https://detectradar.com/ja/dns-leak-test/), [WebRTC リークテスト](https://detectradar.com/ja/webrtc-leak-test/), [IPv6 リークテスト](https://detectradar.com/ja/ipv6-leak-test/), [スプリットルーティング確認](https://detectradar.com/ja/split-routing-test/), and [診断仕様](https://detectradar.com/ja/about/).
+
 ## 中文核心工具（`/`）
 
 - [IP 纯净度与网络环境检测雷达](https://detectradar.com/): 免费、免注册的 SS–D 六档分级（另设 `?` 检测受限）与四象限异常扫描雷达（严格 / 日常双模式）；核对当前出口 IP 的归属地、ASN、运营商、住宅 / 数据中心属性、公开黑名单记录与 Cloudflare Radar 近 30 天网段真人占比，观测连接特征（HTTP/TCP 延迟差与估算 MTU），支持免登录浏览器 vs 终端双端出口对比、纯本地前后差异对比（和上次比）与多节点并排对比，排查 WebRTC、DNS、IPv6 泄露及浏览器时区、语言与指纹特征，生成脱敏分享海报与报告摘要。
@@ -35,7 +40,7 @@
 - [终端查询与 Agent 说明](https://detectradar.com/about/#cli): 免安装使用 `curl` / `dig` 与只读 `probe.sh` / `probe.ps1` 查终端 IPv4/IPv6 出口、黑名单、Markdown/BBCode 论坛卡片、DNS 解析器与 AI 连通性。
 - [AI Agent 技能文件（SKILL.md）](https://detectradar.com/SKILL.md): 供 Antigravity、Claude Code、Codex 等 Agent 直接读取的中文终端网络自检、原生 TLS AI 连通性检测与 `/c/<code>` 同步指令。
 - [完整说明文档（中文）](https://detectradar.com/llms-full.txt): 包含各项检测原理、DNS/IPv6 泄露判断标准、终端接口口径、能力边界与结果含义。
-- [站点地图](https://detectradar.com/sitemap.xml): 全站中英文页面索引与更新时间。
+- [站点地图](https://detectradar.com/sitemap.xml): 全站多语言（中 / 英 / 德 / 日）页面索引与更新时间。
 
 ## Optional
 

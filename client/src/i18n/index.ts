@@ -2,6 +2,7 @@ export type { Locale, LocaleConfig } from './types';
 export type { Messages } from './catalog';
 export {
   SUPPORTED_LOCALES,
+  CORE_LOCALIZED_PATHS,
   DEFAULT_LOCALE,
   X_DEFAULT_LOCALE,
   LOCALE_CONFIGS,
@@ -12,7 +13,15 @@ export {
   normalizeLocale,
   apiLang,
   isChineseLocale,
+  resolveLocaleDateModified,
 } from './types';
-export { localePath, stripLocalePrefix, switchLocalePath, getAlternates, detectClientLocale } from './routing';
+export {
+  isPathAvailableInLocale,
+  localePath,
+  stripLocalePrefix,
+  switchLocalePath,
+  getAlternates,
+  detectClientLocale,
+} from './routing';
 export { countryName, languageName, formatTimezoneZone, joinList } from './format';
 export { getMessages } from './catalog';

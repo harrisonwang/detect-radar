@@ -1,4 +1,4 @@
-import { getMessages, joinList, type Locale } from '../i18n';
+import { formatParen, getMessages, isChineseLocale, joinList, type Locale } from '../i18n';
 import { ApiError, assessDNSObservation, getBrowserExit } from './api';
 import { sampleDNSRound } from './collectors/leaks/dns';
 import { DNS_POLICY_VERSION, browserExit, dnsExitType, dnsProvider, dnsRegion } from './dnsPresentation';
@@ -199,7 +199,7 @@ function networkLabels(networks: DNSNetwork[], other: Set<string>, locale: Local
     const joined = joinList(regions.map((r) => dnsRegion(r.country, locale)), locale);
     return {
       name,
-      region: locale === 'en' ? ` (${joined})` : `（${joined}）`,
+      region: formatParen(joined, locale),
     };
   });
 }
@@ -249,12 +249,12 @@ export function compareDNS(
   } else {
     if (oldDNS.length) {
       const base = cur ? c.removedCurrent : c.removedPrevious;
-      const space = locale === 'zh-CN' && /^[A-Za-z0-9]/.test(oldDNS[0].name) ? ' ' : '';
+      const space = isChineseLocale(locale) && /^[A-Za-z0-9]/.test(oldDNS[0].name) ? ' ' : '';
       dnsChanges.push({ prefix: `${base}${space}`, removed: oldDNS });
     }
     if (newDNS) {
       const base = cur ? c.addedCurrent : c.addedPrevious;
-      const space = locale === 'zh-CN' && /^[A-Za-z0-9]/.test(newDNS) ? ' ' : '';
+      const space = isChineseLocale(locale) && /^[A-Za-z0-9]/.test(newDNS) ? ' ' : '';
       dnsChanges.push({ text: `${base}${space}${newDNS}` });
     }
   }

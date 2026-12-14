@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getMessages, joinList, localePath, type Locale } from '../i18n';
+  import { getLocaleConfig, getMessages, joinList, localePath, type Locale } from '../i18n';
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import DNSFlowStage from './report/DNSFlowStage.svelte';
@@ -13,9 +13,8 @@
   import { isAutomatedCrawler } from '../lib/crawler';
   import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../lib/dnsHistory';
   import { dnsProvider, dnsRegion, dnsVerdictNote, exitUsageLabel, getDnsStatus } from '../lib/dnsPresentation';
-  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
-  import { renderDNSShareCard } from '../lib/toolShareCard';
-  import { copyShareText, formatDNSShareText } from '../lib/shareSummary';
+  import { createShareController } from '../lib/shareController.svelte';
+  import { formatDNSShareText } from '../lib/shareSummary';
   import type { DNSExit } from '../lib/types';
 
   interface Props {
@@ -38,9 +37,13 @@
   let pendingExit = $state.raw<DNSExit | null>(null);
   let liveProgress = $state.raw<DNSProgress | null>(null);
   let revealExit = $state(true);
-  let capturing = $state(false);
-  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
+
+  const share = createShareController({
+    page: 'dns',
+    getLocale: () => locale,
+    onFeedback: (msg, tone) => toast?.show(msg, tone),
+  });
 
   let current = $derived(history.current);
   let networks = $derived(current ? dnsNetworks(current) : null);
@@ -124,42 +127,38 @@
   }
 
   async function handleScreenshot(source: 'header' | 'bar' = 'header') {
-    if (!current || busy || capturing) return;
-    capturing = true;
-    try {
-      const blob = await renderDNSShareCard({
-        time: current.time,
-        verdictState,
-        verdictTitle: status.title,
-        note,
-        exit: current.exit,
-        exitNetworkName: current.exit?.ip
-          ? (dnsProvider(current.exit.network) || m.common.unknownNetwork)
-          : m.common.unavailable,
-        exitRegion: current.exit?.ip ? dnsRegion(current.exit.country, locale) : '',
-        exitTypeLabel: current.exit?.ip ? exitUsageLabel(current.exit, locale) : '',
-        providers: providers.map((p) => ({
-          name: p.name,
-          regions: joinList(p.regions.map((r) => dnsRegion(r.country, locale)), locale),
-          type: p.type,
-          suspect: p.suspect,
-        })),
-        resolverCount: current.resolvers.length,
-        locale,
-      });
-      const res = await deliverShareImage(blob, 'detectradar-dns', 'dns', locale, source);
-      if (res.mode === 'modal') sharePreview = res.preview;
-      else toast?.show(res.message);
-    } catch (err) {
-      toast?.show(m.common.imageFailed((err as Error).message), 'error');
-    } finally {
-      capturing = false;
-    }
+    if (!current || busy) return;
+    const item = current;
+    await share.capture(
+      async () => {
+        const { renderDNSShareCard } = await import('../lib/shareCards/dns');
+        return renderDNSShareCard({
+          time: item.time,
+          verdictState,
+          verdictTitle: status.title,
+          note,
+          exit: item.exit,
+          exitNetworkName: item.exit?.ip
+            ? (dnsProvider(item.exit.network) || m.common.unknownNetwork)
+            : m.common.unavailable,
+          exitRegion: item.exit?.ip ? dnsRegion(item.exit.country, locale) : '',
+          exitTypeLabel: item.exit?.ip ? exitUsageLabel(item.exit, locale) : '',
+          providers: providers.map((p) => ({
+            name: p.name,
+            regions: joinList(p.regions.map((r) => dnsRegion(r.country, locale)), locale),
+            type: p.type,
+            suspect: p.suspect,
+          })),
+          resolverCount: item.resolvers.length,
+          locale,
+        });
+      },
+      { prefix: 'detectradar-dns', source },
+    );
   }
 
   async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!current || busy) return;
-    trackEvent('share-copy-text', { page: 'dns', source });
     const text = formatDNSShareText(
       {
         verdictState,
@@ -182,7 +181,7 @@
       },
       locale,
     );
-    toast?.show(await copyShareText(text, locale));
+    await share.copy(text, { source });
   }
 </script>
 
@@ -348,7 +347,7 @@
         <div class="result-share-strip">
           <ResultShareBar
             {locale}
-            {capturing}
+            capturing={share.capturing}
             disabled={busy}
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
@@ -442,8 +441,8 @@
                 {#each comparison.dnsChanges as { prefix = '', removed = [], text = '' }}
                   <p>
                     {prefix}{#each removed as { name, region }, index}
-                      {index > 0 ? (locale === 'en' ? ', ' : '、') : ''}{#if region}
-                        {name}{locale === 'en' && region.startsWith(' ') ? ' ' : ''}<s>{locale === 'en' ? region.trim() : region}</s>
+                      {index > 0 ? getLocaleConfig(locale).listSeparator : ''}{#if region}
+                        {name}{region.startsWith(' ') ? ' ' : ''}<s>{region.trim()}</s>
                       {:else}
                         <s>{name}</s>
                       {/if}
@@ -466,7 +465,7 @@
           <li>{m.dns.page.rules[0]}</li>
           <li>{m.dns.page.rules[1]}<strong>{statusMap.suspected.title}</strong></li>
           <li>
-            {m.dns.page.rules[2]}<strong>{statusMap.clear.title}</strong>{locale === 'en' ? ' — see ' : '，完整口径见 '}<a href={localePath('/about/#dns', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ' or ' : '，修复步骤见 '}<a href={localePath('/guides/fix-dns-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'DNS fix guide' : 'DNS 修复指南'}</a>
+            {m.dns.page.rules[2]}<strong>{statusMap.clear.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#dns', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-dns-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.dns.page.fixGuideLink}</a>
           </li>
         </ul>
       </aside>
@@ -478,8 +477,8 @@
 
 <ShareImageModal
   {locale}
-  preview={sharePreview}
-  onClose={() => (sharePreview = null)}
+  preview={share.preview}
+  onClose={() => share.closePreview()}
   onFeedback={(msg, tone) => toast?.show(msg, tone)}
 />
 

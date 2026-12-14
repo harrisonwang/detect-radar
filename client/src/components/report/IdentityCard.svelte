@@ -1,9 +1,10 @@
 <script lang="ts">
   import { getMessages, type Locale } from '../../i18n';
+  import { buildCompareCommand } from '../../lib/compareCommand';
   import { formatCompareLocation, formatCompareOperator, formatCompareUsageType } from '../../lib/comparePresentation';
   import { maskIP } from '../../lib/ipDisplay';
   import type { IdentityReadout, RTTReadout, SignalState } from '../../lib/report';
-  import type { CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
+  import type { ChannelState, CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
   import type { IconName } from '../../lib/icons';
   import { stateVar, stateSoft } from '../../lib/report';
   import ExitIPAddress from './ExitIPAddress.svelte';
@@ -13,6 +14,8 @@
     locale?: Locale;
     identity: IdentityReadout;
     rtt?: RTTReadout;
+    classState?: ChannelState;
+    reputationState?: ChannelState;
     isScanning?: boolean;
     idle?: boolean;
     settled?: boolean;
@@ -35,6 +38,8 @@
     locale = 'zh-CN',
     identity,
     rtt,
+    classState = 'unknown',
+    reputationState = 'unknown',
     isScanning = false,
     idle = false,
     settled = false,
@@ -56,6 +61,7 @@
 
   let m = $derived(getMessages(locale));
   let idCopy = $derived(m.home.identity);
+  let chCopy = $derived(m.home.channels);
   let tcCopy = $derived(idCopy.terminalCompare);
   let showCompareTrigger = $derived(Boolean(onStartCompare && !isScanning && !idle && identity.present));
 
@@ -84,7 +90,7 @@
   }
 
   let displayCommand = $derived(
-    compareUrl ? `${compareCmdOS === 'windows' ? 'curl.exe' : 'curl'} -s ${compareUrl}` : '',
+    compareUrl ? buildCompareCommand(compareUrl, compareCmdOS) : '',
   );
   let completedDiff = $derived(
     compareStatus === 'completed' && compareSession?.terminal && compareSession.comparison
@@ -180,13 +186,13 @@
   let fraudWord = $derived(
     identity.fraudScore < 25
       ? idCopy.fraudLow
-      : identity.fraudScore < 50
+      : identity.fraudScore <= 50
         ? idCopy.fraudModLow
         : identity.fraudScore < 75
           ? idCopy.fraudHigh
           : idCopy.fraudCritical,
   );
-  let fraudColor = $derived(identity.fraudScore >= 50 ? 'var(--leak)' : 'var(--slate-400)');
+  let fraudColor = $derived(identity.fraudScore > 50 ? 'var(--warn)' : 'var(--slate-400)');
 
   let humanPct = $derived(
     typeof identity.humanRatio === 'number' && Number.isFinite(identity.humanRatio)
@@ -194,8 +200,15 @@
       : null,
   );
   let botPct = $derived(humanPct != null ? Math.round((100 - humanPct) * 10) / 10 : null);
-  let humanWord = $derived(
-    humanPct == null ? '' : humanPct >= 70 ? idCopy.humanHigh : humanPct >= 40 ? idCopy.humanMid : idCopy.humanLow,
+  let humanBarColor = $derived(
+    identity.humanTier === 'high_auto_cloud' && classState !== 'exempt'
+      ? 'var(--warn)'
+      : 'rgba(148, 163, 184, 0.55)',
+  );
+  let humanValueColor = $derived(
+    identity.humanTier === 'high_auto_cloud' && classState !== 'exempt'
+      ? 'var(--warn)'
+      : 'var(--slate-200)',
   );
   let asnDisplay = $derived.by(() => {
     const raw = (identity.asn ?? '').trim();
@@ -204,8 +217,30 @@
     if (/^\d+$/.test(raw)) return `AS${raw}`;
     return raw;
   });
-  let usageBadgeState = $derived<SignalState>(
-    identity.state === 'coherent' && identity.ipType === 'datacenter' ? 'unknown' : identity.state,
+  let usageTextColor = $derived(
+    classState === 'leak'
+      ? 'var(--leak)'
+      : classState === 'contradiction'
+        ? 'var(--warn)'
+        : classState === 'unknown'
+          ? 'var(--slate-400)'
+          : 'var(--slate-200)',
+  );
+  let usageIconColor = $derived(
+    classState === 'leak'
+      ? 'var(--leak)'
+      : classState === 'contradiction'
+        ? 'var(--warn)'
+        : 'var(--slate-400)',
+  );
+  let overallDotState = $derived<SignalState>(
+    reputationState === 'leak'
+      ? 'leak'
+      : classState === 'contradiction' || reputationState === 'contradiction'
+        ? 'contradiction'
+        : reputationState === 'unknown' && (classState === 'unknown' || classState === 'exempt')
+          ? 'unknown'
+          : 'coherent',
   );
   const pct = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
@@ -247,18 +282,16 @@
     connTipHovered = null;
   });
 
-  function charIcon(c: ConnectionCharacteristic): IconName {
-    switch (c) {
-      case 'no_obvious_anomalies':
-        return 'circle-check';
-      case 'suspected_tunneling':
-        return 'shield-halved';
-      case 'suspected_proxy_relay':
-        return 'route';
-      default:
-        return 'circle-question';
-    }
+  function connCharTone(c: ConnectionCharacteristic): 'clean' | 'hint' | 'unknown' {
+    if (c === 'no_obvious_anomalies') return 'clean';
+    if (c === 'suspected_tunneling' || c === 'suspected_proxy_relay') return 'hint';
+    return 'unknown';
   }
+  let reputationColsClass = $derived(
+    identity.fraudScoreAvailable
+      ? 'sm:grid-cols-2'
+      : 'sm:grid-cols-[minmax(0,0.85fr)_minmax(0,0.85fr)_minmax(0,1.3fr)]',
+  );
 </script>
 
 <svelte:window
@@ -305,8 +338,8 @@
   }}
 />
 
-<div class="glass-card rounded-xl p-6" class:scan-focus={active}>
-  <header class="relative flex flex-wrap items-center justify-between gap-2 mb-5">
+<div class="glass-card rounded-xl" class:scan-focus={active}>
+  <header class="relative px-6 py-4 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
       <Icon name="id-card" class="text-(--slate-400)" />
       <p class="text-sm font-semibold text-white tracking-wide">{idCopy.title}</p>
@@ -447,40 +480,61 @@
           {/if}
         </div>
       {/if}
-      <span class="dot" style="background:{stateVar(identity.state)}; --_soft:{stateSoft(identity.state)}"></span>
+      <span class="dot" style="background:{stateVar(overallDotState)}; --_soft:{stateSoft(overallDotState)}"></span>
     </div>
   </header>
 
   {#if isScanning && !settled}
-    <div class="flex flex-col md:flex-row gap-6">
-      <div class="md:w-[30%] space-y-3">
-        <div class="h-8 w-44 bg-slate-800 rounded animate-pulse"></div>
-        <div class="h-6 w-24 bg-slate-800/60 rounded animate-pulse"></div>
+    <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-4 items-start">
+      <div class="lg:col-span-4 space-y-2.5">
+        <div class="h-3.5 w-14 bg-slate-800/60 rounded animate-pulse"></div>
+        <div class="h-7 w-40 bg-slate-800 rounded animate-pulse"></div>
       </div>
-      <div class="flex-1 grid grid-cols-2 lg:grid-cols-3 gap-4">
-        {#each Array(6) as _}<div class="h-10 bg-slate-800/50 rounded animate-pulse"></div>{/each}
+      <div class="lg:col-span-3 space-y-2.5">
+        <div class="h-3.5 w-12 bg-slate-800/60 rounded animate-pulse"></div>
+        <div class="h-6 w-28 bg-slate-800/50 rounded animate-pulse"></div>
+      </div>
+      <div class="lg:col-span-3 space-y-2.5">
+        <div class="h-3.5 w-12 bg-slate-800/60 rounded animate-pulse"></div>
+        <div class="h-6 w-32 bg-slate-800/50 rounded animate-pulse"></div>
+      </div>
+      <div class="lg:col-span-2 space-y-2.5">
+        <div class="h-3.5 w-14 bg-slate-800/60 rounded animate-pulse"></div>
+        <div class="h-6 w-20 bg-slate-800/50 rounded animate-pulse"></div>
       </div>
     </div>
-    <div class="mt-5 pt-4 border-t border-slate-800 space-y-2.5">
-      <div class="h-3.5 w-28 bg-slate-800/70 rounded animate-pulse"></div>
-      <div class="flex flex-wrap gap-6">
-        <div class="h-4 w-24 bg-slate-800/50 rounded animate-pulse"></div>
-        <div class="h-4 w-24 bg-slate-800/50 rounded animate-pulse"></div>
-        <div class="h-4 w-20 bg-slate-800/50 rounded animate-pulse"></div>
+    <div class="border-t border-slate-800/90 grid grid-cols-1 lg:grid-cols-2">
+      <div class="px-6 py-4 border-b lg:border-b-0 lg:border-r border-slate-800/80 space-y-3">
+        <div class="h-4 w-16 bg-slate-800/60 rounded animate-pulse"></div>
+        <div class="grid grid-cols-3 gap-4">
+          <div class="h-9 bg-slate-800/50 rounded animate-pulse"></div>
+          <div class="h-9 bg-slate-800/50 rounded animate-pulse"></div>
+          <div class="h-9 bg-slate-800/50 rounded animate-pulse"></div>
+        </div>
       </div>
-      <div class="h-5 w-28 bg-slate-800/40 rounded-full animate-pulse"></div>
+      <div class="px-6 py-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="h-4 w-16 bg-slate-800/60 rounded animate-pulse"></div>
+          <div class="h-5 w-24 bg-slate-800/60 rounded-md animate-pulse"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="h-9 bg-slate-800/50 rounded animate-pulse"></div>
+          <div class="h-9 bg-slate-800/50 rounded animate-pulse"></div>
+          <div class="h-9 bg-slate-800/50 rounded animate-pulse"></div>
+          <div class="h-9 bg-slate-800/50 rounded animate-pulse"></div>
+        </div>
+      </div>
     </div>
   {:else if idle}
-    <div class="text-sm text-(--slate-500)" data-nosnippet>{m.common.idle}</div>
+    <div class="px-6 py-5 text-sm text-(--slate-500)" data-nosnippet>{m.common.idle}</div>
   {:else}
     <div class:scan-settle={settled} data-nosnippet>
-      <div class="flex flex-col md:flex-row gap-6">
-        <div
-          class="md:w-[30%] md:border-r border-slate-800 md:pr-6 flex flex-col justify-center min-w-0"
-          class:tc-ip-matched={isCompareMatched}
-        >
+      <!-- Band 1: Compact 4-Column Top-Aligned Exit IP Spec Strip (IP | Location | ISP | Exit Type) -->
+      <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-4 items-start">
+        <!-- Col 1: Exit IP (+ optional secondary IPv6) -->
+        <div class="sm:col-span-2 lg:col-span-4 min-w-0" class:tc-ip-matched={isCompareMatched}>
           <div class="text-xs text-(--slate-500) mb-1.5">{m.common.exitIP}</div>
-          <ExitIPAddress {locale} ip={identity.ip} {revealed} {onToggleReveal} {onCopyFeedback} />
+          <ExitIPAddress {locale} ip={identity.ip} {revealed} leaked={identity.primaryLeaked} {onToggleReveal} {onCopyFeedback} />
           {#if identity.secondaryIp && identity.secondaryFamily}
             {@const secAddr = revealed ? identity.secondaryIp : (identity.secondaryMasked ?? maskIP(identity.secondaryIp))}
             {@const secAction = revealed ? m.common.ipMask : m.common.ipReveal}
@@ -490,7 +544,7 @@
               </span>
               <button
                 type="button"
-                class="min-w-0 break-all text-left font-mono text-xs sm:text-sm font-medium hover:text-(--radar-400) transition-colors cursor-pointer"
+                class="min-w-0 break-all text-left font-mono text-xs font-medium hover:text-(--radar-400) transition-colors cursor-pointer"
                 style="color:{identity.secondaryLeaked ? 'var(--leak)' : 'var(--slate-300)'}"
                 onclick={onToggleReveal}
                 title={secAction}
@@ -509,11 +563,37 @@
               {/if}
             </div>
           {/if}
-          <div class="relative mt-3.5 flex flex-wrap items-center gap-2" bind:this={compareBadgeEl}>
+        </div>
+
+        <!-- Col 2: Location -->
+        <div class="lg:col-span-3 min-w-0">
+          <div class="text-xs text-(--slate-500) mb-1.5">{idCopy.location}</div>
+          <div class="min-h-[32px] flex items-center text-[15px] font-medium text-(--slate-200) min-w-0">
+            <span class="truncate" title={identity.geo}>
+              {#if flag(identity.countryCode)}<span class="mr-1.5 emoji">{flag(identity.countryCode)}</span>{/if}{identity.geo}
+            </span>
+          </div>
+        </div>
+
+        <!-- Col 3: ISP / ASN -->
+        <div class="lg:col-span-3 min-w-0">
+          <div class="text-xs text-(--slate-500) mb-1.5">{idCopy.operator}</div>
+          <div class="min-h-[32px] flex items-center gap-2 min-w-0">
+            <span class="text-[15px] font-medium text-(--slate-200) truncate" title={identity.org}>{identity.org}</span>
+            {#if asnDisplay !== '—'}
+              <span class="text-xs font-mono text-(--slate-500) shrink-0" title={`${idCopy.asn}: ${asnDisplay}`}>{asnDisplay}</span>
+            {/if}
+          </div>
+        </div>
+
+        <!-- Col 4: Exit Type (+ optional stack preference / terminal compare result) -->
+        <div class="sm:col-span-2 lg:col-span-2 min-w-0 relative" bind:this={compareBadgeEl}>
+          <div class="text-xs text-(--slate-500) mb-1.5">{idCopy.exitType}</div>
+          <div class="min-h-[32px] flex items-center">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md cursor-pointer transition-opacity hover:opacity-90"
-              style="color:{stateVar(usageBadgeState)}; background:{stateSoft(usageBadgeState)}"
+              class="inline-flex items-center gap-1.5 text-[15px] font-medium cursor-pointer transition-opacity hover:opacity-80 min-w-0"
+              style="color:{usageTextColor}"
               aria-expanded={usageTipOpen}
               aria-describedby={usageTipOpen && usageTipNote ? 'usage-type-tip' : undefined}
               onpointerenter={(e) => {
@@ -544,265 +624,279 @@
                 if (!usageTipPinned) usageTipHovered = false;
               }}
             >
-              <Icon name={typeIcon(identity.ipType)} />
-              <span>{identity.usageLabel}</span>
+              <Icon name={typeIcon(identity.ipType)} class="text-xs shrink-0" style="color:{usageIconColor}" />
+              <span class="truncate">{identity.usageLabel}</span>
             </button>
-            {#if usageTipOpen && usageTipNote && !compareTipOpen && !stackTipOpen}
-              <div id="usage-type-tip" role="tooltip" class="tc-result-tip">
-                {usageTipNote}
-              </div>
-            {/if}
-            {#each identity.flags as f}
-              <span class="inline-flex items-center text-xs font-medium px-2 py-1 rounded-md" style="color:var(--leak); background:var(--leak-soft)">{f}</span>
-            {/each}
-            {#if identity.stackPreference}
-              <button
-                type="button"
-                class="tc-result-pill is-neutral"
-                aria-expanded={stackTipOpen}
-                aria-describedby={stackTipOpen ? 'stack-pref-tip' : undefined}
-                onpointerenter={(e) => {
-                  if (e.pointerType !== 'touch') {
-                    compareTipHovered = false;
-                    usageTipHovered = false;
-                    stackTipHovered = true;
-                  }
-                }}
-                onpointerleave={(e) => {
-                  if (e.pointerType !== 'touch') stackTipHovered = false;
-                }}
-                onfocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) {
-                    compareTipHovered = false;
-                    usageTipHovered = false;
-                    stackTipHovered = true;
-                  }
-                }}
-                onblur={() => {
-                  stackTipHovered = false;
-                }}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  compareTipPinned = false;
-                  usageTipPinned = false;
-                  stackTipPinned = !stackTipPinned;
-                  if (!stackTipPinned) stackTipHovered = false;
-                }}
-              >
-                <span>{idCopy.stackPref[identity.stackPreference]}</span>
-              </button>
-              {#if stackTipOpen && !compareTipOpen && !usageTipOpen}
-                <div id="stack-pref-tip" role="tooltip" class="tc-result-tip">
-                  {identity.stackPreference === 'ipv6' ? idCopy.stackPref.tipIpv6 : idCopy.stackPref.tipIpv4}
-                </div>
-              {/if}
-            {/if}
-            {#if completedDiff && completedTerminal}
-              <button
-                type="button"
-                class="tc-result-pill is-{comparePillTone}"
-                aria-expanded={compareTipOpen}
-                aria-describedby={compareTipOpen ? 'tc-result-tip' : undefined}
-                onpointerenter={(e) => {
-                  if (e.pointerType !== 'touch') {
-                    usageTipHovered = false;
-                    stackTipHovered = false;
-                    compareTipHovered = true;
-                  }
-                }}
-                onpointerleave={(e) => {
-                  if (e.pointerType !== 'touch') compareTipHovered = false;
-                }}
-                onfocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) {
-                    usageTipHovered = false;
-                    stackTipHovered = false;
-                    compareTipHovered = true;
-                  }
-                }}
-                onblur={() => {
-                  compareTipHovered = false;
-                }}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  usageTipPinned = false;
-                  stackTipPinned = false;
-                  compareTipPinned = !compareTipPinned;
-                  if (!compareTipPinned) compareTipHovered = false;
-                }}
-              >
-                <span class="tc-result-dot" aria-hidden="true"></span>
-                <span>{comparePillLabel}</span>
-              </button>
-              {#if compareTipOpen}
-                <div id="tc-result-tip" role="tooltip" class="tc-result-tip">
-                  <div class="tc-result-tip-head">
-                    <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-                    <span class="text-(--slate-400)">{tcCopy.terminalExitLabel}</span>
-                    <span
-                      class="font-mono font-semibold break-all"
-                      style="color:{isCompareSplit ? 'var(--leak)' : '#ffffff'}"
-                    >
-                      {#if flag(completedTerminal.country)}<span class="mr-1 emoji">{flag(completedTerminal.country)}</span>{/if}{revealed ? completedTerminal.ip : maskIP(completedTerminal.ip)}
-                    </span>
-                  </div>
-                  <div class="tc-result-tip-meta">
-                    <span>{formatPlaceOp(completedTerminal)}</span>
-                    <span class="text-(--slate-600)">·</span>
-                    <span class="font-mono">{formatTypeMtu(completedTerminal)}</span>
-                  </div>
-                  {#if compareTipNote}
-                    <p class="tc-result-tip-note">{compareTipNote}</p>
-                  {/if}
-                </div>
-              {/if}
-            {/if}
-          </div>
-        </div>
-
-        <div class="flex-1 grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 min-w-0">
-          <div class="min-w-0">
-            <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <Icon name="location-dot" class="text-[10px]" /> {idCopy.location}
-            </div>
-            <div class="text-sm text-(--slate-200) truncate" title={identity.geo}>
-              {#if flag(identity.countryCode)}<span class="mr-1 emoji">{flag(identity.countryCode)}</span>{/if}{identity.geo}
-            </div>
           </div>
 
-          <div class="min-w-0">
-            <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <Icon name="building" class="text-[10px]" /> {idCopy.operator}
-            </div>
-            <div class="text-sm text-(--slate-200) truncate" title={identity.org}>{identity.org}</div>
-          </div>
-
-          <div class="min-w-0">
-            <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <Icon name="network-wired" class="text-[10px]" /> {idCopy.asn}
-            </div>
-            <div class="text-sm font-mono text-(--slate-200) truncate" title={asnDisplay}>{asnDisplay}</div>
-          </div>
-
-          <div class="min-w-0">
-            <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <Icon name="shield-halved" class="text-[10px]" /> {idCopy.fraudScore}
-            </div>
-            <div class="text-sm flex flex-wrap items-baseline gap-x-1 sm:whitespace-nowrap">
-              <span class="tnum text-(--slate-200)">{identity.fraudScore}</span>
-              <span class="text-(--slate-600)">/ 100</span>
-              <span style="color:{fraudColor}">({fraudWord})</span>
-            </div>
-          </div>
-
-          <div class="min-w-0">
-            <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <Icon name="list-check" class="text-[10px]" /> {idCopy.blacklist}
-            </div>
-            <div class="text-sm flex flex-wrap items-center gap-1.5 sm:whitespace-nowrap">
-              <span class="dot" style="background:{identity.blacklist.length ? 'var(--leak)' : 'var(--sig)'}; --_soft:transparent"></span>
-              <span style="color:{identity.blacklist.length ? 'var(--leak)' : 'var(--slate-200)'}">{identity.blacklist.length ? idCopy.blacklistHit(identity.blacklist.length) : idCopy.blacklistClean}</span>
-            </div>
-          </div>
-
-          <div
-            class="min-w-0"
-            title={humanPct != null && botPct != null
-              ? idCopy.humanTooltip(pct(humanPct), pct(botPct))
-              : idCopy.humanNoDataTooltip}
-          >
-            <div class="text-xs text-(--slate-500) mb-1 flex items-center gap-1.5">
-              <Icon name="users" class="text-[10px]" /> {idCopy.humanTraffic}
-              <span class="text-[10px] text-(--slate-600)">{idCopy.humanTrafficPeriod}</span>
-            </div>
-            {#if humanPct != null}
-              <div class="text-sm flex flex-wrap items-baseline gap-x-1 sm:whitespace-nowrap">
-                <span class="tnum text-(--slate-200)">{pct(humanPct)}%</span>
-                <span class="text-(--slate-400)">({humanWord})</span>
-              </div>
-            {:else}
-              <div class="text-sm text-(--slate-500)">{idCopy.humanNoData}</div>
-            {/if}
-          </div>
-        </div>
-      </div>
-
-      {#if rtt}
-        <div class="mt-5 pt-4 border-t border-slate-800 min-w-0">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="text-xs font-mono text-(--slate-500) tracking-wider">{idCopy.rttTitle}</span>
-            <span class="text-[10px] text-(--slate-600) shrink-0" title={idCopy.rttBetaTooltip}>{idCopy.rttBeta}</span>
-          </div>
-          <div class="flex flex-wrap gap-x-7 gap-y-2">
-            {#if rtt.clientMinMS != null}
-              <div title={idCopy.rttClientTooltip(rtt.jitterMS != null ? ms(rtt.jitterMS) : null)}>
-                <span class="text-xs text-(--slate-500)">{idCopy.rttLatency}</span>
-                <span class="text-sm text-(--slate-200) tnum ml-1.5">{ms(rtt.clientMinMS)}</span>
-                <span class="text-xs text-(--slate-600)">ms</span>
-              </div>
-            {/if}
-            {#if rtt.serverTCPMS != null}
-              <div title={idCopy.rttTcpTooltip}>
-                <span class="text-xs text-(--slate-500)">{idCopy.rttTcp}</span>
-                <span class="text-sm text-(--slate-200) tnum ml-1.5">{ms(rtt.serverTCPMS)}</span>
-                <span class="text-xs text-(--slate-600)">ms</span>
-              </div>
-            {/if}
-            {#if rtt.deltaMS != null}
-              <div title={idCopy.rttDeltaTooltip}>
-                <span class="text-xs text-(--slate-500)">{idCopy.rttDelta}</span>
-                <span class="text-sm text-(--slate-200) tnum ml-1.5">{hasProxyRelay && rtt.deltaMS > 0 ? `+${ms(rtt.deltaMS)}` : ms(rtt.deltaMS)}</span>
-                <span class="text-xs text-(--slate-600)">ms</span>
-              </div>
-            {/if}
-            {#if rtt.estMTU != null}
-              <div title={idCopy.rttMtuTooltip(rtt.peerMSS ?? null, rtt.ipVersion ?? null, rtt.mtuClamped, rtt.serverMTU ?? null)}>
-                <span class="text-xs text-(--slate-500)">{idCopy.rttMtu}</span>
-                <span class="text-sm text-(--slate-200) tnum ml-1.5">{rtt.estMTU}</span>
-              </div>
-            {/if}
-          </div>
-          {#if chars.length}
-            <div class="relative mt-3 flex flex-wrap items-center gap-1.5" bind:this={connHelpEl}>
-              {#each chars as c}
-                {@const isOpen = activeConnChar === c}
+          {#if identity.stackPreference || (completedDiff && completedTerminal)}
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {#if identity.stackPreference}
                 <button
                   type="button"
-                  class="conn-char-pill"
-                  aria-expanded={isOpen}
-                  aria-describedby={isOpen && activeConnNote ? 'conn-char-tip' : undefined}
+                  class="text-[11px] font-medium text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer underline decoration-dotted decoration-slate-600 underline-offset-[3px]"
+                  aria-expanded={stackTipOpen}
+                  aria-describedby={stackTipOpen ? 'stack-pref-tip' : undefined}
                   onpointerenter={(e) => {
-                    if (e.pointerType !== 'touch') connTipHovered = c;
+                    if (e.pointerType !== 'touch') {
+                      compareTipHovered = false;
+                      usageTipHovered = false;
+                      stackTipHovered = true;
+                    }
                   }}
                   onpointerleave={(e) => {
-                    if (e.pointerType !== 'touch' && connTipHovered === c) connTipHovered = null;
+                    if (e.pointerType !== 'touch') stackTipHovered = false;
                   }}
                   onfocus={(e) => {
-                    if (e.currentTarget.matches(':focus-visible')) connTipHovered = c;
+                    if (e.currentTarget.matches(':focus-visible')) {
+                      compareTipHovered = false;
+                      usageTipHovered = false;
+                      stackTipHovered = true;
+                    }
                   }}
                   onblur={() => {
-                    if (connTipHovered === c) connTipHovered = null;
+                    stackTipHovered = false;
                   }}
                   onclick={(e) => {
                     e.stopPropagation();
-                    const next = connTipPinned === c ? null : c;
-                    connTipPinned = next;
-                    if (!next) connTipHovered = null;
+                    compareTipPinned = false;
+                    usageTipPinned = false;
+                    stackTipPinned = !stackTipPinned;
+                    if (!stackTipPinned) stackTipHovered = false;
                   }}
                 >
-                  <Icon name={charIcon(c)} class="text-[10px] text-(--slate-400)" />
-                  <span>{idCopy.connChar[c]}</span>
+                  <span>{idCopy.stackPref[identity.stackPreference]}</span>
                 </button>
-              {/each}
-              {#if activeConnNote}
-                <div id="conn-char-tip" role="tooltip" class="conn-help-tip">
-                  {activeConnNote}
-                </div>
+              {/if}
+              {#if completedDiff && completedTerminal}
+                <button
+                  type="button"
+                  class="tc-result-pill is-{comparePillTone}"
+                  aria-expanded={compareTipOpen}
+                  aria-describedby={compareTipOpen ? 'tc-result-tip' : undefined}
+                  onpointerenter={(e) => {
+                    if (e.pointerType !== 'touch') {
+                      usageTipHovered = false;
+                      stackTipHovered = false;
+                      compareTipHovered = true;
+                    }
+                  }}
+                  onpointerleave={(e) => {
+                    if (e.pointerType !== 'touch') compareTipHovered = false;
+                  }}
+                  onfocus={(e) => {
+                    if (e.currentTarget.matches(':focus-visible')) {
+                      usageTipHovered = false;
+                      stackTipHovered = false;
+                      compareTipHovered = true;
+                    }
+                  }}
+                  onblur={() => {
+                    compareTipHovered = false;
+                  }}
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    usageTipPinned = false;
+                    stackTipPinned = false;
+                    compareTipPinned = !compareTipPinned;
+                    if (!compareTipPinned) compareTipHovered = false;
+                  }}
+                >
+                  <span class="tc-result-dot" aria-hidden="true"></span>
+                  <span>{comparePillLabel}</span>
+                </button>
+              {/if}
+            </div>
+          {/if}
+
+          {#if usageTipOpen && usageTipNote && !compareTipOpen && !stackTipOpen}
+            <div id="usage-type-tip" role="tooltip" class="tc-result-tip is-end">
+              {usageTipNote}
+            </div>
+          {/if}
+          {#if stackTipOpen && !compareTipOpen && !usageTipOpen && identity.stackPreference}
+            <div id="stack-pref-tip" role="tooltip" class="tc-result-tip is-end">
+              {identity.stackPreference === 'ipv6' ? idCopy.stackPref.tipIpv6 : idCopy.stackPref.tipIpv4}
+            </div>
+          {/if}
+          {#if compareTipOpen && completedDiff && completedTerminal}
+            <div id="tc-result-tip" role="tooltip" class="tc-result-tip is-end">
+              <div class="tc-result-tip-head">
+                <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
+                <span class="text-(--slate-400)">{tcCopy.terminalExitLabel}</span>
+                <span
+                  class="font-mono font-semibold break-all"
+                  style="color:{isCompareSplit ? 'var(--leak)' : '#ffffff'}"
+                >
+                  {#if flag(completedTerminal.country)}<span class="mr-1 emoji">{flag(completedTerminal.country)}</span>{/if}{revealed ? completedTerminal.ip : maskIP(completedTerminal.ip)}
+                </span>
+              </div>
+              <div class="tc-result-tip-meta">
+                <span>{formatPlaceOp(completedTerminal)}</span>
+                <span class="text-(--slate-600)">·</span>
+                <span class="font-mono">{formatTypeMtu(completedTerminal)}</span>
+              </div>
+              {#if compareTipNote}
+                <p class="tc-result-tip-note">{compareTipNote}</p>
               {/if}
             </div>
           {/if}
         </div>
-      {/if}
+      </div>
+
+      <!-- Band 2: 50/50 Split — Left: IP Reputation | Right: Connection Characteristics (aligns with Leak | Browser gutter below) -->
+      <div class="border-t border-slate-800/90 grid grid-cols-1 {rtt ? 'lg:grid-cols-2' : ''}">
+        <!-- Left 50%: IP Reputation -->
+        <div class="px-6 py-4 min-w-0 {rtt ? 'border-b lg:border-b-0 lg:border-r border-slate-800/80' : ''}">
+          <div class="flex items-center justify-between gap-2 mb-3.5 min-h-[24px]">
+            <span class="text-xs font-medium text-(--slate-400) tracking-wide">{chCopy.labels.exit_reputation}</span>
+          </div>
+
+          <div class="grid grid-cols-2 {reputationColsClass} gap-x-4 gap-y-3.5 min-w-0">
+            <div class="min-w-0" title={identity.blacklist.length > 0 ? identity.blacklist.join(', ') : undefined}>
+              <div class="text-xs text-(--slate-500) mb-1">{idCopy.blacklist}</div>
+              {#if identity.blacklist.length > 0}
+                {@const blColor = reputationState === 'contradiction' ? 'var(--warn)' : 'var(--leak)'}
+                <div class="text-sm font-medium flex items-center gap-1.5 whitespace-nowrap" style="color:{blColor}">
+                  <span class="dot" style="background:{blColor}; --_soft:transparent"></span>
+                  <span>{idCopy.blacklistHit(identity.blacklist.length)}</span>
+                </div>
+                <div class="text-[11px] text-(--slate-400) truncate mt-0.5">{identity.blacklist.join(' · ')}</div>
+              {:else}
+                <div class="text-sm text-(--slate-200)">{idCopy.blacklistClean}</div>
+              {/if}
+            </div>
+
+            <div class="min-w-0">
+              <div class="text-xs text-(--slate-500) mb-1">{chCopy.proxyTorLabel}</div>
+              {#if identity.flags.length > 0}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {#each identity.flags as f}
+                    <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md" style="color:var(--leak); background:var(--leak-soft)">{f}</span>
+                  {/each}
+                </div>
+              {:else}
+                <div class="text-sm text-(--slate-200)">{chCopy.proxyTorClean}</div>
+              {/if}
+            </div>
+
+            <div
+              class="min-w-0"
+              title={humanPct != null && botPct != null
+                ? idCopy.humanTooltip(pct(humanPct), pct(botPct))
+                : idCopy.humanNoDataTooltip}
+            >
+              <div class="text-xs text-(--slate-500) mb-1 flex items-baseline gap-1.5">
+                <span class="truncate">{idCopy.humanTraffic}</span>
+                <span class="text-[10px] text-(--slate-600) shrink-0">{idCopy.humanTrafficPeriod}</span>
+              </div>
+              {#if humanPct != null}
+                <div class="text-sm tnum font-medium" style="color:{humanValueColor}">{pct(humanPct)}%</div>
+                <div class="human-thin-bar">
+                  <div class="human-thin-fill" style="width:{humanPct}%; background:{humanBarColor}"></div>
+                </div>
+              {:else}
+                <div class="text-sm text-(--slate-500)">{idCopy.humanNoData}</div>
+              {/if}
+            </div>
+
+            {#if identity.fraudScoreAvailable}
+              <div class="min-w-0">
+                <div class="text-xs text-(--slate-500) mb-1">{idCopy.fraudScore}</div>
+                <div class="text-sm flex flex-wrap items-baseline gap-x-1 sm:whitespace-nowrap">
+                  <span class="tnum text-(--slate-200)">{identity.fraudScore}</span>
+                  <span class="text-(--slate-600)">/ 100</span>
+                  <span style="color:{fraudColor}">({fraudWord})</span>
+                </div>
+              </div>
+            {/if}
+          </div>
+        </div>
+
+        <!-- Right 50%: Connection Characteristics -->
+        {#if rtt}
+          <div class="px-6 py-4 min-w-0">
+            <div class="relative flex flex-wrap items-center justify-between gap-2 mb-3.5 min-h-[24px]" bind:this={connHelpEl}>
+              <span class="text-xs font-medium text-(--slate-400) tracking-wide shrink-0">{idCopy.rttTitle}</span>
+              {#if chars.length}
+                <div class="flex flex-wrap items-center gap-2.5">
+                  {#each chars as c}
+                    {@const isOpen = activeConnChar === c}
+                    {@const tone = connCharTone(c)}
+                    <button
+                      type="button"
+                      class="conn-char-pill is-{tone}"
+                      aria-expanded={isOpen}
+                      aria-describedby={isOpen && activeConnNote ? 'conn-char-tip' : undefined}
+                      onpointerenter={(e) => {
+                        if (e.pointerType !== 'touch') connTipHovered = c;
+                      }}
+                      onpointerleave={(e) => {
+                        if (e.pointerType !== 'touch' && connTipHovered === c) connTipHovered = null;
+                      }}
+                      onfocus={(e) => {
+                        if (e.currentTarget.matches(':focus-visible')) connTipHovered = c;
+                      }}
+                      onblur={() => {
+                        if (connTipHovered === c) connTipHovered = null;
+                      }}
+                      onclick={(e) => {
+                        e.stopPropagation();
+                        const next = connTipPinned === c ? null : c;
+                        connTipPinned = next;
+                        if (!next) connTipHovered = null;
+                      }}
+                    >
+                      <span class="conn-char-dot" aria-hidden="true"></span>
+                      <span class="conn-char-text">{idCopy.connChar[c]}</span>
+                    </button>
+                  {/each}
+                </div>
+                {#if activeConnNote}
+                  <div id="conn-char-tip" role="tooltip" class="conn-help-tip">
+                    {activeConnNote}
+                  </div>
+                {/if}
+              {/if}
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 min-w-0">
+              {#if rtt.clientMinMS != null}
+                <div class="min-w-0" title={idCopy.rttClientTooltip(rtt.jitterMS != null ? ms(rtt.jitterMS) : null)}>
+                  <div class="text-xs text-(--slate-500) mb-1 truncate">{idCopy.rttLatency}</div>
+                  <div class="font-mono text-sm text-(--slate-200) font-medium tnum whitespace-nowrap">
+                    {ms(rtt.clientMinMS)}<span class="text-[11px] font-normal text-(--slate-500) ml-0.5">ms</span>
+                  </div>
+                </div>
+              {/if}
+              {#if rtt.serverTCPMS != null}
+                <div class="min-w-0" title={idCopy.rttTcpTooltip}>
+                  <div class="text-xs text-(--slate-500) mb-1 truncate">{idCopy.rttTcp}</div>
+                  <div class="font-mono text-sm text-(--slate-200) font-medium tnum whitespace-nowrap">
+                    {ms(rtt.serverTCPMS)}<span class="text-[11px] font-normal text-(--slate-500) ml-0.5">ms</span>
+                  </div>
+                </div>
+              {/if}
+              {#if rtt.deltaMS != null}
+                <div class="min-w-0" title={idCopy.rttDeltaTooltip}>
+                  <div class="text-xs text-(--slate-500) mb-1 truncate">{idCopy.rttDelta}</div>
+                  <div class="font-mono text-sm text-(--slate-200) font-medium tnum whitespace-nowrap">
+                    {hasProxyRelay && rtt.deltaMS > 0 ? `+${ms(rtt.deltaMS)}` : ms(rtt.deltaMS)}<span class="text-[11px] font-normal text-(--slate-500) ml-0.5">ms</span>
+                  </div>
+                </div>
+              {/if}
+              {#if rtt.estMTU != null}
+                <div class="min-w-0" title={idCopy.rttMtuTooltip(rtt.peerMSS ?? null, rtt.ipVersion ?? null, rtt.mtuClamped, rtt.serverMTU ?? null)}>
+                  <div class="text-xs text-(--slate-500) mb-1 truncate">{idCopy.rttMtu}</div>
+                  <div class="font-mono text-sm text-(--slate-200) font-medium tnum whitespace-nowrap">
+                    {rtt.estMTU}
+                  </div>
+                </div>
+              {/if}
+            </div>
+          </div>
+        {/if}
+      </div>
     </div>
   {/if}
 </div>

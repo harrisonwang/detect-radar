@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import WebRTCCheckPage from '../components/WebRTCCheckPage.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
-import { getMessages, localePath, type Locale } from '../i18n';
+import { getMessages, localePath, ogImagePath, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -18,7 +18,7 @@ const canonical = localePath('/webrtc-leak-test/', locale);
   title={m.seo.webrtc.title}
   canonical={canonical}
   locale={locale}
-  ogImage={locale === 'en' ? '/og-webrtc-en.png' : '/og-webrtc.png'}
+  ogImage={ogImagePath('webrtc', locale)}
   description={m.seo.webrtc.description}
   pageType="tool"
   appName={m.seo.webrtc.appName}

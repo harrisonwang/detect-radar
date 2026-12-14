@@ -1,0 +1,108 @@
+.grade-card {
+  transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.grade-card[data-grade="SS"] {
+  background:
+    radial-gradient(95% 60% at 14% 10%, rgba(74, 222, 128, 0.085), transparent 64%),
+    rgba(16, 25, 42, 0.86);
+  border-color: rgba(74, 222, 128, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(74, 222, 128, 0.38),
+    0 12px 32px -12px rgba(0, 0, 0, 0.55);
+}
+.grade-card[data-grade="S"] {
+  background:
+    radial-gradient(95% 60% at 14% 10%, rgba(74, 222, 128, 0.065), transparent 64%),
+    rgba(16, 25, 42, 0.86);
+  border-color: rgba(74, 222, 128, 0.2);
+}
+.grade-card[data-grade="A"] {
+  background:
+    radial-gradient(95% 60% at 14% 10%, rgba(74, 222, 128, 0.05), transparent 64%),
+    rgba(16, 25, 42, 0.86);
+  border-color: rgba(74, 222, 128, 0.16);
+}
+.grade-card[data-grade="B"] {
+  background:
+    radial-gradient(95% 60% at 14% 10%, rgba(251, 191, 36, 0.07), transparent 64%),
+    rgba(16, 25, 42, 0.86);
+  border-color: rgba(251, 191, 36, 0.22);
+}
+.grade-card[data-grade="C"] {
+  background:
+    radial-gradient(95% 60% at 14% 10%, rgba(248, 113, 113, 0.075), transparent 64%),
+    rgba(16, 25, 42, 0.86);
+  border-color: rgba(248, 113, 113, 0.22);
+}
+.grade-card[data-grade="D"] {
+  background:
+    radial-gradient(95% 60% at 14% 10%, rgba(248, 113, 113, 0.09), transparent 64%),
+    rgba(16, 25, 42, 0.86);
+  border-color: rgba(248, 113, 113, 0.26);
+}
+.radar-grade-glyph {
+  font-size: 2.875rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.radar-grade-glyph.is-double {
+  font-size: 2.5rem;
+  letter-spacing: -0.06em;
+}
+.radar-blip-group {
+  transition: opacity 0.18s ease-out, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.radar-blip-group.is-unrevealed {
+  opacity: 0;
+  transform: scale(0.72);
+}
+.radar-beam-live {
+  opacity: 0.72;
+  animation: radar-spin 2.2s linear infinite;
+}
+.radar-beam-fade {
+  transition: opacity 0.35s ease-out;
+}
+.grade-letter-settle {
+  transform-origin: center;
+  animation: grade-slam-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes grade-slam-in {
+  0% { opacity: 0.4; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.grade-letter-pulse {
+  animation: grade-breathe 2.2s ease-in-out infinite;
+}
+@keyframes grade-breathe {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.92; }
+}
+.human-thin-bar {
+  margin-top: 0.35rem;
+  height: 3px;
+  width: 100%;
+  max-width: 6.5rem;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+.human-thin-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .scan-settle, .grade-letter-settle, .grade-letter-pulse, .radar-beam-live { animation: none; }
+  .radar-blip-group, .radar-beam-fade { transition: none; }
+  .reveal { opacity: 1; transform: none; }
+}
+
+.text-radar { color: var(--radar-400); }
+.text-slate { color: var(--slate-400); }
+.bg-space-950 { background-color: var(--space-950); }
+.border-slate-700 { border-color: var(--slate-700); }
+.border-slate-800 { border-color: var(--slate-800); }

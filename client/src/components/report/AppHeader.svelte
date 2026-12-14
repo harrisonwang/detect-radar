@@ -1,6 +1,6 @@
 <script lang="ts">
   import { trackEvent, type SpecialistTool } from '../../lib/analytics';
-  import { getMessages, localePath, switchLocalePath, type Locale } from '../../i18n';
+  import { getAlternateLocale, getMessages, localePath, stripLocalePrefix, switchLocalePath, type Locale } from '../../i18n';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -42,10 +42,10 @@
 
   let isStaticPage = $derived(page === 'static' || page === 'guides' || page === 'card');
   let isGuidesActive = $derived(
-    page === 'guides' || Boolean(currentPath && currentPath.replace(/^\/en(?=\/|$)/, '').startsWith('/guides')),
+    page === 'guides' || Boolean(currentPath && stripLocalePrefix(currentPath).startsWith('/guides')),
   );
   let m = $derived(getMessages(locale));
-  let otherLocale = $derived<Locale>(locale === 'en' ? 'zh-CN' : 'en');
+  let otherLocale = $derived<Locale>(getAlternateLocale(locale));
   let switchHref = $derived(
     currentPath
       ? switchLocalePath(currentPath, otherLocale)

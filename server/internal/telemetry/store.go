@@ -17,7 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const schemaVersion = 1
+const schemaVersion = 2
 
 const (
 	DefaultScanRetention     = 90 * 24 * time.Hour
@@ -51,10 +51,8 @@ CREATE TABLE IF NOT EXISTS scans (
  created_at INTEGER NOT NULL,
  expires_at INTEGER,
  initial_event_id TEXT NOT NULL UNIQUE,
- initial_score INTEGER,
- initial_risk_level TEXT,
- score INTEGER,
- risk_level TEXT,
+ initial_grade TEXT,
+ grade TEXT,
  analysis_json TEXT,
  diagnosis_json TEXT,
  intel_json TEXT,
@@ -135,7 +133,7 @@ func OpenReadOnly(path string) (*Store, error) {
 		return nil, err
 	}
 	var version int
-	if err = s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
+	if err = s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || (version != 1 && version != schemaVersion) {
 		_ = s.Close()
 		if err != nil {
 			return nil, fmt.Errorf("扫描存储：读取表结构版本失败：%w", err)
@@ -203,7 +201,7 @@ func (s *Store) initialize(ctx context.Context) error {
 	if err := s.db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return fmt.Errorf("扫描存储：读取表结构版本失败：%w", err)
 	}
-	if version != 0 && version != schemaVersion {
+	if version < 0 || version > schemaVersion {
 		return fmt.Errorf("扫描存储：不支持的表结构版本 %d", version)
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -211,13 +209,55 @@ func (s *Store) initialize(ctx context.Context) error {
 		return err
 	}
 	defer tx.Rollback()
+	if version == 1 {
+		if err = migrateV1ToV2(ctx, tx); err != nil {
+			return err
+		}
+	}
 	if _, err = tx.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("扫描存储：初始化表结构失败：%w", err)
 	}
-	if _, err = tx.ExecContext(ctx, "PRAGMA user_version=1"); err != nil {
+	if _, err = tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version=%d", schemaVersion)); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+func migrateV1ToV2(ctx context.Context, tx *sql.Tx) error {
+	cols := map[string]bool{}
+	rows, err := tx.QueryContext(ctx, "PRAGMA table_info(scans)")
+	if err != nil {
+		return fmt.Errorf("扫描存储：读取旧表结构失败：%w", err)
+	}
+	for rows.Next() {
+		var cid int
+		var name, typ string
+		var notNull int
+		var dflt sql.NullString
+		var pk int
+		if err = rows.Scan(&cid, &name, &typ, &notNull, &dflt, &pk); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("扫描存储：扫描旧表字段失败：%w", err)
+		}
+		cols[name] = true
+	}
+	if err = rows.Err(); err != nil {
+		_ = rows.Close()
+		return fmt.Errorf("扫描存储：读取旧表字段失败：%w", err)
+	}
+	_ = rows.Close()
+	if len(cols) == 0 {
+		return nil
+	}
+	for _, col := range []string{"initial_grade", "grade"} {
+		if cols[col] {
+			continue
+		}
+		if _, err = tx.ExecContext(ctx, "ALTER TABLE scans ADD COLUMN "+col+" TEXT"); err != nil {
+			return fmt.Errorf("扫描存储：迁移字段 %s 失败：%w", col, err)
+		}
+	}
+	return nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -267,7 +307,7 @@ func (s *Store) AppendTx(ctx context.Context, tx *sql.Tx, event Event) (string, 
 		if s.options.RetentionEnabled {
 			expires = p.at + s.options.ScanRetention.Milliseconds()
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO scans(instance_id,client_scan_id,created_at,expires_at,initial_event_id,initial_score,initial_risk_level,score,risk_level,analysis_json,diagnosis_json,intel_json,latest_at,dns_status_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, event.InstanceID, p.ScanID, p.at, expires, eventID, p.Score, nullString(p.RiskLevel), p.Score, nullString(p.RiskLevel), jsonValue(p.Analysis), jsonValue(p.Diagnosis), jsonValue(p.Intel), p.at, p.at)
+		_, err = tx.ExecContext(ctx, `INSERT INTO scans(instance_id,client_scan_id,created_at,expires_at,initial_event_id,initial_grade,grade,analysis_json,diagnosis_json,intel_json,latest_at,dns_status_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, event.InstanceID, p.ScanID, p.at, expires, eventID, nullString(p.Grade), nullString(p.Grade), jsonValue(p.Analysis), jsonValue(p.Diagnosis), jsonValue(p.Intel), p.at, p.at)
 		if err != nil {
 			return "", fmt.Errorf("扫描存储：写入扫描记录失败：%w", err)
 		}
@@ -321,8 +361,7 @@ type payload struct {
 	Event         string          `json:"event"`
 	TS            string          `json:"ts"`
 	ScanID        string          `json:"scan_id"`
-	Score         *int            `json:"score"`
-	RiskLevel     string          `json:"risk_level"`
+	Grade         string          `json:"grade"`
 	Analysis      json.RawMessage `json:"analysis"`
 	Diagnosis     json.RawMessage `json:"diagnosis"`
 	Intel         json.RawMessage `json:"intel"`
@@ -353,8 +392,8 @@ func updateProjection(ctx context.Context, tx *sql.Tx, instanceID string, p payl
 		_, err := tx.ExecContext(ctx, "UPDATE scans SET latest_seq=?,dns_status_seq=? WHERE instance_id=?", seq, seq, instanceID)
 		return err
 	}
-	if (p.Event == "dns_leak" || p.Event == "dns_update") && (p.Score != nil || p.RiskLevel != "") {
-		if _, err := tx.ExecContext(ctx, `UPDATE scans SET score=COALESCE(?,score),risk_level=COALESCE(?,risk_level),analysis_json=COALESCE(?,analysis_json),diagnosis_json=COALESCE(?,diagnosis_json),latest_at=?,latest_seq=? WHERE instance_id=? AND (latest_at<? OR (latest_at=? AND latest_seq<?))`, p.Score, nullString(p.RiskLevel), jsonValue(p.Analysis), jsonValue(p.Diagnosis), p.at, seq, instanceID, p.at, p.at, seq); err != nil {
+	if (p.Event == "dns_leak" || p.Event == "dns_update") && p.Grade != "" {
+		if _, err := tx.ExecContext(ctx, `UPDATE scans SET grade=COALESCE(?,grade),analysis_json=COALESCE(?,analysis_json),diagnosis_json=COALESCE(?,diagnosis_json),latest_at=?,latest_seq=? WHERE instance_id=? AND (latest_at<? OR (latest_at=? AND latest_seq<?))`, nullString(p.Grade), jsonValue(p.Analysis), jsonValue(p.Diagnosis), p.at, seq, instanceID, p.at, p.at, seq); err != nil {
 			return err
 		}
 	}

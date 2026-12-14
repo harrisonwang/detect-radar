@@ -194,6 +194,9 @@ async function checkBuiltSite() {
         fail(`${rel}: core tool page must not use <h2>/<h3> inside cards/sidebars (found ${h23.length})`);
       }
       const mainChunk = cleanBody.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? cleanBody;
+      if (/<table\b/i.test(mainChunk)) {
+        fail(`${rel}: core tool page must not bolt on static <table> criteria tables; keep methodology in /about/`);
+      }
       const asideCount = (mainChunk.match(/<aside\b/gi) ?? []).length;
       const isHome = rel === '/' || rel === '/en/';
       const maxAsides = isHome ? 0 : 1;
@@ -232,14 +235,29 @@ async function checkBuiltSite() {
       }
     }
   }
+
+  // Verify dev-only demo fixtures never leak into production bundles
+  const astroAssetsDir = path.join(DIST_DIR, '_astro');
+  try {
+    const jsBundles = await walk(astroAssetsDir, (p) => p.endsWith('.js'));
+    for (const bundle of jsBundles) {
+      const code = await readFile(bundle, 'utf8');
+      if (/\b(?:DEV_DEMO_PRESETS|DEMO_PRESETS|buildDevDemoScan|ss-clean|d-worst)\b|dev-demo-/.test(code)) {
+        fail(`${path.relative(ROOT, bundle)}: production bundle leaked dev-only demo code`);
+      }
+    }
+  } catch {
+  }
 }
 
 async function checkSvelteSource() {
   const svelteFiles = await walk(path.join(CLIENT_DIR, 'src', 'components'), (p) => p.endsWith('.svelte'));
-  for (const file of svelteFiles) {
+  const viewFiles = await walk(path.join(CLIENT_DIR, 'src', 'views'), (p) => p.endsWith('.astro'));
+  const uiFiles = [...svelteFiles, ...viewFiles];
+  for (const file of uiFiles) {
     const rel = path.relative(ROOT, file);
     const src = await readFile(file, 'utf8');
-    if (/<h[23]\b/i.test(src)) {
+    if (file.endsWith('.svelte') && /<h[23]\b/i.test(src)) {
       fail(`${rel}: real-time diagnostic/tool components must use <p>, not <h2>/<h3>`);
     }
     const isConditionalReportChild =
@@ -247,12 +265,71 @@ async function checkSvelteSource() {
     if (isConditionalReportChild && /<style\b/i.test(src)) {
       fail(`${rel}: conditional child inside client:load island must place styles in client/src/styles/global.css`);
     }
+    for (const btnMatch of src.matchAll(/<button\b[^>]*>/gi)) {
+      const tag = btnMatch[0];
+      const stripped = tag.replace(/\{[^}]*\}/g, '={expr}');
+      if (/\sdisabled(?:\s*=\s*(?:["'](?:|disabled|true)["']))?(?=[\s/>])/i.test(stripped) || /\sdisabled\s*=\s*\{\s*true\s*\}/i.test(tag)) {
+        fail(`${rel}: hardcoded disabled button placeholder found (${tag.slice(0, 80)}); hide unsupported buttons instead`);
+      }
+    }
+  }
+
+  // Zero Shodan / open-port probing and zero legacy 0-100 scoring across client & server
+  const serverGoFiles = await walk(path.join(ROOT, 'server', 'internal'), (p) => p.endsWith('.go') && !p.endsWith('_test.go'));
+  const clientCodeFiles = await walk(path.join(CLIENT_DIR, 'src'), (p) => /\.(?:ts|svelte|astro)$/.test(p));
+  for (const file of [...serverGoFiles, ...clientCodeFiles]) {
+    const rel = path.relative(ROOT, file);
+    const src = await readFile(file, 'utf8');
+    if (/\b(?:shodan|ShodanBaseURL|internetdb\.shodan\.io|open_proxy_port|openProxyPort|OpenProxyPort|weak_proxy_port|weakProxyPort|WeakProxyPort|OpenPorts|open_ports)\b/i.test(src)) {
+      fail(`${rel}: retired Shodan / open-port code must not reappear`);
+    }
+    if (/\b(?:DimensionScore|RiskLevel|risk_level)\b/.test(src)) {
+      fail(`${rel}: retired legacy 0-100 DimensionScore/RiskLevel must not reappear`);
+    }
+  }
+
+  // Retired claims / endpoints must not reappear in docs, GEO files, config templates, or OG scripts
+  const docAndConfigFiles = [
+    ...(await walk(path.join(CLIENT_DIR, 'src', 'content'), (p) => p.endsWith('.md'))),
+    path.join(CLIENT_DIR, 'public', 'llms.txt'),
+    path.join(CLIENT_DIR, 'public', 'llms-full.txt'),
+    path.join(CLIENT_DIR, 'public', 'en', 'llms-full.txt'),
+    path.join(CLIENT_DIR, 'public', 'SKILL.md'),
+    path.join(CLIENT_DIR, 'public', 'en', 'SKILL.md'),
+    path.join(ROOT, 'server', 'configs', 'config.yaml.example'),
+    path.join(ROOT, 'deploy', 'setup', 'templates', 'config.yaml.tpl'),
+    path.join(CLIENT_DIR, 'scripts', 'gen-og.mjs'),
+  ];
+  for (const file of docAndConfigFiles) {
+    const rel = path.relative(ROOT, file);
+    const src = await readFile(file, 'utf8');
+    if (/(?:shodan|internetdb\.shodan\.io|\/api\/v1\/ip\/reputation|Phase 1 只采集不计分|不虚构评分权重|硬件不扣分)/i.test(src)) {
+      fail(`${rel}: retired Shodan / /ip/reputation / legacy scoring prose found`);
+    }
+    for (const line of src.split('\n')) {
+      const m = line.match(/(?:开放端口|open ports)/i);
+      if (m) {
+        const prefix = line.slice(0, m.index ?? 0);
+        if (!/(?:绝不|从不|不主动|不会|never|without|not\s+)/i.test(prefix)) {
+          fail(`${rel}: un-negated open-port claim found (${line.trim().slice(0, 90)})`);
+        }
+      }
+    }
+  }
+
+  // Prevent unwired standalone test scripts (recurring failure mode from ablation B-2)
+  const verifySrc = await readFile(path.join(ROOT, 'scripts', 'verify.sh'), 'utf8');
+  const scriptTests = await walk(path.join(ROOT, 'scripts'), (p) => /(?:^|\/)(?:test-|check-).*\.mjs$/.test(p));
+  for (const f of scriptTests) {
+    const base = path.basename(f);
+    if (!verifySrc.includes(base)) {
+      fail(`scripts/${base}: test/check script is not wired into scripts/verify.sh`);
+    }
   }
 }
 
 async function checkTerminologyAndClaims() {
-  const zhUrl = pathToFileURL(path.join(CLIENT_DIR, 'src', 'i18n', 'messages', 'zh.ts')).href;
-  const { zh } = await import(zhUrl);
+  const { zh } = await bundleTsModule('src/i18n/messages/zh/index.ts');
 
   const checks = [
     ['zh.dns.status.suspected', zh.dns.status.suspected, '泄露'],
@@ -284,17 +361,362 @@ async function checkTerminologyAndClaims() {
     path.join(CLIENT_DIR, 'public', 'en', 'llms-full.txt'),
   ];
   const bannedAffirmative = [
-    { re: /(?<!不|非|别|无|并非|无法|不能|严禁|绝不|绝非)(防封号|保证通过风控|百分百匿名|100%\s*匿名)/g, label: 'overclaim phrase' },
+    { re: /(?<!不|非|别|无|并非|无法|不能|严禁|绝不|绝非)(防封号|保证通过风控|百分百匿名|100%\s*匿名)/g, label: 'ZH overclaim phrase' },
+    {
+      re: /\b(guaranteed to bypass|guarantees? passing|anti-ban guarantee|100%\s*anonymous|bypasses? (?:all )?risk[\s-]control)\b/gi,
+      label: 'EN overclaim phrase',
+      negBefore: /\b(?:never|not|no|cannot|can't|don't|doesn't|without|non-)\b[^.!?\n]*$/i,
+    },
   ];
   for (const f of copyFiles) {
     const txt = await readFile(f, 'utf8');
     const rel = path.relative(ROOT, f);
-    for (const { re, label } of bannedAffirmative) {
-      const m = txt.match(re);
-      if (m) {
-        fail(`${rel}: contains forbidden ${label}: ${m[0]}`);
+    for (const rule of bannedAffirmative) {
+      for (const m of txt.matchAll(rule.re)) {
+        if (rule.negBefore) {
+          const prefix = txt.slice(Math.max(0, (m.index ?? 0) - 120), m.index ?? 0);
+          if (rule.negBefore.test(prefix)) continue;
+        }
+        fail(`${rel}: contains forbidden ${rule.label}: ${m[0]}`);
       }
     }
+  }
+
+  // Verify public GEO/Agent docs exist and stay free of retired scoring/beta drift
+  const geoDocs = [
+    'client/public/llms.txt',
+    'client/public/llms-full.txt',
+    'client/public/en/llms-full.txt',
+    'client/public/SKILL.md',
+    'client/public/en/SKILL.md',
+    'client/src/content/docs/zh/about.md',
+    'client/src/content/docs/en/about.md',
+    'client/src/content/guides/zh/understanding-score-and-modes.md',
+    'client/src/content/guides/en/understanding-score-and-modes.md',
+  ];
+  for (const rel of geoDocs) {
+    const txt = await readFile(path.join(ROOT, rel), 'utf8');
+    if (txt.trim().length < 200) {
+      fail(`${rel}: public GEO/methodology doc unexpectedly short (${txt.trim().length} bytes)`);
+    }
+    if (/连接特征（试运行）|Connection Characteristics \(Beta\)|横版（4:3）|landscape \(4:3\)/i.test(txt)) {
+      fail(`${rel}: contains stale retired Beta/4:3 wording`);
+    }
+  }
+}
+
+async function checkRadarGradingContract() {
+  const esbuildUrl = pathToFileURL(path.join(CLIENT_DIR, 'node_modules', 'esbuild', 'lib', 'main.js')).href;
+  const esbuild = await import(esbuildUrl);
+  const built = await esbuild.build({
+    entryPoints: [path.join(CLIENT_DIR, 'src', 'lib', 'radarProjection.ts')],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'neutral',
+    mainFields: ['module', 'main'],
+  });
+  const modUrl = `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`;
+  const { projectRadar } = await import(modUrl);
+
+  const baseAnalysis = () => ({
+    identity: {
+      ip_type: 'residential',
+      ip_type_confidence: 95,
+      verdict: 'residential_pass',
+      fraud_score: 0,
+      is_proxy: false,
+      is_vpn: false,
+      is_tor: false,
+      is_tor_exit: false,
+      is_hosting: false,
+      human_ratio: 82,
+      blacklist_hits: [],
+    },
+    consistency: {
+      timezone: { browser: 'America/Los_Angeles', expected: 'America/Los_Angeles', passed: true },
+      language: { browser: 'en-US', ip_country: 'US', passed: true },
+      hardware: { cores: 8, memory_gb: 16, touch_points: 0 },
+    },
+    privacy: {
+      webrtc: { status: 'safe', leaked_ips: [] },
+      dns: {
+        status: 'safe',
+        assessment: { policy_version: 3, state: 'clear', reason: 'public-dns', resolvers: [] },
+      },
+      ipv6: { status: 'safe', ip: '' },
+    },
+    fingerprint: {
+      canvas: { is_hooked: false },
+      audio: { is_hooked: false },
+      webgl: { status: 'consistent' },
+    },
+    automation: { webdriver_detected: false, overall_status: 'human' },
+    rtt: { status: 'measured', characteristics: ['no_obvious_anomalies'] },
+  });
+
+  const baseIdentity = () => ({
+    present: true,
+    ipType: 'residential',
+    usageLabel: '住宅',
+    humanRatio: 82,
+    flags: [],
+    blacklist: [],
+    fraudScore: 0,
+    fraudScoreAvailable: false,
+  });
+
+  const run = (mutate, scenario = 'strict', locale = 'zh-CN') => {
+    const analysis = baseAnalysis();
+    const identity = baseIdentity();
+    mutate?.(analysis, identity);
+    return projectRadar({ analysis, identity, scenario, locale }).summary.grade;
+  };
+
+  const expectEq = (name, got, want) => {
+    if (got !== want) fail(`radarGrading[${name}]: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  };
+
+  // 1. Clean Strict -> SS; Clean Daily -> S (Daily caps at S)
+  const gSS = run(null, 'strict', 'zh-CN');
+  expectEq('strict-clean-grade', gSS.grade, 'SS');
+  expectEq('strict-clean-emoji', gSS.emojiBar, '🟢🟢🟢🟢');
+  expectEq('daily-clean-caps-S', run(null, 'daily', 'en').grade, 'S');
+
+  // 2. Unmeasured RTT in Strict -> S (never downgrades to A or upgrades to SS)
+  const gNoRtt = run((a) => { a.rtt = { status: 'unavailable', characteristics: [] }; }, 'strict', 'zh-CN');
+  expectEq('strict-unmeasured-rtt-caps-S', gNoRtt.grade, 'S');
+  expectEq('strict-unmeasured-rtt-no-unknown-blip', gNoRtt.outerUnknownCount, 0);
+
+  // 3. Connection hints (Proxy + VPN merged) -> Strict S outer hint; Daily exempt
+  const gDualHintZh = run((a) => {
+    a.rtt = { status: 'measured', characteristics: ['suspected_tunneling', 'suspected_proxy_relay'] };
+  }, 'strict', 'zh-CN');
+  expectEq('strict-dual-conn-grade', gDualHintZh.grade, 'S');
+  expectEq('strict-dual-conn-count', gDualHintZh.outerHintCount, 1);
+  expectEq('strict-dual-conn-label-zh', gDualHintZh.blips[0]?.label, '疑似代理/VPN');
+  const gDualHintEn = run((a) => {
+    a.rtt = { status: 'measured', characteristics: ['suspected_tunneling', 'suspected_proxy_relay'] };
+  }, 'strict', 'en');
+  expectEq('strict-dual-conn-label-en', gDualHintEn.blips[0]?.label, 'Proxy / VPN');
+  const gDualHintDaily = run((a) => {
+    a.rtt = { status: 'measured', characteristics: ['suspected_tunneling', 'suspected_proxy_relay'] };
+  }, 'daily', 'zh-CN');
+  expectEq('daily-conn-exempt', gDualHintDaily.outerHintCount, 0);
+
+  // 4. Datacenter + Low-Human ASN (<10%) -> Strict B (2 yellow); Daily S (1 outer blue hint, bot exempt)
+  const dcMut = (a, id) => {
+    a.identity.verdict = 'datacenter_fail';
+    a.identity.ip_type = 'datacenter';
+    a.identity.human_ratio = 4;
+    id.ipType = 'datacenter';
+    id.humanRatio = 4;
+  };
+  const gDcStrict = run(dcMut, 'strict', 'zh-CN');
+  expectEq('strict-dc-low-human-grade', gDcStrict.grade, 'B');
+  expectEq('strict-dc-low-human-yellows', gDcStrict.middleYellowCount, 2);
+  const gDcDaily = run(dcMut, 'daily', 'zh-CN');
+  expectEq('daily-dc-grade', gDcDaily.grade, 'S');
+  expectEq('daily-dc-hints', gDcDaily.outerHintCount, 1);
+  expectEq('daily-dc-yellows', gDcDaily.middleYellowCount, 0);
+
+  // 5. Single non-mobile DNSBL -> Strict C, Daily B; DNSBL + WebRTC leak -> D
+  const bl1 = (a, id) => { a.identity.blacklist_hits = ['Spamhaus']; id.blacklist = ['Spamhaus']; };
+  expectEq('strict-1-dnsbl-C', run(bl1, 'strict', 'zh-CN').grade, 'C');
+  expectEq('daily-1-dnsbl-B', run(bl1, 'daily', 'zh-CN').grade, 'B');
+  expectEq('strict-2-inner-D', run((a, id) => {
+    bl1(a, id);
+    a.privacy.webrtc.status = 'danger';
+  }, 'strict', 'zh-CN').grade, 'D');
+
+  // 6. Unknown items: 1-2 -> A, >=3 -> ?, core exit failed -> ? (with verdictState=unknown & non-green emojiBar)
+  expectEq('strict-1-unknown-A', run((a) => {
+    a.privacy.dns.assessment.state = 'unobserved';
+  }, 'strict', 'zh-CN').grade, 'A');
+  const limited3Proj = projectRadar({
+    analysis: (() => {
+      const a = baseAnalysis();
+      a.privacy.dns.assessment.state = 'unobserved';
+      a.privacy.webrtc.status = 'warning';
+      a.privacy.ipv6.status = 'unknown';
+      return a;
+    })(),
+    identity: baseIdentity(),
+    scenario: 'strict',
+    locale: 'zh-CN',
+  });
+  expectEq('strict-3-unknown-limited', limited3Proj.summary.grade.grade, '?');
+  expectEq('strict-3-unknown-verdict-unknown', limited3Proj.summary.verdictState, 'unknown');
+
+  const coreFailProj = projectRadar({
+    analysis: baseAnalysis(),
+    identity: { ...baseIdentity(), present: false },
+    scenario: 'daily',
+    locale: 'zh-CN',
+  });
+  expectEq('core-exit-failed-limited', coreFailProj.summary.grade.grade, '?');
+  expectEq('core-exit-failed-verdict-unknown', coreFailProj.summary.verdictState, 'unknown');
+  if (coreFailProj.summary.grade.emojiBar === '🟢🟢🟢🟢') {
+    fail(`radarGrading[core-exit-failed-emoji]: failed exit must not render all-green emojiBar`);
+  }
+
+  // 7. Timezone + Language merged in Strict, exempt in Daily
+  const tzLang = (a) => {
+    a.consistency.timezone.passed = false;
+    a.consistency.language.passed = false;
+  };
+  const gTzStrict = run(tzLang, 'strict', 'zh-CN');
+  expectEq('strict-tz-lang-grade', gTzStrict.grade, 'B');
+  expectEq('strict-tz-lang-merged', gTzStrict.middleYellowCount, 1);
+  expectEq('daily-tz-lang-exempt', run(tzLang, 'daily', 'zh-CN').grade, 'S');
+}
+
+async function checkScanHistoryContract() {
+  const esbuildUrl = pathToFileURL(path.join(CLIENT_DIR, 'node_modules', 'esbuild', 'lib', 'main.js')).href;
+  const esbuild = await import(esbuildUrl);
+  const built = await esbuild.build({
+    entryPoints: [path.join(CLIENT_DIR, 'src', 'lib', 'scanHistory.ts')],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'neutral',
+    mainFields: ['module', 'main'],
+  });
+  const modUrl = `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`;
+  const { loadScanHistory, sortSnapshots, computeScanDiff, upsertScanSnapshot } = await import(modUrl);
+
+  const mkSnap = (id, ip, overrides = {}) => ({
+    id,
+    ts: 1700000000000,
+    scenario: 'strict',
+    grade: 'SS',
+    verdictState: 'coherent',
+    ip,
+    geo: 'Tokyo, JP',
+    countryCode: 'JP',
+    asn: 'AS2516',
+    org: 'KDDI',
+    ipType: 'residential',
+    fraudScore: 0,
+    blacklistCount: 0,
+    findingIds: [],
+    findingCount: 0,
+    leaks: { dns: 'coherent', webrtc: 'coherent', ipv6: 'coherent' },
+    ...overrides,
+  });
+
+  const store = new Map([
+    [
+      'detectradar:history:v2',
+      JSON.stringify([mkSnap('ok-1', '1.1.1.1'), { ...mkSnap('no-grade', '9.9.9.9'), grade: undefined }, { broken: true }, null]),
+    ],
+  ]);
+  const prevWindow = globalThis.window;
+  globalThis.window = {
+    localStorage: {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+      removeItem: (k) => store.delete(k),
+    },
+  };
+  try {
+    const loaded = loadScanHistory();
+    if (loaded.length !== 1 || loaded[0].id !== 'ok-1') {
+      fail(`scanHistory[loadScanHistory]: expected 1 valid SS-D snapshot, got ${loaded.length}`);
+    }
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+
+  const ordered = sortSnapshots(
+    [
+      mkSnap('q', '10.0.0.7', { grade: '?' }),
+      mkSnap('d', '10.0.0.6', { grade: 'D' }),
+      mkSnap('c', '10.0.0.5', { grade: 'C' }),
+      mkSnap('b', '10.0.0.4', { grade: 'B' }),
+      mkSnap('a', '10.0.0.3', { grade: 'A' }),
+      mkSnap('s', '10.0.0.2', { grade: 'S' }),
+      mkSnap('ss', '10.0.0.1', { grade: 'SS' }),
+      mkSnap('ss-dup', '10.0.0.1', { grade: 'D' }),
+    ],
+    'best',
+  );
+  const gotOrder = ordered.map((s) => s.grade).join(',');
+  if (ordered.length !== 7 || gotOrder !== 'SS,S,A,B,C,D,?') {
+    fail(`scanHistory[sortSnapshots]: expected SS,S,A,B,C,D,? (7 deduped), got ${gotOrder} (${ordered.length})`);
+  }
+
+  const diffUp = computeScanDiff(
+    mkSnap('cur', '2.2.2.2', { grade: 'SS', findingIds: [] }),
+    [mkSnap('cur', '2.2.2.2', { grade: 'SS', findingIds: [] }), mkSnap('prev', '1.1.1.1', { grade: 'C', findingIds: ['dns-leak'] })],
+  );
+  if (!diffUp || !diffUp.ipChanged || !diffUp.gradeImproved || diffUp.gradeWorsened) {
+    fail(`scanHistory[computeScanDiff-up]: unexpected diff ${JSON.stringify(diffUp)}`);
+  }
+
+  const diffDown = computeScanDiff(
+    mkSnap('cur', '2.2.2.2', { grade: 'D', findingIds: ['webrtc-leak', 'dns-leak'] }),
+    [mkSnap('cur', '2.2.2.2', { grade: 'D', findingIds: ['webrtc-leak', 'dns-leak'] }), mkSnap('prev', '1.1.1.1', { grade: 'B', findingIds: ['datacenter'] })],
+  );
+  if (!diffDown || !diffDown.gradeWorsened || diffDown.gradeImproved) {
+    fail(`scanHistory[computeScanDiff-down]: unexpected diff ${JSON.stringify(diffDown)}`);
+  }
+
+  const diffLimited = computeScanDiff(
+    mkSnap('cur', '2.2.2.2', { grade: 'D' }),
+    [mkSnap('cur', '2.2.2.2', { grade: 'D' }), mkSnap('prev', '1.1.1.1', { grade: '?' })],
+  );
+  if (!diffLimited || !diffLimited.gradeChanged || diffLimited.gradeImproved || diffLimited.gradeWorsened) {
+    fail(`scanHistory[computeScanDiff-limited]: '?' vs 'D' must not report improved/worsened`);
+  }
+
+  // Dual-mode normalization: Strict B / Daily S VPS must compare consistently under active scenario
+  const vpsDual = mkSnap('vps-1', '45.32.1.1', {
+    scenario: 'strict',
+    grade: 'B',
+    grades: { strict: 'B', daily: 'S' },
+    findingIds: ['datacenter', 'tz-mismatch'],
+    findingsByMode: { strict: ['datacenter', 'tz-mismatch'], daily: [] },
+  });
+  const resDual = mkSnap('res-1', '126.209.81.37', {
+    scenario: 'daily',
+    grade: 'S',
+    grades: { strict: 'A', daily: 'S' },
+    findingIds: [],
+    findingsByMode: { strict: [], daily: [] },
+  });
+  const orderedStrict = sortSnapshots([vpsDual, resDual], 'best', 'strict');
+  if (orderedStrict[0]?.id !== 'res-1') {
+    fail(`scanHistory[dual-mode-sort]: Strict A residential must rank above Strict B VPS, got ${orderedStrict[0]?.id}`);
+  }
+  const diffDaily = computeScanDiff(resDual, [resDual, vpsDual], 'daily');
+  if (!diffDaily || diffDaily.prevGrade !== 'S' || diffDaily.currentGrade !== 'S' || diffDaily.resolvedFindings.length !== 0) {
+    fail(`scanHistory[dual-mode-diff]: daily diff must compare daily-vs-daily, got ${JSON.stringify(diffDaily)}`);
+  }
+
+  // Repeated same-IP rescans must not evict other distinct saved IPs, while keeping immediate prev diff
+  let hist = [];
+  for (let i = 1; i <= 5; i++) {
+    hist = upsertScanSnapshot(hist, mkSnap(`other-${i}`, `198.51.100.${i}`, { ts: 1700000000000 + i }));
+  }
+  for (let j = 1; j <= 15; j++) {
+    hist = upsertScanSnapshot(
+      hist,
+      mkSnap(`same-${j}`, '203.0.113.1', {
+        ts: 1700000100000 + j,
+        grade: j === 15 ? 'SS' : 'C',
+        findingIds: j === 15 ? [] : ['webrtc-leak'],
+      }),
+    );
+  }
+  const uniqueIps = new Set(hist.map((s) => s.ip));
+  if (uniqueIps.size !== 6) {
+    fail(`scanHistory[same-ip-dedup]: expected 6 distinct IPs preserved after 15 same-IP rescans, got ${uniqueIps.size}`);
+  }
+  const sameIpDiff = computeScanDiff(hist[0], hist, 'strict');
+  if (!sameIpDiff || sameIpDiff.ipChanged || !sameIpDiff.resolvedFindings.includes('webrtc-leak')) {
+    fail(`scanHistory[same-ip-diff]: immediate predecessor diff lost after same-IP rescan: ${JSON.stringify(sameIpDiff)}`);
   }
 }
 
@@ -387,9 +809,272 @@ async function checkMacOSAndModules() {
   }
 }
 
+async function bundleTsModule(relEntry) {
+  const esbuildUrl = pathToFileURL(path.join(CLIENT_DIR, 'node_modules', 'esbuild', 'lib', 'main.js')).href;
+  const esbuild = await import(esbuildUrl);
+  const built = await esbuild.build({
+    entryPoints: [path.join(CLIENT_DIR, relEntry)],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'neutral',
+    mainFields: ['module', 'main'],
+  });
+  const modUrl = `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`;
+  return import(modUrl);
+}
+
+const ALLOW_EMPTY_MESSAGE_PATHS = new Set([
+  '.home.grade.radarSub.parts.anomalyPrefix',
+]);
+
+function assertMessageParity(baseObj, otherObj, otherLocale, keyPath = '') {
+  if (typeof baseObj !== typeof otherObj) {
+    fail(`i18n[${otherLocale}]${keyPath}: type mismatch (${typeof otherObj} vs ${typeof baseObj})`);
+    return;
+  }
+  if (typeof baseObj === 'string') {
+    if (baseObj.trim().length > 0 && otherObj.trim().length === 0 && !ALLOW_EMPTY_MESSAGE_PATHS.has(keyPath)) {
+      fail(`i18n[${otherLocale}]${keyPath}: empty string`);
+    }
+    return;
+  }
+  if (typeof baseObj === 'function') {
+    if (otherObj.length !== baseObj.length) {
+      fail(`i18n[${otherLocale}]${keyPath}: arity mismatch (${otherObj.length} vs ${baseObj.length})`);
+    }
+    return;
+  }
+  if (Array.isArray(baseObj)) {
+    if (!Array.isArray(otherObj) || otherObj.length !== baseObj.length) {
+      fail(`i18n[${otherLocale}]${keyPath}: array length mismatch`);
+      return;
+    }
+    for (let i = 0; i < baseObj.length; i++) {
+      assertMessageParity(baseObj[i], otherObj[i], otherLocale, `${keyPath}[${i}]`);
+    }
+    return;
+  }
+  if (baseObj && typeof baseObj === 'object') {
+    const baseKeys = Object.keys(baseObj).sort();
+    const otherKeys = Object.keys(otherObj ?? {}).sort();
+    if (baseKeys.join(',') !== otherKeys.join(',')) {
+      const missing = baseKeys.filter((k) => !otherKeys.includes(k));
+      const extra = otherKeys.filter((k) => !baseKeys.includes(k));
+      fail(`i18n[${otherLocale}]${keyPath}: key drift (missing=[${missing.join(',')}], extra=[${extra.join(',')}])`);
+      return;
+    }
+    for (const k of baseKeys) {
+      assertMessageParity(baseObj[k], otherObj[k], otherLocale, `${keyPath}.${k}`);
+    }
+  }
+}
+
+async function checkI18nContract() {
+  const i18n = await bundleTsModule('src/i18n/index.ts');
+  const locales = i18n.SUPPORTED_LOCALES;
+  if (!Array.isArray(locales) || locales.length < 2) {
+    fail(`i18n: expected >=2 SUPPORTED_LOCALES, got ${JSON.stringify(locales)}`);
+    return;
+  }
+
+  for (const code of locales) {
+    const cfg = i18n.LOCALE_CONFIGS[code];
+    if (!cfg || cfg.code !== code || !cfg.apiLang || !cfg.hreflang || !cfg.htmlLang || !cfg.ogLocale || !cfg.brandTitleSuffix) {
+      fail(`i18n: incomplete LocaleConfig for ${code}`);
+    }
+  }
+
+  const zhHomeHtml = await readFile(path.join(DIST_DIR, 'index.html'), 'utf8');
+  if (!/<title>[^<]*DetectRadar 检测雷达<\/title>/.test(zhHomeHtml)) {
+    fail('dist/index.html: Chinese <title> must end with DetectRadar 检测雷达');
+  }
+  if (!zhHomeHtml.includes('"alternateName":["检测雷达","DetectRadar 检测雷达"]')) {
+    fail('dist/index.html: JSON-LD missing Chinese brand alternateName binding');
+  }
+
+  if (i18n.localePath('/dns-leak-test/', 'zh-CN') !== '/dns-leak-test/') {
+    fail('i18n[routing]: default localePath mismatch');
+  }
+  if (i18n.localePath('/dns-leak-test/', 'en') !== '/en/dns-leak-test/') {
+    fail('i18n[routing]: en localePath mismatch');
+  }
+  if (i18n.stripLocalePrefix('/en/dns-leak-test/') !== '/dns-leak-test/') {
+    fail('i18n[routing]: stripLocalePrefix mismatch');
+  }
+  if (i18n.switchLocalePath('/en/guides/fix-dns-leak/', 'zh-CN') !== '/guides/fix-dns-leak/') {
+    fail('i18n[routing]: switchLocalePath en->zh mismatch');
+  }
+  if (i18n.switchLocalePath('/guides/fix-dns-leak/', 'en') !== '/en/guides/fix-dns-leak/') {
+    fail('i18n[routing]: switchLocalePath zh->en mismatch');
+  }
+  if (i18n.normalizeLocale('zh-TW') !== 'zh-CN' || i18n.normalizeLocale('en-US') !== 'en') {
+    fail('i18n[registry]: normalizeLocale primary subtag fallback failed');
+  }
+  if (i18n.joinList(['A', 'B'], 'zh-CN') !== 'A、B' || i18n.joinList(['A', 'B'], 'en') !== 'A, B') {
+    fail('i18n[format]: joinList separator mismatch');
+  }
+  if (i18n.ogImagePath('dns', 'zh-CN') !== '/og-dns.png' || i18n.ogImagePath('dns', 'en') !== '/og-dns-en.png') {
+    fail('i18n[registry]: ogImagePath mismatch');
+  }
+
+  const baseMessages = i18n.getMessages(i18n.DEFAULT_LOCALE);
+  for (const code of locales) {
+    if (code === i18n.DEFAULT_LOCALE) continue;
+    assertMessageParity(baseMessages, i18n.getMessages(code), code);
+  }
+
+  const allowBinaryLocale = new Set([
+    'client/src/lib/devDemo.ts',
+    'client/src/components/MainApp.svelte',
+    'client/src/pages/guides/[slug].astro',
+    'client/src/pages/en/guides/[slug].astro',
+  ]);
+  const srcFiles = await walk(
+    path.join(CLIENT_DIR, 'src'),
+    (p) => /\.(ts|svelte|astro)$/.test(p) && !p.includes(`${path.sep}i18n${path.sep}`),
+  );
+  const binaryRe = /\blocale\s*[!=]==\s*['"](?:en|zh-CN)['"]/;
+  for (const file of srcFiles) {
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    if (allowBinaryLocale.has(rel)) continue;
+    const content = await readFile(file, 'utf8');
+    if (binaryRe.test(content)) {
+      fail(`${rel}: hardcoded binary locale check found (use i18n registry/messages instead)`);
+    }
+  }
+}
+
+async function checkReportAndGeoContract() {
+  const geo = await bundleTsModule('src/lib/geoRegion.ts');
+  const ipv6 = await bundleTsModule('src/lib/ipv6Check.ts');
+  const reportMod = await bundleTsModule('src/lib/report.ts');
+
+  const expectEq = (name, got, want) => {
+    if (got !== want) fail(`reportGeo[${name}]: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  };
+
+  expectEq('gc-hk', geo.resolveCountryBucket('CN', 'Hong Kong'), 'HK');
+  expectEq('gc-tw', geo.resolveCountryBucket('CN', 'Taiwan'), 'TW');
+  expectEq('gc-mo', geo.resolveCountryBucket('CN', 'Macao'), 'MO');
+  expectEq('gc-mainland', geo.resolveCountryBucket('CN', 'Beijing'), 'CN');
+  expectEq('gc-us', geo.resolveCountryBucket('US', 'California'), 'US');
+
+  const v6Leak = ipv6.evaluateIPv6(
+    { ip: '45.32.1.1', country: 'JP', asn: 'AS20473', network: 'Vultr', type: 'hosting', isHosting: true },
+    { ip: '240e:3b1::1', country: 'CN', asn: 'AS4134', network: 'China Telecom', type: 'access', isHosting: false },
+    'zh-CN',
+  );
+  expectEq('ipv6-overseas-v4-cn-v6-leaked', v6Leak.state, 'leaked');
+  expectEq('ipv6-overseas-v4-cn-v6-reason', v6Leak.reason, 'isp-bypass');
+
+  const v6OnlyV4 = ipv6.evaluateIPv6(
+    { ip: '198.51.100.10', country: 'US', asn: 'AS7922', network: 'Comcast', isHosting: false },
+    null,
+    'en',
+  );
+  expectEq('ipv6-v4-only-clear', v6OnlyV4.state, 'clear');
+
+  const mkResp = (overrides = {}) => ({
+    scan_id: 'contract-test-scan',
+    processed_at: '2026-01-01T00:00:00Z',
+    processing_time_ms: 42,
+    scenario: 'strict',
+    server_data: {
+      http_version: 'HTTP/2.0',
+      ip_intel: {
+        ip: '73.162.10.20',
+        country: 'US',
+        country_name: 'United States',
+        region: 'California',
+        city: 'San Jose',
+        asn: 'AS7922',
+        org: 'Comcast Cable',
+        isp: 'Comcast Cable',
+        usage_type: 'residential',
+        fraud_score: 0,
+        human_ratio: 88,
+        source: 'test',
+        tier: 'residential',
+        detect_method: 'test',
+      },
+    },
+    analysis: {
+      identity: {
+        ip_type: 'residential',
+        ip_type_confidence: 96,
+        verdict: 'residential_pass',
+        fraud_score: 0,
+        is_proxy: false,
+        is_vpn: false,
+        is_tor: false,
+        is_tor_exit: false,
+        is_hosting: false,
+        human_ratio: 88,
+        blacklist_hits: [],
+      },
+      consistency: {
+        timezone: { browser: 'America/Los_Angeles', expected: 'America/Los_Angeles', passed: true },
+        language: { browser: 'en-US', ip_country: 'US', expected: ['en'], passed: true },
+      },
+      privacy: {
+        webrtc: { status: 'safe', leaked_ips: [], reason: 'matches-exit' },
+        dns: {
+          status: 'safe',
+          assessment: { policy_version: 3, state: 'clear', reason: 'public-or-hosting-only', networks: ['Cloudflare'] },
+        },
+        ipv6: { status: 'disabled', address: '' },
+      },
+      fingerprint: {
+        canvas: { status: 'native', is_hooked: false },
+        audio: { status: 'native', is_hooked: false },
+        webgl: { status: 'match' },
+      },
+      automation: { webdriver_detected: false, overall_status: 'human', hooked_methods: [] },
+      rtt: { status: 'measured', client_min_ms: 18, server_tcp_ms: 16, est_mtu: 1460, characteristics: ['no_obvious_anomalies'] },
+    },
+    ...overrides,
+  });
+
+  const emptyCollectors = {
+    fingerprint: {},
+    environment: { navigator: { status: 'success', data: { hardwareConcurrency: 8, deviceMemory: 16, maxTouchPoints: 0 } } },
+    leaks: {},
+    network: {},
+  };
+
+  for (const loc of ['zh-CN', 'en']) {
+    const clean = reportMod.buildReport(mkResp(), emptyCollectors, loc);
+    expectEq(`clean-grade-${loc}`, clean.modes.strict.grade, 'SS');
+    expectEq(`clean-daily-grade-${loc}`, clean.modes.daily.grade, 'S');
+    expectEq(`clean-findings-${loc}`, clean.findings.length, 0);
+    expectEq(`clean-leaks-rows-${loc}`, clean.leaks.length, 3);
+    expectEq(`clean-browser-summary-${loc}`, clean.browserSummary.length, 3);
+
+    const dirtyResp = mkResp();
+    dirtyResp.analysis.privacy.webrtc = { status: 'danger', leaked_ips: ['203.0.113.9'] };
+    dirtyResp.analysis.consistency.timezone = { browser: 'Asia/Shanghai', expected: 'America/Los_Angeles', passed: false };
+    dirtyResp.analysis.identity.ip_type = 'datacenter';
+    dirtyResp.analysis.identity.verdict = 'datacenter_fail';
+    const dirty = reportMod.buildReport(dirtyResp, emptyCollectors, loc);
+    const strictIds = new Set(dirty.modes.strict.findingIds);
+    const dailyIds = new Set(dirty.modes.daily.findingIds);
+    if (!strictIds.has('webrtc-leak') || !strictIds.has('tz-mismatch') || !strictIds.has('datacenter')) {
+      fail(`reportGeo[dirty-strict-${loc}]: missing expected findings ${JSON.stringify([...strictIds])}`);
+    }
+    if (!dailyIds.has('webrtc-leak') || dailyIds.has('tz-mismatch') || dailyIds.has('datacenter')) {
+      fail(`reportGeo[dirty-daily-${loc}]: unexpected daily findings ${JSON.stringify([...dailyIds])}`);
+    }
+  }
+}
+
 await checkBuiltSite();
 await checkSvelteSource();
 await checkTerminologyAndClaims();
+await checkRadarGradingContract();
+await checkScanHistoryContract();
+await checkI18nContract();
+await checkReportAndGeoContract();
 await checkRobotsAndDeploy();
 await checkMacOSAndModules();
 
@@ -401,4 +1086,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('Contract check PASSED (SEO, snippets, headings, CSS, terminology, robots, deploy, modules, macOS).');
+console.log('Contract check PASSED (SEO, snippets, headings, CSS, terminology, radar-grading, scan-history, i18n, report-geo, robots, deploy, modules, macOS).');

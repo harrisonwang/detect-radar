@@ -1,10 +1,11 @@
-import { getMessages, type Locale } from '../i18n';
+import { getLocaleConfig, getMessages, type Locale } from '../i18n';
 import type { CompareEndpoint } from './types';
 
 export function formatCompareLocation(ep: CompareEndpoint | null | undefined, locale: Locale): string {
-  if (!ep) return getMessages(locale).common.unavailable;
+  const common = getMessages(locale).common;
+  if (!ep) return common.unavailable;
   if (ep.usage_type === 'private' || ep.country === 'LOCAL') {
-    return locale === 'en' ? 'Private Network' : '内网地址';
+    return common.privateNetwork;
   }
   const parts: string[] = [];
   const seen = new Set<string>();
@@ -16,9 +17,9 @@ export function formatCompareLocation(ep: CompareEndpoint | null | undefined, lo
     seen.add(key);
     parts.push(part);
   }
-  const joined = parts.join(locale === 'en' ? ', ' : ' · ');
+  const joined = parts.join(getLocaleConfig(locale).locationSeparator);
   if (joined) return joined;
-  return (ep.country ?? '').trim() || getMessages(locale).common.unknownLocation;
+  return (ep.country ?? '').trim() || common.unknownLocation;
 }
 
 export function formatCompareOperator(ep: CompareEndpoint | null | undefined, locale: Locale): string {
@@ -28,9 +29,10 @@ export function formatCompareOperator(ep: CompareEndpoint | null | undefined, lo
 }
 
 export function formatCompareUsageType(ep: CompareEndpoint | null | undefined, locale: Locale): string {
-  const u = getMessages(locale).common.usageType;
+  const common = getMessages(locale).common;
+  const u = common.usageType;
   if (!ep) return u.unknown;
-  if (ep.usage_type === 'private') return locale === 'en' ? 'Private' : '内网地址';
+  if (ep.usage_type === 'private') return common.privateShort;
   if (ep.is_hosting || ep.usage_type === 'hosting' || ep.usage_type_raw === 'hosting' || ep.usage_type_raw === 'datacenter') {
     return u.datacenter;
   }

@@ -25,9 +25,8 @@
   import { emptyHistory } from '../lib/recentHistory';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
-  import { renderIPv6ShareCard } from '../lib/toolShareCard';
-  import { copyShareText, formatIPv6ShareText } from '../lib/shareSummary';
+  import { createShareController } from '../lib/shareController.svelte';
+  import { formatIPv6ShareText } from '../lib/shareSummary';
 
   interface Props {
     locale?: Locale;
@@ -42,9 +41,13 @@
   let busy = $state(false);
   let liveProgress = $state.raw<IPv6Progress | null>(null);
   let revealExit = $state(true);
-  let capturing = $state(false);
-  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
+
+  const share = createShareController({
+    page: 'ipv6',
+    getLocale: () => locale,
+    onFeedback: (msg, tone) => toast?.show(msg, tone),
+  });
 
   let current = $derived(history.current);
   let comparison = $derived(
@@ -100,42 +103,39 @@
   }
 
   async function handleScreenshot(source: 'header' | 'bar' = 'header') {
-    if (!current || busy || capturing || !verdict) return;
-    capturing = true;
-    try {
-      const blob = await renderIPv6ShareCard({
-        time: current.time,
-        verdictState: verdict.state,
-        verdictTitle: status.title,
-        verdictReason: verdict.reason,
-        verdictNote,
-        v4: current.v4,
-        v4NetworkName: current.v4?.ip
-          ? (dnsProvider(current.v4.network) || m.common.unknownNetwork)
-          : m.ipv6.page.unreachableShort,
-        v4Region: current.v4?.ip ? stackRegionLabel(current.v4, locale) : '',
-        v4TypeLabel: current.v4?.ip ? exitUsageLabel(current.v4, locale) : '',
-        v6: current.v6,
-        v6NetworkName: current.v6?.ip
-          ? (dnsProvider(current.v6.network) || m.common.unknownNetwork)
-          : m.ipv6.page.unreachableShort,
-        v6Region: current.v6?.ip ? stackRegionLabel(current.v6, locale) : '',
-        v6TypeLabel: current.v6?.ip ? exitUsageLabel(current.v6, locale) : '',
-        locale,
-      });
-      const res = await deliverShareImage(blob, 'detectradar-ipv6', 'ipv6', locale, source);
-      if (res.mode === 'modal') sharePreview = res.preview;
-      else toast?.show(res.message);
-    } catch (err) {
-      toast?.show(m.common.imageFailed((err as Error).message), 'error');
-    } finally {
-      capturing = false;
-    }
+    if (!current || busy || !verdict) return;
+    const item = current;
+    const v = verdict;
+    await share.capture(
+      async () => {
+        const { renderIPv6ShareCard } = await import('../lib/shareCards/ipv6');
+        return renderIPv6ShareCard({
+          time: item.time,
+          verdictState: v.state,
+          verdictTitle: status.title,
+          verdictReason: v.reason,
+          verdictNote,
+          v4: item.v4,
+          v4NetworkName: item.v4?.ip
+            ? (dnsProvider(item.v4.network) || m.common.unknownNetwork)
+            : m.ipv6.page.unreachableShort,
+          v4Region: item.v4?.ip ? stackRegionLabel(item.v4, locale) : '',
+          v4TypeLabel: item.v4?.ip ? exitUsageLabel(item.v4, locale) : '',
+          v6: item.v6,
+          v6NetworkName: item.v6?.ip
+            ? (dnsProvider(item.v6.network) || m.common.unknownNetwork)
+            : m.ipv6.page.unreachableShort,
+          v6Region: item.v6?.ip ? stackRegionLabel(item.v6, locale) : '',
+          v6TypeLabel: item.v6?.ip ? exitUsageLabel(item.v6, locale) : '',
+          locale,
+        });
+      },
+      { prefix: 'detectradar-ipv6', source },
+    );
   }
 
   async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!current || busy || !verdict) return;
-    trackEvent('share-copy-text', { page: 'ipv6', source });
     const text = formatIPv6ShareText(
       {
         verdictState: verdict.state,
@@ -158,7 +158,7 @@
       },
       locale,
     );
-    toast?.show(await copyShareText(text, locale));
+    await share.copy(text, { source });
   }
 </script>
 
@@ -315,7 +315,7 @@
         <div class="result-share-strip">
           <ResultShareBar
             {locale}
-            {capturing}
+            capturing={share.capturing}
             disabled={busy}
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
@@ -411,7 +411,7 @@
           <li>{m.ipv6.page.rules[0]}</li>
           <li>{m.ipv6.page.rules[1]}<strong>{statusMap.leaked.title}</strong></li>
           <li>
-            {m.ipv6.page.rules[2]}<strong>{statusMap.clear.title}</strong>{locale === 'en' ? ' — see ' : '，完整口径见 '}<a href={localePath('/about/#ipv6', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ' or ' : '，修复步骤见 '}<a href={localePath('/guides/fix-ipv6-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'IPv6 fix guide' : 'IPv6 修复指南'}</a>
+            {m.ipv6.page.rules[2]}<strong>{statusMap.clear.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#ipv6', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-ipv6-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.ipv6.page.fixGuideLink}</a>
           </li>
         </ul>
       </aside>
@@ -423,8 +423,8 @@
 
 <ShareImageModal
   {locale}
-  preview={sharePreview}
-  onClose={() => (sharePreview = null)}
+  preview={share.preview}
+  onClose={() => share.closePreview()}
   onFeedback={(msg, tone) => toast?.show(msg, tone)}
 />
 

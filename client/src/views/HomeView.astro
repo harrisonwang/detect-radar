@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import MainApp from '../components/MainApp.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
-import { getMessages, localePath, type Locale } from '../i18n';
+import { getLocaleConfig, getMessages, localePath, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -16,9 +16,10 @@ const m = getMessages(locale);
 <Layout
   canonical={localePath('/', locale)}
   locale={locale}
-  ogImage={locale === 'en' ? '/og-default-en.png' : '/og-default.png'}
+  appName={m.seo.homeAppName}
+  ogImage={getLocaleConfig(locale).defaultOgImage}
   pageType="home"
-  dateModified="2026-12-06"
+  dateModified="2026-12-14"
 >
   <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
     <ReportBackdrop />

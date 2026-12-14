@@ -28,9 +28,8 @@
   import { emptyHistory } from '../lib/recentHistory';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
-  import { renderWebRTCShareCard } from '../lib/toolShareCard';
-  import { copyShareText, formatWebRTCShareText } from '../lib/shareSummary';
+  import { createShareController } from '../lib/shareController.svelte';
+  import { formatWebRTCShareText } from '../lib/shareSummary';
   import type { DNSExit, WebRTCNetworkInfo } from '../lib/types';
 
   interface Props {
@@ -47,9 +46,13 @@
   let pendingExit = $state.raw<DNSExit | null>(null);
   let liveProgress = $state.raw<WebRTCProgress | null>(null);
   let revealExit = $state(true);
-  let capturing = $state(false);
-  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
+
+  const share = createShareController({
+    page: 'webrtc',
+    getLocale: () => locale,
+    onFeedback: (msg, tone) => toast?.show(msg, tone),
+  });
 
   let current = $derived(history.current);
   let comparison = $derived(
@@ -143,45 +146,42 @@
   }
 
   async function handleScreenshot(source: 'header' | 'bar' = 'header') {
-    if (!current || busy || capturing || !verdict) return;
-    capturing = true;
-    try {
-      const blob = await renderWebRTCShareCard({
-        time: current.time,
-        verdictState: verdict.state,
-        verdictTitle: status.title,
-        verdictReason: verdict.reason,
-        verdictNote,
-        exit: current.exit,
-        exitNetworkName: current.exit?.ip
-          ? (dnsProvider(current.exit.network) || m.common.unknownNetwork)
-          : m.common.unavailable,
-        exitRegion: current.exit?.ip ? dnsRegion(current.exit.country, locale) : '',
-        exitTypeLabel: current.exit?.ip ? exitUsageLabel(current.exit, locale) : '',
-        apiSupported: current.apiSupported,
-        publicIPs: current.publicIPs,
-        suspectIPs: verdict.suspectIPs,
-        localIPs: current.localIPs.map((ip) => ({
-          ip,
-          scope: localScopeLabel(localScopeByIP.get(ip), locale),
-        })),
-        mdnsCount: current.mdnsHosts.length,
-        ipv6Global: current.ipv6Global,
-        locale,
-      });
-      const res = await deliverShareImage(blob, 'detectradar-webrtc', 'webrtc', locale, source);
-      if (res.mode === 'modal') sharePreview = res.preview;
-      else toast?.show(res.message);
-    } catch (err) {
-      toast?.show(m.common.imageFailed((err as Error).message), 'error');
-    } finally {
-      capturing = false;
-    }
+    if (!current || busy || !verdict) return;
+    const item = current;
+    const v = verdict;
+    await share.capture(
+      async () => {
+        const { renderWebRTCShareCard } = await import('../lib/shareCards/webrtc');
+        return renderWebRTCShareCard({
+          time: item.time,
+          verdictState: v.state,
+          verdictTitle: status.title,
+          verdictReason: v.reason,
+          verdictNote,
+          exit: item.exit,
+          exitNetworkName: item.exit?.ip
+            ? (dnsProvider(item.exit.network) || m.common.unknownNetwork)
+            : m.common.unavailable,
+          exitRegion: item.exit?.ip ? dnsRegion(item.exit.country, locale) : '',
+          exitTypeLabel: item.exit?.ip ? exitUsageLabel(item.exit, locale) : '',
+          apiSupported: item.apiSupported,
+          publicIPs: item.publicIPs,
+          suspectIPs: v.suspectIPs,
+          localIPs: item.localIPs.map((ip) => ({
+            ip,
+            scope: localScopeLabel(localScopeByIP.get(ip), locale),
+          })),
+          mdnsCount: item.mdnsHosts.length,
+          ipv6Global: item.ipv6Global,
+          locale,
+        });
+      },
+      { prefix: 'detectradar-webrtc', source },
+    );
   }
 
   async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!current || busy || !verdict) return;
-    trackEvent('share-copy-text', { page: 'webrtc', source });
     const text = formatWebRTCShareText(
       {
         verdictState: verdict.state,
@@ -207,7 +207,7 @@
       },
       locale,
     );
-    toast?.show(await copyShareText(text, locale));
+    await share.copy(text, { source });
   }
 </script>
 
@@ -491,7 +491,7 @@
         <div class="result-share-strip">
           <ResultShareBar
             {locale}
-            {capturing}
+            capturing={share.capturing}
             disabled={busy}
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
@@ -604,7 +604,7 @@
         <ul class="rule-note">
           <li>{m.webrtc.page.rules[0]}</li>
           <li>
-            {m.webrtc.page.rules[1]}<strong>{statusMap.leaked.title}</strong>{locale === 'en' ? ' — see ' : '，完整口径见 '}<a href={localePath('/about/#webrtc', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ' or ' : '，修复步骤见 '}<a href={localePath('/guides/fix-webrtc-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'WebRTC fix guide' : 'WebRTC 修复指南'}</a>
+            {m.webrtc.page.rules[1]}<strong>{statusMap.leaked.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#webrtc', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-webrtc-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.webrtc.page.fixGuideLink}</a>
           </li>
           <li>
             {m.webrtc.page.rules[2]}<a
@@ -623,8 +623,8 @@
 
 <ShareImageModal
   {locale}
-  preview={sharePreview}
-  onClose={() => (sharePreview = null)}
+  preview={share.preview}
+  onClose={() => share.closePreview()}
   onFeedback={(msg, tone) => toast?.show(msg, tone)}
 />
 

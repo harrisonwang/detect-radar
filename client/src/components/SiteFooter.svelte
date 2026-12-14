@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getMessages, localePath, type Locale } from '../i18n';
+  import { getLocaleConfig, getMessages, localePath, type Locale } from '../i18n';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -7,11 +7,12 @@
   }
   let { locale = 'zh-CN' }: Props = $props();
   let m = $derived(getMessages(locale));
+  let localeCfg = $derived(getLocaleConfig(locale));
 </script>
 
 <footer class="border-t border-slate-800 py-8 relative z-10">
   <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center text-(--slate-400) text-sm gap-3">
-    <p>© 2026 DetectRadar.com</p>
+    <p>© 2026 DetectRadar.com{#if localeCfg.brandTagline} · {localeCfg.brandTagline}{/if}</p>
     <nav aria-label={m.footer.ariaLabel} class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
       <a href={localePath('/macos/', locale)} class="inline-flex items-center gap-1.5 hover:text-white transition">
         <Icon name="apple" class="text-[15px] leading-none -translate-y-[0.5px] shrink-0" />

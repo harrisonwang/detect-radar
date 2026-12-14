@@ -8,8 +8,8 @@
 
 ## 展示内容与边界
 
-- **出口与线路**：IPv4 / IPv6 出口地址、归属地、运营商与 ASN、国际标准网络类型判断（`数据中心 (DCH)` / `住宅 (RES)` / `ISP` / `移动 (MOB)` / `商业 (COM)` / `教育 (EDU)` / `政府 (GOV)` / `卫星 (SAT)`，英文版对应 `Datacenter (DCH)` / `Residential (RES)` / `ISP` / `Mobile (MOB)` 等）以及 VPN / 住宅代理 / 代理 / Tor 风险标记。
-- **网段背景**：所属 ASN 在 Cloudflare Radar 近 30 天的人类流量占比（网段参考，非单 IP 评分）。
+- **出口与线路**：IPv4 / IPv6 出口地址、归属地、运营商与 ASN、出口类型判断（`数据中心` / `住宅` / `ISP` / `移动网络` / `商业` / `教育` / `政府` / `卫星`，英文版对应 `Datacenter` / `Residential` / `ISP` / `Mobile` / `Business` 等）以及 VPN / 住宅代理 / 代理 / Tor 风险标记。
+- **网段背景**：所属 ASN 在 Cloudflare Radar 近 30 天的网段真人占比（网段参考，非单 IP 评分）。
 - **IPv6 旁路检测**：同时请求纯 IPv4（`4.detectradar.com`）与纯 IPv6（`6.detectradar.com`），当 IPv6 经与 IPv4 不同地区的接入网运营商直连（中国大陆与港澳台分开计算），或 IPv4 走机房/代理而 IPv6 走不同 ASN 的同地区接入网运营商直连时标红提醒泄露（非代理同地区双栈与机房双栈不误报）。
 - **各端交互差异**：
   - **Surge**：首页信息面板展示，默认仅手动点击刷新（`update-interval=-1`），避免后台轮询。

@@ -18,9 +18,12 @@ import (
 
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/config"
+	"detect-radar/internal/middleware"
 	"detect-radar/internal/model"
 	"detect-radar/internal/service"
 	"detect-radar/internal/telemetry"
+	"detect-radar/internal/util"
+	"time"
 )
 
 type contractStubAdapter struct {
@@ -95,7 +98,6 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 	defer scanSvc.Close()
 
 	ipHandler := NewIPIntelHandler(ipSvc)
-	repHandler := NewReputationHandler(repSvc)
 	scanHandler := NewScanHandler(scanSvc, journal)
 
 	app := fiber.New(fiber.Config{
@@ -108,7 +110,6 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 	api.Get("/ip", ipHandler.GetMyIPIntel)
 	api.Get("/ip/text", ipHandler.GetMyIPText)
 	api.Get("/card.svg", ipHandler.GetMyIPCardSVG)
-	api.Get("/ip/reputation", repHandler.GetCurrentReputation)
 	api.Post("/scans", scanHandler.CreateScan)
 
 	const callerIP = "73.162.1.1"
@@ -197,26 +198,6 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 		}
 	})
 
-	t.Run("GET /api/v1/ip/reputation ignores query ip and sets no-store", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/api/v1/ip/reputation?ip="+targetIP, nil)
-		req.Header.Set("X-Real-IP", callerIP)
-		resp, err := app.Test(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer resp.Body.Close()
-		if cc := resp.Header.Get("Cache-Control"); !strings.Contains(cc, "no-store") {
-			t.Errorf("Cache-Control = %q, want no-store", cc)
-		}
-		var body model.ReputationResult
-		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-			t.Fatal(err)
-		}
-		if body.IP != callerIP {
-			t.Fatalf("reputation IP = %q, want caller IP %q", body.IP, callerIP)
-		}
-	})
-
 	t.Run("POST /api/v1/scans ignores caller-supplied IP fields", func(t *testing.T) {
 		payload := []byte(`{"ip":"1.1.1.1","client_ip":"1.1.1.1","scenario":"strict"}`)
 		req := httptest.NewRequest("POST", "/api/v1/scans?ip="+targetIP, bytes.NewReader(payload))
@@ -230,12 +211,48 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 		if resp.StatusCode != fiber.StatusCreated {
 			t.Fatalf("status = %d, want 201", resp.StatusCode)
 		}
+		var rawMap map[string]json.RawMessage
+		rawBytes, _ := io.ReadAll(resp.Body)
+		if err := json.Unmarshal(rawBytes, &rawMap); err != nil {
+			t.Fatal(err)
+		}
+		if _, hasDiag := rawMap["diagnosis"]; hasDiag {
+			t.Fatalf("scan JSON must omit internal diagnosis field, got: %s", string(rawMap["diagnosis"]))
+		}
 		var body model.ScanResponse
-		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		if err := json.Unmarshal(rawBytes, &body); err != nil {
 			t.Fatal(err)
 		}
 		if body.ServerData.ClientIP != callerIP {
 			t.Fatalf("scan client_ip = %q, want caller IP %q", body.ServerData.ClientIP, callerIP)
+		}
+	})
+
+	t.Run("rate limit returns localized RFC 7807 ProblemDetail", func(t *testing.T) {
+		rlApp := fiber.New()
+		rlApp.Use(middleware.RateLimit(config.RateLimitConfig{Max: 1, Expiration: time.Minute}))
+		rlApp.Get("/t", func(c *fiber.Ctx) error { return c.SendStatus(fiber.StatusOK) })
+
+		r1, err := rlApp.Test(httptest.NewRequest("GET", "/t", nil))
+		if err != nil || r1.StatusCode != fiber.StatusOK {
+			t.Fatalf("first request status=%d err=%v", r1.StatusCode, err)
+		}
+		r1.Body.Close()
+
+		r2, err := rlApp.Test(httptest.NewRequest("GET", "/t?lang=en", nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r2.Body.Close()
+		if r2.StatusCode != fiber.StatusTooManyRequests {
+			t.Fatalf("rate-limited status = %d, want 429", r2.StatusCode)
+		}
+		var prob util.ProblemDetail
+		if err := json.NewDecoder(r2.Body).Decode(&prob); err != nil {
+			t.Fatal(err)
+		}
+		if prob.Type != util.ProblemTypeRateLimitExceeded || prob.Status != fiber.StatusTooManyRequests || prob.Title != "Too Many Requests" {
+			t.Fatalf("unexpected ProblemDetail: %+v", prob)
 		}
 	})
 

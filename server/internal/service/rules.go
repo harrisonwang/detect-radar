@@ -2,19 +2,25 @@ package service
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
+	"detect-radar/dnsassessment"
+	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
 )
 
 const (
-	dimIdentity    = "identity"
-	dimConsistency = "consistency"
-	dimLeak        = "leak"
-	dimEnvironment = "environment"
-
 	ScenarioStrict = "strict"
 	ScenarioDaily  = "daily"
+
+	GradeSS      = "SS"
+	GradeS       = "S"
+	GradeA       = "A"
+	GradeB       = "B"
+	GradeC       = "C"
+	GradeD       = "D"
+	GradeLimited = "?"
 )
 
 func NormalizeScenario(raw string) string {
@@ -24,351 +30,377 @@ func NormalizeScenario(raw string) string {
 	return ScenarioStrict
 }
 
-var dimCap = map[string]int{
-	dimIdentity:    35,
-	dimLeak:        35,
-	dimConsistency: 30,
-	dimEnvironment: 30,
-}
-
-const (
-	penTimezone = 15
-	penLanguage = 10
-)
-
-type scoreRule struct {
+type diagnosisRule struct {
 	Code   string
-	Dim    string
 	Status string
-	eval   func(a model.ScanAnalysis, intel *model.IPIntel) (points int, text string)
+	eval   func(a model.ScanAnalysis, intel *model.IPIntel) string
 }
 
-var scoreRules = []scoreRule{
-	{"IP_DATACENTER", dimIdentity, "error", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
+var diagnosisRules = []diagnosisRule{
+	{"IP_DATACENTER", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Identity.Verdict == "datacenter_fail" {
-			return 20, "出口 IP 判定为机房/托管 IP，易被风控标记"
+			return "出口 IP 判定为数据中心/托管 IP"
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IP_GRAY", dimIdentity, "warning", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
+	{"IP_GRAY", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Identity.Verdict == "gray_unknown" {
-			return 5, "出口 IP 类型灰区，无法高置信判定为住宅"
+			return "出口 IP 类型未知，无法高置信归类"
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IP_PROXY", dimIdentity, "error", func(_ model.ScanAnalysis, intel *model.IPIntel) (int, string) {
-		if intel.HasProxy() {
-			return 20, "IP 信息标记为代理/VPN/Tor"
+	{"IP_PROXY", "error", func(a model.ScanAnalysis, intel *model.IPIntel) string {
+		if hasProxyIntel(a, intel) {
+			return "IP 信息标记为代理/VPN/Tor"
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IP_FRAUD", dimIdentity, "warning", func(_ model.ScanAnalysis, intel *model.IPIntel) (int, string) {
-		if intel.FraudScore > 50 {
-			return min(intel.FraudScore/5, 20), fmt.Sprintf("IP 欺诈评分较高 (%d/100)", intel.FraudScore)
+	{"IP_FRAUD", "warning", func(a model.ScanAnalysis, intel *model.IPIntel) string {
+		if fs := effectiveFraudScore(a, intel); fs > 50 {
+			return fmt.Sprintf("IP 欺诈评分较高 (%d/100)", fs)
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IP_BLACKLIST", dimIdentity, "error", func(a model.ScanAnalysis, intel *model.IPIntel) (int, string) {
-		if len(a.Identity.BlacklistHits) > 0 && !intel.IsMobile {
-			return 30, "出口 IP 命中黑名单: " + strings.Join(a.Identity.BlacklistHits, ",")
+	{"IP_LOW_HUMAN_ASN", "warning", func(a model.ScanAnalysis, intel *model.IPIntel) string {
+		if isHighAutoCloud(a, intel) {
+			hr := effectiveHumanRatio(a, intel)
+			return fmt.Sprintf("所属数据中心网段真人占比偏低 (%.0f%%)", *hr)
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IP_BLACKLIST_CGNAT", dimIdentity, "warning", func(a model.ScanAnalysis, intel *model.IPIntel) (int, string) {
-		if len(a.Identity.BlacklistHits) > 0 && intel.IsMobile {
-			return 10, "移动/CGNAT 出口命中黑名单（多为共享池邻居行为）: " + strings.Join(a.Identity.BlacklistHits, ",")
+	{"IP_BLACKLIST", "error", func(a model.ScanAnalysis, intel *model.IPIntel) string {
+		if len(a.Identity.BlacklistHits) > 0 && !isMobileExit(a, intel) {
+			return "出口 IP 命中公开黑名单: " + strings.Join(a.Identity.BlacklistHits, ",")
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IP_TOR_EXIT", dimIdentity, "error", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
+	{"IP_BLACKLIST_CGNAT", "warning", func(a model.ScanAnalysis, intel *model.IPIntel) string {
+		if len(a.Identity.BlacklistHits) > 0 && isMobileExit(a, intel) {
+			return "移动/CGNAT 出口命中公开黑名单（多为共享池邻居行为）: " + strings.Join(a.Identity.BlacklistHits, ",")
+		}
+		return ""
+	}},
+	{"IP_TOR_EXIT", "error", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Identity.IsTorExit {
-			return 20, "出口 IP 是 Tor 出口节点"
+			return "出口 IP 是 Tor 出口节点"
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IP_OPEN_PROXY_PORT", dimIdentity, "error", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
-		if a.Identity.OpenProxyPort {
-			return 15, "出口 IP 开放了已知代理端口，极易被识别"
-		}
-		return 0, ""
-	}},
-	{"IP_PROXY_PORT_WEAK", dimIdentity, "warning", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
-		if a.Identity.WeakProxyPort && a.Identity.Verdict == "datacenter_fail" {
-			return 8, "机房出口开放了常见 HTTP 代理端口，疑似对外提供代理"
-		}
-		return 0, ""
-	}},
-
-	{"WEBRTC_LEAK", dimLeak, "error", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
+	{"WEBRTC_LEAK", "error", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Privacy.WebRTC.Status == "danger" {
 			if a.Privacy.WebRTC.Reason == "reverse-split" {
-				return 20, "WebRTC 暴露了不同于直连出口的代理/机房公网 IP（反向分流）"
+				return "WebRTC 暴露了不同于直连出口的代理/机房公网 IP（反向分流）"
 			}
-			return 20, "WebRTC 泄露真实公网 IP，与出口 IP 不一致"
+			return "WebRTC 泄露真实公网 IP，与出口 IP 不一致"
 		}
-		return 0, ""
+		return ""
 	}},
-	{"DNS_LEAK", dimLeak, "error", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
-		if a.Privacy.DNS.Status == "danger" {
-			return 10, "检测到 DNS 泄露"
+	{"DNS_LEAK", "error", func(a model.ScanAnalysis, _ *model.IPIntel) string {
+		if dnsIsSuspected(a.Privacy.DNS) {
+			return "检测到 DNS 泄露"
 		}
-		return 0, ""
+		return ""
 	}},
-	{"IPV6_LEAK", dimLeak, "warning", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
+	{"IPV6_LEAK", "error", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Privacy.IPv6.Status == "danger" {
-			return 10, "检测到真实 IPv6 地址泄露"
+			return "检测到真实 IPv6 地址泄露"
 		}
-		return 0, ""
+		return ""
 	}},
-
-	{"TZ_MISMATCH", dimConsistency, "warning", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
-		if !a.Consistency.Timezone.Passed {
-			return penTimezone, fmt.Sprintf("时区不一致: 浏览器 %s / IP %s", a.Consistency.Timezone.Browser, a.Consistency.Timezone.Expected)
+	{"TZ_MISMATCH", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
+		if !tzUnknown(a.Consistency.Timezone.Expected) && !a.Consistency.Timezone.Passed {
+			return fmt.Sprintf("时区不一致: 浏览器 %s / IP %s", a.Consistency.Timezone.Browser, a.Consistency.Timezone.Expected)
 		}
-		return 0, ""
+		return ""
 	}},
-	{"LANG_MISMATCH", dimConsistency, "warning", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
-		if !a.Consistency.Language.Passed {
-			return penLanguage, fmt.Sprintf("语言不一致: 浏览器 %s / IP 国家 %s", a.Consistency.Language.Browser, a.Consistency.Language.IPCountry)
+	{"LANG_MISMATCH", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
+		if !langUnknown(a.Consistency.Language.IPCountry) && !a.Consistency.Language.Passed {
+			return fmt.Sprintf("语言不一致: 浏览器 %s / IP 国家 %s", a.Consistency.Language.Browser, a.Consistency.Language.IPCountry)
 		}
-		return 0, ""
+		return ""
 	}},
-
-	{"WEBGL_MISMATCH", dimEnvironment, "error", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
+	{"WEBGL_MISMATCH", "error", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Fingerprint.WebGL.Status == "mismatch" {
-			return 15, "WebGL 渲染器与声称的系统不符: " + a.Fingerprint.WebGL.MismatchReason
+			return "WebGL 渲染器与声称的系统不符: " + a.Fingerprint.WebGL.MismatchReason
 		}
-		return 0, ""
+		return ""
 	}},
-	{"FP_HOOKED", dimEnvironment, "warning", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
-		if a.Fingerprint.Canvas.IsHooked || a.Fingerprint.Audio.IsHooked {
-			return 10, "检测到指纹 API 被 Hook（反指纹工具痕迹）"
+	{"FP_HOOKED", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
+		if a.Fingerprint.Canvas.IsHooked || a.Fingerprint.Audio.IsHooked || len(a.Automation.HookedMethods) > 0 {
+			return "检测到指纹 API 被改写"
 		}
-		return 0, ""
+		return ""
 	}},
-	{"AUTOMATION_DETECTED", dimEnvironment, "error", func(a model.ScanAnalysis, _ *model.IPIntel) (int, string) {
+	{"AUTOMATION_DETECTED", "error", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Automation.WebdriverDetected {
-			return 25, "检测到自动化浏览器标记 (webdriver)"
+			return "检测到自动化浏览器标记 (webdriver)"
 		}
-		return 0, ""
+		return ""
 	}},
 }
 
-func score(a model.ScanAnalysis, intel *model.IPIntel) (int, string, []model.DiagnosisItem, []model.DimensionScore) {
-	return scoreForScenario(a, intel, ScenarioStrict)
+func grade(a model.ScanAnalysis, intel *model.IPIntel) (string, []model.DiagnosisItem) {
+	return gradeForScenario(a, intel, ScenarioStrict)
 }
 
-func scoreForScenario(a model.ScanAnalysis, intel *model.IPIntel, rawScenario string) (int, string, []model.DiagnosisItem, []model.DimensionScore) {
+func gradeForScenario(a model.ScanAnalysis, intel *model.IPIntel, rawScenario string) (string, []model.DiagnosisItem) {
 	scenario := NormalizeScenario(rawScenario)
-	diag := make([]model.DiagnosisItem, 0, len(scoreRules)+1)
+	isDaily := scenario == ScenarioDaily
 
+	diag := make([]model.DiagnosisItem, 0, len(diagnosisRules)+1)
 	if a.Identity.Verdict == "residential_pass" {
 		diag = append(diag, model.DiagnosisItem{
 			Status: "success",
-			Text:   fmt.Sprintf("出口 IP 判定为 %s (置信度 %d)", ipTypeLabelZH(a.Identity.IPType), a.Identity.IPTypeConfidence),
+			Text:   fmt.Sprintf("出口 IP 判定为 %s (置信度 %d)", FormatIPTypeLabel(a.Identity.IPType, i18n.DefaultLang), a.Identity.IPTypeConfidence),
 			Code:   "RESIDENTIAL_PASS",
 		})
 	}
-
-	rawPenalty := map[string]int{}
-	anyError := false
-	for _, r := range scoreRules {
-		if scenario == ScenarioDaily && isRelaxedInDaily(r.Code) {
+	for _, r := range diagnosisRules {
+		if isDaily && isRelaxedInDaily(r.Code) {
 			continue
 		}
-		points, text := r.eval(a, intel)
-		if points <= 0 {
-			continue
+		if text := r.eval(a, intel); text != "" {
+			status := r.Status
+			if isDaily && r.Code == "IP_BLACKLIST" && len(a.Identity.BlacklistHits) == 1 {
+				status = "warning"
+			}
+			diag = append(diag, model.DiagnosisItem{Status: status, Text: text, Code: r.Code})
 		}
-		rawPenalty[r.Dim] += points
-		if r.Status == "error" {
-			anyError = true
+	}
+
+	coreExitFailed := (intel != nil && strings.EqualFold(strings.TrimSpace(intel.Country), "LOCAL")) ||
+		(a.Identity.Verdict == "" && (intel == nil || strings.TrimSpace(intel.IP) == "")) ||
+		(a.Identity.Verdict == "gray_unknown" && (intel == nil || (strings.TrimSpace(intel.Country) == "" && strings.TrimSpace(intel.ASN) == "" && strings.TrimSpace(intel.Org) == "")))
+
+	innerRed := 0
+	middleYellow := 0
+	outerHint := 0
+	outerUnknown := 0
+
+	// 1. Exit & Link (BL)
+	if !coreExitFailed {
+		if a.Identity.Verdict == "datacenter_fail" {
+			if isDaily {
+				outerHint++
+			} else {
+				middleYellow++
+			}
+		} else if a.Identity.Verdict == "gray_unknown" && !isDaily {
+			outerUnknown++
 		}
-		diag = append(diag, model.DiagnosisItem{Status: r.Status, Text: text, Code: r.Code})
 	}
 
-	total := 100
-	for dim, raw := range rawPenalty {
-		total -= min(raw, dimCap[dim])
-	}
-	if total < 0 {
-		total = 0
+	connClean, hasConnHint := evaluateConnTraits(a.RTT)
+	if hasConnHint && !isDaily {
+		outerHint++
 	}
 
-	level := riskLevel(total)
-	if anyError && level == "safe" {
-		level = "low"
+	// 2. IP Reputation (TR)
+	if !coreExitFailed {
+		isMobile := isMobileExit(a, intel)
+		blCount := len(a.Identity.BlacklistHits)
+		blIsRed := blCount > 0 && !isMobile && (blCount >= 2 || !isDaily)
+		blIsYellow := blCount > 0 && !blIsRed
+		if blIsRed {
+			innerRed++
+		} else if blIsYellow {
+			middleYellow++
+		}
+
+		if hasProxyIntel(a, intel) || a.Identity.IsTorExit {
+			innerRed++
+		}
+
+		if effectiveFraudScore(a, intel) > 50 {
+			middleYellow++
+		}
+
+		if isHighAutoCloud(a, intel) && !isDaily {
+			middleYellow++
+		}
 	}
 
-	return total, level, diag, buildDimensions(a, intel, rawPenalty, scenario)
+	// 3. Leaks (TL)
+	switch a.Privacy.WebRTC.Status {
+	case "danger":
+		innerRed++
+	case "warning":
+		outerUnknown++
+	}
+
+	if dnsIsSuspected(a.Privacy.DNS) {
+		innerRed++
+	} else if dnsIsUncertain(a.Privacy.DNS) {
+		outerUnknown++
+	}
+
+	switch a.Privacy.IPv6.Status {
+	case "danger":
+		innerRed++
+	case "unknown":
+		outerUnknown++
+	}
+
+	// 4. Browser Environment (BR)
+	tzUnk := tzUnknown(a.Consistency.Timezone.Expected)
+	tzFail := !tzUnk && !a.Consistency.Timezone.Passed
+	langFail := !langUnknown(a.Consistency.Language.IPCountry) && !a.Consistency.Language.Passed
+	if !isDaily {
+		if tzFail || langFail {
+			middleYellow++
+		} else if tzUnk && !coreExitFailed {
+			outerUnknown++
+		}
+	}
+
+	if a.Fingerprint.WebGL.Status == "mismatch" {
+		innerRed++
+	}
+	if (a.Fingerprint.Canvas.IsHooked || a.Fingerprint.Audio.IsHooked) && !isDaily {
+		middleYellow++
+	}
+	if a.Automation.WebdriverDetected {
+		innerRed++
+	} else if a.Automation.OverallStatus == "suspicious" && !isDaily {
+		middleYellow++
+	}
+
+	var g string
+	switch {
+	case coreExitFailed || outerUnknown >= 3:
+		g = GradeLimited
+	case innerRed >= 2:
+		g = GradeD
+	case innerRed == 1:
+		g = GradeC
+	case middleYellow >= 1:
+		g = GradeB
+	case outerUnknown >= 1:
+		g = GradeA
+	case isDaily || outerHint >= 1 || !connClean:
+		g = GradeS
+	default:
+		g = GradeSS
+	}
+	return g, diag
 }
 
 func isRelaxedInDaily(code string) bool {
 	switch code {
-	case "TZ_MISMATCH", "LANG_MISMATCH", "IP_DATACENTER", "IP_GRAY", "FP_HOOKED":
+	case "TZ_MISMATCH", "LANG_MISMATCH", "IP_DATACENTER", "IP_GRAY", "IP_LOW_HUMAN_ASN", "FP_HOOKED":
 		return true
 	default:
 		return false
 	}
 }
 
-func riskLevel(s int) string {
-	switch {
-	case s >= 90:
-		return "safe"
-	case s >= 70:
-		return "low"
-	case s >= 50:
-		return "medium"
-	case s >= 30:
-		return "high"
-	default:
-		return "critical"
+func hasProxyIntel(a model.ScanAnalysis, intel *model.IPIntel) bool {
+	if a.Identity.IsProxy || a.Identity.IsVPN || a.Identity.IsTor {
+		return true
 	}
+	return intel != nil && intel.HasProxy()
 }
 
-func buildDimensions(a model.ScanAnalysis, intel *model.IPIntel, rawPenalty map[string]int, scenario string) []model.DimensionScore {
-	dimScore := func(dim string) int {
-		return max(100-rawPenalty[dim], 0)
-	}
+func isMobileExit(a model.ScanAnalysis, intel *model.IPIntel) bool {
+	return (intel != nil && intel.IsMobile) || a.Identity.IPType == "mobile"
+}
 
-	idState, idPassed := "coherent", 1
-	switch {
-	case intel.HasProxy() || len(a.Identity.BlacklistHits) > 0 || a.Identity.IsTorExit || a.Identity.OpenProxyPort:
-		idState, idPassed = "leak", 0
-	case (a.Identity.WeakProxyPort && a.Identity.Verdict == "datacenter_fail") || intel.FraudScore > 50:
-		idState, idPassed = "contradiction", 0
-	case scenario != ScenarioDaily && a.Identity.Verdict == "datacenter_fail":
-		idState, idPassed = "contradiction", 0
-	case scenario != ScenarioDaily && a.Identity.Verdict == "gray_unknown":
-		idState, idPassed = "unknown", 0
+func effectiveFraudScore(a model.ScanAnalysis, intel *model.IPIntel) int {
+	fs := a.Identity.FraudScore
+	if intel != nil && intel.FraudScore > fs {
+		fs = intel.FraudScore
 	}
+	return fs
+}
 
-	cons := a.Consistency
-	consTotal, consPassed := 0, 0
-	count := func(passed bool) {
-		consTotal++
-		if passed {
-			consPassed++
+func effectiveHumanRatio(a model.ScanAnalysis, intel *model.IPIntel) *float64 {
+	if a.Identity.HumanRatio != nil && !math.IsNaN(*a.Identity.HumanRatio) && !math.IsInf(*a.Identity.HumanRatio, 0) {
+		return a.Identity.HumanRatio
+	}
+	if intel != nil && intel.HumanRatio != nil && !math.IsNaN(*intel.HumanRatio) && !math.IsInf(*intel.HumanRatio, 0) {
+		return intel.HumanRatio
+	}
+	return nil
+}
+
+func isHighAutoCloud(a model.ScanAnalysis, intel *model.IPIntel) bool {
+	if a.Identity.IPType != "datacenter" {
+		return false
+	}
+	hr := effectiveHumanRatio(a, intel)
+	return hr != nil && *hr < 10
+}
+
+func dnsIsSuspected(dns model.PrivacyDNS) bool {
+	if dns.Assessment != nil && dns.Assessment.PolicyVersion == dnsassessment.PolicyVersion {
+		return dns.Assessment.State == "suspected"
+	}
+	return dns.Status == "danger"
+}
+
+func dnsIsUncertain(dns model.PrivacyDNS) bool {
+	if dns.Assessment != nil && dns.Assessment.PolicyVersion == dnsassessment.PolicyVersion {
+		return dns.Assessment.State == "unknown" || dns.Assessment.State == "unobserved"
+	}
+	return dns.Status == "blocked" || dns.Status == "unknown"
+}
+
+func evaluateConnTraits(rtt model.RTTAnalysis) (connClean bool, hasHint bool) {
+	if rtt.Status == "" || rtt.Status == "unavailable" || len(rtt.Characteristics) == 0 {
+		return false, false
+	}
+	filtered := make([]string, 0, len(rtt.Characteristics))
+	for _, c := range rtt.Characteristics {
+		if c == "low_mtu" || c == "pppoe" {
+			continue
+		}
+		filtered = append(filtered, c)
+	}
+	if len(filtered) == 0 {
+		filtered = []string{ConnCharNoObviousAnomalies}
+	}
+	hasNoAnomaly := false
+	for _, c := range filtered {
+		switch c {
+		case ConnCharSuspectedTunneling, ConnCharSuspectedProxyRelay:
+			hasHint = true
+		case ConnCharNoObviousAnomalies:
+			hasNoAnomaly = true
 		}
 	}
-	count(cons.Timezone.Passed)
-	count(cons.Language.Passed)
-	consState := "coherent"
-	if scenario == ScenarioDaily {
-		consPassed = consTotal
-	} else if consPassed < consTotal {
-		consState = "contradiction"
-	} else if tzUnknown(cons.Timezone.Expected) {
-		consState = "unknown"
-	}
-
-	pv := a.Privacy
-	dnsUncertain := pv.DNS.Status == "blocked" || pv.DNS.Status == "unknown"
-	ipv6Uncertain := pv.IPv6.Status == "unknown"
-	leakChecks := []bool{
-		pv.WebRTC.Status != "danger",
-		pv.DNS.Status != "danger" && !dnsUncertain,
-		pv.IPv6.Status != "danger" && !ipv6Uncertain,
-	}
-	leakPassed := 0
-	for _, passed := range leakChecks {
-		if passed {
-			leakPassed++
-		}
-	}
-	leakState := "coherent"
-	switch {
-	case pv.WebRTC.Status == "danger" || pv.DNS.Status == "danger" || pv.IPv6.Status == "danger":
-		leakState = "leak"
-	case pv.WebRTC.Status == "warning" || dnsUncertain || ipv6Uncertain:
-		leakState = "unknown"
-	}
-
-	fp := a.Fingerprint
-	envChecks := []bool{
-		fp.WebGL.Status != "mismatch",
-		!a.Automation.WebdriverDetected,
-	}
-	if scenario != ScenarioDaily {
-		envChecks = append(envChecks, !fp.Canvas.IsHooked && !fp.Audio.IsHooked)
-	}
-	envPassed := 0
-	for _, ok := range envChecks {
-		if ok {
-			envPassed++
-		}
-	}
-	envState := "coherent"
-	if envPassed < len(envChecks) {
-		envState = "contradiction"
-	}
-
-	return []model.DimensionScore{
-		{Key: dimIdentity, Label: "网络身份", Score: dimScore(dimIdentity), State: idState, Passed: idPassed, Total: 1},
-		{Key: dimConsistency, Label: "环境一致性", Score: dimScore(dimConsistency), State: consState, Passed: consPassed, Total: consTotal},
-		{Key: dimLeak, Label: "DNS/IP 泄露", Score: dimScore(dimLeak), State: leakState, Passed: leakPassed, Total: len(leakChecks)},
-		{Key: dimEnvironment, Label: "环境指纹", Score: dimScore(dimEnvironment), State: envState, Passed: envPassed, Total: len(envChecks)},
-	}
+	connClean = !hasHint && hasNoAnomaly
+	return connClean, hasHint
 }
 
 func tzUnknown(expected string) bool {
 	return expected == "" || expected == "unknown" || expected == "-"
 }
 
-func ipTypeLabelZH(ipType string) string {
-	switch ipType {
-	case "private":
-		return "内网地址"
-	case "datacenter", "hosting":
-		return "数据中心"
-	case "residential":
-		return "住宅"
-	case "isp":
-		return "ISP"
-	case "mobile":
-		return "移动网络"
-	case "business":
-		return "商业"
-	case "education":
-		return "教育"
-	case "government":
-		return "政府"
-	case "satellite":
-		return "卫星"
-	default:
-		return "未知"
-	}
-}
-
-func ipTypeLabelEN(ipType string) string {
-	switch ipType {
-	case "private":
-		return "Private"
-	case "datacenter", "hosting":
-		return "Datacenter"
-	case "residential":
-		return "Residential"
-	case "isp":
-		return "ISP"
-	case "mobile":
-		return "Mobile"
-	case "business":
-		return "Business"
-	case "education":
-		return "Education"
-	case "government":
-		return "Government"
-	case "satellite":
-		return "Satellite"
-	default:
-		return "Unknown"
-	}
+func langUnknown(ipCountry string) bool {
+	return ipCountry == "" || ipCountry == "unknown" || ipCountry == "-" || ipCountry == "LOCAL"
 }
 
 func FormatIPTypeLabel(ipType, lang string) string {
-	if strings.EqualFold(lang, "en") {
-		return ipTypeLabelEN(ipType)
+	switch ipType {
+	case "private":
+		return i18n.T(lang, "ip_type.private")
+	case "datacenter", "hosting":
+		return i18n.T(lang, "ip_type.datacenter")
+	case "residential":
+		return i18n.T(lang, "ip_type.residential")
+	case "isp":
+		return i18n.T(lang, "ip_type.isp")
+	case "mobile":
+		return i18n.T(lang, "ip_type.mobile")
+	case "business":
+		return i18n.T(lang, "ip_type.business")
+	case "education":
+		return i18n.T(lang, "ip_type.education")
+	case "government":
+		return i18n.T(lang, "ip_type.government")
+	case "satellite":
+		return i18n.T(lang, "ip_type.satellite")
+	default:
+		return i18n.T(lang, "ip_type.unknown")
 	}
-	return ipTypeLabelZH(ipType)
 }

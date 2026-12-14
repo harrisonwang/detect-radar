@@ -4,7 +4,7 @@ import AppHeader from '../components/report/AppHeader.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import Icon from '../components/Icon.astro';
-import { getMessages, localePath, type Locale } from '../i18n';
+import { getLocaleConfig, getMessages, localePath, ogImagePath, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -48,12 +48,13 @@ const primaryDownload = DOWNLOAD_CHANNELS[ACTIVE_DOWNLOAD_CHANNEL];
 
 const BREW_CMD = 'brew install --cask harrisonwang/tap/detectradar-bar';
 const XATTR_CMD = 'xattr -cr /Applications/DetectRadarBar.app';
-const SKILL_PATH = locale === 'en' ? '/en/SKILL.md' : '/SKILL.md';
+const localeCfg = getLocaleConfig(locale);
+const SKILL_PATH = localeCfg.skillPath;
 const SKILL_URL = `https://detectradar.com${SKILL_PATH}`;
 const AGENT_PROMPT = `${m.macos.agentPromptBefore}${SKILL_URL}${m.macos.agentPromptAfter}`;
 const MODULES_REPO_URL = 'https://github.com/harrisonwang/detect-radar/tree/main/modules';
 const MODULE_BASE_URL = 'https://detectradar.com/modules';
-const MODULE_SUFFIX = locale === 'en' ? '-en' : '';
+const MODULE_SUFFIX = localeCfg.assetSuffix;
 const SURGE_URL = `${MODULE_BASE_URL}/surge/detectradar${MODULE_SUFFIX}.sgmodule`;
 const STASH_URL = `${MODULE_BASE_URL}/stash/detectradar${MODULE_SUFFIX}.stoverride`;
 const LOON_URL = `${MODULE_BASE_URL}/loon/detectradar${MODULE_SUFFIX}.plugin`;
@@ -78,7 +79,7 @@ const PROXY_MODULES = [
   },
 ] as const;
 
-const PREVIEW_LANG_SUFFIX = locale === 'en' ? '-en' : '';
+const PREVIEW_LANG_SUFFIX = localeCfg.assetSuffix;
 const PREVIEWS = [
   {
     id: 'clean-dark',
@@ -108,8 +109,9 @@ const copiedFallback = m.macos.copiedFallback;
   canonical={canonical}
   locale={locale}
   description={m.seo.macos.description}
+  ogImage={ogImagePath('macos', locale)}
   pageType="software"
-  dateModified="2026-12-04"
+  dateModified="2026-12-14"
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: 'DetectRadar for macOS', href: canonical },

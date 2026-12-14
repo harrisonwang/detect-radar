@@ -27,12 +27,11 @@ function auditEnvironment(): FingerprintHookAudit {
   if (hookedMethods.length > 0) {
     return {
       status: 'DANGER',
-      message: `代码注入: ${hookedMethods.length} 个 API 被篡改`,
       methods: hookedMethods
     };
   }
 
-  return { status: 'SAFE', message: '原生环境 (未检测到 Hook)', methods: [] };
+  return { status: 'SAFE', methods: [] };
 }
 
 export async function collectFingerprintAudit(): Promise<FPJSAudit> {
@@ -40,7 +39,6 @@ export async function collectFingerprintAudit(): Promise<FPJSAudit> {
     return {
       hook: {
         status: 'DANGER',
-        message: 'not in browser',
         methods: []
       }
     };

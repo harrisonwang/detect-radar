@@ -7,21 +7,21 @@ locale: "en"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-03"
+dateModified: "2026-12-14"
 hasFaqs: true
 ---
 
-Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human traffic ratio, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check; for step-by-step fixes by symptom, visit [Troubleshooting Guides](/en/guides/), and for embeddable live visitor SVG cards and open read-only API docs, see [Visitor IP Card & API](/en/card/).
+Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human share, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check; for step-by-step fixes by symptom, visit [Troubleshooting Guides](/en/guides/), and for embeddable live visitor SVG cards and open read-only API docs, see [Visitor IP Card & API](/en/card/).
 
 ## What Is Checked
 
-- **Exit IP & Network Type**: Identifies geolocation, ISP/organization, and ASN (listing both IPv4 and IPv6 exits alongside an `IPv4 preferred` / `IPv6 preferred` badge when dual-stack connectivity is active), distinguishing consumer residential/mobile ISPs from cloud and hosting providers. Also shows Cloudflare Radar 30-day ASN-level human traffic ratio (network background context, not an individual IP score), public blocklists, and Tor exit lists.
-- **Connection Characteristics (Beta)**: Compares same-window HTTP RTT against server-side TCP RTT (RTT delta) and inspects peer TCP MSS via read-only server kernel socket queries to estimate path MTU (`MSS+40` for IPv4, `MSS+60` for IPv6). Outputs non-mutually-exclusive labels (`No Obvious Anomalies`, `Suspected VPN`, `Suspected Proxy`, `Inconclusive`) for informational reference only; excluded from scoring.
-- **[Split Routing Test](/en/split-routing-test/)**: Dedicated specialist page where your browser concurrently queries 35 public echo endpoints across AI, social, payment, community, developer, crypto, prediction, and domestic services (`ChatGPT`, `Claude`, `Grok`, `Perplexity`, `OpenRouter`, `Midjourney`, `X`, `Discord`, `Medium`, `Substack`, `Wise`, `Revolut`, `Lemon Squeezy`, `Polar`, `LINUX DO`, `NodeSeek`, `V2EX`, `Product Hunt`, `Stack Overflow`, `npm`, `AWS`, `GitLab`, `Docker Hub`, `Notion`, `Cloudflare`, `OKX`, `Coinbase`, `Kraken`, `Bitget`, `Polymarket`, `Metaculus`, `Tencent`, `ByteDance`, `NetEase`, `ipip.net`), resolves each distinct exit's city, ISP, and ASN via DetectRadar's rate-limited offline-only endpoint (`POST /api/v1/split/exits`, capped at 8 IPs, local `ip2region` + `IP2Location MMDB` only with zero external API calls and zero retention), and renders a planar exit fork diagram organized by exit IP and category rows with measured latency, local baseline/last-run diff (`localStorage`), and optional terminal egress + **`+AI Connectivity`** comparison (read-only `probe.sh` / `probe.ps1` inspecting local TUN / Fake-IP / System Proxy / PAC / `HTTPS_PROXY` routing and native TLS reachability for Claude Code, Codex, Antigravity, and Claude / GPT / Gemini APIs, integrated directly into the terminal branch; reflects network and region reachability only, excluding web captchas and account risk checks).
+- **Exit IP & Network Type**: Identifies geolocation, ISP/organization, and ASN (listing both IPv4 and IPv6 exits alongside an `IPv4 preferred` / `IPv6 preferred` badge when dual-stack connectivity is active), distinguishing consumer residential/mobile ISPs from cloud and hosting providers. Also shows Cloudflare Radar 30-day ASN human share (ASN-level HTTP human traffic context, not an individual IP score), public blocklists, and Tor exit lists (DetectRadar never probes or grades open proxy ports).
+- **Connection Characteristics**: Compares same-window HTTP RTT against server-side TCP RTT (RTT delta) and inspects peer TCP MSS via read-only server kernel socket queries to estimate path MTU (`MSS+40` for IPv4, `MSS+60` for IPv6). Outputs non-mutually-exclusive labels (`No Obvious Anomalies`, `Suspected VPN`, `Suspected Proxy`, `Inconclusive`; merged as `Proxy / VPN` on the radar when both positive traits match). In Strict mode, positive hints appear on the outer hint ring and cap the grade at `S` (never downgrading to `B`/`C`/`D`), reserving `SS` for runs with verified clean link traits; exempt in Daily mode.
+- **[Split Routing Test](/en/split-routing-test/)**: Dedicated specialist page where your browser concurrently queries 34 public echo endpoints across AI, social, payment, community, developer, crypto, prediction, and domestic services (`ChatGPT`, `Claude`, `Grok`, `Perplexity`, `OpenRouter`, `Midjourney`, `X`, `Discord`, `Medium`, `Substack`, `Wise`, `Revolut`, `Lemon Squeezy`, `Polar`, `LINUX DO`, `NodeSeek`, `V2EX`, `Product Hunt`, `Stack Overflow`, `npm`, `AWS`, `GitLab`, `Docker Hub`, `Notion`, `Cloudflare`, `OKX`, `Coinbase`, `Kraken`, `Bitget`, `Polymarket`, `Metaculus`, `Tencent`, `ByteDance`, `NetEase`), resolves each distinct exit's city, ISP, and ASN via DetectRadar's rate-limited offline-only endpoint (`POST /api/v1/split/exits`, capped at 8 IPs, local `ip2region` + `IP2Location MMDB` only with zero external API calls and zero retention), and renders a planar exit fork diagram organized by exit IP and category rows with measured latency, local baseline/last-run diff (`localStorage`), and optional terminal egress + **`+AI Connectivity`** comparison (read-only `probe.sh` / `probe.ps1` inspecting local TUN / Fake-IP / System Proxy / PAC / `HTTPS_PROXY` routing and native TLS reachability for Claude Code, Codex, Antigravity, and Claude / GPT / Gemini APIs, integrated directly into the terminal branch; reflects network and region reachability only, excluding web captchas and account risk checks).
 - **Timezone & Language**: Checks whether your browser timezone and preferred language align with the exit IP region. Hardware specs (CPU cores, RAM, touch points) are shown for context only and are never penalized.
 - **Network Leaks**: Tests whether DNS lookups, WebRTC ICE candidates, or IPv6 traffic bypass your current exit.
 - **Browser Fingerprint**: Checks whether native Canvas or Audio APIs appear overridden (hooked), checks `navigator.webdriver`, and verifies that the WebGL GPU renderer matches your declared OS (checked against OS only, never exit country).
-- **Strict vs. Daily Mode & Local Node Comparison**: Strict mode evaluates all signals including timezone, language, datacenter IPs, and fingerprint hooks. Daily mode focuses on leaks and high-risk IP flags (blocklists, known proxies, high fraud score, WebGL OS mismatch, automation), showing timezone, language, clean datacenter IPs, and hooks as informational only. Recent checks are stored locally in your browser only (up to 12 exits), showing an inline before/after diff (`vs. previous`) and a Node Comparison drawer with custom node notes, a pinned baseline, side-by-side 6-metric comparison (IP type, fraud score, blocklists, leaks, HTTP RTT, est. MTU), and masked Markdown export.
+- **SS–D Pure-Color Grading, Strict vs. Daily Mode & Local Node Comparison**: The home page grades environments from `SS` to `D` (or `?` when limited) using a 4-quadrant, 3-ring anomaly scanner with zero opaque 0–100 weights. Strict mode audits exit type, low-human ASN (datacenter `< 10%`), timezone, language, fingerprint hooks, and connection traits, and is the only mode eligible for `SS`. Daily mode focuses on active leaks, multiple blocklists, proxy/Tor flags, and WebGL/`webdriver` contradictions while exempting timezone, language, hooks, low-human ASN, and connection hints (keeping datacenter exits as a non-penalizing outer hint) and capping at `S` (see [SS–D Grading & Strict vs. Daily Mode](/en/guides/understanding-score-and-modes/)). Recent checks are stored locally in your browser only (up to 12 exits), showing an inline before/after diff (`vs. previous`) and a Node Comparison drawer with custom node notes, a pinned baseline, side-by-side 7-metric comparison (SS–D grade, IP type, fraud score, blocklists, leaks, HTTP RTT, est. MTU), and masked Markdown export.
 
 <h2 id="dns">How DNS Leak Detection Works</h2>
 
@@ -48,16 +48,16 @@ Both the [IPv6 Leak Test](/en/ipv6-leak-test/) and the home diagnostic probe ded
 - **Inconclusive**: Neither IPv4 nor IPv6 probe endpoints were reachable, or IPv6 exited in another region/alongside a proxy with an unclassified network type.
 - **Transport MTU corroboration**: When both IPv4 and IPv6 probes observe unclamped estimated MTUs where one stack is below `1492` and the other is `1492` or above (gap ≥ 20), an additional transport-layer note is shown as corroborating evidence without changing the leak rules above.
 
-<h2 id="connection">How Connection Characteristics Work (Beta)</h2>
+<h2 id="connection">How Connection Characteristics Work</h2>
 
-The bottom strip of the home Network Identity card observes two independent transport signals on your live connection: same-window **RTT Delta** (HTTP RTT minus server-side TCP RTT) and **Estimated MTU** derived from peer TCP MSS (`MSS+40` for IPv4, `MSS+60` for IPv6) via read-only server kernel queries (`NETLINK_SOCK_DIAG`). Because both signals are orthogonal, output tags are **non-mutually-exclusive** (for example, a proxy node using a WireGuard exit can match both tags simultaneously):
+The home Network Identity card observes two independent transport signals on your live connection: same-window **RTT Delta** (HTTP RTT minus server-side TCP RTT) and **Estimated MTU** derived from peer TCP MSS (`MSS+40` for IPv4, `MSS+60` for IPv6) via read-only server kernel queries (`NETLINK_SOCK_DIAG`). Because both signals are orthogonal, output tags are **non-mutually-exclusive** (for example, a proxy node using a WireGuard exit can match both tags simultaneously and appears as `Proxy / VPN` on the radar outer hint ring):
 
 - **No Obvious Anomalies**: Both RTT delta and estimated MTU were observed without triggering VPN or proxy relay signals (connections classified as mobile cellular or clamped at the probe server's own link MTU ceiling do not trigger false alerts).
 - **Suspected VPN**: Hosting exit with estimated MTU below `1492`, or low MTU combined with proxy RTT delta (e.g. VPNs, WireGuard, WARP, IPsec, or OpenVPN).
 - **Suspected Proxy**: Same-window RTT delta reaches `max(30 ms, server TCP RTT × 20%)`, suggesting web traffic is terminated and relayed through a proxy server.
 - **Inconclusive**: Shown when either RTT delta or estimated MTU could not be observed and no positive characteristic matched, separating incomplete sampling from a clean result.
 
-Caveats: when a probe server's own interface MTU is below `1500` (e.g. `1460` on some cloud VPCs), readings hitting that ceiling are marked clamped (`mtu_clamped`); the current implementation inspects RTT delta and MSS/MTU only and does not claim OS TCP fingerprinting; and "No Obvious Anomalies" does not prove a direct connection or absence of a proxy. All Connection Characteristics readings and tags are Beta informational signals only and are excluded from risk scoring.
+Caveats & grading boundary: when a probe server's own interface MTU is below `1500` (e.g. `1460` on some cloud VPCs), readings hitting that ceiling are marked clamped (`mtu_clamped`); the current implementation inspects RTT delta and MSS/MTU only and does not claim OS TCP fingerprinting; and "No Obvious Anomalies" does not prove a direct connection or absence of a proxy. In home-page grading, connection traits only distinguish `S` from `SS` in Strict mode (positive hints or unmeasured RTT cap the grade at `S` without ever downgrading to `B`/`C`/`D`) and are exempt in Daily mode.
 
 <h2 id="boundaries">Scope & Privacy</h2>
 
@@ -69,7 +69,7 @@ Caveats: when a probe server's own interface MTU is below `1500` (e.g. `1460` on
 
 - **Geolocation & ASN**: Combines offline IP2Location / DB-IP databases, ip2region (Mainland China), PeeringDB global ISP ASNs, Team Cymru live BGP lookups, and rDNS heuristics.
 - **Public Reputation**: Checks Spamhaus, SpamCop, Barracuda, and DroneBL public DNSBLs and the official Tor exit list (DetectRadar never actively scans user ports).
-- **Human Traffic Ratio**: Powered by Cloudflare Radar 30-day ASN HTTP traffic statistics (cached for 24 hours in Redis), reflecting overall ASN composition rather than an individual IP.
+- **ASN Human Share**: Powered by Cloudflare Radar 30-day ASN HTTP human traffic statistics (cached for 24 hours in Redis), reflecting overall ASN composition rather than an individual IP; datacenter ASNs below `10%` trigger a middle-ring amber item (`Low-Human ASN`) in Strict mode.
 - **Live DNS, STUN & Dual-Stack Probes**: Operated on self-hosted CoreDNS + DNSTap authoritative nameservers, a same-domain RFC 5389 UDP STUN server (`3478/udp`), and dedicated single-stack endpoints (`4.detectradar.com` / `6.detectradar.com`).
 - **Open Source**: DetectRadar is an independent, free, zero-signup project published under the MIT license on <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>.
 
@@ -80,9 +80,9 @@ When debugging proxy routing in a terminal, Git, or an AI coding assistant, quer
 ### 1. Check Terminal Exit IP (IPv4 / IPv6)
 
 ```bash
-curl -s https://detectradar.com/en/
-curl -s "https://4.detectradar.com/?lang=en"
-curl -s "https://6.detectradar.com/?lang=en"
+curl -sS https://detectradar.com/en/
+curl -sS "https://4.detectradar.com/?lang=en"
+curl -sS "https://6.detectradar.com/?lang=en"
 # Masked forum card (Markdown or BBCode)
 curl -sL "https://detectradar.com/en/?format=md"
 ```
@@ -95,7 +95,7 @@ When troubleshooting why your browser and terminal route through different exits
 
 ```bash
 # Exit IP and estimated MTU comparison only
-curl -s https://detectradar.com/c/<code>
+curl -sS https://detectradar.com/c/<code>
 
 # Split Routing "+AI Connectivity" mode: also inspect local proxy route & AI tool/API reachability
 curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code>
@@ -107,14 +107,14 @@ The basic command returns an immediate plain-text comparison of both IPs, region
 
 ```bash
 # 1. Create a one-time probe subdomain
-curl -s -X POST https://detectradar.com/api/v1/leaks/dns \
+curl -sS -X POST https://detectradar.com/api/v1/leaks/dns \
   -H "Content-Type: application/json" -d '{}'
 
 # 2. Trigger a live lookup against test_domain
 dig +short "r1.<test_domain>"
 
 # 3. Wait 1–2s and fetch observed recursive resolvers
-curl -s "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"
+curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"
 ```
 
 Standalone probes (not bound to a `scan_id`) return `assessment.state: "unobserved"` when no queries arrive, or `"unknown"` when resolvers are observed without a bound exit; compare `dns_servers` against your exit IP or submit `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` to `POST /api/v1/leaks/dns/assessment` (`exit.network` from `/api/v1/ip` `isp`/`org`, `exit.type`: `"access"` | `"hosting"` | `"proxy"`, `resolvers` from `dns_servers`).

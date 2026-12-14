@@ -3,10 +3,6 @@ import Foundation
 import SystemConfiguration
 
 public enum SystemProxyReader {
-    public static func readSystemProxy() -> ProxyEndpoint? {
-        readProxyConfig().endpoint
-    }
-
     public static func readProxyConfig() -> (endpoint: ProxyEndpoint?, pacHost: String?) {
         guard let dict = SCDynamicStoreCopyProxies(nil) as? [String: Any] else {
             return (nil, nil)

@@ -1,8 +1,8 @@
-import { countryName, getMessages, type Locale } from '../i18n';
+import { countryName, getLocaleConfig, getMessages, type Locale } from '../i18n';
 import { formatCompareLocation, formatCompareOperator } from './comparePresentation';
 import { countryFlag } from './countryFlag';
 import { dnsProvider, normalizeGeoBucket } from './dnsPresentation';
-import { canonicalIP, isIPv6Address } from './ip';
+import { canonicalIP, extractFirstPublicIP, isIPv6Address, isPublicGlobalIP } from './ip';
 import type { CompareEndpoint, IPIntel, SplitExitGeo } from './types';
 
 export type SplitCategory =
@@ -51,15 +51,14 @@ export type SplitTargetId =
   | 'metaculus'
   | 'tencent'
   | 'bytedance'
-  | 'netease'
-  | 'ipip';
+  | 'netease';
 
 export type SplitStatus = 'idle' | 'running' | 'done';
 
 interface SplitTarget {
   id: SplitTargetId;
   category: SplitCategory;
-  kind: 'cftrace' | 'ipip' | 'headip' | 'plainip';
+  kind: 'cftrace' | 'headip' | 'plainip';
   url: string;
   fallbackUrl?: string;
   headers?: string[];
@@ -132,7 +131,6 @@ export const SPLIT_TARGETS: readonly SplitTarget[] = [
     url: 'https://necaptcha.nosdn.127.net/ab7f4275c1744aa28e0a8f3a1c58c532.png',
     headers: ['cdn-user-ip'],
   },
-  { id: 'ipip', category: 'domestic', kind: 'ipip', url: 'https://myip.ipip.net/json' },
 ];
 
 export const CATEGORY_ORDER: readonly SplitCategory[] = [
@@ -153,19 +151,11 @@ const PROBE_CONCURRENCY = 8;
 const BASELINE_STORAGE_KEY = 'detectradar:split:baseline:v1';
 const LAST_STORAGE_KEY = 'detectradar:split:last:v1';
 
-export interface SplitPlace {
-  country: string;
-  region: string;
-  city: string;
-  isp: string;
-}
-
 export interface SplitProbeResult {
   id: SplitTargetId;
   ok: boolean;
   ip?: string;
   country?: string;
-  place?: SplitPlace;
   latencyMs?: number;
 }
 
@@ -266,21 +256,13 @@ function elapsedMs(t0: number): number {
   return Math.max(1, Math.round(performance.now() - t0));
 }
 
-function ipipCountryCode(loc: string[]): string {
-  if (loc[0] !== '中国') return '';
-  if (loc[1] === '香港') return 'HK';
-  if (loc[1] === '澳门') return 'MO';
-  if (loc[1] === '台湾') return 'TW';
-  return 'CN';
-}
-
 function parseCfTrace(text: string): { ip: string; country: string } | null {
   const entries: Record<string, string> = {};
   for (const line of text.split('\n')) {
     const idx = line.indexOf('=');
     if (idx > 0) entries[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
   }
-  const ip = canonicalIP(entries.ip);
+  const ip = extractFirstPublicIP(entries.ip);
   if (!ip) return null;
   const loc = (entries.loc ?? '').toUpperCase();
   return { ip, country: /^[A-Z]{2}$/.test(loc) && loc !== 'XX' ? loc : '' };
@@ -313,7 +295,7 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
       for (const h of target.headers ?? []) {
         const raw = resp.headers.get(h);
         if (!raw) continue;
-        const ip = canonicalIP(raw.split(',')[0]);
+        const ip = extractFirstPublicIP(raw);
         if (ip) return { id: target.id, ok: true, ip, latencyMs: elapsedMs(t0) };
       }
       return failed;
@@ -327,31 +309,9 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
         signal: timeoutSignal(PROBE_TIMEOUT_MS),
       });
       if (!resp.ok) return failed;
-      const ip = canonicalIP((await resp.text()).trim().split(/\s+/)[0]);
+      const ip = extractFirstPublicIP(await resp.text());
       if (!ip) return failed;
       return { id: target.id, ok: true, ip, latencyMs: elapsedMs(t0) };
-    }
-
-    if (target.kind === 'ipip') {
-      const resp = await fetch(target.url, {
-        cache: 'no-store',
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        signal: timeoutSignal(PROBE_TIMEOUT_MS),
-      });
-      if (!resp.ok) return failed;
-      const body = (await resp.json()) as { data?: { ip?: string; location?: string[] } };
-      const ip = canonicalIP(body?.data?.ip);
-      if (!ip) return failed;
-      const loc = Array.isArray(body.data?.location) ? body.data.location.map((v) => String(v ?? '').trim()) : [];
-      return {
-        id: target.id,
-        ok: true,
-        ip,
-        country: ipipCountryCode(loc),
-        place: { country: loc[0] ?? '', region: loc[1] ?? '', city: loc[2] ?? '', isp: loc[4] ?? '' },
-        latencyMs: elapsedMs(t0),
-      };
     }
 
     let trace = await fetchCfTraceUrl(target.url).catch(() => null);
@@ -376,9 +336,6 @@ export async function runSplitProbes(onResult: (result: SplitProbeResult) => voi
   const count = Math.min(PROBE_CONCURRENCY, SPLIT_TARGETS.length);
   await Promise.all(Array.from({ length: count }, () => worker()));
 }
-
-const ISP_ZH: Record<string, string> = { 移动: '中国移动', 电信: '中国电信', 联通: '中国联通', 广电: '中国广电' };
-const ISP_EN: Record<string, string> = { 移动: 'China Mobile', 电信: 'China Telecom', 联通: 'China Unicom', 广电: 'China Broadnet' };
 
 function joinPlace(parts: string[]): string {
   return parts.map((p) => p.trim()).filter(Boolean).join(' · ');
@@ -408,16 +365,9 @@ export function selfExitFromIntel(info: IPIntel, locale: Locale, latencyMs?: num
 
 function terminalPlace(ep: CompareEndpoint, locale: Locale): string {
   const loc = formatCompareLocation(ep, locale);
-  const parts = loc.split(locale === 'en' ? ', ' : ' · ');
+  const parts = loc.split(getLocaleConfig(locale).locationSeparator);
   const city = parts[parts.length - 1] ?? '';
   return joinPlace([city, formatCompareOperator(ep, locale)]);
-}
-
-function ipipPlace(place: SplitPlace, countryCode: string, locale: Locale): string {
-  if (locale === 'en') {
-    return joinPlace([countryCode ? countryName(countryCode, 'en') : '', ISP_EN[place.isp] ?? '']);
-  }
-  return joinPlace([place.city || place.region || place.country, ISP_ZH[place.isp] ?? place.isp]);
 }
 
 function medianLatency(leaves: SplitLeaf[]): number | undefined {
@@ -448,19 +398,56 @@ function resolvedExitPlace(geo: SplitExitGeo, locale: Locale): { countryCode: st
   };
 }
 
+export function selectSplitExitsToResolve(
+  results: SplitResults,
+  selfIp: string | null | undefined,
+  alreadyHandled: ReadonlySet<string>,
+  limit = 8,
+): string[] {
+  if (limit <= 0) return [];
+  const selfKey = canonicalIP(selfIp);
+  const stats = new Map<string, { hasCountry: boolean; hits: number; order: number }>();
+  let order = 0;
+
+  for (const r of Object.values(results)) {
+    if (!r?.ok || !r.ip) continue;
+    const key = canonicalIP(r.ip);
+    if (!key || key === selfKey || alreadyHandled.has(key) || !isPublicGlobalIP(key)) continue;
+    const existing = stats.get(key);
+    const hasCountry = Boolean(r.country);
+    if (existing) {
+      existing.hits += 1;
+      if (hasCountry) existing.hasCountry = true;
+    } else {
+      stats.set(key, { hasCountry, hits: 1, order: order++ });
+    }
+  }
+
+  return [...stats.entries()]
+    .sort((a, b) => {
+      // Prioritize exits lacking a probe-provided country code (domestic plainip/headip) first
+      if (a[1].hasCountry !== b[1].hasCountry) return a[1].hasCountry ? 1 : -1;
+      // Then prioritize primary exits serving the most sites
+      if (a[1].hits !== b[1].hits) return b[1].hits - a[1].hits;
+      return a[1].order - b[1].order;
+    })
+    .slice(0, limit)
+    .map(([ip]) => ip);
+}
+
 export function buildSplitView(opts: {
   results: SplitResults;
   selfExit: SelfExitInput | null;
   terminal: CompareEndpoint | null;
   resolvedExits?: Record<string, SplitExitGeo>;
+  resolving?: boolean;
   locale: Locale;
 }): SplitView {
-  const { results, selfExit, terminal, resolvedExits, locale } = opts;
+  const { results, selfExit, terminal, resolvedExits, resolving = false, locale } = opts;
   const s = getMessages(locale).split;
   const siteLabel = (id: SplitTargetId) => s.sites[id];
 
   const groups = new Map<string, SplitGroup>();
-  const ipipByGroup = new Map<string, SplitPlace>();
   const terminalByGroup = new Map<string, CompareEndpoint>();
   const failed: SplitLeaf[] = [];
   const pending: SplitLeaf[] = [];
@@ -516,7 +503,6 @@ export function buildSplitView(opts: {
     } else if (!g.countryCode && r.country) {
       g.countryCode = r.country;
     }
-    if (r.place) ipipByGroup.set(key, r.place);
     g.leaves.push(leaf);
   }
 
@@ -537,11 +523,15 @@ export function buildSplitView(opts: {
     }
   }
 
+  const fallbackPlace = (countryCode: string, pendingGeo: boolean): string => {
+    if (countryCode) return countryName(countryCode, locale);
+    return pendingGeo ? s.resolvingPlace : s.unknownPlace;
+  };
+
   const enrich = (g: SplitGroup) => {
     if (g.key === selfKey && g.place) return;
     const ep = terminalByGroup.get(g.key);
     const resolved = resolvedExits?.[g.key];
-    const ipip = ipipByGroup.get(g.key);
     if (ep) {
       g.place = terminalPlace(ep, locale);
       g.asn = formatASN(ep.asn);
@@ -550,13 +540,11 @@ export function buildSplitView(opts: {
       const info = resolvedExitPlace(resolved, locale);
       if (info.countryCode) g.countryCode = info.countryCode;
       if (info.asn) g.asn = info.asn;
-      g.place = info.place || (ipip ? ipipPlace(ipip, g.countryCode, locale) : g.countryCode ? countryName(g.countryCode, locale) : s.unknownPlace);
-    } else if (ipip) {
-      g.place = ipipPlace(ipip, g.countryCode, locale);
+      g.place = info.place || fallbackPlace(g.countryCode, false);
     } else {
-      g.place = g.countryCode ? countryName(g.countryCode, locale) : s.unknownPlace;
+      g.place = fallbackPlace(g.countryCode, resolving);
     }
-    if (!g.place) g.place = s.unknownPlace;
+    if (!g.place) g.place = fallbackPlace('', resolving && !resolved);
   };
 
   const buildRows = (g: SplitGroup) => {

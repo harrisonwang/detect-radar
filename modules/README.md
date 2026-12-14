@@ -8,8 +8,8 @@ Inspect your active proxy node's live exit IP directly inside Surge, Stash, or L
 
 ## Displayed Signals & Scope Boundaries
 
-- **Exit & Network Type**: IPv4 / IPv6 exit addresses, geolocation, operator & ASN, standard network type classification (`Datacenter (DCH)` / `Residential (RES)` / `ISP` / `Mobile (MOB)` / `Commercial (COM)` / `Education (EDU)` / `Government (GOV)` / `Satellite (SAT)`), plus local VPN / residential-proxy / proxy / Tor risk flags.
-- **ASN Context**: Cloudflare Radar 30-day HTTP human traffic percentage for the exit ASN (ASN-wide context, not an individual IP score).
+- **Exit & Network Type**: IPv4 / IPv6 exit addresses, geolocation, operator & ASN, exit type classification (`Datacenter` / `Residential` / `ISP` / `Mobile` / `Business` / `Education` / `Government` / `Satellite`), plus local VPN / residential-proxy / proxy / Tor risk flags.
+- **ASN Context**: Cloudflare Radar 30-day ASN human share for the exit ASN (ASN-wide context, not an individual IP score).
 - **Dual-Stack IPv6 Leak Check**: Queries dedicated IPv4-only (`4.detectradar.com`) and IPv6-only (`6.detectradar.com`) endpoints simultaneously, flagging leaks when IPv6 connects directly through an ISP in a different region than IPv4 (treating Mainland China, Hong Kong, Macao, and Taiwan as distinct regions) or via a different-ASN local ISP behind a datacenter/proxy IPv4 exit.
 - **Client Behavior**:
   - **Surge**: Home info panel with manual refresh by default (`update-interval=-1`) to avoid background polling.

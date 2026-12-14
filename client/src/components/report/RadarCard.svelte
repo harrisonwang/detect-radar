@@ -1,119 +1,370 @@
 <script lang="ts">
-  import { Tween } from 'svelte/motion';
-  import { cubicOut } from 'svelte/easing';
   import { getMessages, type Locale } from '../../i18n';
-  import type { ReportGroup, SignalState } from '../../lib/report';
-  import { stateVar } from '../../lib/report';
+  import { GRADE_HEX, type RadarSummary } from '../../lib/radarProjection';
+  import {
+    QUADRANT_META,
+    RADAR_COLORS,
+    RADAR_GEO,
+    solveAllRadarBlips,
+    type RadarRing,
+  } from '../../lib/radarSolver';
+  import type { RadarGrade, ScanScenario } from '../../lib/types';
 
   interface Props {
     locale?: Locale;
-    groups: ReportGroup[];
-    verdictState: SignalState;
-    riskLabel: string;
+    scenario?: ScanScenario;
+    summary: RadarSummary | null;
+    scanId?: string;
     isScanning?: boolean;
-    pendingKeys?: string[];
-    settledKeys?: string[];
-    activeKey?: string | null;
     scanStageLabel?: string;
   }
+
   let {
     locale = 'zh-CN',
-    groups,
-    verdictState,
-    riskLabel,
+    scenario = 'strict',
+    summary,
+    scanId = '',
     isScanning = false,
-    pendingKeys = [],
-    settledKeys = [],
-    activeKey = null,
     scanStageLabel = '',
   }: Props = $props();
 
+  const uid = $props.id();
+  const beamGradId = `radar-beam-${uid}`;
+
   let m = $derived(getMessages(locale));
-  const isPending = (key: string) => pendingKeys.includes(key);
-  const isSettled = (key: string) => settledKeys.includes(key);
+  let gr = $derived(m.home.grade);
 
-  const C = 180;
-  const CY = 124;
-  const R = 78;
-  const rings = [0.33, 0.66, 1];
+  let settled = $derived(!isScanning && Boolean(summary));
+  let gradeInfo = $derived(settled && summary ? summary.grade : null);
+  let activeGrade = $derived<RadarGrade>(gradeInfo ? gradeInfo.grade : '?');
+  let isDoubleGlyph = $derived(activeGrade.length > 1);
+  let gradeColor = $derived(settled ? GRADE_HEX[activeGrade] : 'var(--slate-400)');
+  let cardTone = $derived(settled ? activeGrade : 'pending');
 
-  const angleFor = (i: number) => (-90 + i * 90) * (Math.PI / 180);
-  const pt = (i: number, r: number) => ({
-    x: C + r * Math.cos(angleFor(i)),
-    y: CY + r * Math.sin(angleFor(i)),
+  let titleText = $derived(
+    isScanning
+      ? gr.titles.scanning
+      : gradeInfo
+        ? gradeInfo.title
+        : gr.titles.idle,
+  );
+
+  let anomalyCount = $derived(gradeInfo?.anomalyCount ?? 0);
+  let outerHintCount = $derived(gradeInfo?.outerHintCount ?? 0);
+  let outerUnknownCount = $derived(gradeInfo?.outerUnknownCount ?? 0);
+  let countColor = $derived(anomalyCount === 0 ? RADAR_COLORS.emerald : gradeColor);
+
+  let cornerLabels = $derived(gr.quadrants);
+  let solvedBlips = $derived(
+    gradeInfo ? solveAllRadarBlips(gradeInfo.blips, cornerLabels) : [],
+  );
+
+  // Origin crosshair turns soft emerald only on SS / S
+  let isPure = $derived(settled && (activeGrade === 'SS' || activeGrade === 'S'));
+  let originStroke = $derived(isPure ? 'rgba(74, 222, 128, 0.55)' : '#334155');
+  let beamColor = $derived(settled ? gradeColor : RADAR_COLORS.emerald);
+
+  // Beam sector path (52° trailing wedge starting at 180° left horizontal axis)
+  const { cx, cy, R_outer, R_middle, R_inner, W, H } = RADAR_GEO;
+  const startRad = Math.PI;
+  const trailRad = ((180 - 52) * Math.PI) / 180;
+  const sx = +(cx + (R_outer - 1) * Math.cos(startRad)).toFixed(2);
+  const sy = +(cy + (R_outer - 1) * Math.sin(startRad)).toFixed(2);
+  const tx = +(cx + (R_outer - 1) * Math.cos(trailRad)).toFixed(2);
+  const ty = +(cy + (R_outer - 1) * Math.sin(trailRad)).toFixed(2);
+  const beamPath = `M ${cx} ${cy} L ${tx} ${ty} A ${R_outer - 1} ${R_outer - 1} 0 0 1 ${sx} ${sy} Z`;
+
+  // Single 1.4s clockwise reveal sweep on settle; fades out permanently after 1 turn
+  let sweepProgressDeg = $state(360);
+  let beamOpacity = $state(0);
+  let beamFading = $state(false);
+  let sweepActive = $state(false);
+
+  let sweepSignature = $derived.by(() => {
+    if (!settled || !gradeInfo) return '';
+    const ids = gradeInfo.blips.map((b) => `${b.id}:${b.ring}`).join(',');
+    return `${scanId}|${scenario}|${gradeInfo.grade}|${ids}`;
   });
 
-  let axisEnds = $derived(groups.map((_, i) => pt(i, R)));
-  let targetScores = $derived(
-    groups.map((g) => (isSettled(g.key) && !isPending(g.key) ? Math.max(5, g.score) : 5)),
-  );
-  const twScores = Tween.of(() => targetScores, { duration: 600, easing: cubicOut });
-  let vertices = $derived(twScores.current.map((s, i) => pt(i, (s / 100) * R)));
-  let polygon = $derived(vertices.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
-  let labelOffset = $derived(locale === 'en' ? 16 : 22);
-  let labelPos = $derived(groups.map((_, i) => pt(i, R + labelOffset)));
-  const labelAnchor = (i: number) => (i === 1 ? 'start' : i === 3 ? 'end' : 'middle');
+  $effect(() => {
+    const sig = sweepSignature;
+    if (!sig) {
+      sweepActive = false;
+      beamOpacity = 0;
+      beamFading = false;
+      sweepProgressDeg = 360;
+      return;
+    }
+    if (
+      typeof window === 'undefined' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      sweepActive = false;
+      beamOpacity = 0;
+      beamFading = false;
+      sweepProgressDeg = 360;
+      return;
+    }
+
+    let rafId = 0;
+    const duration = 1400;
+    const start = performance.now();
+    sweepActive = true;
+    beamFading = false;
+    beamOpacity = 1;
+    sweepProgressDeg = 0;
+
+    const tick = (now: number) => {
+      const p = Math.min((now - start) / duration, 1);
+      sweepProgressDeg = +(p * 360).toFixed(1);
+      if (p < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        sweepActive = false;
+        beamFading = true;
+        beamOpacity = 0;
+      }
+    };
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  });
+
+  function ringStyle(ring: RadarRing) {
+    if (ring === 'inner') {
+      return {
+        tick: 'rgba(248, 113, 113, 0.55)',
+        text: '#fca5a5',
+        border: 'rgba(248, 113, 113, 0.36)',
+      };
+    }
+    if (ring === 'middle') {
+      return {
+        tick: 'rgba(251, 191, 36, 0.55)',
+        text: '#fde68a',
+        border: 'rgba(251, 191, 36, 0.34)',
+      };
+    }
+    if (ring === 'outer_hint') {
+      return {
+        tick: 'rgba(56, 189, 248, 0.45)',
+        text: '#bae6fd',
+        border: 'rgba(56, 189, 248, 0.28)',
+      };
+    }
+    return {
+      tick: 'rgba(148, 163, 184, 0.45)',
+      text: '#cbd5e1',
+      border: 'rgba(100, 116, 139, 0.42)',
+    };
+  }
+
+  function connectorStart(dx: number, dy: number, x1: number, y1: number, x2: number, y2: number) {
+    const nearX = Math.max(x1, Math.min(dx, x2));
+    const nearY = Math.max(y1, Math.min(dy, y2));
+    const vx = nearX - dx;
+    const vy = nearY - dy;
+    const dist = Math.hypot(vx, vy) || 1;
+    const lx1 = +(dx + (vx / dist) * Math.min(5.2, dist)).toFixed(2);
+    const ly1 = +(dy + (vy / dist) * Math.min(5.2, dist)).toFixed(2);
+    return { lx1, ly1, lx2: +nearX.toFixed(1), ly2: +nearY.toFixed(1) };
+  }
 </script>
 
-<div class="glass-card rounded-xl p-5 h-full flex flex-col items-center justify-center" data-nosnippet>
-  <div class="relative w-full max-w-80">
-    <svg viewBox="0 0 360 256" class="w-full h-auto overflow-visible" role="img" aria-label={m.home.radarAria}>
-      {#each rings as r}
-        <circle cx={C} cy={CY} r={R * r} fill="none" stroke="var(--line)" stroke-width="1" />
-      {/each}
-      {#each axisEnds as e, i}
-        <line x1={C} y1={CY} x2={e.x} y2={e.y} stroke={activeKey === groups[i]?.key ? 'var(--radar-400)' : 'var(--line)'} stroke-width={activeKey === groups[i]?.key ? '2' : '1'} opacity={activeKey === groups[i]?.key ? '0.9' : '1'} />
+<div
+  class="glass-card grade-card rounded-xl select-none overflow-hidden lg:min-h-[428px] flex flex-col"
+  data-grade={cardTone}
+  data-nosnippet
+  role="region"
+  aria-label={settled ? `${m.home.radarAria} ${activeGrade}: ${titleText}` : m.home.radarAria}
+>
+  <!-- 1. Compact Header: Frameless Grade + Viral Title + Anomaly Count -->
+  <div class="px-5 pt-5 pb-2">
+    <div class="flex items-center gap-3.5 min-w-0">
+      {#key settled ? `${activeGrade}-${scenario}` : isScanning ? 'scanning' : 'idle'}
+        <span
+          class="radar-grade-glyph shrink-0 {isDoubleGlyph ? 'is-double' : ''} {isScanning ? 'grade-letter-pulse' : settled ? 'grade-letter-settle' : ''}"
+          style="color:{gradeColor}"
+          aria-hidden="true"
+        >{activeGrade}</span>
+      {/key}
+
+      <div class="min-w-0 flex-1">
+        <p
+          class="text-lg font-bold leading-snug tracking-tight truncate {settled ? 'text-slate-50' : 'text-(--slate-300)'}"
+          title={titleText}
+        >{titleText}</p>
+        <p class="text-[12.5px] text-(--slate-400) leading-snug mt-0.5 truncate">
+          {#if isScanning}
+            {scanStageLabel || gr.radarSub.scanning}
+          {:else if !gradeInfo}
+            {gr.radarSub.idle}
+          {:else if activeGrade === '?'}
+            {#if outerUnknownCount > 0}
+              {gr.radarSub.parts.incompletePrefix}<span class="font-semibold text-(--slate-300) tnum">{outerUnknownCount}</span>{gr.radarSub.parts.incompleteSuffix}
+            {:else}
+              {gr.radarSub.limitedExit}
+            {/if}
+          {:else}
+            {gr.radarSub.parts.anomalyPrefix}<span class="font-semibold tnum" style="color:{countColor}">{anomalyCount}</span>{gr.radarSub.parts.anomalyUnit(anomalyCount)}{#if outerHintCount > 0}{' · '}<span class="font-semibold tnum" style="color:{RADAR_COLORS.hint}">{outerHintCount}</span>{gr.radarSub.parts.hintUnit(outerHintCount)}{/if}{#if outerUnknownCount > 0}{gr.radarSub.parts.unmeasuredPart(outerUnknownCount)}{/if}
+          {/if}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 4-Quadrant 3-Ring Anomaly Scanner SVG -->
+  <div class="flex-1 flex items-center justify-center pt-1 px-3 pb-4">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      class="w-full max-w-[336px] mx-auto h-auto block overflow-visible"
+      role="img"
+      aria-label={settled ? `${activeGrade} ${titleText}: ${gradeInfo?.subtitle ?? ''}` : m.home.radarAria}
+    >
+      <defs>
+        <radialGradient id={beamGradId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color={beamColor} stop-opacity="0.02" />
+          <stop offset="100%" stop-color={beamColor} stop-opacity="0.22" />
+        </radialGradient>
+      </defs>
+
+      <!-- 4 Corner Quadrant Labels -->
+      {#each QUADRANT_META as q}
+        <text
+          x={q.labelX}
+          y={q.labelY}
+          text-anchor={q.anchor}
+          fill="#64748b"
+          font-size="11.5"
+          font-weight="500"
+        >{cornerLabels[q.id]}</text>
       {/each}
 
-      {#if settledKeys.length > 0 || !isScanning}
-        <polygon
-          points={polygon}
-          fill={stateVar(verdictState)} fill-opacity="0.16"
-          stroke={stateVar(verdictState)} stroke-width="1.5" stroke-linejoin="round" class="radar-polygon"
-        />
-        {#each vertices as v, i}
-          {#if isSettled(groups[i].key) && !isPending(groups[i].key)}
-            <circle cx={v.x} cy={v.y} r="3.5" fill={stateVar(groups[i].state)} stroke="var(--space-950)" stroke-width="1.5" class="radar-node" />
-          {/if}
-        {/each}
+      <!-- Outer Ring (R=108, 216px diameter) -->
+      <circle
+        {cx}
+        {cy}
+        r={R_outer}
+        fill="#0b1220"
+        fill-opacity="0.58"
+        stroke="#1e2d42"
+        stroke-width="1.2"
+      />
+
+      <!-- Middle Dashed Ring (R=74, B-tier yellow blips) -->
+      <circle
+        {cx}
+        {cy}
+        r={R_middle}
+        fill="none"
+        stroke="#192638"
+        stroke-width="1"
+        stroke-dasharray="2.2 3"
+      />
+
+      <!-- Inner Solid Ring (R=42, C/D-tier red blips) -->
+      <circle
+        {cx}
+        {cy}
+        r={R_inner}
+        fill="none"
+        stroke="#1e2d42"
+        stroke-width="1"
+      />
+
+      <!-- Orthogonal Crosshair Axes (+) -->
+      <line x1={cx - R_outer} y1={cy} x2={cx + R_outer} y2={cy} stroke="#1a273a" stroke-width="1" />
+      <line x1={cx} y1={cy - R_outer} x2={cx} y2={cy + R_outer} stroke="#1a273a" stroke-width="1" />
+
+      <!-- Sweep Beam: live gentle spin while scanning, or single 1.4s clockwise sweep on settle -->
+      {#if isScanning}
+        <g
+          class="radar-beam-live"
+          style={`transform-origin: ${cx}px ${cy}px;`}
+        >
+          <path d={beamPath} fill={`url(#${beamGradId})`} />
+          <line x1={cx} y1={cy} x2={sx} y2={sy} stroke={beamColor} stroke-width="1.4" stroke-linecap="round" />
+        </g>
+      {:else}
+        <g
+          class={beamFading ? 'radar-beam-fade' : ''}
+          style={`opacity: ${beamOpacity}; transform-origin: ${cx}px ${cy}px; transform: rotate(${sweepProgressDeg}deg);`}
+        >
+          <path d={beamPath} fill={`url(#${beamGradId})`} />
+          <line x1={cx} y1={cy} x2={sx} y2={sy} stroke={beamColor} stroke-width="1.4" stroke-linecap="round" />
+        </g>
       {/if}
 
-      {#each groups as g, i}
-        <text
-          x={labelPos[i].x}
-          y={i === 0 ? labelPos[i].y - 10 : i === 2 ? labelPos[i].y + 2 : labelPos[i].y - 4}
-          text-anchor={labelAnchor(i)}
-          dominant-baseline="middle"
-          fill={activeKey === g.key ? 'var(--radar-400)' : 'var(--slate-400)'}
-          font-size={locale === 'en' ? (activeKey === g.key ? '11.5' : '11') : (activeKey === g.key ? '13' : '12')}
-          class="font-mono"
-        >{m.home.radarShort[g.key] ?? g.label}</text>
-        <text
-          x={labelPos[i].x}
-          y={i === 0 ? labelPos[i].y + 4 : i === 2 ? labelPos[i].y + 16 : labelPos[i].y + 11}
-          text-anchor={labelAnchor(i)}
-          dominant-baseline="middle"
-          fill={activeKey === g.key ? 'var(--radar-400)' : stateVar(isPending(g.key) || !isSettled(g.key) ? 'unknown' : g.state)}
-          font-size="11"
-          class="tnum"
-        >{isPending(g.key) || !isSettled(g.key) ? '··' : g.score}</text>
-      {/each}
+      <!-- Quiet Exit Origin Crosshair (R=0, never a red dot) -->
+      <line x1={cx - 4.5} y1={cy} x2={cx + 4.5} y2={cy} stroke={originStroke} stroke-width="1.1" />
+      <line x1={cx} y1={cy - 4.5} x2={cx} y2={cy + 4.5} stroke={originStroke} stroke-width="1.1" />
+      <circle {cx} {cy} r="2.1" fill={originStroke} />
+
+      <!-- Zero-Overlap Solved Blips -->
+      {#if settled}
+        {#each solvedBlips as node (node.id)}
+          {@const st = ringStyle(node.ring)}
+          {@const conn = connectorStart(node.dx, node.dy, node.pillBox.x1, node.pillBox.y1, node.pillBox.x2, node.pillBox.y2)}
+          {@const hidden = sweepActive && sweepProgressDeg < node.sweepDeg}
+          <g class="radar-blip-group" class:is-unrevealed={hidden}>
+            <line
+              x1={conn.lx1}
+              y1={conn.ly1}
+              x2={conn.lx2}
+              y2={conn.ly2}
+              stroke={st.tick}
+              stroke-width="1"
+              stroke-linecap="round"
+            />
+            {#if node.ring === 'inner'}
+              <circle cx={node.dx} cy={node.dy} r="8.2" fill={RADAR_COLORS.coral} fill-opacity="0.22" />
+              <circle cx={node.dx} cy={node.dy} r="4.2" fill={RADAR_COLORS.coral} />
+            {:else if node.ring === 'middle'}
+              <circle cx={node.dx} cy={node.dy} r="7.4" fill={RADAR_COLORS.amber} fill-opacity="0.20" />
+              <circle cx={node.dx} cy={node.dy} r="3.9" fill={RADAR_COLORS.amber} />
+            {:else if node.ring === 'outer_hint'}
+              <circle
+                cx={node.dx}
+                cy={node.dy}
+                r="3.7"
+                fill="rgba(56, 189, 248, 0.14)"
+                stroke={RADAR_COLORS.hint}
+                stroke-width="1.4"
+              />
+            {:else}
+              <circle
+                cx={node.dx}
+                cy={node.dy}
+                r="4.1"
+                fill="#0f172a"
+                stroke="#64748b"
+                stroke-width="1.35"
+                stroke-dasharray="2.1 1.7"
+              />
+            {/if}
+            <rect
+              x={node.pillBox.x1.toFixed(1)}
+              y={node.pillBox.y1.toFixed(1)}
+              width={node.pw}
+              height={node.ph}
+              rx="4"
+              fill="rgba(16, 25, 42, 0.90)"
+              stroke={st.border}
+              stroke-width="0.85"
+            />
+            <text
+              x={node.pillBox.bx.toFixed(1)}
+              y={(node.pillBox.by + 3.8).toFixed(1)}
+              text-anchor="middle"
+              fill={st.text}
+              font-size="11"
+              font-weight="600"
+            >{node.label}</text>
+          </g>
+        {/each}
+      {/if}
     </svg>
-
-    {#if isScanning}
-      <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div class="w-40 h-40 radar-scan animate-radar-spin rounded-full opacity-50"></div>
-      </div>
-    {/if}
-  </div>
-
-  <div class="mt-4 flex items-center gap-2">
-    <span class="text-xs text-(--slate-500)">{m.home.overallRisk}</span>
-    <span class="text-sm font-semibold" style="color:{isScanning ? 'var(--slate-300)' : stateVar(verdictState)}">{isScanning ? m.common.scanning : riskLabel}</span>
-  </div>
-  <div class="mt-2 min-h-4 flex items-center justify-center text-xs text-(--slate-400) font-mono text-center">
-    {#if scanStageLabel && (isScanning || activeKey === 'leak')}
-      <span class="animate-pulse">{scanStageLabel}</span>
-    {/if}
   </div>
 </div>

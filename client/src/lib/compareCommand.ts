@@ -25,7 +25,7 @@ export function buildCompareCommand(
       return `curl -fsSL ${parts.origin}/c/probe.sh | sh -s -- ${parts.code}`;
     }
   }
-  return `${os === 'windows' ? 'curl.exe' : 'curl'} -s ${url}`;
+  return `${os === 'windows' ? 'curl.exe' : 'curl'} -sS ${url}`;
 }
 
 export function getProbeScriptUrl(url: string, os: 'unix' | 'windows'): string {

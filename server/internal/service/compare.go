@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode"
 
+	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
 	"detect-radar/internal/util"
 )
@@ -31,21 +32,21 @@ var (
 )
 
 type CompareEndpoint struct {
-	IP          string                   `json:"ip"`
-	Country     string                   `json:"country,omitempty"`
-	CountryName string                   `json:"country_name,omitempty"`
-	Region      string                   `json:"region,omitempty"`
-	City        string                   `json:"city,omitempty"`
-	ISP         string                   `json:"isp,omitempty"`
-	Org         string                   `json:"org,omitempty"`
+	IP           string                   `json:"ip"`
+	Country      string                   `json:"country,omitempty"`
+	CountryName  string                   `json:"country_name,omitempty"`
+	Region       string                   `json:"region,omitempty"`
+	City         string                   `json:"city,omitempty"`
+	ISP          string                   `json:"isp,omitempty"`
+	Org          string                   `json:"org,omitempty"`
 	ASN          string                   `json:"asn,omitempty"`
 	UsageType    model.UsageType          `json:"usage_type"`
 	UsageTypeRaw string                   `json:"usage_type_raw,omitempty"`
 	IsHosting    bool                     `json:"is_hosting,omitempty"`
 	IsMobile     bool                     `json:"is_mobile,omitempty"`
 	HasProxy     bool                     `json:"has_proxy,omitempty"`
-	Connection  *model.TCPConnectionInfo `json:"connection,omitempty"`
-	ObservedAt  time.Time                `json:"observed_at"`
+	Connection   *model.TCPConnectionInfo `json:"connection,omitempty"`
+	ObservedAt   time.Time                `json:"observed_at"`
 }
 
 type CompareDiff struct {
@@ -205,10 +206,7 @@ func generateCompareCode() (string, error) {
 }
 
 func normalizeCompareLang(lang string) string {
-	if strings.EqualFold(strings.TrimSpace(lang), util.LangEN) {
-		return util.LangEN
-	}
-	return util.LangZH
+	return i18n.Match(lang)
 }
 
 func (s *CompareService) Create(browserIntel *model.IPIntel, browserConn *model.TCPConnectionInfo, lang string) (*CompareSession, error) {
@@ -526,20 +524,20 @@ func projectCompareEndpoint(sample compareSample, lang string) *CompareEndpoint 
 	}
 	projected := ProjectIPIntel(sample.intel, lang)
 	ep := &CompareEndpoint{
-		IP:          util.CanonicalIP(projected.IP),
-		Country:     projected.Country,
-		CountryName: projected.CountryName,
-		Region:      projected.Region,
-		City:        projected.City,
-		ISP:         projected.ISP,
-		Org:         projected.Org,
+		IP:           util.CanonicalIP(projected.IP),
+		Country:      projected.Country,
+		CountryName:  projected.CountryName,
+		Region:       projected.Region,
+		City:         projected.City,
+		ISP:          projected.ISP,
+		Org:          projected.Org,
 		ASN:          formatDisplayASN(projected.ASN),
 		UsageType:    projected.UsageType,
 		UsageTypeRaw: projected.UsageTypeRaw,
 		IsHosting:    projected.IsHosting,
 		IsMobile:     projected.IsMobile,
 		HasProxy:     projected.HasProxy(),
-		ObservedAt:  sample.observedAt,
+		ObservedAt:   sample.observedAt,
 	}
 	if sample.conn != nil {
 		cp := *sample.conn

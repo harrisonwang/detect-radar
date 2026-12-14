@@ -1,13 +1,13 @@
 import type { IdentityReadout, ReportModel, SignalState } from './report';
-import type { RiskLevel, ScanScenario } from './types';
+import type { RadarGrade, ScanScenario } from './types';
 
 export interface ScanSnapshot {
   id: string;
   ts: number;
   label?: string;
   scenario: ScanScenario;
-  score: number;
-  riskLevel: RiskLevel;
+  grade: RadarGrade;
+  grades?: Record<ScanScenario, RadarGrade>;
   verdictState: SignalState;
   ip: string;
   geo: string;
@@ -16,9 +16,11 @@ export interface ScanSnapshot {
   org: string;
   ipType: IdentityReadout['ipType'];
   fraudScore: number;
+  fraudScoreAvailable?: boolean;
   blacklistCount: number;
   humanRatio?: number;
   findingIds: string[];
+  findingsByMode?: Record<ScanScenario, string[]>;
   findingCount: number;
   leaks: {
     dns: SignalState;
@@ -34,7 +36,11 @@ export interface ScanSnapshot {
 export interface ScanDiff {
   prev: ScanSnapshot;
   ipChanged: boolean;
-  scoreDelta: number;
+  prevGrade: RadarGrade;
+  currentGrade: RadarGrade;
+  gradeChanged: boolean;
+  gradeImproved: boolean;
+  gradeWorsened: boolean;
   resolvedFindings: string[];
   newFindings: string[];
   hasMeaningfulChange: boolean;
@@ -42,12 +48,44 @@ export interface ScanDiff {
 
 export type HistorySortKey = 'best' | 'latest';
 
-const HISTORY_KEY = 'detectradar:history:v1';
-const BASELINE_KEY = 'detectradar:history:baseline:v1';
+const HISTORY_KEY = 'detectradar:history:v2';
+const BASELINE_KEY = 'detectradar:history:baseline:v2';
 export const MAX_SNAPSHOTS = 12;
 const MAX_LABEL_LEN = 24;
 
 const VALID_SIGNAL_STATES = new Set<string>(['coherent', 'contradiction', 'leak', 'unknown']);
+
+export const GRADE_RANK: Readonly<Record<RadarGrade, number>> = {
+  SS: 0,
+  S: 1,
+  A: 2,
+  B: 3,
+  C: 4,
+  D: 5,
+  '?': 6,
+};
+
+export function isValidGrade(v: unknown): v is RadarGrade {
+  return typeof v === 'string' && Object.hasOwn(GRADE_RANK, v);
+}
+
+export function gradeRank(grade: RadarGrade): number {
+  return Object.hasOwn(GRADE_RANK, grade) ? GRADE_RANK[grade] : GRADE_RANK['?'];
+}
+
+export function snapshotGrade(s: ScanSnapshot, scenario?: ScanScenario): RadarGrade {
+  const g = scenario ? s.grades?.[scenario] : undefined;
+  return isValidGrade(g) ? g : s.grade;
+}
+
+export function snapshotFindings(s: ScanSnapshot, scenario?: ScanScenario): string[] {
+  const list = scenario ? s.findingsByMode?.[scenario] : undefined;
+  return Array.isArray(list) ? list : s.findingIds;
+}
+
+export function hasMeasuredFraudScore(s: ScanSnapshot): boolean {
+  return s.fraudScoreAvailable === true || (s.fraudScoreAvailable === undefined && s.fraudScore > 0);
+}
 
 export function sanitizeSnapshotLabel(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL_LEN);
@@ -79,13 +117,17 @@ export function buildSnapshot(report: ReportModel): ScanSnapshot | null {
   if (!report.identity.present || !report.identity.ip) return null;
   const leakState = (key: string): SignalState =>
     report.leaks.find((r) => r.key === key)?.state ?? 'unknown';
+  const activeFindings = report.findings.filter((f) => f.severity !== 'info').map((f) => f.id);
 
   return {
     id: report.meta.scanId,
     ts: Date.now(),
     scenario: report.scenario,
-    score: report.score,
-    riskLevel: report.riskLevel,
+    grade: report.radarSummary.grade.grade,
+    grades: {
+      strict: report.modes.strict.grade,
+      daily: report.modes.daily.grade,
+    },
     verdictState: report.verdict.state,
     ip: report.identity.ip,
     geo: report.identity.geo,
@@ -94,10 +136,15 @@ export function buildSnapshot(report: ReportModel): ScanSnapshot | null {
     org: report.identity.org,
     ipType: report.identity.ipType,
     fraudScore: report.identity.fraudScore,
+    fraudScoreAvailable: report.identity.fraudScoreAvailable,
     blacklistCount: report.identity.blacklist.length,
     humanRatio: report.identity.humanRatio,
-    findingIds: report.findings.filter((f) => f.severity !== 'info').map((f) => f.id),
-    findingCount: report.findings.filter((f) => f.severity !== 'info').length,
+    findingIds: activeFindings,
+    findingsByMode: {
+      strict: report.modes.strict.findingIds,
+      daily: report.modes.daily.findingIds,
+    },
+    findingCount: activeFindings.length,
     leaks: {
       dns: leakState('dns'),
       webrtc: leakState('webrtc'),
@@ -120,8 +167,7 @@ function isValidSnapshot(item: unknown): item is ScanSnapshot {
     !Number.isFinite(s.ts) ||
     typeof s.ip !== 'string' ||
     s.ip.length === 0 ||
-    typeof s.score !== 'number' ||
-    !Number.isFinite(s.score) ||
+    !isValidGrade(s.grade) ||
     typeof s.fraudScore !== 'number' ||
     !Number.isFinite(s.fraudScore) ||
     typeof s.blacklistCount !== 'number' ||
@@ -142,16 +188,56 @@ function isValidSnapshot(item: unknown): item is ScanSnapshot {
   );
 }
 
+/**
+ * Keeps up to MAX_SNAPSHOTS distinct IPs (newest snapshot per IP), plus at most
+ * one immediate predecessor snapshot of list[0].ip so same-IP before/after diff
+ * keeps working without ever evicting other saved exit nodes.
+ */
 function trimSnapshots(list: ScanSnapshot[], pinnedId?: string | null): ScanSnapshot[] {
-  if (list.length <= MAX_SNAPSHOTS) return list;
-  const trimmed = list.slice(0, MAX_SNAPSHOTS);
-  if (pinnedId && !trimmed.some((item) => item.id === pinnedId)) {
-    const pinned = list.find((item) => item.id === pinnedId);
-    if (pinned) {
-      trimmed[trimmed.length - 1] = pinned;
+  const headIp = list[0]?.ip;
+  const seenIps = new Set<string>();
+  let keptHeadPrev = false;
+  const compact: ScanSnapshot[] = [];
+
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (!seenIps.has(item.ip)) {
+      seenIps.add(item.ip);
+      compact.push(item);
+    } else if (i > 0 && item.ip === headIp && !keptHeadPrev) {
+      keptHeadPrev = true;
+      compact.push(item);
     }
   }
-  return trimmed;
+
+  const distinct: ScanSnapshot[] = [];
+  const distinctIps = new Set<string>();
+  let headPrev: ScanSnapshot | null = null;
+  for (let i = 0; i < compact.length; i++) {
+    const item = compact[i];
+    if (!distinctIps.has(item.ip)) {
+      distinctIps.add(item.ip);
+      distinct.push(item);
+    } else if (!headPrev && item.ip === headIp) {
+      headPrev = item;
+    }
+  }
+
+  let kept = distinct;
+  if (distinct.length > MAX_SNAPSHOTS) {
+    kept = distinct.slice(0, MAX_SNAPSHOTS);
+    if (pinnedId && !kept.some((item) => item.id === pinnedId)) {
+      const pinned = distinct.find((item) => item.id === pinnedId);
+      if (pinned) {
+        kept[kept.length - 1] = pinned;
+      }
+    }
+  }
+
+  if (headPrev && kept.length > 0 && kept[0].ip === headPrev.ip && kept[0].id !== headPrev.id) {
+    return [kept[0], headPrev, ...kept.slice(1)];
+  }
+  return kept;
 }
 
 export function loadScanHistory(): ScanSnapshot[] {
@@ -161,18 +247,19 @@ export function loadScanHistory(): ScanSnapshot[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(isValidSnapshot)
-      .slice(0, MAX_SNAPSHOTS)
-      .map((item) => {
-        if (typeof item.label !== 'string') return item;
-        const clean = sanitizeSnapshotLabel(item.label);
-        if (!clean) {
-          const { label: _removed, ...rest } = item;
-          return rest;
-        }
-        return { ...item, label: clean };
-      });
+    return trimSnapshots(
+      parsed
+        .filter(isValidSnapshot)
+        .map((item) => {
+          if (typeof item.label !== 'string') return item;
+          const clean = sanitizeSnapshotLabel(item.label);
+          if (!clean) {
+            const { label: _removed, ...rest } = item;
+            return rest;
+          }
+          return { ...item, label: clean };
+        }),
+    );
   } catch {
     return [];
   }
@@ -245,40 +332,43 @@ export function clearScanHistory(): ScanSnapshot[] {
   return [];
 }
 
-export function computeScanDiff(current: ScanSnapshot | null, list: ScanSnapshot[]): ScanDiff | null {
+export function computeScanDiff(
+  current: ScanSnapshot | null,
+  list: ScanSnapshot[],
+  scenario?: ScanScenario,
+): ScanDiff | null {
   if (!current) return null;
+  const mode = scenario ?? current.scenario;
   const prev = list.find((item) => item.id !== current.id);
   if (!prev) return null;
 
-  const curSet = new Set(current.findingIds);
-  const prevSet = new Set(prev.findingIds);
-  const resolvedFindings = prev.findingIds.filter((id) => !curSet.has(id));
-  const newFindings = current.findingIds.filter((id) => !prevSet.has(id));
+  const curFindings = snapshotFindings(current, mode);
+  const prevFindings = snapshotFindings(prev, mode);
+  const curSet = new Set(curFindings);
+  const prevSet = new Set(prevFindings);
+  const resolvedFindings = prevFindings.filter((id) => !curSet.has(id));
+  const newFindings = curFindings.filter((id) => !prevSet.has(id));
   const ipChanged = current.ip !== prev.ip;
-  const scoreDelta = current.score - prev.score;
+  const curGrade = snapshotGrade(current, mode);
+  const prevGrade = snapshotGrade(prev, mode);
+  const gradeChanged = curGrade !== prevGrade;
+  const bothRanked = curGrade !== '?' && prevGrade !== '?';
+  const gradeImproved = bothRanked && gradeRank(curGrade) < gradeRank(prevGrade);
+  const gradeWorsened = bothRanked && gradeRank(curGrade) > gradeRank(prevGrade);
 
   return {
     prev,
     ipChanged,
-    scoreDelta,
+    prevGrade,
+    currentGrade: curGrade,
+    gradeChanged,
+    gradeImproved,
+    gradeWorsened,
     resolvedFindings,
     newFindings,
     hasMeaningfulChange:
-      ipChanged || resolvedFindings.length > 0 || newFindings.length > 0 || scoreDelta !== 0,
+      ipChanged || resolvedFindings.length > 0 || newFindings.length > 0 || gradeChanged,
   };
-}
-
-function stateRank(state: SignalState): number {
-  switch (state) {
-    case 'coherent':
-      return 0;
-    case 'unknown':
-      return 1;
-    case 'contradiction':
-      return 2;
-    case 'leak':
-      return 3;
-  }
 }
 
 function leakCount(s: ScanSnapshot): number {
@@ -298,6 +388,7 @@ function ipTypeRank(t: ScanSnapshot['ipType']): number {
 export function sortSnapshots(
   list: ScanSnapshot[],
   sortBy: HistorySortKey,
+  scenario?: ScanScenario,
 ): ScanSnapshot[] {
   const seen = new Set<string>();
   const items: ScanSnapshot[] = [];
@@ -311,13 +402,14 @@ export function sortSnapshots(
     return items.sort((a, b) => b.ts - a.ts);
   }
   return items.sort((a, b) => {
+    const gr = gradeRank(snapshotGrade(a, scenario)) - gradeRank(snapshotGrade(b, scenario));
+    if (gr !== 0) return gr;
     const lc = leakCount(a) - leakCount(b);
     if (lc !== 0) return lc;
-    const sr = stateRank(a.verdictState) - stateRank(b.verdictState);
-    if (sr !== 0) return sr;
     if (a.blacklistCount !== b.blacklistCount) return a.blacklistCount - b.blacklistCount;
-    if (b.score !== a.score) return b.score - a.score;
-    if (a.fraudScore !== b.fraudScore) return a.fraudScore - b.fraudScore;
+    const aFraud = hasMeasuredFraudScore(a) ? a.fraudScore : 50;
+    const bFraud = hasMeasuredFraudScore(b) ? b.fraudScore : 50;
+    if (aFraud !== bFraud) return aFraud - bFraud;
     const tr = ipTypeRank(a.ipType) - ipTypeRank(b.ipType);
     if (tr !== 0) return tr;
     const ra = a.rttMinMS ?? Number.POSITIVE_INFINITY;

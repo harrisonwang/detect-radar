@@ -135,6 +135,7 @@ func main() {
 
 	app := fiber.New(fiber.Config{
 		AppName:                 "Detect Radar API",
+		Immutable:               true,
 		ReadTimeout:             cfg.Server.ReadTimeout,
 		WriteTimeout:            cfg.Server.WriteTimeout,
 		BodyLimit:               256 * 1024,
@@ -149,7 +150,7 @@ func main() {
 	app.Use(middleware.CORS(cfg.CORS))
 	app.Use(middleware.RateLimit(cfg.RateLimit))
 
-	setupRoutes(app, services)
+	setupRoutes(app, services, cfg)
 
 	go func() {
 		if err := app.Listen(cfg.Server.Port); err != nil {
@@ -201,7 +202,7 @@ func cleanupTelemetry(ctx context.Context, store *telemetry.Store, interval time
 	}
 }
 
-func setupRoutes(app *fiber.App, services *Services) {
+func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 	api := app.Group("/api/v1")
 
 	api.Get("/health", func(c *fiber.Ctx) error {
@@ -241,11 +242,9 @@ func setupRoutes(app *fiber.App, services *Services) {
 
 	ipIntelHandler := handler.NewIPIntelHandler(services.IPIntel)
 	ipIntelHandler.SetReputationService(services.Reputation)
-	reputationHandler := handler.NewReputationHandler(services.Reputation)
 	api.Get("/ip", ipIntelHandler.GetMyIPIntel)
 	api.Get("/ip/text", ipIntelHandler.GetMyIPText)
 	api.Get("/card.svg", ipIntelHandler.GetMyIPCardSVG)
-	api.Get("/ip/reputation", reputationHandler.GetCurrentReputation)
 
 	scanHandler := handler.NewScanHandler(services.Scan, services.Journal)
 	scanHandler.SetDNSService(services.DNS)
@@ -268,6 +267,9 @@ func setupRoutes(app *fiber.App, services *Services) {
 	}), splitHandler.LookupExits)
 
 	compareHandler := handler.NewCompareHandler(services.Compare, services.IPIntel, services.Scan)
+	if cfg != nil {
+		compareHandler.SetAllowedOrigins(cfg.CORS.AllowOrigins)
+	}
 	api.Post("/compare", compareHandler.CreateSession)
 	api.Get("/compare/:code", compareHandler.GetSession)
 	api.Get("/compare/:code/terminal", compareHandler.SubmitTerminal)

@@ -2,6 +2,14 @@
   import { onDestroy } from 'svelte';
   import { getMessages, type Locale } from '../../i18n';
   import { dnsProvider } from '../../lib/dnsPresentation';
+  import {
+    easeInOut,
+    easeOut,
+    handleSvgNodeKey,
+    prefersReducedMotion,
+    truncateSvgText,
+    type Pt,
+  } from '../../lib/flowStage';
   import { maskIP } from '../../lib/ipDisplay';
   import {
     stackRegionLabel,
@@ -9,9 +17,9 @@
     type IPv6VerdictState,
     type StackExit,
   } from '../../lib/ipv6Check';
+  import FlowStageShell from './FlowStageShell.svelte';
 
   type NodeId = 'browser' | 'v6' | 'v4' | 'judge';
-  type Pt = readonly [number, number];
 
   interface Props {
     locale?: Locale;
@@ -63,130 +71,6 @@
 
   let pendingVerdictRipple = false;
   let verdictRippleStartAt = 0;
-
-  const DESKTOP_V6: readonly Pt[] = [
-    [106, 148],
-    [214, 84],
-    [380, 84],
-    [546, 84],
-    [654, 148],
-  ];
-  const DESKTOP_V6_HALT: readonly Pt[] = [
-    [106, 148],
-    [214, 84],
-    [318, 84],
-  ];
-  const DESKTOP_V4: readonly Pt[] = [
-    [106, 148],
-    [214, 212],
-    [380, 212],
-    [546, 212],
-    [654, 148],
-  ];
-  const DESKTOP_V4_HALT: readonly Pt[] = [
-    [106, 148],
-    [214, 212],
-    [318, 212],
-  ];
-
-  const MOBILE_V6: readonly Pt[] = [
-    [170, 42],
-    [78, 42],
-    [78, 152],
-    [166, 152],
-    [166, 254],
-  ];
-  const MOBILE_V6_HALT: readonly Pt[] = [
-    [170, 42],
-    [78, 42],
-    [78, 96],
-  ];
-  const MOBILE_V4: readonly Pt[] = [
-    [170, 42],
-    [262, 42],
-    [262, 152],
-    [174, 152],
-    [174, 254],
-  ];
-  const MOBILE_V4_HALT: readonly Pt[] = [
-    [170, 42],
-    [262, 42],
-    [262, 96],
-  ];
-
-  const NODE_POS_DESKTOP: Record<NodeId, Pt> = {
-    browser: [106, 148],
-    v6: [380, 84],
-    v4: [380, 212],
-    judge: [654, 148],
-  };
-
-  const NODE_POS_MOBILE: Record<NodeId, Pt> = {
-    browser: [170, 42],
-    v6: [78, 152],
-    v4: [262, 152],
-    judge: [170, 254],
-  };
-
-  function pillWidth(label: string, minW = 38): number {
-    let w = 16;
-    for (const ch of label) {
-      w += /[\u3000-\u9fff]/.test(ch) ? 10 : 6.1;
-    }
-    return Math.max(minW, Math.ceil(w));
-  }
-
-  function pointAlong(pts: readonly Pt[], rawT: number): { x: number; y: number } {
-    const t = Math.max(0, Math.min(1, rawT));
-    if (pts.length === 0) return { x: 0, y: 0 };
-    if (pts.length === 1 || t <= 0) return { x: pts[0][0], y: pts[0][1] };
-    if (t >= 1) return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
-
-    const lens: number[] = [];
-    let total = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const dx = pts[i][0] - pts[i - 1][0];
-      const dy = pts[i][1] - pts[i - 1][1];
-      const len = Math.hypot(dx, dy);
-      lens.push(len);
-      total += len;
-    }
-    if (total === 0) return { x: pts[0][0], y: pts[0][1] };
-
-    let target = t * total;
-    for (let i = 0; i < lens.length; i++) {
-      if (target <= lens[i] || i === lens.length - 1) {
-        const local = lens[i] > 0 ? target / lens[i] : 0;
-        return {
-          x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * local,
-          y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * local,
-        };
-      }
-      target -= lens[i];
-    }
-    return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
-  }
-
-  function polyToD(pts: readonly Pt[]): string {
-    return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
-  }
-
-  function easeInOut(t: number): number {
-    const x = Math.max(0, Math.min(1, t));
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  }
-
-  function easeOut(t: number): number {
-    const x = Math.max(0, Math.min(1, t));
-    return 1 - Math.pow(1 - x, 3);
-  }
-
-  function prefersReducedMotion(): boolean {
-    return (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-  }
 
   function stopAnim() {
     if (rafId) {
@@ -397,29 +281,6 @@
     selectedNode = selectedNode === id ? null : id;
   }
 
-  function handleNodeKey(e: KeyboardEvent, id: NodeId) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      toggleNode(id);
-    }
-  }
-
-  function truncateText(str: string, max: number): string {
-    let width = 0;
-    let cutIdx = str.length;
-    let overflow = false;
-    for (let i = 0; i < str.length; i++) {
-      const w = /[\u3000-\u9fff\uff00-\uffef]/.test(str[i]) ? 1 : 0.62;
-      if (width + w > max) {
-        overflow = true;
-        break;
-      }
-      width += w;
-      if (width <= max - 0.8) cutIdx = i + 1;
-    }
-    return overflow ? `${str.slice(0, Math.max(1, cutIdx)).trimEnd()}…` : str;
-  }
-
   function formatDisplayIP(ip: string): string {
     return revealExit ? ip : maskIP(ip);
   }
@@ -496,27 +357,6 @@
           : 'var(--unknown)',
   );
 
-  let activeV6DesktopPts = $derived(isV6Halted ? DESKTOP_V6_HALT : DESKTOP_V6);
-  let activeV6MobilePts = $derived(isV6Halted ? MOBILE_V6_HALT : MOBILE_V6);
-  let activeV4DesktopPts = $derived(isV4Halted ? DESKTOP_V4_HALT : DESKTOP_V4);
-  let activeV4MobilePts = $derived(isV4Halted ? MOBILE_V4_HALT : MOBILE_V4);
-
-  let v6PosDesktop = $derived(pointAlong(activeV6DesktopPts, v6T));
-  let v6Trail1Desktop = $derived(pointAlong(activeV6DesktopPts, v6T - 0.028));
-  let v6Trail2Desktop = $derived(pointAlong(activeV6DesktopPts, v6T - 0.054));
-
-  let v4PosDesktop = $derived(pointAlong(activeV4DesktopPts, v4T));
-  let v4Trail1Desktop = $derived(pointAlong(activeV4DesktopPts, v4T - 0.028));
-  let v4Trail2Desktop = $derived(pointAlong(activeV4DesktopPts, v4T - 0.054));
-
-  let v6PosMobile = $derived(pointAlong(activeV6MobilePts, v6T));
-  let v6Trail1Mobile = $derived(pointAlong(activeV6MobilePts, v6T - 0.028));
-  let v6Trail2Mobile = $derived(pointAlong(activeV6MobilePts, v6T - 0.054));
-
-  let v4PosMobile = $derived(pointAlong(activeV4MobilePts, v4T));
-  let v4Trail1Mobile = $derived(pointAlong(activeV4MobilePts, v4T - 0.028));
-  let v4Trail2Mobile = $derived(pointAlong(activeV4MobilePts, v4T - 0.054));
-
   let showV6Ripple = $derived(busy && Boolean(activeV6?.ip) && v6T >= 0.44);
   let showV4Ripple = $derived(busy && Boolean(activeV4?.ip) && v4T >= 0.44);
   let showJudgeRipple = $derived(
@@ -572,52 +412,16 @@
         ? fl.ariaBusy
         : fl.ariaResult(v4Name, v4DisplayIP, v6Name, v6DisplayIP, verdictTitleText),
   );
-
-  let wireV6LeftLabel = $derived(fl.wireV6);
-  let wireV6RightLabel = $derived(isV6Halted ? fl.wireDisconnected : locale === 'en' ? 'AAAA' : 'AAAA 出口');
-  let wireV4LeftLabel = $derived(fl.wireV4);
-  let wireV4RightLabel = $derived(isV4Halted ? fl.wireDisconnected : locale === 'en' ? 'A' : 'A 出口');
-  let wireV6LeftW = $derived(pillWidth(wireV6LeftLabel, 44));
-  let wireV6RightW = $derived(pillWidth(wireV6RightLabel, 48));
-  let wireV4LeftW = $derived(pillWidth(wireV4LeftLabel, 44));
-  let wireV4RightW = $derived(pillWidth(wireV4RightLabel, 48));
 </script>
 
-{#snippet isoNodes(prefix: string, pos: Record<NodeId, Pt>, compact: boolean)}
-  {@const b = pos.browser}
-  <g
-    class="dfs-node-hit"
-    role="button"
-    tabindex="0"
-    aria-label={fl.browserAria}
-    onclick={() => toggleNode('browser')}
-    onkeydown={(e) => handleNodeKey(e, 'browser')}
-    transform={`translate(${b[0]}, ${b[1]})`}
-  >
-    <ellipse cx="0" cy="18" rx="30" ry="11" fill="rgba(0,0,0,0.48)" />
-    {#if selectedNode === 'browser'}
-      <ellipse cx="0" cy="14" rx="35" ry="15" fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
-    {/if}
-    <polygon points="-24,6 0,-6 26,6 2,18" fill={`url(#${prefix}-top)`} stroke="#475569" stroke-width="0.9" />
-    <polygon points="-24,6 2,18 2,22 -24,10" fill={`url(#${prefix}-left)`} stroke="#334155" stroke-width="0.8" />
-    <polygon points="2,18 26,6 26,10 2,22" fill={`url(#${prefix}-right)`} stroke="#1e293b" stroke-width="0.8" />
-    <polygon points="-13,6 0,0 13,6 0,12" fill="rgba(15,23,42,0.72)" />
-    <polygon points="-24,6 -24,-20 0,-32 0,-6" fill="#0f172a" stroke="#64748b" stroke-width="0.9" />
-    <polygon points="-21,3 -21,-17 -3,-26 -3,-6" fill={`url(#${prefix}-screen)`} />
-    <line x1="-18" y1="-12" x2="-7" y2="-17" stroke="var(--radar-400)" stroke-width="1.3" stroke-linecap="round" opacity="0.9" />
-    <line x1="-18" y1="-8" x2="-10" y2="-12" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round" opacity="0.65" />
-    <circle cx="0" cy="14" r="28" fill="transparent" />
-    <text x="0" y={compact ? 34 : 38} text-anchor="middle" fill="#e2e8f0" font-size={compact ? 11.5 : 12} font-weight="600">{fl.browserNode}</text>
-  </g>
-
-  {@const n6 = pos.v6}
+{#snippet v6Node(prefix: string, n6: Pt, compact: boolean)}
   <g
     class="dfs-node-hit"
     role="button"
     tabindex="0"
     aria-label={fl.v6Aria}
     onclick={() => toggleNode('v6')}
-    onkeydown={(e) => handleNodeKey(e, 'v6')}
+    onkeydown={(e) => handleSvgNodeKey(e, () => toggleNode('v6'))}
     transform={`translate(${n6[0]}, ${n6[1]})`}
   >
     <ellipse
@@ -675,7 +479,7 @@
         font-size="11.5"
         font-weight="600"
       >
-        {truncateText(v6Name, 16)}
+        {truncateSvgText(v6Name, 16)}
       </text>
       <text
         x="0"
@@ -685,7 +489,7 @@
         font-size="10.5"
         font-family={activeV6?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}
       >
-        {truncateText(v6DisplayIP, 16)}
+        {truncateSvgText(v6DisplayIP, 16)}
       </text>
     {:else}
       <text
@@ -696,7 +500,7 @@
         font-size="12"
         font-weight="600"
       >
-        {truncateText(v6Name, 28)}
+        {truncateSvgText(v6Name, 28)}
       </text>
       <text
         x="0"
@@ -706,19 +510,20 @@
         font-size="10.5"
         font-family={activeV6?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}
       >
-        {activeV6?.ip ? `${truncateText(v6DisplayIP, 22)} · IPv6` : truncateText(v6DisplayIP, 26)}
+        {activeV6?.ip ? `${truncateSvgText(v6DisplayIP, 22)} · IPv6` : truncateSvgText(v6DisplayIP, 26)}
       </text>
     {/if}
   </g>
+{/snippet}
 
-  {@const n4 = pos.v4}
+{#snippet v4Node(prefix: string, n4: Pt, compact: boolean)}
   <g
     class="dfs-node-hit"
     role="button"
     tabindex="0"
     aria-label={fl.v4Aria}
     onclick={() => toggleNode('v4')}
-    onkeydown={(e) => handleNodeKey(e, 'v4')}
+    onkeydown={(e) => handleSvgNodeKey(e, () => toggleNode('v4'))}
     transform={`translate(${n4[0]}, ${n4[1]})`}
   >
     <ellipse cx="0" cy="20" rx="28" ry="10" fill={activeV4?.ip ? 'rgba(74, 222, 128, 0.14)' : 'rgba(0,0,0,0.48)'} />
@@ -743,296 +548,69 @@
     <line x1="-16" y1="6" x2="-4" y2="12" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <circle cx="0" cy="0" r="30" fill="transparent" />
     {#if compact}
-      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateText(v4Name, 16)}</text>
-      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeV4?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{truncateText(v4DisplayIP, 16)}</text>
+      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(v4Name, 16)}</text>
+      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeV4?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{truncateSvgText(v4DisplayIP, 16)}</text>
     {:else}
-      <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateText(v4Name, 26)}</text>
+      <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateSvgText(v4Name, 26)}</text>
       <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeV4?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeV4?.ip ? `${v4DisplayIP} · IPv4` : v4DisplayIP}</text>
     {/if}
   </g>
-
-  {@const jg = pos.judge}
-  <g
-    class="dfs-node-hit"
-    role="button"
-    tabindex="0"
-    aria-label={fl.judgeAria}
-    onclick={() => toggleNode('judge')}
-    onkeydown={(e) => handleNodeKey(e, 'judge')}
-    transform={`translate(${jg[0]}, ${jg[1]})`}
-  >
-    <ellipse cx="0" cy="20" rx="30" ry="11" fill="rgba(0,0,0,0.52)" />
-    {#if showJudgeRipple}
-      {@const pulseRx = verdictPulsing ? (compact ? 22 + 12 * verdictPulseT : 26 + 15 * verdictPulseT) : compact ? 34 : 38}
-      {@const pulseRy = verdictPulsing ? (compact ? 8 + 4.5 * verdictPulseT : 10 + 6.5 * verdictPulseT) : compact ? 12 : 16}
-      <ellipse
-        cx="0"
-        cy="14"
-        rx={pulseRx}
-        ry={pulseRy}
-        fill="none"
-        stroke={judgeAccent}
-        stroke-width="1.5"
-        opacity={verdictPulsing ? 0.85 - 0.35 * verdictPulseT : 0.65}
-      />
-      <ellipse cx="0" cy="14" rx={compact ? 24 : 28} ry={compact ? 9 : 11.5} fill="none" stroke={judgeAccent} stroke-width="1.2" opacity="0.85" />
-    {/if}
-    {#if selectedNode === 'judge'}
-      <ellipse cx="0" cy="14" rx={compact ? 36 : 40} ry={compact ? 13 : 17} fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
-    {/if}
-    <polygon points="0,-10 24,2 0,14 -24,2" fill={`url(#${prefix}-top)`} stroke={judgeAccent} stroke-width="0.9" stroke-opacity="0.7" />
-    <polygon points="-24,2 0,14 0,20 -24,8" fill={`url(#${prefix}-left)`} stroke="#334155" stroke-width="0.8" />
-    <polygon points="0,14 24,2 24,8 0,20" fill={`url(#${prefix}-right)`} stroke="#1e293b" stroke-width="0.8" />
-    <circle cx="0" cy="-8" r="11" fill="#040d1d" stroke={judgeAccent} stroke-width="1.4" />
-    <circle cx="0" cy="-8" r="4.5" fill={judgeAccent} opacity="0.95" />
-    <path d="M 0 -22 V -16 M 0 0 V 6 M -14 -8 H -8 M 8 -8 H 14" stroke={judgeAccent} stroke-width="1.5" stroke-linecap="round" />
-    <circle cx="0" cy="0" r="32" fill="transparent" />
-    <text x="0" y={compact ? 40 : 44} text-anchor="middle" fill="#f8fafc" font-size={compact ? 11.5 : 12} font-weight="600" paint-order="stroke" stroke="#030917" stroke-width="4" stroke-linejoin="round">{fl.judgeNode}</text>
-    <text x="0" y={compact ? 54 : 59} text-anchor="middle" fill={judgeAccent} font-size="10.5" font-weight="600" paint-order="stroke" stroke="#030917" stroke-width="3.5" stroke-linejoin="round">
-      {verdictTitleText}
-    </text>
-  </g>
 {/snippet}
 
-{#snippet svgDefs(prefix: string)}
-  <defs>
-    <pattern id={`${prefix}-iso`} width="40" height="23.09" patternUnits="userSpaceOnUse">
-      <path d="M 20 0 L 40 11.545 L 20 23.09 L 0 11.545 Z" fill="none" stroke="rgba(148, 163, 184, 0.08)" stroke-width="0.8" />
-    </pattern>
-    <linearGradient id={`${prefix}-top`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#334155" />
-      <stop offset="100%" stop-color="#1e293b" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-top-sig`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#14532d" />
-      <stop offset="100%" stop-color="#0f2922" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-top-leak`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7f1d1d" />
-      <stop offset="100%" stop-color="#3b1116" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-left`} x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1e293b" />
-      <stop offset="100%" stop-color="#0f172a" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-right`} x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#060c1a" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-screen`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f2942" />
-      <stop offset="100%" stop-color="#091526" />
-    </linearGradient>
-    <filter id={`${prefix}-glow`} x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="3.2" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
-  </defs>
-{/snippet}
-
-<figure class="dfs-stage" aria-label={ariaSummary}>
-  <figcaption class="sr-only">{ariaSummary}</figcaption>
-
-  {#if busy}
-    <div class="dfs-status">
-      <span
-        aria-hidden="true"
-        class="dot"
-        style:background={v6Accent}
-        style:--_soft="transparent"
-      ></span>
-      <span>{statusText}</span>
-    </div>
-  {/if}
-
-  <div class="dfs-canvas-wrap">
-    <svg class="dfs-svg-desktop" viewBox="0 0 760 288">
-      {@render svgDefs('v6d')}
-      <rect width="760" height="288" fill="url(#v6d-iso)" />
-
-      <path
-        d={polyToD(DESKTOP_V6)}
-        fill="none"
-        stroke="rgba(148,163,184,0.16)"
-        stroke-width="2"
-        stroke-dasharray={isV6Halted ? '5 4' : undefined}
-      />
-      <path
-        d={polyToD(DESKTOP_V4)}
-        fill="none"
-        stroke="rgba(148,163,184,0.16)"
-        stroke-width="2"
-        stroke-dasharray={isV4Halted ? '5 4' : undefined}
-      />
-
-      <path
-        d={polyToD(activeV6DesktopPts)}
-        fill="none"
-        stroke={v6Accent}
-        stroke-width={busy ? 2.5 : 2.3}
-        stroke-opacity={busy && !v6Done ? 0.55 : 0.82}
-        stroke-dasharray={isV6Halted ? '5 4' : undefined}
-      />
-      <path
-        d={polyToD(activeV4DesktopPts)}
-        fill="none"
-        stroke={v4Accent}
-        stroke-width={activeV4?.ip ? 2.4 : 1.8}
-        stroke-opacity={activeV4?.ip ? 0.82 : 0.45}
-        stroke-dasharray={isV4Halted ? '5 4' : undefined}
-      />
-
-      <g transform="translate(252, 106)" opacity="0.88">
-        <rect x={-wireV6LeftW / 2} y="-9.5" width={wireV6LeftW} height="19" rx="9.5" fill="#050d1d" stroke={v6Accent} stroke-opacity="0.4" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{wireV6LeftLabel}</text>
-      </g>
-      <g transform="translate(508, 106)" opacity="0.88">
-        <rect x={-wireV6RightW / 2} y="-9.5" width={wireV6RightW} height="19" rx="9.5" fill="#050d1d" stroke="rgba(148,163,184,0.28)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">
-          {wireV6RightLabel}
-        </text>
-      </g>
-      <g transform="translate(252, 190)" opacity="0.88">
-        <rect x={-wireV4LeftW / 2} y="-9.5" width={wireV4LeftW} height="19" rx="9.5" fill="#050d1d" stroke="rgba(74,222,128,0.38)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#86efac" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{wireV4LeftLabel}</text>
-      </g>
-      <g transform="translate(508, 190)" opacity="0.88">
-        <rect x={-wireV4RightW / 2} y="-9.5" width={wireV4RightW} height="19" rx="9.5" fill="#050d1d" stroke="rgba(74,222,128,0.28)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#86efac" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">
-          {wireV4RightLabel}
-        </text>
-      </g>
-
-      {#if isV6Halted}
-        <text x="324" y="88" text-anchor="middle" fill="var(--unknown)" font-size="14" font-weight="700">×</text>
-      {/if}
-      {#if isV4Halted}
-        <text x="324" y="216" text-anchor="middle" fill="var(--unknown)" font-size="14" font-weight="700">×</text>
-      {/if}
-
-      {@render isoNodes('v6d', NODE_POS_DESKTOP, false)}
-
-      {#if v4Active && v4T > 0.05}
-        {#if v4T > 0.09 && v4T < 0.98}
-          <circle cx={v4Trail2Desktop.x} cy={v4Trail2Desktop.y} r="2.2" fill={v4Accent} opacity="0.24" />
-          <circle cx={v4Trail1Desktop.x} cy={v4Trail1Desktop.y} r="3.2" fill={v4Accent} opacity="0.46" />
-        {/if}
-        <g transform={`translate(${v4PosDesktop.x}, ${v4PosDesktop.y})`} filter="url(#v6d-glow)">
-          <rect x="-24" y="-11" width="48" height="22" rx="11" fill={v4Accent} opacity="0.22" />
-          <rect x="-22" y="-9" width="44" height="18" rx="9" fill="#071122" stroke={v4Accent} stroke-width="1.45" />
-          <text x="0" y="3.3" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">IPv4</text>
-        </g>
-      {/if}
-
-      {#if v6Active && v6T > 0.05}
-        {#if v6T > 0.09 && v6T < 0.98}
-          <circle cx={v6Trail2Desktop.x} cy={v6Trail2Desktop.y} r="2.2" fill={v6Accent} opacity="0.24" />
-          <circle cx={v6Trail1Desktop.x} cy={v6Trail1Desktop.y} r="3.2" fill={v6Accent} opacity="0.46" />
-        {/if}
-        <g transform={`translate(${v6PosDesktop.x}, ${v6PosDesktop.y})`} filter="url(#v6d-glow)">
-          <rect x="-24" y="-11" width="48" height="22" rx="11" fill={v6Accent} opacity="0.22" />
-          <rect x="-22" y="-9" width="44" height="18" rx="9" fill="#071122" stroke={v6Accent} stroke-width="1.45" />
-          <text x="0" y="3.3" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">IPv6</text>
-        </g>
-      {/if}
-    </svg>
-
-    <svg class="dfs-svg-mobile" viewBox="0 0 340 314">
-      {@render svgDefs('v6m')}
-      <rect width="340" height="314" fill="url(#v6m-iso)" />
-
-      <path
-        d={polyToD(MOBILE_V6)}
-        fill="none"
-        stroke="rgba(148,163,184,0.16)"
-        stroke-width="2"
-        stroke-dasharray={isV6Halted ? '5 4' : undefined}
-      />
-      <path
-        d={polyToD(MOBILE_V4)}
-        fill="none"
-        stroke="rgba(148,163,184,0.16)"
-        stroke-width="2"
-        stroke-dasharray={isV4Halted ? '5 4' : undefined}
-      />
-
-      <path
-        d={polyToD(activeV6MobilePts)}
-        fill="none"
-        stroke={v6Accent}
-        stroke-width={busy ? 2.5 : 2.3}
-        stroke-opacity={busy && !v6Done ? 0.55 : 0.82}
-        stroke-dasharray={isV6Halted ? '5 4' : undefined}
-      />
-      <path
-        d={polyToD(activeV4MobilePts)}
-        fill="none"
-        stroke={v4Accent}
-        stroke-width={activeV4?.ip ? 2.4 : 1.8}
-        stroke-opacity={activeV4?.ip ? 0.82 : 0.45}
-        stroke-dasharray={isV4Halted ? '5 4' : undefined}
-      />
-
-      <g transform="translate(114, 102)" opacity="0.88">
-        <rect x="-21" y="-8.5" width="42" height="17" rx="8.5" fill="#050d1d" stroke={v6Accent} stroke-opacity="0.4" />
-        <text x="0" y="3" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">IPv6</text>
-      </g>
-      <g transform="translate(226, 102)" opacity="0.88">
-        <rect x="-21" y="-8.5" width="42" height="17" rx="8.5" fill="#050d1d" stroke="rgba(74,222,128,0.38)" />
-        <text x="0" y="3" text-anchor="middle" fill="#86efac" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">IPv4</text>
-      </g>
-
-      {#if isV6Halted}
-        <text x="78" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>
-      {/if}
-      {#if isV4Halted}
-        <text x="262" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>
-      {/if}
-
-      {@render isoNodes('v6m', NODE_POS_MOBILE, true)}
-
-      {#if v4Active && v4T > 0.05}
-        {#if v4T > 0.09 && v4T < 0.98}
-          <circle cx={v4Trail2Mobile.x} cy={v4Trail2Mobile.y} r="2" fill={v4Accent} opacity="0.24" />
-          <circle cx={v4Trail1Mobile.x} cy={v4Trail1Mobile.y} r="3" fill={v4Accent} opacity="0.46" />
-        {/if}
-        <g transform={`translate(${v4PosMobile.x}, ${v4PosMobile.y})`} filter="url(#v6m-glow)">
-          <rect x="-22" y="-10" width="44" height="20" rx="10" fill={v4Accent} opacity="0.24" />
-          <rect x="-20" y="-8" width="40" height="16" rx="8" fill="#071122" stroke={v4Accent} stroke-width="1.4" />
-          <text x="0" y="3" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">IPv4</text>
-        </g>
-      {/if}
-
-      {#if v6Active && v6T > 0.05}
-        {#if v6T > 0.09 && v6T < 0.98}
-          <circle cx={v6Trail2Mobile.x} cy={v6Trail2Mobile.y} r="2" fill={v6Accent} opacity="0.24" />
-          <circle cx={v6Trail1Mobile.x} cy={v6Trail1Mobile.y} r="3" fill={v6Accent} opacity="0.46" />
-        {/if}
-        <g transform={`translate(${v6PosMobile.x}, ${v6PosMobile.y})`} filter="url(#v6m-glow)">
-          <rect x="-22" y="-10" width="44" height="20" rx="10" fill={v6Accent} opacity="0.24" />
-          <rect x="-20" y="-8" width="40" height="16" rx="8" fill="#071122" stroke={v6Accent} stroke-width="1.4" />
-          <text x="0" y="3" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">IPv6</text>
-        </g>
-      {/if}
-    </svg>
-
-    {#if inspectorInfo}
-      <div class="dfs-inspector" role="status">
-        <span>{inspectorInfo}</span>
-        <button
-          type="button"
-          class="text-(--slate-400) hover:text-white px-1 cursor-pointer"
-          aria-label={m.home.feedback.close}
-          onclick={() => {
-            selectedNode = null;
-          }}
-        >
-          ×
-        </button>
-      </div>
-    {/if}
-  </div>
-</figure>
+<FlowStageShell
+  idPrefix="v6"
+  {ariaSummary}
+  {busy}
+  statusAccent={v6Accent}
+  {statusText}
+  upper={{
+    accent: v6Accent,
+    strokeWidth: busy ? 2.5 : 2.3,
+    strokeOpacity: busy && !v6Done ? 0.55 : 0.82,
+    halted: isV6Halted,
+    active: v6Active,
+    t: v6T,
+    packetLabel: 'IPv6',
+    packetDesktopW: 44,
+    packetMobileW: 40,
+    wireLeftLabel: fl.wireV6,
+    wireRightLabel: isV6Halted ? fl.wireDisconnected : fl.wireV6Right,
+    mobileWireLabel: 'IPv6',
+    mobileWireW: 42,
+  }}
+  lower={{
+    accent: v4Accent,
+    strokeWidth: activeV4?.ip ? 2.4 : 1.8,
+    strokeOpacity: activeV4?.ip ? 0.82 : 0.45,
+    halted: isV4Halted,
+    active: v4Active,
+    t: v4T,
+    packetLabel: 'IPv4',
+    packetDesktopW: 44,
+    packetMobileW: 40,
+    wireLeftLabel: fl.wireV4,
+    wireRightLabel: isV4Halted ? fl.wireDisconnected : fl.wireV4Right,
+    mobileWireLabel: 'IPv4',
+    mobileWireW: 42,
+  }}
+  browserLabel={fl.browserNode}
+  browserAria={fl.browserAria}
+  browserSelected={selectedNode === 'browser'}
+  onSelectBrowser={() => toggleNode('browser')}
+  judgeLabel={fl.judgeNode}
+  judgeAria={fl.judgeAria}
+  judgeSelected={selectedNode === 'judge'}
+  {judgeAccent}
+  judgeVerdictTitle={verdictTitleText}
+  {showJudgeRipple}
+  {verdictPulsing}
+  {verdictPulseT}
+  onSelectJudge={() => toggleNode('judge')}
+  {inspectorInfo}
+  closeAria={m.home.feedback.close}
+  onCloseInspector={() => {
+    selectedNode = null;
+  }}
+  upperNode={v6Node}
+  lowerNode={v4Node}
+/>

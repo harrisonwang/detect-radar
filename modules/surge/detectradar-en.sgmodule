@@ -1,5 +1,5 @@
 #!name=DetectRadar Exit Check
-#!desc=Inspect exit IP, geolocation, ASN, ISP/Datacenter classification, Cloudflare Radar 30-day ASN human traffic ratio, and IPv6 bypass leak (fast local lookup)
+#!desc=Inspect exit IP, geolocation, ASN, ISP/Datacenter classification, Cloudflare Radar 30-day ASN human share, and IPv6 bypass leak (fast local lookup)
 #!homepage=https://detectradar.com/en/
 
 [Panel]

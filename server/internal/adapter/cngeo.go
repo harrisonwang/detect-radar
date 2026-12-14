@@ -45,14 +45,6 @@ func NewCNGeoCalibrator(path string) (*CNGeoCalibrator, error) {
 	return &CNGeoCalibrator{db: r}, nil
 }
 
-func NewCNGeoCalibratorFromBytes(data []byte) (*CNGeoCalibrator, error) {
-	r, err := maxminddb.FromBytes(data)
-	if err != nil {
-		return nil, fmt.Errorf("open cn geo calibration db from bytes: %w", err)
-	}
-	return &CNGeoCalibrator{db: r}, nil
-}
-
 func (c *CNGeoCalibrator) Lookup(ip string) (*CNGeoCalibration, bool) {
 	if c == nil || c.db == nil {
 		return nil, false

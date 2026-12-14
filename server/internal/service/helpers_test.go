@@ -104,10 +104,34 @@ func (f *fakeAdapter) Lookup(ctx context.Context, ip string) (*model.IPIntel, er
 
 func cleanAnalysis() model.ScanAnalysis {
 	return model.ScanAnalysis{
-		Identity: model.IdentityAnalysis{Verdict: "residential_pass", IPTypeConfidence: 95},
+		Identity: model.IdentityAnalysis{
+			IPType:           "residential",
+			Verdict:          "residential_pass",
+			IPTypeConfidence: 95,
+		},
 		Consistency: model.ConsistencyChecks{
-			Timezone: model.TimezoneCheck{Passed: true},
-			Language: model.LanguageCheck{Passed: true},
+			Timezone: model.TimezoneCheck{Browser: "Asia/Shanghai", Expected: "Asia/Shanghai", Passed: true},
+			Language: model.LanguageCheck{Browser: "zh-CN", IPCountry: "CN", Passed: true},
+		},
+		Privacy: model.PrivacyAnalysis{
+			WebRTC:        model.PrivacyWebRTC{Status: "safe", LeakedIPs: []string{}, MatchesExitIP: true},
+			DNS:           model.PrivacyDNS{Status: "safe", MatchesExitIP: true},
+			IPv6:          model.PrivacyIPv6{Status: "safe"},
+			OverallStatus: "safe",
+		},
+		Fingerprint: model.FingerprintAnalysis{
+			Canvas:        model.FPCanvasAnalysis{Status: "native", IsStable: true},
+			Audio:         model.FPAudioAnalysis{Status: "native"},
+			WebGL:         model.FPWebGLAnalysis{Status: "match", VendorMatchsUA: true},
+			OverallStatus: "native",
+		},
+		Automation: model.AutomationAnalysis{
+			AutomationTraces: []string{},
+			OverallStatus:    "safe",
+		},
+		RTT: model.RTTAnalysis{
+			Status:          "ok",
+			Characteristics: []string{ConnCharNoObviousAnomalies},
 		},
 	}
 }

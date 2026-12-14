@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { getMessages, localePath, type Locale } from '../i18n';
+  import { getLocaleConfig, getMessages, localePath, type Locale } from '../i18n';
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
   import { canonicalIP } from '../lib/ip';
   import { maskIP } from '../lib/ipDisplay';
-  import { copyShareText, formatSplitShareText } from '../lib/shareSummary';
+  import { formatSplitShareText } from '../lib/shareSummary';
+  import { createCompareController } from '../lib/compareController.svelte';
+  import { createShareController } from '../lib/shareController.svelte';
   import {
     buildSplitSnapshot,
     buildSplitView,
@@ -18,6 +20,7 @@
     runSplitProbes,
     saveSplitBaseline,
     saveSplitLast,
+    selectSplitExitsToResolve,
     selfExitFromIntel,
     type SelfExitInput,
     type SplitDrift,
@@ -25,10 +28,8 @@
     type SplitSnapshot,
     type SplitStatus,
   } from '../lib/splitRoute';
-  import { deliverShareImage, type ShareImagePreview } from '../lib/shareImage';
-  import { renderSplitShareCard } from '../lib/toolShareCard';
-  import { buildCompareCommand, consumeQueryCompareCode, getProbeScriptUrl } from '../lib/compareCommand';
-  import type { CompareCmdMode, CompareSession, CompareUIStatus, SplitExitGeo } from '../lib/types';
+  import { consumeQueryCompareCode } from '../lib/compareCommand';
+  import type { SplitExitGeo } from '../lib/types';
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ReportToast from './report/ReportToast.svelte';
@@ -51,51 +52,48 @@
   let results = $state<SplitResults>({});
   let selfExit = $state<SelfExitInput | null>(null);
   let resolvedExits = $state<Record<string, SplitExitGeo>>({});
+  let resolvingGeo = $state(false);
   let finishedAt = $state<number | null>(null);
   let revealed = $state(true);
-  let capturing = $state(false);
-  let sharePreview = $state.raw<ShareImagePreview | null>(null);
   let runToken = 0;
+  let earlyResolveTimer: number | null = null;
 
   let baseline = $state<SplitSnapshot | null>(null);
   let previousSnap = $state<SplitSnapshot | null>(null);
   let currentSnap = $state<SplitSnapshot | null>(null);
 
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
-
-  // Terminal compare state
-  const detectDefaultCmdOS = (): 'unix' | 'windows' => {
-    if (typeof navigator === 'undefined') return 'unix';
-    return /Windows/i.test(navigator.userAgent || '') ? 'windows' : 'unix';
-  };
-  let compareStatus = $state<CompareUIStatus>('idle');
-  let compareSession = $state<CompareSession | null>(null);
-  let compareUrl = $state('');
-  let compareCmdOS = $state<'unix' | 'windows'>(detectDefaultCmdOS());
-  let compareCmdMode = $state<CompareCmdMode>('basic');
-  let compareAutoCopied = $state(false);
-  let compareRemainingSec = $state(0);
   let cmdPopoverOpen = $state(false);
   let compareAnchorEl = $state<HTMLDivElement | null>(null);
-  let compareExpiresAtMs = 0;
-  let comparePollTimer: number | null = null;
-  let compareTickTimer: number | null = null;
-  let compareToken = 0;
 
-  let completedTerminal = $derived(
-    compareStatus === 'completed' && compareSession?.terminal && compareSession.comparison
-      ? compareSession.terminal
-      : null,
-  );
+  function showToast(msg: string, tone: 'ok' | 'error' = 'ok') {
+    toast?.show(msg, tone);
+  }
+
+  const compare = createCompareController({
+    page: 'split',
+    getLocale: () => locale,
+    onFeedback: showToast,
+    onStarted: () => {
+      cmdPopoverOpen = true;
+    },
+    onCompleted: () => {
+      cmdPopoverOpen = false;
+    },
+    onReset: () => {
+      cmdPopoverOpen = false;
+    },
+  });
+
+  const share = createShareController({
+    page: 'split',
+    getLocale: () => locale,
+    onFeedback: showToast,
+  });
+
+  let completedTerminal = $derived(compare.completed?.terminal ?? null);
   let completedDiagnostics = $derived(
-    compareStatus === 'completed' && compareSession?.diagnostics ? compareSession.diagnostics : null,
-  );
-
-  let displayCommand = $derived(
-    compareUrl ? buildCompareCommand(compareUrl, compareCmdOS, compareCmdMode) : '',
-  );
-  let scriptSourceUrl = $derived(
-    compareUrl ? getProbeScriptUrl(compareUrl, compareCmdOS) : '',
+    compare.status === 'completed' && compare.session?.diagnostics ? compare.session.diagnostics : null,
   );
 
   let view = $derived(
@@ -104,6 +102,7 @@
       selfExit,
       terminal: completedTerminal,
       resolvedExits,
+      resolving: status === 'running' || resolvingGeo,
       locale,
     }),
   );
@@ -175,7 +174,7 @@
   function formatDiffSummary(diff: ReturnType<typeof computeSplitDiff>): string | null {
     if (!diff || diff.total === 0) return null;
     if (diff.changes.length === 0) return p.vsLastSame;
-    const sep = locale === 'en' ? ', ' : ' · ';
+    const sep = getLocaleConfig(locale).locationSeparator;
     const shown = diff.changes.slice(0, 3).map(formatDriftShort).join(sep);
     const more = Math.max(0, diff.changes.length - 3);
     return p.vsLastChanges(shown, more, diff.changes.length);
@@ -188,10 +187,6 @@
   });
 
   let lastDiffSummary = $derived(formatDiffSummary(lastDiff));
-
-  function showToast(msg: string, tone: 'ok' | 'error' = 'ok') {
-    toast?.show(msg, tone);
-  }
 
   async function handleCopyIP(ip: string) {
     try {
@@ -217,221 +212,38 @@
     showToast(p.baselineCleared);
   }
 
-  function resolveCompareUrl(created: { code: string; url: string }): string {
-    return typeof window !== 'undefined' && !api.API_BASE.startsWith('http')
-      ? `${window.location.origin}/c/${created.code}`
-      : created.url;
-  }
-
-  function stopCompareTimers() {
-    if (comparePollTimer !== null) {
-      window.clearTimeout(comparePollTimer);
-      comparePollTimer = null;
-    }
-    if (compareTickTimer !== null) {
-      window.clearInterval(compareTickTimer);
-      compareTickTimer = null;
-    }
-  }
-
-  function resetCompareState() {
-    compareToken++;
-    stopCompareTimers();
-    compareStatus = 'idle';
-    compareSession = null;
-    compareUrl = '';
-    compareAutoCopied = false;
-    compareExpiresAtMs = 0;
-    compareRemainingSec = 0;
-    cmdPopoverOpen = false;
-  }
-
-  function scheduleComparePoll(code: string, token: number) {
-    if (comparePollTimer !== null) window.clearTimeout(comparePollTimer);
-    comparePollTimer = window.setTimeout(async () => {
-      if (token !== compareToken || compareStatus !== 'waiting') return;
-      if (compareExpiresAtMs > 0 && Date.now() >= compareExpiresAtMs) {
-        stopCompareTimers();
-        compareStatus = 'expired';
-        compareRemainingSec = 0;
-        return;
-      }
-      if (document.hidden) {
-        scheduleComparePoll(code, token);
-        return;
-      }
-      try {
-        const next = await api.getCompareSession(code, locale);
-        if (token !== compareToken) return;
-        compareSession = next;
-        if (next.status === 'completed' && next.terminal && next.comparison) {
-          stopCompareTimers();
-          compareStatus = 'completed';
-          cmdPopoverOpen = false;
-          trackEvent('terminal-compare-completed', { page: 'split', state: next.comparison.state });
-          return;
-        }
-        scheduleComparePoll(code, token);
-      } catch (err) {
-        if (token !== compareToken) return;
-        if (err instanceof api.ApiError && err.status === 404) {
-          stopCompareTimers();
-          compareStatus = 'expired';
-          compareRemainingSec = 0;
-          return;
-        }
-        scheduleComparePoll(code, token);
-      }
-    }, 2500);
-  }
-
-  async function copyRawText(text: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  async function startCompare() {
-    const token = ++compareToken;
-    stopCompareTimers();
-    compareStatus = 'creating';
-    compareSession = null;
-    compareUrl = '';
-    compareAutoCopied = false;
-
-    const createPromise = api.createCompareSession(undefined, locale);
-    let copiedViaItem = false;
-    let clipboardWritePromise: Promise<boolean> | null = null;
-
-    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-      const cmdBlobPromise = createPromise.then((created) => {
-        const cmd = buildCompareCommand(resolveCompareUrl(created), compareCmdOS, compareCmdMode);
-        return new Blob([cmd], { type: 'text/plain' });
-      });
-      clipboardWritePromise = navigator.clipboard
-        .write([new ClipboardItem({ 'text/plain': cmdBlobPromise })])
-        .then(() => true)
-        .catch(() => false);
-    }
-
-    try {
-      const created = await createPromise;
-      if (token !== compareToken) return;
-      const url = resolveCompareUrl(created);
-
-      if (clipboardWritePromise) {
-        copiedViaItem = await clipboardWritePromise;
-      }
-      if (!copiedViaItem) {
-        copiedViaItem = await copyRawText(buildCompareCommand(url, compareCmdOS, compareCmdMode));
-      }
-      if (token !== compareToken) return;
-
-      compareSession = created;
-      compareUrl = url;
-      compareAutoCopied = copiedViaItem;
-      compareExpiresAtMs = Date.now() + Math.max(1, created.ttl_seconds) * 1000;
-      compareRemainingSec = Math.max(0, created.ttl_seconds);
-      compareStatus = 'waiting';
-      cmdPopoverOpen = true;
-      trackEvent('terminal-compare-start', { page: 'split' });
-
-      compareTickTimer = window.setInterval(() => {
-        if (token !== compareToken || compareStatus !== 'waiting') {
-          stopCompareTimers();
-          return;
-        }
-        const left = Math.max(0, Math.ceil((compareExpiresAtMs - Date.now()) / 1000));
-        compareRemainingSec = left;
-        if (left <= 0) {
-          stopCompareTimers();
-          compareStatus = 'expired';
-        }
-      }, 1000);
-
-      scheduleComparePoll(created.code, token);
-    } catch (err) {
-      if (token !== compareToken) return;
-      compareStatus = 'error';
-      const msg =
-        err instanceof api.ApiError && err.status === 429
-          ? tcCopy.limited
-          : tcCopy.failed;
-      showToast(msg, 'error');
-    }
-  }
-
-  async function handleCopyCompareCommand() {
-    if (!compareUrl) return;
-    const ok = await copyRawText(buildCompareCommand(compareUrl, compareCmdOS, compareCmdMode));
-    compareAutoCopied = ok;
-    showToast(ok ? tcCopy.commandCopied : m.common.copyFailedShort, ok ? 'ok' : 'error');
-  }
-
-  async function handleChangeCompareOS(next: 'unix' | 'windows') {
-    if (compareCmdOS === next) return;
-    compareCmdOS = next;
-    if (compareUrl) {
-      const ok = await copyRawText(buildCompareCommand(compareUrl, next, compareCmdMode));
-      compareAutoCopied = ok;
-      if (ok) showToast(tcCopy.commandCopied);
-    }
-  }
-
-  async function handleChangeCompareMode(next: CompareCmdMode) {
-    if (compareCmdMode === next) return;
-    compareCmdMode = next;
-    if (compareUrl) {
-      const ok = await copyRawText(buildCompareCommand(compareUrl, compareCmdOS, next));
-      compareAutoCopied = ok;
-      if (ok) showToast(tcCopy.commandCopied);
-    }
-  }
-
-  async function hydrateQueryCompare(code: string) {
-    const token = ++compareToken;
-    try {
-      const sess = await api.getCompareSession(code, locale);
-      if (token !== compareToken) return;
-      compareSession = sess;
-      compareUrl = resolveCompareUrl({ code: sess.code, url: `${window.location.origin}/c/${sess.code}` });
-      if (sess.status === 'completed' && sess.terminal && sess.comparison) {
-        compareStatus = 'completed';
-      } else {
-        compareExpiresAtMs = Date.now() + Math.max(1, sess.ttl_seconds) * 1000;
-        compareRemainingSec = Math.max(0, sess.ttl_seconds);
-        compareStatus = 'waiting';
-        stopCompareTimers();
-        compareTickTimer = window.setInterval(() => {
-          if (token !== compareToken || compareStatus !== 'waiting') {
-            stopCompareTimers();
-            return;
-          }
-          const left = Math.max(0, Math.ceil((compareExpiresAtMs - Date.now()) / 1000));
-          compareRemainingSec = left;
-          if (left <= 0) {
-            stopCompareTimers();
-            compareStatus = 'expired';
-          }
-        }, 1000);
-        scheduleComparePoll(sess.code, token);
-      }
-    } catch {
-    }
-  }
-
   function formatCountdown(sec: number): string {
     const mins = Math.floor(sec / 60);
     const rem = sec % 60;
     return `${mins}:${rem.toString().padStart(2, '0')}`;
   }
 
+  function clearEarlyResolveTimer() {
+    if (earlyResolveTimer !== null) {
+      window.clearTimeout(earlyResolveTimer);
+      earlyResolveTimer = null;
+    }
+  }
+
+  async function lookupSplitExitsWithRetry(ips: string[]): Promise<Record<string, SplitExitGeo> | null> {
+    if (ips.length === 0) return null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const resp = await api.lookupSplitExits(ips, locale);
+        return resp?.exits ?? null;
+      } catch (err) {
+        const isClientErr = err instanceof api.ApiError && err.status >= 400 && err.status < 500;
+        if (isClientErr || attempt === 1) return null;
+        await new Promise((r) => window.setTimeout(r, 400));
+      }
+    }
+    return null;
+  }
+
   async function run(mode: 'auto' | 'manual' | 'retest' = 'retest') {
     if (status === 'running') return;
     const token = ++runToken;
+    clearEarlyResolveTimer();
     if (mode === 'retest') trackEvent('scan-retest', { page: 'split' });
     else trackEvent('scan-start', { page: 'split', trigger: mode });
 
@@ -442,8 +254,47 @@
     results = {};
     selfExit = null;
     resolvedExits = {};
+    resolvingGeo = false;
     finishedAt = null;
     status = 'running';
+
+    const MAX_GEO_PER_RUN = 8;
+    const requestedIPs = new Set<string>();
+    const pendingGeoPromises: Promise<void>[] = [];
+
+    const dispatchGeoLookup = (ips: string[]) => {
+      if (ips.length === 0) return;
+      for (const ip of ips) requestedIPs.add(ip);
+      resolvingGeo = true;
+      const p = lookupSplitExitsWithRetry(ips).then((exits) => {
+        if (token !== runToken || !exits) return;
+        const normalized: Record<string, SplitExitGeo> = {};
+        for (const [k, v] of Object.entries(exits)) {
+          const canon = canonicalIP(v?.ip || k);
+          if (canon) normalized[canon] = v;
+        }
+        resolvedExits = { ...resolvedExits, ...normalized };
+      });
+      pendingGeoPromises.push(p);
+    };
+
+    const scheduleEarlyDomesticResolve = () => {
+      if (earlyResolveTimer !== null) return;
+      earlyResolveTimer = window.setTimeout(() => {
+        earlyResolveTimer = null;
+        if (token !== runToken) return;
+        const budget = MAX_GEO_PER_RUN - requestedIPs.size;
+        if (budget <= 0) return;
+        const unlabeledOnly: SplitResults = {};
+        for (const [id, r] of Object.entries(results)) {
+          if (r?.ok && r.ip && !r.country) {
+            unlabeledOnly[id as keyof SplitResults] = r;
+          }
+        }
+        const batch = selectSplitExitsToResolve(unlabeledOnly, selfExit?.ip, requestedIPs, budget);
+        if (batch.length > 0) dispatchGeoLookup(batch);
+      }, 180);
+    };
 
     const tSelf = performance.now();
     const selfPromise = api
@@ -459,30 +310,33 @@
     const probesPromise = runSplitProbes((res) => {
       if (token !== runToken) return;
       results = { ...results, [res.id]: res };
+      // Immediately queue incremental geo lookup for unlabeled domestic IPs (plainip / headip)
+      if (res.ok && res.ip && !res.country && requestedIPs.size < MAX_GEO_PER_RUN) {
+        const key = canonicalIP(res.ip);
+        if (key && !requestedIPs.has(key)) {
+          scheduleEarlyDomesticResolve();
+        }
+      }
     });
 
     await Promise.all([selfPromise, probesPromise]);
+    clearEarlyResolveTimer();
     if (token !== runToken) return;
 
-    const selfKey = canonicalIP(selfExit?.ip);
-    const distinctOtherIPs: string[] = [];
-    const seen = new Set<string>();
-    for (const r of Object.values(results)) {
-      if (!r?.ok || !r.ip) continue;
-      const key = canonicalIP(r.ip);
-      if (!key || key === selfKey || seen.has(key)) continue;
-      seen.add(key);
-      distinctOtherIPs.push(key);
-      if (distinctOtherIPs.length >= 8) break;
-    }
-    if (distinctOtherIPs.length > 0) {
-      const geoResp = await api.lookupSplitExits(distinctOtherIPs, locale).catch(() => null);
-      if (token !== runToken) return;
-      if (geoResp?.exits) {
-        resolvedExits = geoResp.exits;
+    const remainingBudget = MAX_GEO_PER_RUN - requestedIPs.size;
+    if (remainingBudget > 0) {
+      const remaining = selectSplitExitsToResolve(results, selfExit?.ip, requestedIPs, remainingBudget);
+      if (remaining.length > 0) {
+        dispatchGeoLookup(remaining);
       }
     }
 
+    if (pendingGeoPromises.length > 0) {
+      await Promise.all(pendingGeoPromises);
+    }
+    if (token !== runToken) return;
+
+    resolvingGeo = false;
     const doneTime = Date.now();
     finishedAt = doneTime;
     status = 'done';
@@ -492,6 +346,7 @@
       selfExit,
       terminal: completedTerminal,
       resolvedExits,
+      resolving: false,
       locale,
     });
     const snap = buildSplitSnapshot(finalView, doneTime);
@@ -501,39 +356,37 @@
 
   async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (status !== 'done') return;
-    trackEvent('share-copy-text', { page: 'split', source });
     const text = formatSplitShareText(
       {
         headline,
         view,
         baselineSummary,
         diffSummary: lastDiffSummary,
+        terminalDiagnostics: completedDiagnostics,
       },
       locale,
     );
-    showToast(await copyShareText(text, locale));
+    await share.copy(text, { source });
   }
 
   async function handleScreenshot(source: 'header' | 'bar' = 'header') {
-    if (status !== 'done' || capturing || !finishedAt) return;
-    capturing = true;
-    try {
-      const blob = await renderSplitShareCard({
-        time: finishedAt,
-        headline,
-        subline: baselineSummary ? `${subline} · ${baselineSummary}` : subline,
-        view,
-        hasDrift: Boolean(baselineDiff && baselineDiff.changes.length > 0),
-        locale,
-      });
-      const res = await deliverShareImage(blob, 'detectradar-split', 'split', locale, source);
-      if (res.mode === 'modal') sharePreview = res.preview;
-      else showToast(res.message);
-    } catch (err) {
-      showToast(m.common.imageFailed((err as Error).message), 'error');
-    } finally {
-      capturing = false;
-    }
+    if (status !== 'done' || !finishedAt) return;
+    const time = finishedAt;
+    await share.capture(
+      async () => {
+        const { renderSplitShareCard } = await import('../lib/shareCards/split');
+        return renderSplitShareCard({
+          time,
+          headline,
+          subline: baselineSummary ? `${subline} · ${baselineSummary}` : subline,
+          view,
+          hasDrift: Boolean(baselineDiff && baselineDiff.changes.length > 0),
+          terminalDiagnostics: completedDiagnostics,
+          locale,
+        });
+      },
+      { prefix: 'detectradar-split', source },
+    );
   }
 
   onMount(() => {
@@ -544,12 +397,14 @@
     void run('auto');
     const queryCompareCode = consumeQueryCompareCode();
     if (queryCompareCode) {
-      void hydrateQueryCompare(queryCompareCode);
+      void compare.hydrate(queryCompareCode);
     }
   });
 
   onDestroy(() => {
-    stopCompareTimers();
+    clearEarlyResolveTimer();
+    compare.destroy();
+    share.destroy();
   });
 </script>
 
@@ -648,14 +503,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <!-- Terminal compare control -->
           <div class="tc-anchor" bind:this={compareAnchorEl}>
-            {#if compareStatus === 'creating'}
+            {#if compare.status === 'creating'}
               <div class="tc-charm is-listening" role="status" aria-live="polite">
                 <span class="tc-sonar-dot" aria-hidden="true"></span>
                 <span>{tcCopy.creating}</span>
               </div>
-            {:else if compareStatus === 'waiting'}
+            {:else if compare.status === 'waiting'}
               <div class="tc-listening-group" role="status" aria-live="polite">
                 <button
                   type="button"
@@ -668,13 +522,13 @@
                 >
                   <span class="tc-sonar-dot" aria-hidden="true"></span>
                   <span class="hidden sm:inline">
-                    {compareAutoCopied ? tcCopy.listeningCopied : tcCopy.listeningManual}
+                    {compare.autoCopied ? tcCopy.listeningCopied : tcCopy.listeningManual}
                   </span>
                   <span class="sm:hidden">
-                    {compareAutoCopied ? tcCopy.listeningCopiedCompact : tcCopy.listeningManualCompact}
+                    {compare.autoCopied ? tcCopy.listeningCopiedCompact : tcCopy.listeningManualCompact}
                   </span>
-                  {#if compareRemainingSec > 0}
-                    <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(compareRemainingSec)}</span>
+                  {#if compare.remainingSec > 0}
+                    <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(compare.remainingSec)}</span>
                   {/if}
                   <Icon
                     name="chevron-down"
@@ -685,12 +539,12 @@
                   type="button"
                   class="tc-listening-close"
                   aria-label={tcCopy.close}
-                  onclick={resetCompareState}
+                  onclick={() => compare.reset()}
                 >
                   <Icon name="xmark" class="text-[11px]" />
                 </button>
               </div>
-            {:else if compareStatus === 'completed' && completedTerminal}
+            {:else if compare.status === 'completed' && completedTerminal}
               <div class="tc-listening-group">
                 <span class="tc-listening-trigger cursor-default">
                   <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
@@ -700,7 +554,7 @@
                   type="button"
                   class="tc-listening-close"
                   aria-label={tcCopy.close}
-                  onclick={resetCompareState}
+                  onclick={() => compare.reset()}
                 >
                   <Icon name="xmark" class="text-[11px]" />
                 </button>
@@ -710,7 +564,7 @@
                 type="button"
                 class="tc-charm"
                 title={tcCopy.triggerTooltip}
-                onclick={startCompare}
+                onclick={() => compare.start()}
               >
                 <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
                 <span class="hidden sm:inline">{tcCopy.trigger}</span>
@@ -718,7 +572,7 @@
               </button>
             {/if}
 
-            {#if compareStatus === 'waiting' && cmdPopoverOpen && displayCommand}
+            {#if compare.status === 'waiting' && cmdPopoverOpen && compare.command}
               <div class="tc-cmd-popover" role="dialog" aria-label={tcCopy.trigger}>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div
@@ -731,9 +585,9 @@
                         type="button"
                         onclick={(e) => {
                           e.stopPropagation();
-                          void handleChangeCompareMode(key);
+                          void compare.changeMode(key);
                         }}
-                        class="px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer {compareCmdMode === key
+                        class="px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer {compare.cmdMode === key
                           ? 'bg-slate-800 text-white'
                           : 'text-(--slate-500) hover:text-slate-200'}"
                       >{label}</button>
@@ -749,9 +603,9 @@
                         type="button"
                         onclick={(e) => {
                           e.stopPropagation();
-                          void handleChangeCompareOS(key);
+                          void compare.changeOS(key);
                         }}
-                        class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer {compareCmdOS === key
+                        class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer {compare.cmdOS === key
                           ? 'bg-slate-800 text-white'
                           : 'text-(--slate-500) hover:text-slate-200'}"
                       >{label}</button>
@@ -761,20 +615,20 @@
                 <button
                   type="button"
                   class="tc-popover-cmd"
-                  onclick={handleCopyCompareCommand}
+                  onclick={() => compare.copyCommand()}
                   title={tcCopy.copyCommand}
                 >
-                  <code>{displayCommand}</code>
+                  <code>{compare.command}</code>
                   <span class="tc-popover-copy">
-                    <Icon name={compareAutoCopied ? 'check' : 'copy'} class="text-[10px]" />
-                    <span>{compareAutoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
+                    <Icon name={compare.autoCopied ? 'check' : 'copy'} class="text-[10px]" />
+                    <span>{compare.autoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
                   </span>
                 </button>
                 <div class="tc-popover-foot">
-                  <span>{compareAutoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}</span>
-                  {#if compareCmdMode === 'ai' && scriptSourceUrl}
+                  <span>{compare.autoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}</span>
+                  {#if compare.cmdMode === 'ai' && compare.scriptSourceUrl}
                     <a
-                      href={scriptSourceUrl}
+                      href={compare.scriptSourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       class="tc-popover-link"
@@ -788,7 +642,6 @@
             {/if}
           </div>
 
-          <!-- Mask / Reveal IPs -->
           <button
             type="button"
             class="tc-charm"
@@ -838,7 +691,7 @@
       <div class="result-share-strip">
         <ResultShareBar
           {locale}
-          {capturing}
+          capturing={share.capturing}
           onSaveImage={() => handleScreenshot('bar')}
           onCopyText={() => handleCopyText('bar')}
         />
@@ -855,7 +708,7 @@
       <li>{p.rules[0]}</li>
       <li>{p.rules[1]}</li>
       <li>
-        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{locale === 'en' ? ', ' : '、'}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'split routing guide' : '分流排查指南'}</a>{locale === 'en' ? ', ' : '、'}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} class="text-(--radar-400) underline underline-offset-4">{locale === 'en' ? 'Claude Code / CLI proxy guide' : 'AI 终端代理排查'}</a>{locale === 'en' ? ' & ' : ' 与 '}<a href={localePath('/privacy/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.privacyLink}</a>
+        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.splitGuideLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.aiGuideLink}</a>{m.common.andJoin}<a href={localePath('/privacy/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.privacyLink}</a>
       </li>
     </ul>
   </aside>
@@ -865,8 +718,8 @@
 
 <ShareImageModal
   {locale}
-  preview={sharePreview}
-  onClose={() => (sharePreview = null)}
+  preview={share.preview}
+  onClose={() => share.closePreview()}
   onFeedback={showToast}
 />
 

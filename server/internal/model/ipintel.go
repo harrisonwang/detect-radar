@@ -65,15 +65,16 @@ type IPIntel struct {
 	IsMobile           bool `json:"is_mobile"`
 	IsAnonymous        bool `json:"is_anonymous"`
 
-	UsageType     UsageType `json:"usage_type"`
-	UsageTypeRaw  string   `json:"usage_type_raw,omitempty"`
-	Confidence    int      `json:"confidence,omitempty"`
-	DetectMethod  string   `json:"detect_method,omitempty"`
-	NeedsDeepScan bool     `json:"needs_deep_scan,omitempty"`
-	RDNS          string   `json:"rdns,omitempty"`
-	FraudScore    int                `json:"fraud_score"`
-	HumanRatio    *float64           `json:"human_ratio,omitempty"`
-	Connection    *TCPConnectionInfo `json:"connection,omitempty"`
+	UsageType       UsageType          `json:"usage_type"`
+	UsageTypeRaw    string             `json:"usage_type_raw,omitempty"`
+	Confidence      int                `json:"confidence,omitempty"`
+	DetectMethod    string             `json:"detect_method,omitempty"`
+	NeedsDeepScan   bool               `json:"needs_deep_scan,omitempty"`
+	RDNS            string             `json:"rdns,omitempty"`
+	FraudScore      int                `json:"fraud_score"`
+	FraudScoreKnown bool               `json:"fraud_score_known,omitempty"`
+	HumanRatio      *float64           `json:"human_ratio,omitempty"`
+	Connection      *TCPConnectionInfo `json:"connection,omitempty"`
 
 	Source    string    `json:"source"`
 	Tier      string    `json:"tier"`

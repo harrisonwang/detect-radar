@@ -1,5 +1,6 @@
 import { apiLang, detectClientLocale, getMessages, type Locale } from '../i18n';
 import { browserExit, dnsProvider, dnsRegion } from './dnsPresentation';
+import { detectGreaterChinaCode, greaterChinaRegionLabel, resolveCountryBucket } from './geoRegion';
 import { recentHistory, type RecentHistory } from './recentHistory';
 import type { DNSExit, IPIntel, TCPConnectionInfo } from './types';
 
@@ -102,26 +103,11 @@ export function getIPv6Status(locale: Locale = 'zh-CN'): Record<
   };
 }
 
-export const ipv6Status = getIPv6Status('zh-CN');
-
-const HK_MO_TW_RE = /香港|澳门|澳門|台湾|臺灣|hong\s*kong|macau|macao|taiwan/i;
-
-export function isMainlandChina(exit: StackExit | null | undefined): boolean {
-  if (!exit) return false;
-  if ((exit.country ?? '').trim().toUpperCase() !== 'CN') return false;
-  const haystack = [exit.region, exit.countryName, exit.city].filter(Boolean).join(' ');
-  return !HK_MO_TW_RE.test(haystack);
-}
-
 export function stackRegionLabel(exit: StackExit | null | undefined, locale: Locale = 'zh-CN'): string {
   if (!exit) return getMessages(locale).common.unknownRegion;
   const code = (exit.country ?? '').trim().toUpperCase();
-  const haystack = [exit.region, exit.countryName, exit.city].filter(Boolean).join(' ');
   if (code === 'CN') {
-    if (/香港|hong\s*kong/i.test(haystack)) return locale === 'en' ? 'Hong Kong' : '中国香港';
-    if (/澳门|澳門|macau|macao/i.test(haystack)) return locale === 'en' ? 'Macao' : '中国澳门';
-    if (/台湾|臺灣|taiwan/i.test(haystack)) return locale === 'en' ? 'Taiwan' : '中国台湾';
-    return locale === 'en' ? 'Mainland China' : '中国大陆';
+    return greaterChinaRegionLabel(detectGreaterChinaCode(exit.region, exit.countryName, exit.city), locale);
   }
   return dnsRegion(code, locale);
 }
@@ -204,16 +190,7 @@ async function probeStackEndpoint(
 
 export function stackGeoBucket(exit: StackExit | null | undefined): string {
   if (!exit) return '';
-  const code = (exit.country ?? '').trim().toUpperCase();
-  if (!code || code === 'LOCAL' || code === 'XX' || code === 'ZZ') return '';
-  if (code === 'CN') {
-    const haystack = [exit.region, exit.countryName, exit.city].filter(Boolean).join(' ');
-    if (/香港|hong\s*kong/i.test(haystack)) return 'HK';
-    if (/澳门|澳門|macau|macao/i.test(haystack)) return 'MO';
-    if (/台湾|臺灣|taiwan/i.test(haystack)) return 'TW';
-    return 'CN';
-  }
-  return code;
+  return resolveCountryBucket(exit.country, exit.region, exit.countryName, exit.city);
 }
 
 function isProxyOrHostingStack(exit: StackExit): boolean {

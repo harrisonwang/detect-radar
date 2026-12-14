@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{{.Width}}" height="{{.Height}}" viewBox="0 0 {{.Width}} {{.Height}}" role="img" aria-label="{{.Aria}}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="{{.Pal.BgStart}}"/>
+      <stop offset="100%" stop-color="{{.Pal.BgEnd}}"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="{{.RectWidth}}" height="{{.RectHeight}}" rx="14" fill="url(#bg)" stroke="{{.Pal.Border}}"/>
+  <g transform="translate(20,16)">
+    <circle cx="8" cy="8" r="6.5" fill="none" stroke="{{.Pal.Accent}}" stroke-width="1.4"/>
+    <circle cx="8" cy="8" r="2.2" fill="{{.Pal.Accent}}"/>
+    <line x1="8" y1="0" x2="8" y2="3" stroke="{{.Pal.Accent}}" stroke-width="1.3"/>
+    <line x1="8" y1="13" x2="8" y2="16" stroke="{{.Pal.Accent}}" stroke-width="1.3"/>
+    <line x1="0" y1="8" x2="3" y2="8" stroke="{{.Pal.Accent}}" stroke-width="1.3"/>
+    <line x1="13" y1="8" x2="16" y2="8" stroke="{{.Pal.Accent}}" stroke-width="1.3"/>
+  </g>
+  <text x="44" y="29" fill="{{.Pal.Title}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="700">Detect<tspan fill="{{.Pal.Accent}}">Radar</tspan></text>
+  <rect x="{{.BadgeX}}" y="13" width="{{.BadgeWidth}}" height="22" rx="11" fill="{{.Pal.PanelBg}}" stroke="{{.Pal.PanelBorder}}"/>
+  <circle cx="{{.BadgeDotX}}" cy="24" r="3.5" fill="{{.DotColor}}"/>
+  <text x="{{.BadgeTextX}}" y="28" fill="{{.Pal.Text}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11" font-weight="600">{{.BadgeText}}</text>
+  <text x="20" y="65" fill="{{.Pal.Title}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="{{.IPSize}}" font-weight="700">{{.IP}}</text>
+  <text x="20" y="86" fill="{{.Pal.Subtle}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11">{{.LabelLoc}}: <tspan fill="{{.Pal.Text}}" font-weight="500">{{.Loc}}</tspan></text>
+  <text x="20" y="104" fill="{{.Pal.Subtle}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11">{{.LabelOrg}}: <tspan fill="{{.Pal.Text}}" font-weight="500">{{.OrgLine}}</tspan></text>
+{{- if or .HasRadar .HasMTU}}
+  <rect x="20" y="114" width="420" height="36" rx="8" fill="{{.Pal.PanelBg}}" stroke="{{.Pal.PanelBorder}}"/>
+{{- if .HasRadar}}
+  <text x="32" y="129" fill="{{.Pal.Muted}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5">{{.LabelRadar}}</text>
+  <rect x="32" y="136" width="{{.RadarBarW}}" height="5" rx="2.5" fill="{{.Pal.BarTrack}}"/>
+  <rect x="32" y="136" width="{{.RadarFillW}}" height="5" rx="2.5" fill="{{.RadarBarColor}}"/>
+  <text x="136" y="142" fill="{{.Pal.Title}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="600">{{.RadarPct}}%</text>
+{{- end}}
+{{- if .HasMTU}}
+  <text x="{{.MTUX}}" y="129" text-anchor="{{.MTUAnchor}}" fill="{{.Pal.Muted}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5">{{.LabelMTU}}</text>
+  <text x="{{.MTUX}}" y="143" text-anchor="{{.MTUAnchor}}" fill="{{.Pal.Title}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="600">{{.MTUVal}}</text>
+{{- end}}
+{{- end}}
+  <line x1="20" y1="159" x2="440" y2="159" stroke="{{.Pal.PanelBorder}}" stroke-width="1"/>
+  <text x="20" y="174" fill="{{.Pal.Subtle}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5">{{.FooterLeft}}</text>
+  <text x="440" y="174" text-anchor="end" fill="{{.Pal.Accent}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="600">{{.FooterRight}}</text>
+</svg>

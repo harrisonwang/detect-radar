@@ -1,5 +1,7 @@
 
 
+import type { StackExit } from '../ipv6Check';
+
 export interface CollectorResult<T = unknown> {
   status: 'success' | 'error' | 'unsupported' | 'denied';
   data?: T;
@@ -67,6 +69,9 @@ export interface IPv6LeakData {
   ipv6_address: string | null;
   ipv4_address?: string | null;
   leaked_carrier?: string;
+  /** Client-only stack exits kept in memory for rich verdict rendering; stripped before POST /api/v1/scans */
+  v6_exit?: StackExit | null;
+  v4_exit?: StackExit | null;
 }
 
 export interface LeaksResults {

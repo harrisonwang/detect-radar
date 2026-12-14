@@ -350,8 +350,8 @@
       var pct = Math.max(0, Math.min(100, primary.human_ratio)).toFixed(1);
       lines.push(
         isEN
-          ? 'Human Traffic: ' + pct + '% (30d ASN)'
-          : '人类流量: ' + pct + '%（网段近30天）'
+          ? 'ASN Human Share: ' + pct + '% (30d ASN)'
+          : '网段真人占比: ' + pct + '%（近30天）'
       );
     }
 

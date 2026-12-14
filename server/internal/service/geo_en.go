@@ -1,12 +1,19 @@
 package service
 
 import (
-	"fmt"
 	"strings"
 	"unicode"
 
+	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
 )
+
+func geoScriptLang(lang string) string {
+	if i18n.IsChinese(lang) {
+		return "zh"
+	}
+	return "en"
+}
 
 func trimCNAdminSuffix(s string) string {
 	s = strings.TrimSpace(s)
@@ -63,7 +70,7 @@ func ProjectIPIntel(intel *model.IPIntel, lang string) *model.IPIntel {
 	}
 	cp := cloneIntel(intel)
 
-	if lang == "en" {
+	if !i18n.IsChinese(lang) {
 		if cp.GeoEN != nil {
 			if cp.GeoEN.CountryName != "" {
 				cp.CountryName = cp.GeoEN.CountryName
@@ -134,7 +141,7 @@ func ProjectIPIntel(intel *model.IPIntel, lang string) *model.IPIntel {
 
 func ProjectISP(isp, lang string) string {
 	s := strings.TrimSpace(isp)
-	if s == "" || lang != "en" {
+	if s == "" || i18n.IsChinese(lang) {
 		return s
 	}
 	if mapped := translateCNISPEN(s); mapped != "" {
@@ -150,9 +157,35 @@ func ProjectScanResponse(resp *model.ScanResponse, lang string) *model.ScanRespo
 	if resp == nil {
 		return nil
 	}
+	lang = i18n.Match(lang)
 	cp := *resp
 	cp.ServerData.IPIntel = ProjectIPIntel(resp.ServerData.IPIntel, lang)
-	if lang != "en" {
+
+	if cp.Analysis.Fingerprint.WebGL.MismatchCode != "" {
+		key := "scan.webgl." + cp.Analysis.Fingerprint.WebGL.MismatchCode
+		if i18n.Has(lang, key) {
+			cp.Analysis.Fingerprint.WebGL.MismatchReason = i18n.T(lang, key)
+		}
+	}
+
+	if len(resp.Analysis.Automation.AutomationTraces) > 0 || len(resp.Analysis.Automation.HookedMethods) > 0 {
+		traces := make([]string, 0, len(resp.Analysis.Automation.AutomationTraces)+1)
+		if resp.Analysis.Automation.WebdriverDetected {
+			traces = append(traces, "navigator.webdriver=true")
+		}
+		if len(resp.Analysis.Automation.HookedMethods) > 0 {
+			traces = append(traces, i18n.T(lang, "scan.automation.hooked", "methods", strings.Join(resp.Analysis.Automation.HookedMethods, ",")))
+		}
+		for _, t := range resp.Analysis.Automation.AutomationTraces {
+			if t == "navigator.webdriver=true" || containsCJK(t) {
+				continue
+			}
+			traces = append(traces, t)
+		}
+		cp.Analysis.Automation.AutomationTraces = traces
+	}
+
+	if i18n.IsChinese(lang) {
 		if cat := DefaultCatalog(); cat != nil {
 			if cp.Analysis.Privacy.DNS.ISP != "" {
 				if localized := cat.LocalizeNetwork(cp.Analysis.Privacy.DNS.ISP, "", "zh"); localized != "" {
@@ -176,50 +209,8 @@ func ProjectScanResponse(resp *model.ScanResponse, lang string) *model.ScanRespo
 		return &cp
 	}
 
-	if len(resp.Dimensions) > 0 {
-		dims := make([]model.DimensionScore, len(resp.Dimensions))
-		copy(dims, resp.Dimensions)
-		for i := range dims {
-			switch dims[i].Key {
-			case dimIdentity:
-				dims[i].Label = "Identity"
-			case dimConsistency:
-				dims[i].Label = "Consistency"
-			case dimLeak:
-				dims[i].Label = "DNS/IP Leaks"
-			case dimEnvironment:
-				dims[i].Label = "Fingerprint"
-			}
-		}
-		cp.Dimensions = dims
-	}
-
-	if cp.Analysis.Fingerprint.WebGL.MismatchCode != "" {
-		switch cp.Analysis.Fingerprint.WebGL.MismatchCode {
-		case "apple_d3d_nvidia":
-			cp.Analysis.Fingerprint.WebGL.MismatchReason = "Apple platforms should not report a Direct3D or NVIDIA renderer"
-		case "ios_angle":
-			cp.Analysis.Fingerprint.WebGL.MismatchReason = "iOS should not report a desktop ANGLE renderer"
-		}
-	}
-
-	if len(resp.Analysis.Automation.AutomationTraces) > 0 {
-		traces := make([]string, 0, len(resp.Analysis.Automation.AutomationTraces))
-		for _, t := range resp.Analysis.Automation.AutomationTraces {
-			switch {
-			case strings.HasPrefix(t, "plugins_length=0"):
-				traces = append(traces, "plugins_length=0 (desktop browser reports zero plugins)")
-			case strings.HasPrefix(t, "检测到原生方法被 Hook: "):
-				traces = append(traces, "Native methods appear overridden: "+strings.TrimPrefix(t, "检测到原生方法被 Hook: "))
-			default:
-				traces = append(traces, t)
-			}
-		}
-		cp.Analysis.Automation.AutomationTraces = traces
-	}
-
 	if cp.Analysis.Privacy.DNS.ISP != "" {
-		if mapped := ProjectISP(cp.Analysis.Privacy.DNS.ISP, "en"); mapped != "" {
+		if mapped := ProjectISP(cp.Analysis.Privacy.DNS.ISP, lang); mapped != "" {
 			cp.Analysis.Privacy.DNS.ISP = mapped
 		} else if containsCJK(cp.Analysis.Privacy.DNS.ISP) {
 			cp.Analysis.Privacy.DNS.ISP = ""
@@ -230,7 +221,7 @@ func ProjectScanResponse(resp *model.ScanResponse, lang string) *model.ScanRespo
 		if len(assessmentCopy.Networks) > 0 {
 			nets := make([]string, 0, len(assessmentCopy.Networks))
 			for _, name := range assessmentCopy.Networks {
-				if mapped := ProjectISP(name, "en"); mapped != "" {
+				if mapped := ProjectISP(name, lang); mapped != "" {
 					nets = append(nets, mapped)
 				} else if !containsCJK(name) {
 					nets = append(nets, name)
@@ -241,68 +232,5 @@ func ProjectScanResponse(resp *model.ScanResponse, lang string) *model.ScanRespo
 		cp.Analysis.Privacy.DNS.Assessment = &assessmentCopy
 	}
 
-	if len(resp.Diagnosis) > 0 {
-		diag := make([]model.DiagnosisItem, len(resp.Diagnosis))
-		copy(diag, resp.Diagnosis)
-		a := cp.Analysis
-		intel := cp.ServerData.IPIntel
-		for i := range diag {
-			diag[i].Text = localizeDiagnosisEN(diag[i], a, intel)
-		}
-		cp.Diagnosis = diag
-	}
-
 	return &cp
-}
-
-func localizeDiagnosisEN(item model.DiagnosisItem, a model.ScanAnalysis, intel *model.IPIntel) string {
-	switch item.Code {
-	case "RESIDENTIAL_PASS":
-		return fmt.Sprintf("Exit IP classified as %s (confidence %d)", ipTypeLabelEN(a.Identity.IPType), a.Identity.IPTypeConfidence)
-	case "IP_DATACENTER":
-		return "Exit IP belongs to a datacenter or hosting provider"
-	case "IP_GRAY":
-		return "Exit IP type is unclassified; residential status cannot be confirmed with high confidence"
-	case "IP_PROXY":
-		return "Exit IP is flagged as a proxy, VPN, or Tor node"
-	case "IP_FRAUD":
-		if intel != nil {
-			return fmt.Sprintf("Elevated IP fraud score (%d/100)", intel.FraudScore)
-		}
-		return "Elevated IP fraud score"
-	case "IP_BLACKLIST":
-		return "Exit IP listed on public blocklists: " + strings.Join(a.Identity.BlacklistHits, ", ")
-	case "IP_BLACKLIST_CGNAT":
-		return "Mobile/CGNAT exit IP listed on public blocklists (likely shared pool): " + strings.Join(a.Identity.BlacklistHits, ", ")
-	case "IP_TOR_EXIT":
-		return "Exit IP is a known Tor exit node"
-	case "IP_OPEN_PROXY_PORT":
-		return "Exit IP exposes a known open proxy port"
-	case "IP_PROXY_PORT_WEAK":
-		return "Datacenter exit IP exposes a common HTTP proxy port"
-	case "WEBRTC_LEAK":
-		if a.Privacy.WebRTC.Reason == "reverse-split" {
-			return "WebRTC exposed a proxy or datacenter public IP while this page used a direct ISP exit (reverse split-tunnel)"
-		}
-		return "WebRTC exposed a public IP that differs from your exit IP"
-	case "DNS_LEAK":
-		return "DNS leak detected"
-	case "IPV6_LEAK":
-		return "IPv6 leak detected"
-	case "TZ_MISMATCH":
-		return fmt.Sprintf("Timezone mismatch: browser %s vs. IP %s", a.Consistency.Timezone.Browser, a.Consistency.Timezone.Expected)
-	case "LANG_MISMATCH":
-		return fmt.Sprintf("Language mismatch: browser %s vs. IP country %s", a.Consistency.Language.Browser, a.Consistency.Language.IPCountry)
-	case "WEBGL_MISMATCH":
-		if a.Fingerprint.WebGL.MismatchReason != "" {
-			return "WebGL renderer does not match declared OS: " + a.Fingerprint.WebGL.MismatchReason
-		}
-		return "WebGL renderer does not match declared OS"
-	case "FP_HOOKED":
-		return "Native fingerprint APIs appear overridden"
-	case "AUTOMATION_DETECTED":
-		return "Browser automation flag detected (navigator.webdriver)"
-	default:
-		return item.Text
-	}
 }

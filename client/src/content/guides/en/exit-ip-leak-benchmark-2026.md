@@ -30,7 +30,7 @@ All figures below are **aggregated at the category or ASN level**; individual vi
 
 ## 1. Headline Numbers (22,909 Scans)
 
-- **Strict-mode composite score**: mean **68.5 / 100**, median **70 / 100** (risk levels: `safe` 20.7%, `low` 30.8%, `medium` 29.2%, `high` 14.9%, `critical` 4.3%).
+- **Legacy v1 composite score (recorded during the Jul–Dec 2026 window)**: mean **68.5 / 100**, median **70 / 100** (legacy risk tiers: `safe` 20.7%, `low` 30.8%, `medium` 29.2%, `high` 14.9%, `critical` 4.3%; now superseded live by [SS–D 4-quadrant pure-color grading](/en/guides/understanding-score-and-modes/)).
 - **Error prevalence**: **71.7%** (15,800 / 22,025) triggered at least one hard error; **83.3%** (18,349 / 22,025) triggered at least one warning or error.
 - **Exit network split**: **51.6%** Hosting / Datacenter (11,812), **34.2%** ISP / Access network (7,833), and **14.2%** Unclassified / Gray (3,264).
 - **Top observed exit countries**: US (36.8%), CN (20.1%), JP (14.5%), SG (10.5%), HK (7.2%), TW (3.5%), KR (1.7%), DE (0.9%), GB (0.7%).
@@ -47,7 +47,7 @@ Both the full 5-month dataset (`n = 22,025`) and the latest Policy v3 window (`n
 | `LANG_MISMATCH` (Browser locale) | 30.0% | 36.7% | [Align browser language](/en/guides/timezone-language-mismatch/) |
 | `WEBRTC_LEAK` (Public ICE mismatch) | 16.8% | 14.8% | [Fix WebRTC leaks](/en/guides/fix-webrtc-leak/) & verify on [WebRTC Leak Test](/en/webrtc-leak-test/) |
 | `IP_BLACKLIST` (Public DNSBL hit) | 12.1% | 10.2% | [Troubleshoot blocklist hits](/en/guides/datacenter-vs-residential-ip/#blacklist) |
-| `IP_GRAY` (Unclassified range) | 10.0% | 10.3% | Informational in Daily mode |
+| `IP_GRAY` (Unclassified range) | 10.0% | 10.3% | Exempt in Daily mode |
 | `IPV6_LEAK` (Dual-stack ISP bypass) | 4.6% | 4.3% | [Fix IPv6 leaks](/en/guides/fix-ipv6-leak/) & verify on [IPv6 Leak Test](/en/ipv6-leak-test/) |
 | `IP_PROXY` / `AUTOMATION_DETECTED` | 3.2% / 0.8% | 2.2% / 0.3% | Audit proxy flags or remove automation drivers |
 

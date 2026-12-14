@@ -1,4 +1,4 @@
-import { getMessages, joinList, type Locale } from '../i18n';
+import { getLocaleConfig, getMessages, joinList, type Locale } from '../i18n';
 import { ApiError, assessWebRTCCandidates, getBrowserExit } from './api';
 import {
   gatherRTCCandidates,
@@ -95,8 +95,6 @@ export function getWebrtcStatus(locale: Locale = 'zh-CN'): Record<
     unknown: { title: s.unknown, color: 'var(--unknown)', soft: 'var(--unknown-soft)' },
   };
 }
-
-export const webrtcStatus = getWebrtcStatus('zh-CN');
 
 export function localScopeLabel(scope?: RTCLocalScope, locale: Locale = 'zh-CN'): string {
   const s = getMessages(locale).webrtc.scopes;
@@ -431,7 +429,7 @@ function formatIPDiff(
   const parts: string[] = [];
   if (added.length) parts.push(c.added(joinList(added, locale)));
   if (removed.length) parts.push(c.removed(joinList(removed, locale)));
-  return parts.length ? parts.join(locale === 'en' ? '; ' : '；') : fallbackEmpty;
+  return parts.length ? parts.join(getLocaleConfig(locale).semicolonSeparator) : fallbackEmpty;
 }
 
 export function compareWebRTC(

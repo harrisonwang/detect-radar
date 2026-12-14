@@ -1,11 +1,12 @@
-import type { Locale } from './types';
+import { DEFAULT_LOCALE, getLocaleConfig, isChineseLocale, type Locale } from './registry';
+import { getMessages } from './catalog';
 
 const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三'];
 
-export function countryName(code: string, locale: Locale = 'zh-CN'): string {
+export function countryName(code: string, locale: Locale = DEFAULT_LOCALE): string {
   const upper = (code || '').trim().toUpperCase();
-  if (!upper) return locale === 'en' ? 'Unknown' : '地区未知';
-  if (locale === 'zh-CN') {
+  if (!upper) return getMessages(locale).common.regionUnknown;
+  if (isChineseLocale(locale)) {
     if (upper === 'HK') return '中国香港';
     if (upper === 'MO') return '中国澳门';
     if (upper === 'TW') return '中国台湾';
@@ -17,28 +18,47 @@ export function countryName(code: string, locale: Locale = 'zh-CN'): string {
   }
 }
 
-export function languageName(code: string, locale: Locale = 'zh-CN'): string {
+export function languageName(code: string, locale: Locale = DEFAULT_LOCALE): string {
   const raw = (code || '').trim();
-  if (!raw) return locale === 'en' ? 'Unknown' : '未知';
+  if (!raw) return getMessages(locale).common.unknown;
   const lower = raw.toLowerCase();
-  if (locale === 'zh-CN') {
+  if (isChineseLocale(locale)) {
     if (lower === 'zh' || lower === 'zh-cn' || lower === 'zh-sg' || lower === 'zh-hans') return '简体中文';
     if (lower === 'zh-tw' || lower === 'zh-hk' || lower === 'zh-mo' || lower === 'zh-hant') return '繁体中文';
   }
   try {
     const dn = new Intl.DisplayNames([locale], { type: 'language' });
-    return dn.of(raw) || dn.of(lower.split('-')[0]) || raw;
+    const parts = lower.split('-');
+    const primaryRegion: Record<string, string> = {
+      ja: 'jp',
+      ko: 'kr',
+      fr: 'fr',
+      de: 'de',
+      it: 'it',
+      ru: 'ru',
+      th: 'th',
+      vi: 'vn',
+      id: 'id',
+      nl: 'nl',
+      pl: 'pl',
+      tr: 'tr',
+    };
+    if (parts.length === 2 && primaryRegion[parts[0]] === parts[1]) {
+      return dn.of(parts[0]) || raw;
+    }
+    return dn.of(raw) || dn.of(parts[0]) || raw;
   } catch {
     return raw;
   }
 }
 
 function offsetToZone(mins: number, locale: Locale): string {
-  if (mins === 0) return locale === 'en' ? 'UTC' : '零时区';
+  const cfg = getLocaleConfig(locale);
+  if (mins === 0) return getMessages(locale).common.utcZone;
   const abs = Math.abs(mins);
   const h = Math.floor(abs / 60);
   const m = abs % 60;
-  if (locale === 'en') {
+  if (!cfg.usesChineseTimezoneNames) {
     const sign = mins > 0 ? '+' : '-';
     return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${String(m).padStart(2, '0')}`;
   }
@@ -47,9 +67,10 @@ function offsetToZone(mins: number, locale: Locale): string {
   return m === 0 ? `${dir}${hz}区` : `${dir}${hz}区${m}分`;
 }
 
-export function formatTimezoneZone(tz: string, locale: Locale = 'zh-CN'): string {
-  if (!tz || tz === 'unknown' || tz === '-') return locale === 'en' ? 'Unknown' : '未知';
-  if (tz === 'UTC' || tz === 'GMT' || tz === 'Z') return locale === 'en' ? 'UTC' : '零时区';
+export function formatTimezoneZone(tz: string, locale: Locale = DEFAULT_LOCALE): string {
+  const common = getMessages(locale).common;
+  if (!tz || tz === 'unknown' || tz === '-') return common.unknown;
+  if (tz === 'UTC' || tz === 'GMT' || tz === 'Z') return common.utcZone;
   const m = tz.match(/^([+-])(\d{2}):?(\d{2})$/);
   if (m) {
     const mins = (parseInt(m[2], 10) * 60 + parseInt(m[3], 10)) * (m[1] === '-' ? -1 : 1);
@@ -75,6 +96,6 @@ export function formatTimezoneZone(tz: string, locale: Locale = 'zh-CN'): string
   return tz;
 }
 
-export function joinList(items: string[], locale: Locale = 'zh-CN'): string {
-  return items.filter(Boolean).join(locale === 'en' ? ', ' : '、');
+export function joinList(items: string[], locale: Locale = DEFAULT_LOCALE): string {
+  return items.filter(Boolean).join(getLocaleConfig(locale).listSeparator);
 }

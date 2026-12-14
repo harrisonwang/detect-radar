@@ -37,10 +37,9 @@ func (s *ConsistencyService) checkTimezone(browserTZ, ipTZ string) model.Timezon
 	iOff, iOK := tzOffsetMinutes(ipTZ)
 	if bOK && iOK {
 		return model.TimezoneCheck{
-			Passed:      bOff == iOff,
-			Browser:     browserTZ,
-			Expected:    ipTZ,
-			OffsetHours: (bOff - iOff) / 60,
+			Passed:   bOff == iOff,
+			Browser:  browserTZ,
+			Expected: ipTZ,
 		}
 	}
 

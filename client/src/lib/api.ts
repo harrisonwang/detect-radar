@@ -1,5 +1,4 @@
-import { detectClientLocale } from '../i18n/routing';
-import { apiLang, type Locale } from '../i18n/types';
+import { apiLang, detectClientLocale, getMessages, type Locale } from '../i18n';
 import type {
   ScanRequest,
   ScanResponse,
@@ -72,11 +71,7 @@ async function request<T>(
   } catch (err) {
     if (err instanceof ApiError) throw err;
     if ((err as Error)?.name === 'AbortError') {
-      const msg =
-        effectiveLocale === 'en'
-          ? `Request timed out (>${timeoutMs}ms)`
-          : `请求超时 (>${timeoutMs}ms)`;
-      throw new ApiError(0, msg, url);
+      throw new ApiError(0, getMessages(effectiveLocale).common.requestTimedOut(timeoutMs), url);
     }
     throw new ApiError(0, (err as Error)?.message ?? 'network error', url);
   } finally {

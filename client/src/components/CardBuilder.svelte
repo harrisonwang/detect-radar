@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getMessages, type Locale } from '../i18n';
+  import { apiLang, getMessages, localePath, type Locale } from '../i18n';
   import { trackEvent } from '../lib/analytics';
   import Icon from './Icon.svelte';
 
@@ -19,7 +19,7 @@
 
   let theme = $state<CardTheme>('dark');
   let style = $state<CardStyle>('card');
-  let cardLang = $state<CardLang>(locale === 'en' ? 'en' : 'zh');
+  let cardLang = $state<CardLang>(apiLang(locale) === 'en' ? 'en' : 'zh');
   let mask = $state(false);
   let showRadar = $state(true);
   let showMtu = $state(true);
@@ -41,8 +41,9 @@
 
   let svgPublicUrl = $derived(`${SITE_ORIGIN}/api/v1/card.svg?${queryString}`);
   let previewSrc = $derived(`/api/v1/card.svg?${queryString}${previewNonce > 0 ? `&_=${previewNonce}` : ''}`);
-  let landingUrl = $derived(cardLang === 'en' ? `${SITE_ORIGIN}/en/` : `${SITE_ORIGIN}/`);
-  let altText = $derived(cardLang === 'en' ? 'DetectRadar live exit IP card' : 'DetectRadar 实时出口 IP 卡片');
+  let cardLocale = $derived<Locale>(cardLang === 'en' ? 'en' : 'zh-CN');
+  let landingUrl = $derived(`${SITE_ORIGIN}${localePath('/', cardLocale)}`);
+  let altText = $derived(getMessages(cardLocale).seo.card.altText);
 
   let snippet = $derived.by(() => {
     switch (activeTab) {

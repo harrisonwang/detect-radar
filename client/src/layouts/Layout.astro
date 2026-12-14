@@ -1,7 +1,14 @@
 ---
 import '../styles/global.css';
 import type { FAQItem } from '../lib/seoContent';
-import { getAlternates, getMessages, type Locale } from '../i18n';
+import {
+	LOCALE_CONFIGS,
+	SUPPORTED_LOCALES,
+	getAlternates,
+	getLocaleConfig,
+	getMessages,
+	type Locale,
+} from '../i18n';
 
 interface Alternate {
 	hreflang: string;
@@ -43,7 +50,7 @@ interface Props {
 	applicationCategory?: string;
 	featureList?: readonly string[];
 	software?: SoftwareMeta;
-	faqs?: FAQItem[];
+	faqs?: readonly FAQItem[];
 	breadcrumbs?: BreadcrumbItem[];
 	collectionItems?: CollectionItem[];
 	datePublished?: string;
@@ -51,13 +58,14 @@ interface Props {
 }
 
 const locale: Locale = Astro.props.locale ?? 'zh-CN';
+const localeCfg = getLocaleConfig(locale);
 const m = getMessages(locale);
 
 const {
 	title,
 	description = m.seo.defaultDescription,
 	canonical,
-	ogImage = locale === 'en' ? '/og-default-en.png' : '/og-default.png',
+	ogImage = localeCfg.defaultOgImage,
 	noindex = false,
 	alternates,
 	pageType = 'static',
@@ -73,15 +81,20 @@ const {
 } = Astro.props;
 
 const BRAND = 'DetectRadar';
-const fullTitle = !title || title === BRAND ? m.seo.defaultTitle : `${title}${m.seo.titleSep}${BRAND}`;
+const brandAlt =
+	localeCfg.brandAlternateNames.length > 0 ? { alternateName: [...localeCfg.brandAlternateNames] } : {};
+const fullTitle =
+	!title || title === BRAND
+		? m.seo.defaultTitle
+		: `${title}${m.seo.titleSep}${localeCfg.brandTitleSuffix}`;
 
 const site = Astro.site ?? new URL('https://detectradar.com');
 const canonicalPath = canonical ?? Astro.url.pathname;
 const canonicalURL = new URL(canonicalPath, site);
 const resolvedAlternates = alternates ?? getAlternates(canonicalPath);
 const ogImageURL = ogImage ? new URL(ogImage, site) : undefined;
-const ogLocale = locale === 'en' ? 'en_US' : 'zh_CN';
-const altOgLocale = locale === 'en' ? 'zh_CN' : 'en_US';
+const ogLocale = localeCfg.ogLocale;
+const altOgLocales = SUPPORTED_LOCALES.filter((code) => code !== locale).map((code) => LOCALE_CONFIGS[code].ogLocale);
 
 const ld = (o: Record<string, unknown>) => JSON.stringify(o).replace(/</g, '\\u003c');
 
@@ -98,6 +111,7 @@ const graphNodes: Record<string, unknown>[] = [
 		'@type': 'Organization',
 		'@id': orgId,
 		name: BRAND,
+		...brandAlt,
 		url: site.origin,
 		logo: {
 			'@type': 'ImageObject',
@@ -111,8 +125,9 @@ const graphNodes: Record<string, unknown>[] = [
 		'@type': 'WebSite',
 		'@id': websiteId,
 		name: BRAND,
+		...brandAlt,
 		url: site.origin,
-		inLanguage: ['zh', 'en'],
+		inLanguage: SUPPORTED_LOCALES.map((code) => LOCALE_CONFIGS[code].hreflang),
 		publisher: { '@id': orgId },
 	},
 	{
@@ -154,6 +169,7 @@ if (pageType === 'home' || pageType === 'tool') {
 		'@type': 'WebApplication',
 		'@id': appId,
 		name: appName ?? (title ? `${BRAND} ${title}` : BRAND),
+		...brandAlt,
 		url: canonicalURL.href,
 		applicationCategory: applicationCategory ?? 'SecurityApplication',
 		operatingSystem: 'Any (Web browser)',
@@ -161,7 +177,7 @@ if (pageType === 'home' || pageType === 'tool') {
 		isAccessibleForFree: true,
 		inLanguage: locale,
 		license: 'https://opensource.org/licenses/MIT',
-		screenshot: (ogImageURL ?? new URL(locale === 'en' ? '/og-default-en.png' : '/og-default.png', site)).href,
+		screenshot: (ogImageURL ?? new URL(localeCfg.defaultOgImage, site)).href,
 		publisher: { '@id': orgId },
 		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 		description,
@@ -263,12 +279,13 @@ const menuCloseLabel = m.nav.closeMenu;
 		<link rel="canonical" href={canonicalURL.href} />
 		{resolvedAlternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={new URL(a.href, site).href} />)}
 		<link rel="alternate" type="text/plain" href="/llms.txt" title="LLM & Agent Documentation" />
-		{locale === 'en' && <link rel="alternate" type="text/plain" href="/en/llms-full.txt" title="LLM & Agent Documentation (English)" />}
+		<link rel="alternate" type="text/plain" href={localeCfg.llmsFullPath} title={localeCfg.llmsFullTitle} />
+		<link rel="alternate" type="text/markdown" href={localeCfg.skillPath} title={localeCfg.skillTitle} />
 
 		<meta property="og:type" content={pageType === 'article' ? 'article' : 'website'} />
 		<meta property="og:site_name" content="DetectRadar" />
 		<meta property="og:locale" content={ogLocale} />
-		<meta property="og:locale:alternate" content={altOgLocale} />
+		{altOgLocales.map((alt) => <meta property="og:locale:alternate" content={alt} />)}
 		<meta property="og:title" content={fullTitle} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonicalURL.href} />

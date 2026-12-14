@@ -1,4 +1,5 @@
 import { countryName, getMessages, joinList, type Locale } from '../i18n';
+import { detectGreaterChinaCode } from './geoRegion';
 import { canonicalIP } from './ip';
 import type { DNSExit, DNSVerdict, IPIntel, IPUsageKind } from './types';
 
@@ -13,8 +14,6 @@ export function getDnsStatus(locale: Locale = 'zh-CN') {
     unobserved: { title: s.unobserved, color: 'var(--unknown)', soft: 'var(--unknown-soft)' },
   };
 }
-
-export const dnsStatus = getDnsStatus('zh-CN');
 
 export function dnsRegion(code: string, locale: Locale = 'zh-CN'): string {
   const m = getMessages(locale);
@@ -145,17 +144,23 @@ function formatASN(raw: string | undefined): string | undefined {
 export function normalizeGeoBucket(info: Pick<IPIntel, 'country' | 'region' | 'country_name' | 'city'>): string {
   const code = (info.country ?? '').trim().toUpperCase();
   if (code === 'CN') {
-    const haystack = [info.region, info.country_name, info.city].filter(Boolean).join(' ');
-    if (/香港|hong\s*kong/i.test(haystack)) return 'HK';
-    if (/澳门|澳門|macau|macao/i.test(haystack)) return 'MO';
-    if (/台湾|臺灣|taiwan/i.test(haystack)) return 'TW';
+    return detectGreaterChinaCode(info.region, info.country_name, info.city);
   }
   return code;
 }
 
 export function browserExit(info: IPIntel): DNSExit {
   let type: DNSExit['type'];
-  if (info.is_vpn || info.is_proxy || info.is_tor) type = 'proxy';
+  if (
+    info.is_vpn ||
+    info.is_proxy ||
+    info.is_residential_proxy ||
+    info.is_tor ||
+    info.is_relay ||
+    info.is_anonymous
+  ) {
+    type = 'proxy';
+  }
   else if (info.is_mobile) type = info.is_hosting ? 'hosting' : 'access';
   else if (info.is_hosting || ['hosting', 'datacenter'].includes(info.usage_type_raw || info.usage_type)) type = 'hosting';
   else if (

@@ -80,12 +80,6 @@ config.yaml
 /server/detect-radar
 /docs/
 testdata/
-
-*_test.go
-!crawler/**/*_test.go
-!server/internal/model/ipintel_test.go
-!server/internal/handler/contract_test.go
-!server/internal/service/helpers_test.go
 server/scripts/
 
 # Swift / macOS

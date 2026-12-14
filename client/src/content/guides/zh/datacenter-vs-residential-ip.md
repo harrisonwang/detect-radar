@@ -3,7 +3,7 @@ guideSlug: "datacenter-vs-residential-ip"
 title: "机房、ISP 与住宅 IP 怎么区分？为何多站结果不同"
 h1: "机房 IP、ISP 与住宅 IP 怎么区分？为什么不同检测站结果不一样"
 description: "拆解数据中心、ISP 与住宅 IP 的判定依据，说明独享 VPS 为何仍算机房、不同检测站结果差异的成因，以及共享人数为何无法被外部测出。"
-tldr: "没有任何外部网站能数出一个 IP 被多少人共用。真正可客观核验的是三件事：出口归属是机房还是接入网、所属 ASN 近 30 天人类流量占比、以及是否命中公开黑名单。"
+tldr: "没有任何外部网站能数出一个 IP 被多少人共用。真正可客观核验的是三件事：出口归属是机房还是接入网、所属 ASN 近 30 天网段真人占比、以及是否命中公开黑名单。"
 summary: "回答高频困惑：独享 VPS 为什么仍是机房？为什么不同网站把同一个 IP 测出相反结论？共享人数到底能不能测？"
 category: "ip"
 categoryLabel: "出口 IP 归属"
@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 3
 ogImage: "/og-default.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-06"
+dateModified: "2026-12-14"
 toolHref: "/"
 toolLabel: "查看当前出口 IP 类型"
 relatedSlugs:
@@ -32,7 +32,7 @@ relatedSlugs:
 
 “独享使用”与“住宅宽带属性”是两个概念。即便一台服务器只有你一个人使用，只要 IP 属于 AWS、Google Cloud、Oracle、DigitalOcean、DMIT 或搬瓦工（IT7）等云商与 IDC 机房，其 ASN 登记和路由属性就属于数据中心。
 
-如果平时只是正常使用干净的独享 VPS，在首页切到 **日常模式** 即可仅作展示不扣分（详见 [分数与模式说明](/guides/understanding-score-and-modes/)）。
+如果平时只是正常使用干净的独享 VPS，在首页切到 **日常模式** 即可将其转为外圈提示不降级（详见 [SS–D 评级与模式说明](/guides/understanding-score-and-modes/)）。
 
 ## “万人骑”共享人数真的能测出来吗？
 
@@ -43,7 +43,7 @@ DetectRadar 不提供虚构的共享人数，只呈现三项可溯源的客观�
 | 信号 | 实际核对内容 | 能说明什么 / 不能说明什么 |
 | --- | --- | --- |
 | **出口类型与 ASN** | 云厂商 CIDR、全球接入网 ASN、BGP 路由与 rDNS | 区分托管机房与普通接入网；无法证明机房 IP 是否独享 |
-| **Cloudflare Radar 人类流量** | 所属 ASN 近 30 天全局 HTTP 人类流量占比 | 反映整个 ASN 网段的自动化比例（机房 ASN 通常偏低）；非单 IP 评分 |
+| **网段真人占比（Cloudflare Radar）** | 所属 ASN 近 30 天全局 HTTP 人类流量占比 | 反映整个 ASN 网段的自动化比例（机房 ASN 低于 10% 时在严格模式标为低真人网段）；非单 IP 评分 |
 | **公开黑名单与 Tor 列表** | Spamhaus、SpamCop、Barracuda、DroneBL 与 Tor 出口列表 | 反映该 IP 近期是否被公开列为滥用源或已知 Tor 出口 |
 
 <h2 id="blacklist">出口 IP 命中公开黑名单怎么办？</h2>
@@ -54,4 +54,4 @@ DetectRadar 不提供虚构的共享人数，只呈现三项可溯源的客观�
 2. **共享代理节点**：说明当前出口存在公开滥用记录，建议切换节点或地区后回到 [首页](/) 重测；需要横向对比多个候选节点时，可打开首页的 **节点对比** 给节点添加备注、固定基准，并排查看 IP 类型、欺诈评分、黑名单、泄露状态、延迟与估算 MTU 差异（仅保存在当前浏览器本地）。
 3. **自建固定 IP 服务器**：先排查主机是否误开了无鉴权代理端口或存在异常发信。由于部分商业段可能继承了前任租户的历史污染，联系机房更换 IP 通常比逐一走黑名单申诉更快（注：DetectRadar 已过滤仅针对动态家宽的 Spamhaus PBL 列表，减少正常宽带误报）。
 
-出口显示住宅/ISP、未命中黑名单且网段人类流量较高，仅表示本次观测未见明显异常，不代表任何第三方平台的风控结论。如需参考 AWS、DMIT、搬瓦工、Oracle、AT&T、HiNet 等热门 ASN 的真实对照数据，可查看 [2026 出口 IP 与代理泄露实测报告（22,909 次扫描）](/guides/exit-ip-leak-benchmark-2026/)。
+出口显示住宅/ISP、未命中黑名单且网段真人占比较高，仅表示本次观测未见明显异常，不代表任何第三方平台的风控结论。如需参考 AWS、DMIT、搬瓦工、Oracle、AT&T、HiNet 等热门 ASN 的真实对照数据，可查看 [2026 出口 IP 与代理泄露实测报告（22,909 次扫描）](/guides/exit-ip-leak-benchmark-2026/)。

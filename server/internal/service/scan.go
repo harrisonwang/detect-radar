@@ -64,20 +64,30 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 		err   error
 		rep   *model.ReputationResult
 	)
-	var wg sync.WaitGroup
-	if s.reputation != nil {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			repCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
-			defer cancel()
-			rep = s.reputation.Check(repCtx, clientIP)
-		}()
-	}
-	intel, err = s.ipIntel.Lookup(ctx, clientIP, LookupOptions{RadarWait: 1000 * time.Millisecond})
-	wg.Wait()
-	if err != nil || intel == nil {
-		intel = &model.IPIntel{IP: clientIP}
+	if util.IsPrivateIP(clientIP) {
+		intel = &model.IPIntel{
+			IP:        clientIP,
+			Country:   "LOCAL",
+			UsageType: model.UsageTypePrivate,
+			Source:    "local",
+			Tier:      "L1",
+		}
+	} else {
+		var wg sync.WaitGroup
+		if s.reputation != nil {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				repCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+				defer cancel()
+				rep = s.reputation.Check(repCtx, clientIP)
+			}()
+		}
+		intel, err = s.ipIntel.Lookup(ctx, clientIP, LookupOptions{RadarWait: 1000 * time.Millisecond})
+		wg.Wait()
+		if err != nil || intel == nil {
+			intel = &model.IPIntel{IP: clientIP}
+		}
 	}
 
 	scenario := NormalizeScenario(req.Scenario)
@@ -96,11 +106,7 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 
 	if rep != nil {
 		resp.Analysis.Identity.BlacklistHits = rep.BlacklistSources
-		resp.Analysis.Identity.OpenPorts = rep.OpenPorts
-		resp.Analysis.Identity.OpenProxyPort = rep.OpenProxyPort
-		resp.Analysis.Identity.WeakProxyPort = rep.WeakProxyPort
 		resp.Analysis.Identity.IsTorExit = rep.IsTorExit
-		resp.Analysis.Identity.ExposureTags = rep.ExposureTags
 	}
 
 	resp.Analysis.Consistency = s.consistency.Evaluate(browserFrom(req), intel)
@@ -137,7 +143,7 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 	}
 	resp.Analysis.RTT = deriveRTTWithMeta(clientRTT, tcpRTT, tcpRTTVar, serverTCPMinMS, effectiveMeta, intel, s.rttCoords)
 
-	resp.Score, resp.RiskLevel, resp.Diagnosis, resp.Dimensions = scoreForScenario(resp.Analysis, intel, scenario)
+	resp.Grade, resp.Diagnosis = gradeForScenario(resp.Analysis, intel, scenario)
 
 	resp.ProcessedAt = time.Now().UTC().Format(time.RFC3339)
 	resp.ProcessingTimeMs = time.Since(start).Milliseconds()
@@ -184,7 +190,7 @@ func (s *ScanService) GetWithScenario(scanID, rawScenario string) (*model.ScanRe
 		return &cp, true
 	}
 	cp.Scenario = target
-	cp.Score, cp.RiskLevel, cp.Diagnosis, cp.Dimensions = scoreForScenario(cp.Analysis, cp.ServerData.IPIntel, target)
+	cp.Grade, cp.Diagnosis = gradeForScenario(cp.Analysis, cp.ServerData.IPIntel, target)
 	return &cp, true
 }
 
@@ -269,7 +275,7 @@ func rescoreDNSStatus(previous *model.ScanResponse, dns model.PrivacyDNS) *model
 	resp.Scenario = NormalizeScenario(previous.Scenario)
 	resp.Analysis.Privacy.DNS = dns
 	resp.Analysis.Privacy.OverallStatus = privacyOverallStatus(resp.Analysis.Privacy)
-	resp.Score, resp.RiskLevel, resp.Diagnosis, resp.Dimensions = scoreForScenario(resp.Analysis, resp.ServerData.IPIntel, resp.Scenario)
+	resp.Grade, resp.Diagnosis = gradeForScenario(resp.Analysis, resp.ServerData.IPIntel, resp.Scenario)
 	return &resp
 }
 
@@ -317,6 +323,7 @@ func buildIdentity(intel *model.IPIntel) model.IdentityAnalysis {
 	ia := model.IdentityAnalysis{
 		IPTypeConfidence: intel.Confidence,
 		FraudScore:       intel.FraudScore,
+		FraudScoreKnown:  intel.FraudScoreKnown || intel.FraudScore > 0,
 		IsProxy:          intel.IsProxy,
 		IsVPN:            intel.IsVPN,
 		IsTor:            intel.IsTor,
@@ -375,25 +382,27 @@ func buildPrivacy(req *model.ScanRequest, exitIP string, intel *model.IPIntel) m
 
 	exitHasProxyRisk := intel != nil && (intel.HasProxy() || intel.IsHosting || intel.InferUsageType() == "hosting")
 
-	if w := req.Leaks.WebRTC; w != nil && w.Data != nil {
-		canonicalExit := util.CanonicalIP(exitIP)
-		var extra []string
-		for _, rawIP := range w.Data.PublicIPs {
-			ip := util.CanonicalIP(rawIP)
-			if ip == "" || sameIPOrV6Prefix64(ip, canonicalExit) {
-				continue
-			}
-			extra = append(extra, ip)
-		}
-		switch {
-		case len(extra) > 0 && exitHasProxyRisk:
-			pa.WebRTC = model.PrivacyWebRTC{Status: "danger", LeakedIPs: extra, MatchesExitIP: false}
-		case len(extra) > 0:
-			pa.WebRTC = model.PrivacyWebRTC{Status: "warning", LeakedIPs: extra, MatchesExitIP: true}
-		case len(w.Data.LocalIPs) > 0 && len(w.Data.PublicIPs) == 0:
+	if w := req.Leaks.WebRTC; w != nil {
+		if w.Status == "error" || w.Status == "timeout" {
 			pa.WebRTC = model.PrivacyWebRTC{Status: "warning", LeakedIPs: []string{}, MatchesExitIP: true}
-		default:
-			pa.WebRTC = model.PrivacyWebRTC{Status: "safe", LeakedIPs: []string{}, MatchesExitIP: true}
+		} else if w.Data != nil {
+			canonicalExit := util.CanonicalIP(exitIP)
+			var extra []string
+			for _, rawIP := range w.Data.PublicIPs {
+				ip := util.CanonicalIP(rawIP)
+				if ip == "" || sameIPOrV6Prefix64(ip, canonicalExit) {
+					continue
+				}
+				extra = append(extra, ip)
+			}
+			switch {
+			case len(extra) > 0 && exitHasProxyRisk:
+				pa.WebRTC = model.PrivacyWebRTC{Status: "danger", LeakedIPs: extra, MatchesExitIP: false}
+			case len(extra) > 0:
+				pa.WebRTC = model.PrivacyWebRTC{Status: "warning", LeakedIPs: extra, MatchesExitIP: true}
+			default:
+				pa.WebRTC = model.PrivacyWebRTC{Status: "safe", LeakedIPs: []string{}, MatchesExitIP: true}
+			}
 		}
 	}
 
@@ -423,18 +432,7 @@ func buildPrivacy(req *model.ScanRequest, exitIP string, intel *model.IPIntel) m
 }
 
 func isMainlandCN(intel *model.IPIntel) bool {
-	if intel == nil || !strings.EqualFold(strings.TrimSpace(intel.Country), "CN") {
-		return false
-	}
-	for _, field := range []string{intel.Region, intel.CountryName, intel.City} {
-		lower := strings.ToLower(field)
-		for _, token := range []string{"香港", "澳门", "澳門", "台湾", "臺灣", "hong kong", "macau", "macao", "taiwan"} {
-			if strings.Contains(lower, token) {
-				return false
-			}
-		}
-	}
-	return true
+	return geoBucket(intel) == "CN"
 }
 
 func (s *ScanService) refineWebRTCPrivacy(
@@ -630,15 +628,6 @@ func buildAutomation(req *model.ScanRequest) model.AutomationAnalysis {
 	if nav.Data.Webdriver != nil && *nav.Data.Webdriver {
 		aa.WebdriverDetected = true
 		aa.AutomationTraces = append(aa.AutomationTraces, "navigator.webdriver=true")
-	}
-
-	mobile := false
-	if ua := req.Environment.UserAgentData; ua != nil && ua.Data != nil {
-		mobile = ua.Data.Mobile
-	}
-	if nav.Data.PluginsLength == 0 && !mobile {
-		aa.NoDesktopPlugins = true
-		aa.AutomationTraces = append(aa.AutomationTraces, "plugins_length=0 (桌面浏览器无插件，可疑)")
 	}
 
 	if req.FPJSAudit != nil && req.FPJSAudit.Hook.Status == "DANGER" {

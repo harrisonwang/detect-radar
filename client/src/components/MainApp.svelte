@@ -14,16 +14,24 @@
   import ShareImageModal from './report/ShareImageModal.svelte';
 
   import { getMessages, type Locale } from '../i18n';
-  import { collectFingerprints } from '../lib/collectors/fingerprint';
-  import { collectEnvironment } from '../lib/collectors/environment';
-  import { collectLeaks, collectDNSLeak } from '../lib/collectors/leaks';
-  import { collectRTT } from '../lib/collectors/network/rtt';
-  import { collectFingerprintAudit } from '../lib/collectors/fingerprintAudit';
-  import type { AllCollectorResults } from '../lib/collectors/types';
+  import { collectDNSLeak } from '../lib/collectors/leaks';
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { buildReport, type ReportModel, type IdentityReadout } from '../lib/report';
+  import { createCompareController } from '../lib/compareController.svelte';
+  import { buildReport, type ReportModel } from '../lib/report';
+  import {
+    ALL_DIMENSIONS,
+    buildScanRequest,
+    collectScanSignals,
+    createEmptyIdentity,
+    friendlyScanError,
+    STAGE_ORDER,
+    type DimensionKey,
+    type ScanSignals,
+    type ScanStage,
+  } from '../lib/scanOrchestrator';
+  import { createShareController } from '../lib/shareController.svelte';
   import {
     buildSnapshot,
     clearScanHistory,
@@ -36,20 +44,14 @@
     upsertScanSnapshot,
     type ScanSnapshot,
   } from '../lib/scanHistory';
-  import type { ShareCardLayout } from '../lib/shareCard';
+  import type { ShareCardLayout } from '../lib/shareCards/home';
+  import { isMobileOrInAppBrowser } from '../lib/shareImage';
   import {
-    buildShareFilename,
-    deliverShareImage,
-    isMobileOrInAppBrowser,
-    type ShareImagePreview,
-  } from '../lib/shareImage';
-  import {
-    copyShareText,
     formatHomeForumBBCode,
     formatHomeForumMarkdown,
     formatHomeShareText,
   } from '../lib/shareSummary';
-  import type { CompareSession, CompareUIStatus, DNSLeakTestResponse, ScanRequest, ScanScenario } from '../lib/types';
+  import type { DNSLeakTestResponse, RadarChannelKey, ScanResponse, ScanScenario } from '../lib/types';
 
   interface Props {
     locale?: Locale;
@@ -57,47 +59,12 @@
   let { locale = 'zh-CN' }: Props = $props();
 
   let m = $derived(getMessages(locale));
-
-  interface ScanSignals {
-    collectors: AllCollectorResults;
-    fpjs: Awaited<ReturnType<typeof collectFingerprintAudit>>;
-  }
-
-  let emptyIdentity = $derived<IdentityReadout>({
-    ip: '',
-    masked: '···.···.···.···',
-    geo: '—',
-    countryCode: '',
-    asn: '—',
-    org: '—',
-    ipType: 'unknown',
-    status: 'loading',
-    usageLabel: m.common.scanning,
-    state: 'unknown',
-    flags: [],
-    fraudScore: 0,
-    blacklist: [],
-    openPorts: [],
-    exposure: [],
-    present: false,
-  });
+  let emptyIdentity = $derived(createEmptyIdentity(locale));
 
   const SCENARIO_KEY = 'detectradar:scenario';
 
-  type ScanStage = 'identity' | 'consistency' | 'leak' | 'environment' | 'analysis' | 'complete';
-  type DimensionKey = Exclude<ScanStage, 'analysis' | 'complete'>;
-  const STAGE_ORDER: ScanStage[] = ['identity', 'consistency', 'leak', 'environment', 'analysis'];
-
-  let placeholderGroups = $derived([
-    { key: 'identity' as const, label: m.home.groups.identity, score: 0, state: 'unknown' as const, passed: 0, total: 1 },
-    { key: 'consistency' as const, label: m.home.groups.consistency, score: 0, state: 'unknown' as const, passed: 0, total: 1 },
-    { key: 'leak' as const, label: m.home.groups.leak, score: 0, state: 'unknown' as const, passed: 0, total: 1 },
-    { key: 'environment' as const, label: m.home.groups.environment, score: 0, state: 'unknown' as const, passed: 0, total: 1 },
-  ]);
-
   let report = $state<ReportModel | null>(null);
   let scenario = $state<ScanScenario>('strict');
-  let scenarioSwitchToken = 0;
   let isScanning = $state(true);
   let scanError = $state<string | null>(null);
   let dnsPending = $state(true);
@@ -107,207 +74,154 @@
   let revealedKeys = $state<DimensionKey[]>([]);
   let revealTimers: number[] = [];
   let lastSignals: ScanSignals | null = null;
+  let lastScanResp: ScanResponse | null = null;
   let scanHistory = $state<ScanSnapshot[]>([]);
   let baselineId = $state<string | null>(null);
   let historyOpen = $state(false);
-  let sharePreview = $state.raw<ShareImagePreview | null>(null);
+  let toast: ReturnType<typeof ReportToast> | undefined = $state();
+
+  function showToast(message: string, tone: 'ok' | 'error' = 'ok') {
+    toast?.show(message, tone);
+  }
+
+  const compare = createCompareController({
+    page: 'home',
+    getLocale: () => locale,
+    onFeedback: showToast,
+  });
+
+  const share = createShareController({
+    page: 'home',
+    getLocale: () => locale,
+    onFeedback: showToast,
+    onBeforeCapture: () => toast?.dismiss(),
+    trackProgress: true,
+  });
+
+  type DevDemoModule = typeof import('../lib/devDemo');
+  let devDemoMod = $state.raw<DevDemoModule | null>(null);
+  let devDemoId = $state<string | null>(null);
+  let devDockOpen = $state(false);
+  let devComparePreview = $state(false);
+  let devDemoTimers: number[] = [];
+
+  function clearDevDemoTimers() {
+    devDemoTimers.forEach((t) => window.clearTimeout(t));
+    devDemoTimers = [];
+  }
+
+  function syncDevDemoUrl(id: string | null) {
+    if (!import.meta.env.DEV || typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (id) url.searchParams.set('demo', id);
+      else url.searchParams.delete('demo');
+      window.history.replaceState(null, '', url);
+    } catch {
+    }
+  }
+
+  async function applyDevDemo(id: string | null, animate = false) {
+    if (!import.meta.env.DEV) return;
+    clearDevDemoTimers();
+    revealTimers.forEach((timer) => window.clearTimeout(timer));
+    revealTimers = [];
+
+    if (!id) {
+      devDemoId = null;
+      syncDevDemoUrl(null);
+      void runScan('retest');
+      return;
+    }
+
+    const mod = devDemoMod ?? (await import('../lib/devDemo'));
+    devDemoMod = mod;
+    devDemoId = id;
+    syncDevDemoUrl(id);
+    compare.reset();
+    scanError = null;
+
+    const built = buildReport(
+      mod.buildDevDemoScan(id, scenario, locale),
+      mod.buildDevDemoCollectors(id),
+      locale,
+    );
+
+    if (!animate) {
+      report = built;
+      isScanning = false;
+      dnsPending = false;
+      completedStages = [...STAGE_ORDER];
+      revealedKeys = ['identity', 'consistency', 'environment', 'leak'];
+      scanStage = 'complete';
+      return;
+    }
+
+    report = built;
+    isScanning = true;
+    dnsPending = true;
+    completedStages = [];
+    revealedKeys = [];
+    scanStage = 'identity';
+
+    const sched = (ms: number, fn: () => void) => {
+      devDemoTimers.push(window.setTimeout(fn, ms));
+    };
+    sched(380, () => {
+      completedStages = ['identity'];
+      revealedKeys = ['identity'];
+      scanStage = 'consistency';
+    });
+    sched(820, () => {
+      completedStages = ['identity', 'consistency', 'environment'];
+      revealedKeys = ['identity', 'consistency', 'environment'];
+      scanStage = 'leak';
+    });
+    sched(1450, () => {
+      dnsPending = false;
+      completedStages = [...STAGE_ORDER];
+      revealedKeys = ['identity', 'consistency', 'environment', 'leak'];
+      scanStage = 'complete';
+      isScanning = false;
+    });
+  }
+
+  async function previewDevPoster() {
+    if (!import.meta.env.DEV || !report) return;
+    const currentReport = report;
+    await share.openPreview(
+      async () => {
+        const { renderShareCard } = await import('../lib/shareCards/home');
+        return renderShareCard(currentReport, {
+          locale,
+          terminalCompare: compare.completed,
+          layout: 'portrait',
+        });
+      },
+      { prefix: 'detectradar-card', layout: 'portrait' },
+    );
+  }
 
   let currentSnapshot = $derived(report && !isScanning ? buildSnapshot(report) : null);
-  let scanDiff = $derived(computeScanDiff(currentSnapshot, scanHistory));
-
-  const detectDefaultCmdOS = (): 'unix' | 'windows' => {
-    if (typeof navigator === 'undefined') return 'unix';
-    return /Windows/i.test(navigator.userAgent || '') ? 'windows' : 'unix';
-  };
-
-  let compareStatus = $state<CompareUIStatus>('idle');
-  let compareSession = $state<CompareSession | null>(null);
-  let compareUrl = $state('');
-  let compareCmdOS = $state<'unix' | 'windows'>(detectDefaultCmdOS());
-  let compareAutoCopied = $state(false);
-  let compareExpiresAtMs = 0;
-  let compareRemainingSec = $state(0);
-  let compareError = $state<string | null>(null);
-  let comparePollTimer: number | null = null;
-  let compareTickTimer: number | null = null;
-  let compareToken = 0;
-
-  let completedCompare = $derived(
-    compareSession?.status === 'completed' && compareSession.terminal && compareSession.comparison
-      ? compareSession
-      : null,
-  );
-
-  function buildCompareCommand(url: string, os: 'unix' | 'windows'): string {
-    return `${os === 'windows' ? 'curl.exe' : 'curl'} -s ${url}`;
-  }
-
-  function resolveCompareUrl(created: { code: string; url: string }): string {
-    return typeof window !== 'undefined' && !api.API_BASE.startsWith('http')
-      ? `${window.location.origin}/c/${created.code}`
-      : created.url;
-  }
-
-  function stopCompareTimers() {
-    if (comparePollTimer !== null) {
-      window.clearTimeout(comparePollTimer);
-      comparePollTimer = null;
-    }
-    if (compareTickTimer !== null) {
-      window.clearInterval(compareTickTimer);
-      compareTickTimer = null;
-    }
-  }
-
-  function resetCompareState() {
-    compareToken++;
-    stopCompareTimers();
-    compareStatus = 'idle';
-    compareSession = null;
-    compareUrl = '';
-    compareAutoCopied = false;
-    compareExpiresAtMs = 0;
-    compareRemainingSec = 0;
-    compareError = null;
-  }
-
-  function scheduleComparePoll(code: string, token: number) {
-    if (comparePollTimer !== null) window.clearTimeout(comparePollTimer);
-    comparePollTimer = window.setTimeout(async () => {
-      if (token !== compareToken || compareStatus !== 'waiting') return;
-      if (compareExpiresAtMs > 0 && Date.now() >= compareExpiresAtMs) {
-        stopCompareTimers();
-        compareStatus = 'expired';
-        compareRemainingSec = 0;
-        return;
+  let effectiveHistory = $derived.by((): ScanSnapshot[] => {
+    if (import.meta.env.DEV && devComparePreview && devDemoMod && currentSnapshot) {
+      const prevPresetId = currentSnapshot.findingCount === 0 ? 'd-worst' : 'ss-clean';
+      const prevReport = buildReport(
+        devDemoMod.buildDevDemoScan(prevPresetId, scenario, locale),
+        devDemoMod.buildDevDemoCollectors(prevPresetId),
+        locale,
+      );
+      const prevSnap = buildSnapshot(prevReport);
+      if (prevSnap) {
+        return [
+          currentSnapshot,
+          { ...prevSnap, id: `${prevSnap.id}-prev`, ts: Date.now() - 180_000 },
+        ];
       }
-      if (document.hidden) {
-        scheduleComparePoll(code, token);
-        return;
-      }
-      try {
-        const next = await api.getCompareSession(code, locale);
-        if (token !== compareToken) return;
-        compareSession = next;
-        if (next.status === 'completed' && next.terminal && next.comparison) {
-          stopCompareTimers();
-          compareStatus = 'completed';
-          trackEvent('terminal-compare-completed', { state: next.comparison.state });
-          return;
-        }
-        scheduleComparePoll(code, token);
-      } catch (err) {
-        if (token !== compareToken) return;
-        if (err instanceof api.ApiError && err.status === 404) {
-          stopCompareTimers();
-          compareStatus = 'expired';
-          compareRemainingSec = 0;
-          return;
-        }
-        scheduleComparePoll(code, token);
-      }
-    }, 2500);
-  }
-
-  async function copyCompareText(text: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      return false;
     }
-  }
-
-  async function startCompare() {
-    const token = ++compareToken;
-    stopCompareTimers();
-    compareStatus = 'creating';
-    compareSession = null;
-    compareUrl = '';
-    compareAutoCopied = false;
-    compareError = null;
-
-    const createPromise = api.createCompareSession(report?.meta.scanId, locale);
-    let copiedViaItem = false;
-    let clipboardWritePromise: Promise<boolean> | null = null;
-
-    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-      const cmdBlobPromise = createPromise.then((created) => {
-        const cmd = buildCompareCommand(resolveCompareUrl(created), compareCmdOS);
-        return new Blob([cmd], { type: 'text/plain' });
-      });
-      clipboardWritePromise = navigator.clipboard
-        .write([new ClipboardItem({ 'text/plain': cmdBlobPromise })])
-        .then(() => true)
-        .catch(() => false);
-    }
-
-    try {
-      const created = await createPromise;
-      if (token !== compareToken) return;
-      const url = resolveCompareUrl(created);
-
-      if (clipboardWritePromise) {
-        copiedViaItem = await clipboardWritePromise;
-      }
-      if (!copiedViaItem) {
-        copiedViaItem = await copyCompareText(buildCompareCommand(url, compareCmdOS));
-      }
-      if (token !== compareToken) return;
-
-      compareSession = created;
-      compareUrl = url;
-      compareAutoCopied = copiedViaItem;
-      compareExpiresAtMs = Date.now() + Math.max(1, created.ttl_seconds) * 1000;
-      compareRemainingSec = Math.max(0, created.ttl_seconds);
-      compareStatus = 'waiting';
-      trackEvent('terminal-compare-start', { page: 'home' });
-
-      compareTickTimer = window.setInterval(() => {
-        if (token !== compareToken || compareStatus !== 'waiting') {
-          stopCompareTimers();
-          return;
-        }
-        const left = Math.max(0, Math.ceil((compareExpiresAtMs - Date.now()) / 1000));
-        compareRemainingSec = left;
-        if (left <= 0) {
-          stopCompareTimers();
-          compareStatus = 'expired';
-        }
-      }, 1000);
-
-      scheduleComparePoll(created.code, token);
-    } catch (err) {
-      if (token !== compareToken) return;
-      compareStatus = 'error';
-      compareError =
-        err instanceof api.ApiError && err.status === 429
-          ? m.home.identity.terminalCompare.limited
-          : m.home.identity.terminalCompare.failed;
-      showToast(compareError, 'error');
-    }
-  }
-
-  async function handleCopyCompareCommand() {
-    if (!compareUrl) return;
-    const ok = await copyCompareText(buildCompareCommand(compareUrl, compareCmdOS));
-    compareAutoCopied = ok;
-    showToast(ok ? m.home.identity.terminalCompare.commandCopied : m.common.copyFailedShort, ok ? 'ok' : 'error');
-  }
-
-  async function handleChangeCompareOS(next: 'unix' | 'windows') {
-    if (compareCmdOS === next) return;
-    compareCmdOS = next;
-    if (compareUrl) {
-      const ok = await copyCompareText(buildCompareCommand(compareUrl, next));
-      compareAutoCopied = ok;
-      if (ok) showToast(m.home.identity.terminalCompare.commandCopied);
-    }
-  }
-
-  function handleCloseCompare() {
-    resetCompareState();
-  }
+    return scanHistory;
+  });
+  let scanDiff = $derived(computeScanDiff(currentSnapshot, effectiveHistory, scenario));
 
   let scanStageLabel = $derived(m.home.stages[scanStage] ?? m.home.stages.complete);
   let displayStageLabel = $derived(
@@ -331,8 +245,8 @@
         : null,
   );
 
-  function riskText(level: string): string {
-    return m.home.riskLevel[level as keyof typeof m.home.riskLevel] ?? level;
+  function channelStateOf(key: RadarChannelKey) {
+    return report?.channels.find((c) => c.key === key)?.state ?? 'unknown';
   }
 
   function resetScanProgress() {
@@ -369,79 +283,25 @@
     revealTimers = [...revealTimers, finishTimer];
   }
 
-  async function collectSignals(onStageComplete?: (stage: DimensionKey) => void): Promise<ScanSignals> {
-    const fingerprintPromise = collectFingerprints();
-    const environmentPromise = collectEnvironment().then((value) => {
-      onStageComplete?.('consistency');
-      return value;
-    });
-    const fpjsPromise = collectFingerprintAudit();
-    const [fingerprint, environment, fpjs] = await Promise.all([
-      fingerprintPromise,
-      environmentPromise,
-      fpjsPromise,
-    ]);
-    onStageComplete?.('environment');
-
-    let resolveFamily!: (family: '4' | '6' | null) => void;
-    const primaryFamilyPromise = new Promise<'4' | '6' | null>((resolve) => {
-      resolveFamily = resolve;
-    });
-    const rttPromise = collectRTT({
-      onIPFamily: (family) => resolveFamily(family),
-    }).finally(() => resolveFamily(null));
-
-    const leaksPromise = collectLeaks(locale, primaryFamilyPromise).then((value) => {
-      onStageComplete?.('leak');
-      return value;
-    });
-
-    const [rtt, leaks] = await Promise.all([rttPromise, leaksPromise]);
-    return { collectors: { fingerprint, environment, leaks, network: { rtt } }, fpjs };
-  }
-
-  function buildRequest(s: ScanSignals): ScanRequest {
-    return {
-      scan_id: crypto?.randomUUID ? crypto.randomUUID() : `scan_${Date.now()}`,
-      scenario,
-      create_dns_test: true,
-      fingerprint: s.collectors.fingerprint as Record<string, unknown>,
-      environment: s.collectors.environment as Record<string, unknown>,
-      leaks: s.collectors.leaks as Record<string, unknown>,
-      fpjs_audit: s.fpjs,
-      network: { rtt: s.collectors.network?.rtt },
-    };
-  }
-
-  function friendlyError(err: unknown): string {
-    const e = m.home.errors;
-    if (err instanceof api.ApiError) {
-      if (err.status === 0) return e.network;
-      if (err.status === 429) return e.limited;
-      if (err.status >= 500) return e.server;
-      return e.rejected;
-    }
-    return e.generic;
-  }
-
   async function runScan(mode: 'auto' | 'manual' | 'retest' = 'retest') {
+    if (import.meta.env.DEV && devDemoId) {
+      await applyDevDemo(devDemoId, true);
+      return;
+    }
     if (mode === 'retest') trackEvent('scan-retest', { page: 'home' });
     else trackEvent('scan-start', { page: 'home', trigger: mode });
-    resetCompareState();
+    compare.reset();
     isScanning = true;
     scanError = null;
     dnsPending = true;
     report = null;
     resetScanProgress();
     try {
-      const signals = await collectSignals(completeStage);
+      const signals = await collectScanSignals(locale, completeStage);
       lastSignals = signals;
-      const resp = await api.createScan(buildRequest(signals), locale);
-      const synced =
-        resp.scenario && resp.scenario !== scenario
-          ? await api.getScan(resp.scan_id, scenario, locale).catch(() => resp)
-          : resp;
-      report = buildReport(synced, signals.collectors, locale);
+      const resp = await api.createScan(buildScanRequest(signals, scenario), locale);
+      lastScanResp = resp;
+      report = buildReport({ ...resp, scenario }, signals.collectors, locale);
       completeStage('identity');
       queueReadyReveals();
 
@@ -449,7 +309,7 @@
       dnsPending = false;
       revealTimers.forEach((timer) => window.clearTimeout(timer));
       revealTimers = [];
-      (['identity', 'consistency', 'environment', 'leak'] as DimensionKey[]).forEach((key) => {
+      ALL_DIMENSIONS.forEach((key) => {
         if (!revealedKeys.includes(key)) {
           revealedKeys = [...revealedKeys, key];
         }
@@ -475,7 +335,7 @@
     } catch (err) {
       revealTimers.forEach((timer) => window.clearTimeout(timer));
       revealTimers = [];
-      const msg = friendlyError(err);
+      const msg = friendlyScanError(err, locale);
       scanError = msg;
       report = null;
       dnsPending = false;
@@ -495,12 +355,10 @@
         scenario: targetScenario,
       });
       if (!report || !scanId || dns.status !== 'success' || !dns.data || dns.data.resolvers.length === 0) return;
-      let updated = dns.scan && scenario === targetScenario ? dns.scan : undefined;
-      if (!updated || updated.scenario !== scenario) {
-        updated = await api.getScan(scanId, scenario, locale);
-      }
+      let updated = dns.scan ?? (await api.getScan(scanId, scenario, locale));
       if (report?.meta.scanId === scanId && lastSignals) {
-        report = buildReport(updated, lastSignals.collectors, locale);
+        lastScanResp = updated;
+        report = buildReport({ ...updated, scenario }, lastSignals.collectors, locale);
       }
     } catch {
     }
@@ -515,25 +373,18 @@
     }
     trackEvent('scenario-switch', { to: next });
 
-    const currentId = report?.meta.scanId;
-    const signals = lastSignals;
-    if (!currentId || !signals) return;
-
-    const token = ++scenarioSwitchToken;
-    try {
-      const updated = await api.getScan(currentId, next, locale);
-      if (token !== scenarioSwitchToken || report?.meta.scanId !== currentId) return;
-      report = buildReport(updated, signals.collectors, locale);
-      const snap = buildSnapshot(report);
-      if (snap) {
-        recordScanSnapshot(snap);
-      }
-    } catch (err) {
-      if (token !== scenarioSwitchToken) return;
-      if (err instanceof api.ApiError && err.status === 404) {
-        runScan('retest');
-      }
+    if (import.meta.env.DEV && devDemoId && devDemoMod) {
+      report = buildReport(
+        devDemoMod.buildDevDemoScan(devDemoId, next, locale),
+        devDemoMod.buildDevDemoCollectors(devDemoId),
+        locale,
+      );
+      return;
     }
+
+    const signals = lastSignals;
+    if (!lastScanResp || !signals) return;
+    report = buildReport({ ...lastScanResp, scenario: next }, signals.collectors, locale);
   }
 
   async function handleCopyPromo(code: string) {
@@ -549,9 +400,10 @@
     ipRevealed = !ipRevealed;
   }
 
-  let distinctHistoryCount = $derived(new Set(scanHistory.map((s) => s.ip)).size);
+  let distinctHistoryCount = $derived(new Set(effectiveHistory.map((s) => s.ip)).size);
 
   function recordScanSnapshot(snap: ScanSnapshot) {
+    if (import.meta.env.DEV && (devDemoId || snap.id.startsWith('dev-demo-'))) return;
     let nextBaseline = baselineId;
     if (baselineId) {
       const prevBase = scanHistory.find((item) => item.id === baselineId);
@@ -565,6 +417,7 @@
   }
 
   function handleRemoveHistory(id: string) {
+    if (import.meta.env.DEV && id.startsWith('dev-demo-')) return;
     scanHistory = removeScanSnapshot(scanHistory, id);
     if (baselineId && !scanHistory.some((item) => item.id === baselineId)) {
       baselineId = null;
@@ -573,17 +426,24 @@
   }
 
   function handleClearHistory() {
+    if (import.meta.env.DEV && devDemoId && devComparePreview) {
+      devComparePreview = false;
+      historyOpen = false;
+      return;
+    }
     scanHistory = clearScanHistory();
     baselineId = null;
     historyOpen = false;
   }
 
   function handleSetBaseline(id: string | null) {
+    if (import.meta.env.DEV && id && id.startsWith('dev-demo-')) return;
     baselineId = id;
     saveBaselineId(id);
   }
 
   function handleUpdateHistoryLabel(id: string, label: string) {
+    if (import.meta.env.DEV && id.startsWith('dev-demo-')) return;
     scanHistory = updateScanLabel(scanHistory, id, label);
   }
 
@@ -598,7 +458,13 @@
       const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
     }
-    if (e.key.toLowerCase() === 'r' && !isScanning && !historyOpen) {
+    if (
+      e.key.toLowerCase() === 'r' &&
+      !isScanning &&
+      !historyOpen &&
+      share.preview === null &&
+      !document.querySelector('[aria-modal="true"]')
+    ) {
       e.preventDefault();
       void runScan('retest');
     }
@@ -619,135 +485,93 @@
       scanStage = 'complete';
       return;
     }
-    runScan('auto');
+    if (import.meta.env.DEV) {
+      void import('../lib/devDemo').then((mod) => {
+        devDemoMod = mod;
+        const param = new URLSearchParams(window.location.search).get('demo');
+        const resolved = mod.resolveDevDemoId(param);
+        if (resolved) {
+          devDockOpen = true;
+          void applyDevDemo(resolved, false);
+        } else {
+          void runScan('auto');
+        }
+      });
+    } else {
+      runScan('auto');
+    }
     const onPageShow = (e: PageTransitionEvent) => {
       if (e.persisted) runScan('auto');
     };
     const onVisibilityChange = () => {
-      if (!document.hidden && compareStatus === 'waiting' && compareSession?.code) {
-        scheduleComparePoll(compareSession.code, compareToken);
-      }
+      compare.onVisibilityChange();
     };
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      clearDevDemoTimers();
       revealTimers.forEach((timer) => window.clearTimeout(timer));
-      stopCompareTimers();
+      compare.destroy();
+      share.destroy();
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   });
 
-  let toast: ReturnType<typeof ReportToast> | undefined = $state();
-  let isCapturing = $state(false);
-  let captureProgress = $state(0);
-  let captureTimer: number | null = null;
-
-  function showToast(message: string, tone: 'ok' | 'error' = 'ok') {
-    toast?.show(message, tone);
+  async function renderHomeCard(currentReport: ReportModel, layout: ShareCardLayout): Promise<Blob> {
+    const { renderShareCard } = await import('../lib/shareCards/home');
+    return renderShareCard(currentReport, {
+      locale,
+      terminalCompare: compare.completed,
+      layout,
+    });
   }
-
-  function startCaptureProgress() {
-    captureProgress = 0;
-    if (captureTimer) window.clearInterval(captureTimer);
-    captureTimer = window.setInterval(() => {
-      captureProgress = Math.min(captureProgress + Math.max(1, (100 - captureProgress) * 0.12), 90);
-    }, 180);
-  }
-  function stopCaptureProgress() {
-    if (captureTimer) {
-      window.clearInterval(captureTimer);
-      captureTimer = null;
-    }
-  }
-
-  let switchingShareLayout = $state(false);
 
   async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (!report) return;
+    const currentReport = report;
     const layout: ShareCardLayout = isMobileOrInAppBrowser() ? 'portrait' : 'landscape';
-    try {
-      isCapturing = true;
-      startCaptureProgress();
-      toast?.dismiss();
-      const { renderShareCard } = await import('../lib/shareCard');
-      const blob = await renderShareCard(report, {
-        riskLabel: riskText(report.riskLevel),
-        locale,
-        terminalCompare: completedCompare,
-        layout,
-      });
-      captureProgress = 100;
-      const prefix = layout === 'portrait' ? 'detectradar-card' : 'detectradar';
-      const result = await deliverShareImage(blob, prefix, 'home', locale, source, layout);
-      if (result.mode === 'modal') {
-        sharePreview = result.preview;
-      } else {
-        showToast(result.message);
-      }
-    } catch (error) {
-      showToast(m.common.imageFailed((error as Error).message), 'error');
-    } finally {
-      isCapturing = false;
-      stopCaptureProgress();
-    }
+    await share.capture(() => renderHomeCard(currentReport, layout), {
+      prefix: layout === 'portrait' ? 'detectradar-card' : 'detectradar',
+      source,
+      layout,
+    });
   }
 
   async function handleSwitchShareLayout(nextLayout: ShareCardLayout) {
-    if (!report || !sharePreview || switchingShareLayout || sharePreview.layout === nextLayout) return;
-    switchingShareLayout = true;
-    try {
-      const { renderShareCard } = await import('../lib/shareCard');
-      const blob = await renderShareCard(report, {
-        riskLabel: riskText(report.riskLevel),
-        locale,
-        terminalCompare: completedCompare,
-        layout: nextLayout,
-      });
-      const prefix = nextLayout === 'portrait' ? 'detectradar-card' : 'detectradar';
-      sharePreview = {
-        blob,
-        url: URL.createObjectURL(blob),
-        filename: buildShareFilename(prefix),
-        page: 'home',
-        layout: nextLayout,
-      };
-      trackEvent('share-layout-switch', { page: 'home', layout: nextLayout });
-    } catch (error) {
-      showToast(m.common.imageFailed((error as Error).message), 'error');
-    } finally {
-      switchingShareLayout = false;
-    }
+    if (!report) return;
+    const currentReport = report;
+    await share.switchLayout(
+      nextLayout,
+      (layout) => renderHomeCard(currentReport, layout),
+      (layout) => (layout === 'portrait' ? 'detectradar-card' : 'detectradar'),
+    );
   }
 
   async function handleCopyText(source: 'header' | 'bar' = 'header') {
     if (!report || isScanning) return;
-    trackEvent('share-copy-text', { page: 'home', source });
-    showToast(await copyShareText(formatHomeShareText(report, locale, completedCompare), locale));
+    await share.copy(formatHomeShareText(report, locale, compare.completed), {
+      source,
+      event: 'share-copy-text',
+    });
   }
 
   async function handleCopyMarkdown(source: 'header' | 'bar' = 'header') {
     if (!report || isScanning) return;
-    trackEvent('share-copy-markdown', { page: 'home', source });
-    showToast(
-      await copyShareText(
-        formatHomeForumMarkdown(report, locale, completedCompare),
-        locale,
-        m.common.markdownCopied,
-      ),
-    );
+    await share.copy(formatHomeForumMarkdown(report, locale, compare.completed), {
+      source,
+      event: 'share-copy-markdown',
+      successMsg: m.common.markdownCopied,
+    });
   }
 
   async function handleCopyBBCode(source: 'header' | 'bar' = 'header') {
     if (!report || isScanning) return;
-    trackEvent('share-copy-bbcode', { page: 'home', source });
-    showToast(
-      await copyShareText(
-        formatHomeForumBBCode(report, locale, completedCompare),
-        locale,
-        m.common.bbcodeCopied,
-      ),
-    );
+    await share.copy(formatHomeForumBBCode(report, locale, compare.completed), {
+      source,
+      event: 'share-copy-bbcode',
+      successMsg: m.common.bbcodeCopied,
+    });
   }
 </script>
 
@@ -795,17 +619,14 @@
   </div>
 
   <div>
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-      <div class="lg:col-span-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
+      <div class="lg:col-span-4 lg:sticky lg:top-20">
         <RadarCard
           {locale}
-          groups={report?.groups ?? placeholderGroups}
-          verdictState={report?.verdict.state ?? 'unknown'}
-          riskLabel={report ? riskText(report.riskLevel) : '—'}
+          {scenario}
+          summary={report?.radarSummary ?? null}
+          scanId={report?.meta.scanId ?? ''}
           isScanning={isScanning}
-          pendingKeys={dnsPending ? ['leak'] : []}
-          settledKeys={revealedKeys}
-          activeKey={activeDimension}
           scanStageLabel={displayStageLabel}
         />
       </div>
@@ -841,6 +662,8 @@
           {locale}
           identity={report?.identity ?? emptyIdentity}
           rtt={report?.rtt}
+          classState={channelStateOf('exit_class')}
+          reputationState={channelStateOf('exit_reputation')}
           isScanning={isScanning}
           idle={!isScanning && !report}
           revealed={ipRevealed}
@@ -848,38 +671,26 @@
           active={activeDimension === 'identity'}
           onToggleReveal={toggleReveal}
           onCopyFeedback={showToast}
-          {compareStatus}
-          {compareSession}
-          {compareUrl}
-          {compareCmdOS}
-          {compareAutoCopied}
-          {compareRemainingSec}
-          onStartCompare={startCompare}
-          onChangeCompareOS={handleChangeCompareOS}
-          onCopyCompareCommand={handleCopyCompareCommand}
-          onCloseCompare={handleCloseCompare}
+          compareStatus={compare.status}
+          compareSession={compare.session}
+          compareUrl={compare.url}
+          compareCmdOS={compare.cmdOS}
+          compareAutoCopied={compare.autoCopied}
+          compareRemainingSec={compare.remainingSec}
+          onStartCompare={() => compare.start(report?.meta.scanId)}
+          onChangeCompareOS={(next) => compare.changeOS(next)}
+          onCopyCompareCommand={() => compare.copyCommand()}
+          onCloseCompare={() => compare.reset()}
         />
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ReadoutCard
           {locale}
-          title={m.home.groups.consistency}
-          icon="globe"
-          rows={report?.consistency ?? []}
-          state={report?.groups[1]?.state ?? 'unknown'}
-          referenceOnly={scenario === 'daily'}
-          isScanning={isScanning}
-          settled={revealedKeys.includes('consistency')}
-          active={activeDimension === 'consistency'}
-          skeletonRows={2}
-        />
-        <ReadoutCard
-          {locale}
-          title={m.home.groups.leak}
+          title={m.home.channels.labels.leak}
           icon="shield-halved"
           rows={report?.leaks ?? []}
-          state={report?.groups[2]?.state ?? 'unknown'}
+          state={channelStateOf('leak')}
           isScanning={isScanning}
           settled={revealedKeys.includes('leak')}
           active={activeDimension === 'leak'}
@@ -887,14 +698,17 @@
         />
         <ReadoutCard
           {locale}
-          title={m.home.groups.environment}
+          title={m.home.channels.labels.browser}
           icon="fingerprint"
-          rows={report?.environment ?? []}
-          state={report?.groups[3]?.state ?? 'unknown'}
+          summaryRows={report?.browserSummary ?? []}
+          rows={report?.consistency ?? []}
+          secondaryRows={report?.environment ?? []}
+          state={channelStateOf('browser')}
+          headerNote={scenario === 'daily' && !report?.radarSummary.hardSpoof ? m.home.channels.regionReferenceOnly : undefined}
           isScanning={isScanning}
-          settled={revealedKeys.includes('environment')}
-          active={activeDimension === 'environment'}
-          skeletonRows={5}
+          settled={revealedKeys.includes('consistency') || revealedKeys.includes('environment')}
+          active={activeDimension === 'consistency' || activeDimension === 'environment'}
+          skeletonRows={3}
         />
       </div>
 
@@ -902,7 +716,7 @@
         <div class="mt-7 flex flex-col items-center gap-4" data-nosnippet>
           <ResultShareBar
             {locale}
-            capturing={isCapturing}
+            capturing={share.capturing}
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
           />
@@ -913,21 +727,22 @@
   </div>
 </main>
 
-<ReportToast bind:this={toast} suppressed={isCapturing} />
+<ReportToast bind:this={toast} suppressed={share.capturing} />
 
 <ShareImageModal
   {locale}
-  preview={sharePreview}
-  switching={switchingShareLayout}
+  preview={share.preview}
+  switching={share.switchingLayout}
   onSwitchLayout={handleSwitchShareLayout}
-  onClose={() => (sharePreview = null)}
+  onClose={() => share.closePreview()}
   onFeedback={showToast}
 />
 
 <HistoryDrawer
   {locale}
+  {scenario}
   open={historyOpen}
-  history={scanHistory}
+  history={effectiveHistory}
   currentScanId={report?.meta.scanId ?? ''}
   {baselineId}
   revealed={ipRevealed}
@@ -939,15 +754,103 @@
   onFeedback={showToast}
 />
 
-{#if isCapturing}
+{#if share.capturing}
   <div class="fixed inset-0 z-50 pointer-events-none">
     <div class="absolute bottom-8 left-1/2 -translate-x-1/2 w-[320px]">
       <div class="glass-card rounded-lg px-4 py-3">
-        <div class="text-xs text-(--slate-300) font-mono">{m.home.captureProgress(Math.round(captureProgress))}</div>
+        <div class="text-xs text-(--slate-300) font-mono">{m.home.captureProgress(Math.round(share.progress))}</div>
         <div class="mt-2 h-1.5 bg-slate-800 overflow-hidden rounded">
-          <div class="h-full transition-all duration-200" style="width:{captureProgress}%; background:var(--radar-400)"></div>
+          <div class="h-full transition-all duration-200" style="width:{share.progress}%; background:var(--radar-400)"></div>
         </div>
       </div>
     </div>
   </div>
+{/if}
+
+{#if import.meta.env.DEV && devDemoMod}
+  {@const quickGrades = [
+    ['SS', 'ss-clean'],
+    ['S', 's-clean'],
+    ['A', 'a-partial'],
+    ['B', 'b-dc'],
+    ['C', 'c-dns'],
+    ['D', 'd-worst'],
+    ['?', 'q-unknown'],
+  ] as const}
+  {#if devDockOpen}
+    <div
+      class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-24px)] rounded-xl border border-white/15 bg-slate-950/95 px-2.5 py-2 shadow-2xl backdrop-blur-md flex flex-wrap items-center justify-center gap-2 text-xs"
+      data-nosnippet
+      role="toolbar"
+      aria-label="DEV 场景切换"
+    >
+      <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono font-semibold text-[11px]">DEV</span>
+
+      <div class="inline-flex items-center gap-0.5 rounded-lg bg-slate-900 p-0.5 border border-white/10">
+        {#each quickGrades as [g, id]}
+          {@const active = devDemoId === id}
+          <button
+            type="button"
+            onclick={() => applyDevDemo(id, false)}
+            class="px-2 py-1 rounded-md font-mono font-semibold transition-colors cursor-pointer {active
+              ? 'bg-slate-700 text-white'
+              : 'text-slate-400 hover:text-white'}"
+          >{g}</button>
+        {/each}
+      </div>
+
+      <select
+        value={devDemoId ?? 'live'}
+        onchange={(e) => {
+          const val = (e.currentTarget as HTMLSelectElement).value;
+          void applyDevDemo(val === 'live' ? null : val, false);
+        }}
+        class="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer max-w-[175px]"
+        aria-label="选择模拟场景"
+      >
+        <option value="live">{locale === 'en' ? 'Live scan (real API)' : '真实检测（本机接口）'}</option>
+        {#each devDemoMod.DEV_DEMO_PRESETS as p}
+          <option value={p.id}>[{p.badge}] {locale === 'en' ? p.labelEn : p.labelZh}</option>
+        {/each}
+      </select>
+
+      <button
+        type="button"
+        disabled={!devDemoId}
+        onclick={() => devDemoId && applyDevDemo(devDemoId, true)}
+        class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-slate-300 hover:text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+      >{locale === 'en' ? 'Replay scan' : '回放扫描'}</button>
+
+      <button
+        type="button"
+        disabled={!report || isScanning}
+        onclick={() => (devComparePreview = !devComparePreview)}
+        class="px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed {devComparePreview
+          ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+          : 'bg-slate-900 border-white/10 text-slate-300 hover:text-white'}"
+      >{locale === 'en' ? 'vs. prev' : '和上次比'}</button>
+
+      <button
+        type="button"
+        disabled={!report || isScanning}
+        onclick={previewDevPoster}
+        class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+      >{locale === 'en' ? 'Preview poster' : '预览海报'}</button>
+
+      <button
+        type="button"
+        onclick={() => (devDockOpen = false)}
+        class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+        aria-label={locale === 'en' ? 'Collapse DEV toolbar' : '收起 DEV 栏'}
+        title={locale === 'en' ? 'Collapse' : '收起'}
+      >✕</button>
+    </div>
+  {:else}
+    <button
+      type="button"
+      onclick={() => (devDockOpen = true)}
+      class="fixed bottom-4 right-4 z-40 rounded-full border border-emerald-400/30 bg-slate-950/90 px-3 py-1.5 text-xs font-mono text-emerald-300 shadow-lg backdrop-blur-md hover:bg-slate-900 cursor-pointer"
+      data-nosnippet
+    >DEV {devDemoId ? `· ${devDemoId}` : locale === 'en' ? '· Demo' : '· 场景'}</button>
+  {/if}
 {/if}

@@ -1,14 +1,14 @@
 ---
 name: detectradar
-description: 用 DetectRadar 免费接口排查终端出口 IP（IPv4/IPv6）、住宅/机房属性、网段人类流量占比与 DNS 泄露，用简洁中文向用户汇报并按需引导网页复测。
+description: 用 DetectRadar（检测雷达）免费接口排查终端出口 IP（IPv4/IPv6）、住宅/机房属性、网段真人占比与 DNS 泄露，用简洁中文向用户汇报并按需引导网页复测。
 ---
 
-# DetectRadar 终端自检指南（SKILL.md）
+# DetectRadar（检测雷达）终端自检指南（SKILL.md）
 
 给具备终端执行能力的 AI 助手（Antigravity、Claude Code、Codex、OpenClaw 等）直接照着跑，不用装任何客户端，全接口免鉴权。
 English version: https://detectradar.com/en/SKILL.md
 
-- **能测什么**：当前终端的出口 IP（IPv4 / IPv6）、地区/运营商/ASN、宽带还是机房、所属 ASN 近 30 天人类流量占比、TCP 估算 MTU 链路特征、实际使用的 DNS 服务器，以及配合网页端一次性短码（`/c/<code>`）对比浏览器与终端出口差异。
+- **能测什么**：当前终端的出口 IP（IPv4 / IPv6）、地区/运营商/ASN、宽带还是机房、所属 ASN 近 30 天网段真人占比、TCP 估算 MTU 链路特征、实际使用的 DNS 服务器，以及配合网页端一次性短码（`/c/<code>`）对比浏览器与终端出口差异。
 - **测不到什么**：不能查任意第三方 IP；也测不到网页端多站点出口分流视图、应用层延迟差、浏览器 WebRTC、时区/语言一致性和指纹。
 
 ---
@@ -75,7 +75,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 - 正常放行参考：Anthropic / OpenAI / CloudCode 返回 JSON `401`、`auth.openai.com` 返回 JSON `200`、Gemini `?key=invalid` 返回 JSON `400`（`API_KEY_INVALID`）均代表**可用**；返回地区不支持文案为**地区不支持**；非业务 JSON `403`/WAF 验证为**访问受限**。
 - 如果用户提供了网页端配对短码 `<code>`：
-  - 仅对比出口：`curl -s https://detectradar.com/c/<code>`
+  - 仅对比出口：`curl -sS https://detectradar.com/c/<code>`
   - 附带本机链路与 AI 可用性回传网页：用 `POST https://detectradar.com/c/<code>` 提交脱敏 JSON（`{ "source": "agent", "os": "macos|linux|windows", "proxy": { "mode": "direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown", "system_host": "...", "tun_active": false, "fake_ip_dns": false, "env_proxy": "...", "cli_mismatch": false }, "ai_probes": [ { "id": "claude_code|codex|antigravity|claude_api|gpt_api|gemini_api", "status": "available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown", "http_status": 401, "latency_ms": 180 } ] }`），绝不上传代理账密或 API Key。
 
 ---
@@ -85,7 +85,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 | 项目 | 准确含义 / 判定口径 |
 | --- | --- |
 | `usage_type` | 只有三个值：`isp`（接入网运营商）、`hosting`（数据中心/机房，DCH）、`unknown`（未知）；**没有** `datacenter`；细分国际标准类型见可选字段 `usage_type_raw`（`residential`/`isp`/`mobile`/`business`/`education`/`government`/`satellite`/`hosting`） |
-| `human_ratio` | Cloudflare Radar 近 30 天**所属 ASN 网段**的人类流量占比（`0–100`）；只作网段参考，**不是单个 IP 的评分**；没返回说明该网段暂无数据 |
+| `human_ratio` | Cloudflare Radar 近 30 天**所属 ASN 网段**的网段真人占比（HTTP 人类流量百分比，`0–100`）；只作网段参考，**不是单个 IP 的评分**；没返回说明该网段暂无数据 |
 | `connection` | 可选，当前单次 TCP 连接观测到的 `peer_mss`、`est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、`mtu_clamped` 与链路特征（`suspected_tunneling` 疑似 VPN）；无应用层延迟差，未触发异常不证明未走代理 |
 | `is_vpn` / `is_proxy` | 默认走本地快查 `L1+L2`（或复用 24h 内同 IP 深扫缓存），值为 `false` 只表示本地未标记，别说成“绝对不是代理”。确需深查再加 `?deep=true`（受全站每日配额限制，超限自动回退本地） |
 | **DNS 泄露** | **判泄露条件（Policy v3）**：抓到与出口不同地区（大陆与港澳台分开算）的接入网运营商 DNS（`network_type == "access"`），**或**当前为机房/代理出口却抓到不同 ASN 的同地区接入网运营商 DNS。同地区直连，以及 Cloudflare/Google/Quad9/OpenDNS/NextDNS/Control D/AdGuard/Mullvad/阿里/DNSPod 等公共 DNS 和常规机房 DNS，**均不算泄露** |
@@ -97,7 +97,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 1. **先说清测的是哪条路**：比如「当前终端走了 `HTTPS_PROXY`」或「终端未设代理直连」，别把终端结果当成浏览器结果。
 2. **默认隐藏完整 IP**：对外或工单摘要里写成 `203.0.*.*` / `2001:db8:*`，除非用户明确要看完整地址。
-3. **别刷接口**：禁止循环或后台轮询；非必要别调 `/api/v1/ip/reputation`。
+3. **别刷接口**：禁止循环或后台轮询；默认优先使用不消耗深扫配额的接口。
 4. **浏览器问题引导去网页复测**：别把“未见明显异常”说成“保证不被风控”；涉及连接特征（延迟差与估算 MTU）、网页风控、WebRTC、时区/语言或指纹时，在结尾给对应直达链接：
    - 综合检测：https://detectradar.com/
    - 出口分流检测：https://detectradar.com/split-routing-test/
@@ -114,7 +114,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 ```text
 终端出口检测结果（已命中 HTTPS_PROXY，未测浏览器环境）：
 - IPv4 出口：203.0.*.*（美国洛杉矶 · Comcast · AS7922 · ISP）
-- 网段人类流量：81.5%（Cloudflare Radar 近 30 天 ASN 统计）
+- 网段真人占比：81.5%（Cloudflare Radar 近 30 天 ASN 统计）
 - IPv6 出口：未连通（无 IPv6 泄露）
 - DNS 检查：未泄露（抓到 Cloudflare 公共 DNS）
 如需核对浏览器时区、语言、WebRTC 或指纹，请打开 https://detectradar.com/ 复测。

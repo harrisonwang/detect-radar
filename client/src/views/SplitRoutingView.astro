@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import SplitRoutingCheckPage from '../components/SplitRoutingCheckPage.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
-import { getMessages, localePath, type Locale } from '../i18n';
+import { getMessages, localePath, ogImagePath, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -18,12 +18,12 @@ const canonical = localePath('/split-routing-test/', locale);
   title={m.seo.split.title}
   canonical={canonical}
   locale={locale}
-  ogImage={locale === 'en' ? '/og-split-en.png' : '/og-split.png'}
+  ogImage={ogImagePath('split', locale)}
   description={m.seo.split.description}
   pageType="tool"
   appName={m.seo.split.appName}
   featureList={m.seo.split.features}
-  dateModified="2026-12-06"
+  dateModified="2026-12-14"
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: m.nav.split, href: canonical },

@@ -44,6 +44,8 @@ export async function collectIPv6Leak(
         ipv6_address: v6?.ip ?? null,
         ipv4_address: v4?.ip ?? null,
         leaked_carrier: verdict.leakedCarrier || undefined,
+        v6_exit: v6,
+        v4_exit: v4,
       },
       timing: Math.round(performance.now() - t0),
     };

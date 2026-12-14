@@ -7,6 +7,8 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/limiter"
 
 	"detect-radar/internal/config"
+	"detect-radar/internal/i18n"
+	"detect-radar/internal/util"
 )
 
 func RateLimit(cfg config.RateLimitConfig) fiber.Handler {
@@ -24,14 +26,7 @@ func newLimiter(max int, expiration time.Duration, skip func(*fiber.Ctx) bool) f
 			return c.IP()
 		},
 		LimitReached: func(c *fiber.Ctx) error {
-			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
-				"success": false,
-				"error": fiber.Map{
-					"code":    "RATE_LIMIT_EXCEEDED",
-					"message": "Too many requests",
-				},
-				"timestamp": fiber.Map{},
-			})
+			return util.RateLimitExceeded(c, i18n.TC(c, "err.rate_limit"))
 		},
 	})
 }

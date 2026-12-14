@@ -458,6 +458,7 @@ func cleanNetworkLabel(raw string) string {
 }
 
 func (c *NetworkCatalog) LocalizeNetwork(raw, asn, lang string) string {
+	lang = geoScriptLang(lang)
 	trimmed := cleanNetworkLabel(raw)
 	if trimmed != "" {
 		if row, ok := c.MatchAliasRow(trimmed); ok {
@@ -496,6 +497,7 @@ func (c *NetworkCatalog) LocalizeNetwork(raw, asn, lang string) string {
 }
 
 func (c *NetworkCatalog) NormalizeIntelISP(isp, org, asn, lang string) string {
+	lang = geoScriptLang(lang)
 	cleaned := cleanNetworkLabel(isp)
 	if cleaned != "" {
 		if row, ok := c.MatchAliasRow(cleaned); ok && (row.Role != "public_dns" || containsCJK(cleaned)) {

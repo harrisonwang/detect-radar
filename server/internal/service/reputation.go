@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -21,7 +20,6 @@ const (
 	defaultReputationCacheTTL     = time.Hour
 	defaultReputationMaxCacheSize = 10000
 	reputationCleanupInterval     = 15 * time.Minute
-	defaultReputationHTTPTimeout  = 3 * time.Second
 	defaultReputationTorTimeout   = 15 * time.Second
 	defaultReputationFetchTimeout = 3 * time.Second
 )
@@ -35,7 +33,6 @@ type reputationInflight struct {
 
 type ReputationService struct {
 	cfg       config.ReputationConfig
-	client    *http.Client
 	torClient *http.Client
 
 	torExits map[string]struct{}
@@ -69,26 +66,10 @@ var dnsblZones = []string{
 	"dnsbl.dronebl.org",
 }
 
-var strongProxyPorts = map[int]string{
-	1080:  "socks",
-	4145:  "socks",
-	9050:  "tor",
-	9051:  "tor",
-	1194:  "openvpn",
-	51820: "wireguard",
-}
-
-var weakProxyPorts = map[int]string{
-	3128: "http-proxy",
-	8080: "http-proxy",
-	8888: "http-proxy",
-}
-
 func NewReputationService(cfg config.ReputationConfig) *ReputationService {
 	stopCtx, stopCancel := context.WithCancel(context.Background())
 	s := &ReputationService{
 		cfg:             cfg,
-		client:          &http.Client{Timeout: defaultReputationHTTPTimeout},
 		torClient:       &http.Client{Timeout: defaultReputationTorTimeout},
 		torExits:        map[string]struct{}{},
 		cacheTTL:        defaultReputationCacheTTL,
@@ -193,8 +174,6 @@ func newEmptyReputationResult(ip string) *model.ReputationResult {
 		IP:               ip,
 		Level:            "clean",
 		BlacklistSources: []string{},
-		OpenPorts:        []int{},
-		ExposureTags:     []string{},
 		CheckedSources:   []string{},
 	}
 }
@@ -207,14 +186,6 @@ func cloneReputation(src *model.ReputationResult) *model.ReputationResult {
 	cp.BlacklistSources = append([]string{}, src.BlacklistSources...)
 	if cp.BlacklistSources == nil {
 		cp.BlacklistSources = []string{}
-	}
-	cp.OpenPorts = append([]int{}, src.OpenPorts...)
-	if cp.OpenPorts == nil {
-		cp.OpenPorts = []int{}
-	}
-	cp.ExposureTags = append([]string{}, src.ExposureTags...)
-	if cp.ExposureTags == nil {
-		cp.ExposureTags = []string{}
 	}
 	cp.CheckedSources = append([]string{}, src.CheckedSources...)
 	if cp.CheckedSources == nil {
@@ -233,22 +204,16 @@ func hasCheckedSource(sources []string, target string) bool {
 }
 
 func finalizeReputation(res *model.ReputationResult) {
-	switch {
-	case res.BlacklistHit || res.IsTorExit || res.OpenProxyPort:
+	if res.BlacklistHit || res.IsTorExit {
 		res.Level = "exposed"
-	case len(res.OpenPorts) > 0 || len(res.ExposureTags) > 0:
-		res.Level = "suspicious"
-	default:
+	} else {
 		res.Level = "clean"
 	}
-	res.Recommendation = reputationRecommendation(res)
 }
 
 func (s *ReputationService) Check(ctx context.Context, ip string) *model.ReputationResult {
 	if !s.cfg.Enabled || net.ParseIP(ip) == nil {
-		res := newEmptyReputationResult(ip)
-		res.Recommendation = "信誉检测未启用或 IP 无效"
-		return res
+		return newEmptyReputationResult(ip)
 	}
 
 	if v, ok := s.cache.Load(ip); ok {
@@ -286,7 +251,6 @@ func (s *ReputationService) Check(ctx context.Context, ip string) *model.Reputat
 		if !hasCheckedSource(snap.CheckedSources, "tor") {
 			if s.isTorExit(ip) {
 				snap.IsTorExit = true
-				snap.ExposureTags = append(snap.ExposureTags, "tor_exit")
 			}
 			snap.CheckedSources = append(snap.CheckedSources, "tor")
 		}
@@ -308,78 +272,23 @@ func (s *ReputationService) runCheck(ip string, call *reputationInflight) {
 	call.res.CheckedSources = append(call.res.CheckedSources, "tor")
 	if isTor {
 		call.res.IsTorExit = true
-		call.res.ExposureTags = append(call.res.ExposureTags, "tor_exit")
 	}
 	call.mu.Unlock()
 
-	var (
-		wg            sync.WaitGroup
-		shodanOK      bool
-		dnsblComplete bool
-	)
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		ports, tags, ok := s.checkShodan(bgCtx, ip)
-		if !ok {
-			return
-		}
-		shodanOK = true
-		call.mu.Lock()
-		defer call.mu.Unlock()
-		call.res.CheckedSources = append(call.res.CheckedSources, "shodan")
-		if ports != nil {
-			call.res.OpenPorts = ports
-		}
-		for _, p := range ports {
-			if label, isStrong := strongProxyPorts[p]; isStrong {
-				call.res.OpenProxyPort = true
-				call.res.ExposureTags = append(call.res.ExposureTags, fmt.Sprintf("open_proxy_port:%d(%s)", p, label))
-				continue
-			}
-			if _, isWeak := weakProxyPorts[p]; isWeak {
-				call.res.WeakProxyPort = true
-			}
-		}
-		for _, t := range tags {
-			lt := strings.ToLower(t)
-			if lt == "vpn" || lt == "proxy" || lt == "tor" {
-				call.res.ExposureTags = append(call.res.ExposureTags, "shodan_tag:"+lt)
-			}
-		}
-	}()
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		sources, pbl, complete := s.checkDNSBLWithStatus(bgCtx, ip)
-		dnsblComplete = complete
-		call.mu.Lock()
-		defer call.mu.Unlock()
-		if complete {
-			call.res.CheckedSources = append(call.res.CheckedSources, "dnsbl")
-		}
-		if pbl {
-			call.res.PBLListed = true
-		}
-		if len(sources) > 0 {
-			call.res.BlacklistHit = true
-			call.res.BlacklistSources = sources
-			for _, z := range sources {
-				call.res.ExposureTags = append(call.res.ExposureTags, "blacklist:"+z)
-			}
-		}
-	}()
-
-	wg.Wait()
-
+	sources, dnsblComplete := s.checkDNSBLWithStatus(bgCtx, ip)
 	call.mu.Lock()
+	if dnsblComplete {
+		call.res.CheckedSources = append(call.res.CheckedSources, "dnsbl")
+	}
+	if len(sources) > 0 {
+		call.res.BlacklistHit = true
+		call.res.BlacklistSources = sources
+	}
 	final := cloneReputation(call.res)
 	call.mu.Unlock()
 	finalizeReputation(final)
 
-	if shodanOK && dnsblComplete && baseCtx.Err() == nil {
+	if dnsblComplete && baseCtx.Err() == nil {
 		s.storeCache(ip, cloneReputation(final))
 	}
 
@@ -391,35 +300,6 @@ func (s *ReputationService) runCheck(ip string, call *reputationInflight) {
 		delete(s.inflight, ip)
 	}
 	s.inflightMu.Unlock()
-}
-
-func (s *ReputationService) checkShodan(ctx context.Context, ip string) (ports []int, tags []string, ok bool) {
-	url := fmt.Sprintf("%s/%s", strings.TrimRight(s.cfg.ShodanBaseURL, "/"), ip)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, nil, false
-	}
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return nil, nil, false
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return []int{}, nil, true
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, nil, false
-	}
-
-	var body struct {
-		Ports []int    `json:"ports"`
-		Tags  []string `json:"tags"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return nil, nil, false
-	}
-	return body.Ports, body.Tags, true
 }
 
 func isDNSBLIncompleteErr(ctx context.Context, err error) bool {
@@ -440,22 +320,21 @@ func isDNSBLIncompleteErr(ctx context.Context, err error) bool {
 	return false
 }
 
-func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) (sources []string, pbl bool) {
-	sources, pbl, _ = s.checkDNSBLWithStatus(ctx, ip)
-	return sources, pbl
+func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) []string {
+	sources, _ := s.checkDNSBLWithStatus(ctx, ip)
+	return sources
 }
 
-func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string) (sources []string, pbl bool, complete bool) {
+func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string) (sources []string, complete bool) {
 	rev, ok := reverseIPv4(ip)
 	if !ok {
-		return nil, false, true
+		return nil, true
 	}
 	lookup := s.lookupHostFunc
 	if lookup == nil {
 		lookup = net.DefaultResolver.LookupHost
 	}
 	hits := make([]bool, len(dnsblZones))
-	pblHits := make([]bool, len(dnsblZones))
 	incomplete := make([]bool, len(dnsblZones))
 	var wg sync.WaitGroup
 	for i, zone := range dnsblZones {
@@ -476,9 +355,6 @@ func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string)
 			if dnsblHit(z, addrs) {
 				hits[idx] = true
 			}
-			if dnsblPBL(z, addrs) {
-				pblHits[idx] = true
-			}
 		}(i, zone)
 	}
 	wg.Wait()
@@ -490,11 +366,8 @@ func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string)
 		if hits[i] {
 			sources = append(sources, zone)
 		}
-		if pblHits[i] {
-			pbl = true
-		}
 	}
-	return sources, pbl, complete
+	return sources, complete
 }
 
 func (s *ReputationService) isTorExit(ip string) bool {
@@ -521,7 +394,7 @@ func (s *ReputationService) refreshTorLoop() {
 func (s *ReputationService) refreshTorList() {
 	client := s.torClient
 	if client == nil {
-		client = s.client
+		client = &http.Client{Timeout: defaultReputationTorTimeout}
 	}
 	resp, err := client.Get(s.cfg.TorListURL)
 	if err != nil {
@@ -595,77 +468,4 @@ func dnsblHit(zone string, addrs []string) bool {
 		return true
 	}
 	return false
-}
-
-func dnsblPBL(zone string, addrs []string) bool {
-	if zone != "zen.spamhaus.org" {
-		return false
-	}
-	for _, a := range addrs {
-		if _, isPBL := zenPBLCodes[a]; isPBL {
-			return true
-		}
-	}
-	return false
-}
-
-func reputationRecommendation(r *model.ReputationResult) string {
-	return ReputationRecommendation(r, "zh")
-}
-
-func ReputationRecommendation(r *model.ReputationResult, lang string) string {
-	if r == nil {
-		return ""
-	}
-	if len(r.CheckedSources) == 0 && r.Level == "clean" {
-		if lang == "en" {
-			return "Reputation check disabled or invalid IP"
-		}
-		return "信誉检测未启用或 IP 无效"
-	}
-	var parts []string
-	if lang == "en" {
-		if r.OpenProxyPort {
-			parts = append(parts, "Open proxy port detected on this exit IP; close the port or switch exit IPs")
-		}
-		if r.BlacklistHit {
-			noun := "blocklist"
-			if len(r.BlacklistSources) > 1 {
-				noun = "blocklists"
-			}
-			parts = append(parts, fmt.Sprintf("Exit IP listed on public %s (%s); consider switching exit IPs", noun, strings.Join(r.BlacklistSources, ", ")))
-		}
-		if r.IsTorExit {
-			parts = append(parts, "Exit IP is a known Tor exit node")
-		}
-		if len(parts) == 0 {
-			if len(r.OpenPorts) > 0 {
-				return "Open service ports detected (server-like profile); residential IPs rarely expose public ports"
-			}
-			if len(r.ExposureTags) > 0 {
-				return fmt.Sprintf("Public scan metadata flags this exit IP (%s)", strings.Join(r.ExposureTags, ", "))
-			}
-			return "No blocklist, open proxy port, or Tor exit exposure detected"
-		}
-		return strings.Join(parts, "; ")
-	}
-	if r.OpenProxyPort {
-		parts = append(parts, "出口 IP 开放了代理端口，极易被识别为代理，建议更换出口或关闭端口")
-	}
-	if r.BlacklistHit {
-		parts = append(parts, fmt.Sprintf("出口 IP 命中黑名单(%s)，建议更换 IP", strings.Join(r.BlacklistSources, ",")))
-	}
-	if r.IsTorExit {
-		parts = append(parts, "出口 IP 是 Tor 出口节点，几乎必被风控拦截")
-	}
-	if len(parts) == 0 {
-		if len(r.OpenPorts) > 0 {
-			return "出口 IP 有开放服务端口（更像服务器），住宅 IP 通常无开放端口，注意此差异"
-		}
-		if len(r.ExposureTags) > 0 {
-			return fmt.Sprintf("公开扫描库标记了该出口 IP 的暴露标签（%s）", strings.Join(r.ExposureTags, "、"))
-		}
-		return "出口 IP 信誉良好，未发现黑名单/代理端口/Tor 暴露"
-	}
-	return strings.Join(parts, "；")
 }

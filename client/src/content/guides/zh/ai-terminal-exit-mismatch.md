@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 1
 ogImage: "/og-split.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-06"
+dateModified: "2026-12-14"
 toolHref: "/split-routing-test/"
 toolLabel: "打开出口分流检测"
 relatedSlugs:
@@ -39,7 +39,7 @@ relatedSlugs:
 
 ```bash
 # 仅对比浏览器与终端出口 IP、估算 MTU
-curl -s https://detectradar.com/c/<配对码>
+curl -sS https://detectradar.com/c/<配对码>
 
 # 分流页「+AI 连通性」（macOS / Linux；Windows 弹窗提供 PowerShell 版 probe.ps1）
 curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>
@@ -61,11 +61,11 @@ curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>
 
 ```bash
 # 查看终端默认出口、ASN 与黑名单状态
-curl -s https://detectradar.com
+curl -sS https://detectradar.com
 
 # 分别核对纯 IPv4 与纯 IPv6 出口（若需要 JSON 字段，可查 /card/#api）
-curl -s https://4.detectradar.com
-curl -s https://6.detectradar.com
+curl -sS https://4.detectradar.com
+curl -sS https://6.detectradar.com
 ```
 
 如果 `4.detectradar.com` 显示代理节点，而 `6.detectradar.com` 显示本地运营商地址，说明终端 IPv6 未经过代理，可结合 [IPv6 泄露检测](/ipv6-leak-test/) 进一步确认。
@@ -104,7 +104,7 @@ $env:HTTPS_PROXY="http://127.0.0.1:7890"
 
 ### 场景 B：终端与浏览器走到了不同国家，或 TUN 与系统代理并存
 
-打开 [出口分流检测](/split-routing-test/)，在同一张拓扑图里对照浏览器 35 站与 `>_ 终端` 的出口和 AI 连通性：
+打开 [出口分流检测](/split-routing-test/)，在同一张拓扑图里对照浏览器 34 站与 `>_ 终端` 的出口和 AI 连通性：
 
 - 核对代理规则是否为 AI 域名指定了独立策略组，而终端环境变量落到了默认组。
 - 如果本机同时开启了 TUN 和系统代理，浏览器和终端可能落到不同端口或策略组，建议开启 TUN 后关闭重复的系统代理。
@@ -118,4 +118,4 @@ $env:HTTPS_PROXY="http://127.0.0.1:7890"
 
 ## 第三步：复测确认
 
-改完配置后，在同一终端重新执行 `curl -s https://detectradar.com` 或重新走一次分流页 **`+AI 连通性`**。当双端出口对齐且目标服务状态转为 **可用** 时，即可排除本地代理与节点网络层问题（注意：账号风控与网页人机验证仍由目标平台独立决定）。
+改完配置后，在同一终端重新执行 `curl -sS https://detectradar.com` 或重新走一次分流页 **`+AI 连通性`**。当双端出口对齐且目标服务状态转为 **可用** 时，即可排除本地代理与节点网络层问题（注意：账号风控与网页人机验证仍由目标平台独立决定）。

@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
 	"detect-radar/internal/util"
 )
@@ -101,18 +102,7 @@ func geoBucket(intel *model.IPIntel) string {
 		return ""
 	}
 	if cc == "CN" {
-		for _, field := range []string{intel.Region, intel.CountryName, intel.City} {
-			lower := strings.ToLower(field)
-			switch {
-			case strings.Contains(lower, "香港") || strings.Contains(lower, "hong kong"):
-				return "HK"
-			case strings.Contains(lower, "澳门") || strings.Contains(lower, "澳門") || strings.Contains(lower, "macau") || strings.Contains(lower, "macao"):
-				return "MO"
-			case strings.Contains(lower, "台湾") || strings.Contains(lower, "臺灣") || strings.Contains(lower, "taiwan"):
-				return "TW"
-			}
-		}
-		return "CN"
+		return detectGreaterChinaCode(intel.Region, intel.CountryName, intel.City)
 	}
 	return cc
 }
@@ -145,14 +135,16 @@ func webrtcNetworkInfo(ip string, intel *model.IPIntel, relation string, lang st
 	if network == "" || strings.EqualFold(network, "unknown") {
 		network = strings.TrimSpace(projected.Org)
 	}
+	geoLang := geoScriptLang(lang)
+	isZH := i18n.IsChinese(lang)
 	if cat := DefaultCatalog(); cat != nil {
-		if localized := cat.LocalizeNetwork(network, intel.ASN, lang); localized != "" {
+		if localized := cat.LocalizeNetwork(network, intel.ASN, geoLang); localized != "" {
 			network = localized
-		} else if lang == "en" && containsCJK(network) {
+		} else if !isZH && containsCJK(network) {
 			network = ""
 		}
-	} else if lang == "en" && containsCJK(network) {
-		network = ProjectISP(network, "en")
+	} else if !isZH && containsCJK(network) {
+		network = ProjectISP(network, lang)
 	}
 	info.Network = network
 	info.ASN = formatDisplayASN(intel.ASN)

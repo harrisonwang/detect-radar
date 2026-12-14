@@ -2,12 +2,20 @@
   import { onDestroy } from 'svelte';
   import { getMessages, type Locale } from '../../i18n';
   import { dnsProvider, dnsRegion } from '../../lib/dnsPresentation';
+  import {
+    easeInOut,
+    easeOut,
+    handleSvgNodeKey,
+    prefersReducedMotion,
+    truncateSvgText,
+    type Pt,
+  } from '../../lib/flowStage';
   import { maskIP } from '../../lib/ipDisplay';
   import type { DNSExit } from '../../lib/types';
   import type { WebRTCProgress, WebRTCVerdictReason, WebRTCVerdictState } from '../../lib/webrtcCheck';
+  import FlowStageShell from './FlowStageShell.svelte';
 
   type NodeId = 'browser' | 'stun' | 'exit' | 'judge';
-  type Pt = readonly [number, number];
 
   interface Props {
     locale?: Locale;
@@ -70,120 +78,6 @@
 
   let pendingVerdictRipple = false;
   let verdictRippleStartAt = 0;
-
-  const DESKTOP_STUN: readonly Pt[] = [
-    [106, 148],
-    [214, 84],
-    [380, 84],
-    [546, 84],
-    [654, 148],
-  ];
-  const DESKTOP_STUN_HALT: readonly Pt[] = [
-    [106, 148],
-    [214, 84],
-    [318, 84],
-  ];
-  const DESKTOP_HTTPS: readonly Pt[] = [
-    [106, 148],
-    [214, 212],
-    [380, 212],
-    [546, 212],
-    [654, 148],
-  ];
-
-  const MOBILE_STUN: readonly Pt[] = [
-    [170, 42],
-    [78, 42],
-    [78, 152],
-    [166, 152],
-    [166, 254],
-  ];
-  const MOBILE_STUN_HALT: readonly Pt[] = [
-    [170, 42],
-    [78, 42],
-    [78, 96],
-  ];
-  const MOBILE_HTTPS: readonly Pt[] = [
-    [170, 42],
-    [262, 42],
-    [262, 152],
-    [174, 152],
-    [174, 254],
-  ];
-
-  const NODE_POS_DESKTOP: Record<NodeId, Pt> = {
-    browser: [106, 148],
-    stun: [380, 84],
-    exit: [380, 212],
-    judge: [654, 148],
-  };
-
-  const NODE_POS_MOBILE: Record<NodeId, Pt> = {
-    browser: [170, 42],
-    stun: [78, 152],
-    exit: [262, 152],
-    judge: [170, 254],
-  };
-
-  function pillWidth(label: string, minW = 38): number {
-    let w = 16;
-    for (const ch of label) {
-      w += /[\u3000-\u9fff]/.test(ch) ? 10 : 6.1;
-    }
-    return Math.max(minW, Math.ceil(w));
-  }
-
-  function pointAlong(pts: readonly Pt[], rawT: number): { x: number; y: number } {
-    const t = Math.max(0, Math.min(1, rawT));
-    if (pts.length === 0) return { x: 0, y: 0 };
-    if (pts.length === 1 || t <= 0) return { x: pts[0][0], y: pts[0][1] };
-    if (t >= 1) return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
-
-    const lens: number[] = [];
-    let total = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const dx = pts[i][0] - pts[i - 1][0];
-      const dy = pts[i][1] - pts[i - 1][1];
-      const len = Math.hypot(dx, dy);
-      lens.push(len);
-      total += len;
-    }
-    if (total === 0) return { x: pts[0][0], y: pts[0][1] };
-
-    let target = t * total;
-    for (let i = 0; i < lens.length; i++) {
-      if (target <= lens[i] || i === lens.length - 1) {
-        const local = lens[i] > 0 ? target / lens[i] : 0;
-        return {
-          x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * local,
-          y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * local,
-        };
-      }
-      target -= lens[i];
-    }
-    return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
-  }
-
-  function polyToD(pts: readonly Pt[]): string {
-    return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
-  }
-
-  function easeInOut(t: number): number {
-    const x = Math.max(0, Math.min(1, t));
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  }
-
-  function easeOut(t: number): number {
-    const x = Math.max(0, Math.min(1, t));
-    return 1 - Math.pow(1 - x, 3);
-  }
-
-  function prefersReducedMotion(): boolean {
-    return (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-  }
 
   function stopAnim() {
     if (rafId) {
@@ -448,29 +342,6 @@
     selectedNode = selectedNode === id ? null : id;
   }
 
-  function handleNodeKey(e: KeyboardEvent, id: NodeId) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      toggleNode(id);
-    }
-  }
-
-  function truncateText(str: string, max: number): string {
-    let width = 0;
-    let cutIdx = str.length;
-    let overflow = false;
-    for (let i = 0; i < str.length; i++) {
-      const w = /[\u3000-\u9fff\uff00-\uffef]/.test(str[i]) ? 1 : 0.62;
-      if (width + w > max) {
-        overflow = true;
-        break;
-      }
-      width += w;
-      if (width <= max - 0.8) cutIdx = i + 1;
-    }
-    return overflow ? `${str.slice(0, Math.max(1, cutIdx)).trimEnd()}…` : str;
-  }
-
   function formatCandidateIP(ip: string): string {
     return revealExit ? ip : maskIP(ip);
   }
@@ -644,25 +515,6 @@
           : 'var(--unknown)',
   );
 
-  let activeStunDesktopPts = $derived(isHaltedBranch ? DESKTOP_STUN_HALT : DESKTOP_STUN);
-  let activeStunMobilePts = $derived(isHaltedBranch ? MOBILE_STUN_HALT : MOBILE_STUN);
-
-  let stunPosDesktop = $derived(pointAlong(activeStunDesktopPts, stunT));
-  let stunTrail1Desktop = $derived(pointAlong(activeStunDesktopPts, stunT - 0.028));
-  let stunTrail2Desktop = $derived(pointAlong(activeStunDesktopPts, stunT - 0.054));
-
-  let httpsPosDesktop = $derived(pointAlong(DESKTOP_HTTPS, httpsT));
-  let httpsTrail1Desktop = $derived(pointAlong(DESKTOP_HTTPS, httpsT - 0.028));
-  let httpsTrail2Desktop = $derived(pointAlong(DESKTOP_HTTPS, httpsT - 0.054));
-
-  let stunPosMobile = $derived(pointAlong(activeStunMobilePts, stunT));
-  let stunTrail1Mobile = $derived(pointAlong(activeStunMobilePts, stunT - 0.028));
-  let stunTrail2Mobile = $derived(pointAlong(activeStunMobilePts, stunT - 0.054));
-
-  let httpsPosMobile = $derived(pointAlong(MOBILE_HTTPS, httpsT));
-  let httpsTrail1Mobile = $derived(pointAlong(MOBILE_HTTPS, httpsT - 0.028));
-  let httpsTrail2Mobile = $derived(pointAlong(MOBILE_HTTPS, httpsT - 0.054));
-
   let showStunRipple = $derived(
     busy && (liveProgress?.phase === 'collected' || (!isHaltedBranch && stunT >= 0.44)),
   );
@@ -716,48 +568,16 @@
         ? fl.ariaBusy
         : fl.ariaResult(stunTitle, stunSub, exitName, exitDisplayIP, verdictTitleText),
   );
-
-  let wireStunLabel = $derived(fl.wireStun);
-  let wireReadLabel = $derived(isHaltedBranch ? fl.wireNoReturn : fl.wireLocalRead);
-  let wireStunW = $derived(pillWidth(wireStunLabel, 44));
-  let wireReadW = $derived(pillWidth(wireReadLabel, 48));
 </script>
 
-{#snippet isoNodes(prefix: string, pos: Record<NodeId, Pt>, compact: boolean)}
-  {@const b = pos.browser}
-  <g
-    class="dfs-node-hit"
-    role="button"
-    tabindex="0"
-    aria-label={fl.browserAria}
-    onclick={() => toggleNode('browser')}
-    onkeydown={(e) => handleNodeKey(e, 'browser')}
-    transform={`translate(${b[0]}, ${b[1]})`}
-  >
-    <ellipse cx="0" cy="18" rx="30" ry="11" fill="rgba(0,0,0,0.48)" />
-    {#if selectedNode === 'browser'}
-      <ellipse cx="0" cy="14" rx="35" ry="15" fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
-    {/if}
-    <polygon points="-24,6 0,-6 26,6 2,18" fill={`url(#${prefix}-top)`} stroke="#475569" stroke-width="0.9" />
-    <polygon points="-24,6 2,18 2,22 -24,10" fill={`url(#${prefix}-left)`} stroke="#334155" stroke-width="0.8" />
-    <polygon points="2,18 26,6 26,10 2,22" fill={`url(#${prefix}-right)`} stroke="#1e293b" stroke-width="0.8" />
-    <polygon points="-13,6 0,0 13,6 0,12" fill="rgba(15,23,42,0.72)" />
-    <polygon points="-24,6 -24,-20 0,-32 0,-6" fill="#0f172a" stroke="#64748b" stroke-width="0.9" />
-    <polygon points="-21,3 -21,-17 -3,-26 -3,-6" fill={`url(#${prefix}-screen)`} />
-    <line x1="-18" y1="-12" x2="-7" y2="-17" stroke="var(--radar-400)" stroke-width="1.3" stroke-linecap="round" opacity="0.9" />
-    <line x1="-18" y1="-8" x2="-10" y2="-12" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round" opacity="0.65" />
-    <circle cx="0" cy="14" r="28" fill="transparent" />
-    <text x="0" y={compact ? 34 : 38} text-anchor="middle" fill="#e2e8f0" font-size={compact ? 11.5 : 12} font-weight="600">{fl.browserNode}</text>
-  </g>
-
-  {@const st = pos.stun}
+{#snippet stunNode(prefix: string, st: Pt, compact: boolean)}
   <g
     class="dfs-node-hit"
     role="button"
     tabindex="0"
     aria-label={fl.stunAria}
     onclick={() => toggleNode('stun')}
-    onkeydown={(e) => handleNodeKey(e, 'stun')}
+    onkeydown={(e) => handleSvgNodeKey(e, () => toggleNode('stun'))}
     transform={`translate(${st[0]}, ${st[1]})`}
   >
     <ellipse
@@ -818,7 +638,7 @@
         font-size="11.5"
         font-weight="600"
       >
-        {truncateText(stunTitle, 16)}
+        {truncateSvgText(stunTitle, 16)}
       </text>
       <text
         x="0"
@@ -828,7 +648,7 @@
         font-size="10.5"
         font-family={stunSubIsIP ? "'JetBrains Mono', ui-monospace, monospace" : undefined}
       >
-        {truncateText(stunSubCompact, 18)}
+        {truncateSvgText(stunSubCompact, 18)}
       </text>
     {:else}
       <text
@@ -839,7 +659,7 @@
         font-size="12"
         font-weight="600"
       >
-        {truncateText(stunTitle, 28)}
+        {truncateSvgText(stunTitle, 28)}
       </text>
       <text
         x="0"
@@ -849,19 +669,20 @@
         font-size="10.5"
         font-family={stunSubIsIP ? "'JetBrains Mono', ui-monospace, monospace" : undefined}
       >
-        {truncateText(stunSub, 30)}
+        {truncateSvgText(stunSub, 30)}
       </text>
     {/if}
   </g>
+{/snippet}
 
-  {@const ex = pos.exit}
+{#snippet exitNode(prefix: string, ex: Pt, compact: boolean)}
   <g
     class="dfs-node-hit"
     role="button"
     tabindex="0"
     aria-label={fl.exitAria}
     onclick={() => toggleNode('exit')}
-    onkeydown={(e) => handleNodeKey(e, 'exit')}
+    onkeydown={(e) => handleSvgNodeKey(e, () => toggleNode('exit'))}
     transform={`translate(${ex[0]}, ${ex[1]})`}
   >
     <ellipse cx="0" cy="20" rx="28" ry="10" fill={activeExit?.ip ? 'rgba(74, 222, 128, 0.14)' : 'rgba(0,0,0,0.48)'} />
@@ -879,278 +700,70 @@
     <line x1="-16" y1="6" x2="-4" y2="12" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <circle cx="0" cy="0" r="30" fill="transparent" />
     {#if compact}
-      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateText(exitName, 16)}</text>
-      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateText(exitDisplayIP, 16) : isIdle ? m.common.idle : dnsFl.exitWaitingCompact}</text>
+      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(exitName, 16)}</text>
+      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateSvgText(exitDisplayIP, 16) : isIdle ? m.common.idle : dnsFl.exitWaitingCompact}</text>
     {:else}
-      <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateText(exitName, 26)}</text>
-      <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? `${truncateText(exitDisplayIP, 28)} · ${dnsFl.exitSuffix}` : isIdle ? m.common.idle : dnsFl.exitSuffix}</text>
+      <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateSvgText(exitName, 26)}</text>
+      <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? `${truncateSvgText(exitDisplayIP, 28)} · ${dnsFl.exitSuffix}` : isIdle ? m.common.idle : dnsFl.exitSuffix}</text>
     {/if}
-  </g>
-
-  {@const jg = pos.judge}
-  <g
-    class="dfs-node-hit"
-    role="button"
-    tabindex="0"
-    aria-label={fl.judgeAria}
-    onclick={() => toggleNode('judge')}
-    onkeydown={(e) => handleNodeKey(e, 'judge')}
-    transform={`translate(${jg[0]}, ${jg[1]})`}
-  >
-    <ellipse cx="0" cy="20" rx="30" ry="11" fill="rgba(0,0,0,0.52)" />
-    {#if showJudgeRipple}
-      {@const pulseRx = verdictPulsing ? (compact ? 22 + 12 * verdictPulseT : 26 + 15 * verdictPulseT) : compact ? 34 : 38}
-      {@const pulseRy = verdictPulsing ? (compact ? 8 + 4.5 * verdictPulseT : 10 + 6.5 * verdictPulseT) : compact ? 12 : 16}
-      <ellipse
-        cx="0"
-        cy="14"
-        rx={pulseRx}
-        ry={pulseRy}
-        fill="none"
-        stroke={judgeAccent}
-        stroke-width="1.5"
-        opacity={verdictPulsing ? 0.85 - 0.35 * verdictPulseT : 0.65}
-      />
-      <ellipse cx="0" cy="14" rx={compact ? 24 : 28} ry={compact ? 9 : 11.5} fill="none" stroke={judgeAccent} stroke-width="1.2" opacity="0.85" />
-    {/if}
-    {#if selectedNode === 'judge'}
-      <ellipse cx="0" cy="14" rx={compact ? 36 : 40} ry={compact ? 13 : 17} fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
-    {/if}
-    <polygon points="0,-10 24,2 0,14 -24,2" fill={`url(#${prefix}-top)`} stroke={judgeAccent} stroke-width="0.9" stroke-opacity="0.7" />
-    <polygon points="-24,2 0,14 0,20 -24,8" fill={`url(#${prefix}-left)`} stroke="#334155" stroke-width="0.8" />
-    <polygon points="0,14 24,2 24,8 0,20" fill={`url(#${prefix}-right)`} stroke="#1e293b" stroke-width="0.8" />
-    <circle cx="0" cy="-8" r="11" fill="#040d1d" stroke={judgeAccent} stroke-width="1.4" />
-    <circle cx="0" cy="-8" r="4.5" fill={judgeAccent} opacity="0.95" />
-    <path d="M 0 -22 V -16 M 0 0 V 6 M -14 -8 H -8 M 8 -8 H 14" stroke={judgeAccent} stroke-width="1.5" stroke-linecap="round" />
-    <circle cx="0" cy="0" r="32" fill="transparent" />
-    <text x="0" y={compact ? 40 : 44} text-anchor="middle" fill="#f8fafc" font-size={compact ? 11.5 : 12} font-weight="600" paint-order="stroke" stroke="#030917" stroke-width="4" stroke-linejoin="round">{fl.judgeNode}</text>
-    <text x="0" y={compact ? 54 : 59} text-anchor="middle" fill={judgeAccent} font-size="10.5" font-weight="600" paint-order="stroke" stroke="#030917" stroke-width="3.5" stroke-linejoin="round">
-      {verdictTitleText}
-    </text>
   </g>
 {/snippet}
 
-{#snippet svgDefs(prefix: string)}
-  <defs>
-    <pattern id={`${prefix}-iso`} width="40" height="23.09" patternUnits="userSpaceOnUse">
-      <path d="M 20 0 L 40 11.545 L 20 23.09 L 0 11.545 Z" fill="none" stroke="rgba(148, 163, 184, 0.08)" stroke-width="0.8" />
-    </pattern>
-    <linearGradient id={`${prefix}-top`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#334155" />
-      <stop offset="100%" stop-color="#1e293b" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-top-sig`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#14532d" />
-      <stop offset="100%" stop-color="#0f2922" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-top-warn`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#78350f" />
-      <stop offset="100%" stop-color="#331c0b" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-top-leak`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7f1d1d" />
-      <stop offset="100%" stop-color="#3b1116" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-left`} x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1e293b" />
-      <stop offset="100%" stop-color="#0f172a" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-right`} x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#060c1a" />
-    </linearGradient>
-    <linearGradient id={`${prefix}-screen`} x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f2942" />
-      <stop offset="100%" stop-color="#091526" />
-    </linearGradient>
-    <filter id={`${prefix}-glow`} x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="3.2" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
-  </defs>
-{/snippet}
-
-<figure class="dfs-stage" aria-label={ariaSummary}>
-  <figcaption class="sr-only">{ariaSummary}</figcaption>
-
-  {#if busy}
-    <div class="dfs-status">
-      <span
-        aria-hidden="true"
-        class="dot"
-        style:background={stunAccent}
-        style:--_soft="transparent"
-      ></span>
-      <span>{statusText}</span>
-    </div>
-  {/if}
-
-  <div class="dfs-canvas-wrap">
-    <svg class="dfs-svg-desktop" viewBox="0 0 760 288">
-      {@render svgDefs('wd')}
-      <rect width="760" height="288" fill="url(#wd-iso)" />
-
-      <path
-        d={polyToD(DESKTOP_STUN)}
-        fill="none"
-        stroke="rgba(148,163,184,0.16)"
-        stroke-width="2"
-        stroke-dasharray={isHaltedBranch ? '5 4' : undefined}
-      />
-      <path d={polyToD(DESKTOP_HTTPS)} fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="2" />
-
-      <path
-        d={polyToD(activeStunDesktopPts)}
-        fill="none"
-        stroke={stunAccent}
-        stroke-width={busy ? 2.5 : 2.3}
-        stroke-opacity={busy && liveProgress?.phase === 'gathering' && stunT < 0.22 ? 0.45 : 0.82}
-        stroke-dasharray={isHaltedBranch ? '5 4' : undefined}
-      />
-      <path
-        d={polyToD(DESKTOP_HTTPS)}
-        fill="none"
-        stroke="var(--sig)"
-        stroke-width={activeExit?.ip ? 2.4 : 1.8}
-        stroke-opacity={activeExit?.ip ? 0.78 : 0.45}
-      />
-
-      <g transform="translate(252, 106)" opacity="0.88">
-        <rect x={-wireStunW / 2} y="-9.5" width={wireStunW} height="19" rx="9.5" fill="#050d1d" stroke={stunAccent} stroke-opacity="0.4" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{wireStunLabel}</text>
-      </g>
-      <g transform="translate(508, 106)" opacity="0.88">
-        <rect x={-wireReadW / 2} y="-9.5" width={wireReadW} height="19" rx="9.5" fill="#050d1d" stroke="rgba(148,163,184,0.28)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">
-          {wireReadLabel}
-        </text>
-      </g>
-      <g transform="translate(252, 190)" opacity="0.88">
-        <rect x="-24" y="-9.5" width="48" height="19" rx="9.5" fill="#050d1d" stroke="rgba(74,222,128,0.38)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#86efac" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{fl.wireHttps}</text>
-      </g>
-      <g transform="translate(508, 190)" opacity="0.88">
-        <rect x="-19" y="-9.5" width="38" height="19" rx="9.5" fill="#050d1d" stroke="rgba(74,222,128,0.28)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#86efac" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{fl.wireApi}</text>
-      </g>
-
-      {#if isHaltedBranch}
-        <text x="324" y="88" text-anchor="middle" fill="var(--unknown)" font-size="14" font-weight="700">×</text>
-      {/if}
-
-      {@render isoNodes('wd', NODE_POS_DESKTOP, false)}
-
-      {#if httpsActive && httpsT > 0.05}
-        {#if httpsT > 0.09 && httpsT < 0.98}
-          <circle cx={httpsTrail2Desktop.x} cy={httpsTrail2Desktop.y} r="2.2" fill="var(--sig)" opacity="0.24" />
-          <circle cx={httpsTrail1Desktop.x} cy={httpsTrail1Desktop.y} r="3.2" fill="var(--sig)" opacity="0.46" />
-        {/if}
-        <g transform={`translate(${httpsPosDesktop.x}, ${httpsPosDesktop.y})`} filter="url(#wd-glow)">
-          <rect x="-26" y="-11" width="52" height="22" rx="11" fill="var(--sig)" opacity="0.22" />
-          <rect x="-24" y="-9" width="48" height="18" rx="9" fill="#071122" stroke="var(--sig)" stroke-width="1.45" />
-          <text x="0" y="3.3" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">HTTPS</text>
-        </g>
-      {/if}
-
-      {#if stunActive && stunT > 0.05}
-        {#if stunT > 0.09 && stunT < 0.98}
-          <circle cx={stunTrail2Desktop.x} cy={stunTrail2Desktop.y} r="2.2" fill={stunAccent} opacity="0.24" />
-          <circle cx={stunTrail1Desktop.x} cy={stunTrail1Desktop.y} r="3.2" fill={stunAccent} opacity="0.46" />
-        {/if}
-        <g transform={`translate(${stunPosDesktop.x}, ${stunPosDesktop.y})`} filter="url(#wd-glow)">
-          <rect x="-29" y="-11" width="58" height="22" rx="11" fill={stunAccent} opacity="0.22" />
-          <rect x="-27" y="-9" width="54" height="18" rx="9" fill="#071122" stroke={stunAccent} stroke-width="1.45" />
-          <text x="0" y="3.3" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">WebRTC</text>
-        </g>
-      {/if}
-    </svg>
-
-    <svg class="dfs-svg-mobile" viewBox="0 0 340 314">
-      {@render svgDefs('wm')}
-      <rect width="340" height="314" fill="url(#wm-iso)" />
-
-      <path
-        d={polyToD(MOBILE_STUN)}
-        fill="none"
-        stroke="rgba(148,163,184,0.16)"
-        stroke-width="2"
-        stroke-dasharray={isHaltedBranch ? '5 4' : undefined}
-      />
-      <path d={polyToD(MOBILE_HTTPS)} fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="2" />
-
-      <path
-        d={polyToD(activeStunMobilePts)}
-        fill="none"
-        stroke={stunAccent}
-        stroke-width={busy ? 2.5 : 2.3}
-        stroke-opacity={busy && liveProgress?.phase === 'gathering' && stunT < 0.22 ? 0.45 : 0.82}
-        stroke-dasharray={isHaltedBranch ? '5 4' : undefined}
-      />
-      <path
-        d={polyToD(MOBILE_HTTPS)}
-        fill="none"
-        stroke="var(--sig)"
-        stroke-width={activeExit?.ip ? 2.4 : 1.8}
-        stroke-opacity={activeExit?.ip ? 0.78 : 0.45}
-      />
-
-      <g transform="translate(114, 102)" opacity="0.88">
-        <rect x="-25" y="-8.5" width="50" height="17" rx="8.5" fill="#050d1d" stroke={stunAccent} stroke-opacity="0.4" />
-        <text x="0" y="3" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">WebRTC</text>
-      </g>
-      <g transform="translate(226, 102)" opacity="0.88">
-        <rect x="-23" y="-8.5" width="46" height="17" rx="8.5" fill="#050d1d" stroke="rgba(74,222,128,0.38)" />
-        <text x="0" y="3" text-anchor="middle" fill="#86efac" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">HTTPS</text>
-      </g>
-
-      {#if isHaltedBranch}
-        <text x="78" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>
-      {/if}
-
-      {@render isoNodes('wm', NODE_POS_MOBILE, true)}
-
-      {#if httpsActive && httpsT > 0.05}
-        {#if httpsT > 0.09 && httpsT < 0.98}
-          <circle cx={httpsTrail2Mobile.x} cy={httpsTrail2Mobile.y} r="2" fill="var(--sig)" opacity="0.24" />
-          <circle cx={httpsTrail1Mobile.x} cy={httpsTrail1Mobile.y} r="3" fill="var(--sig)" opacity="0.46" />
-        {/if}
-        <g transform={`translate(${httpsPosMobile.x}, ${httpsPosMobile.y})`} filter="url(#wm-glow)">
-          <rect x="-24" y="-10" width="48" height="20" rx="10" fill="var(--sig)" opacity="0.24" />
-          <rect x="-22" y="-8" width="44" height="16" rx="8" fill="#071122" stroke="var(--sig)" stroke-width="1.4" />
-          <text x="0" y="3" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">HTTPS</text>
-        </g>
-      {/if}
-
-      {#if stunActive && stunT > 0.05}
-        {#if stunT > 0.09 && stunT < 0.98}
-          <circle cx={stunTrail2Mobile.x} cy={stunTrail2Mobile.y} r="2" fill={stunAccent} opacity="0.24" />
-          <circle cx={stunTrail1Mobile.x} cy={stunTrail1Mobile.y} r="3" fill={stunAccent} opacity="0.46" />
-        {/if}
-        <g transform={`translate(${stunPosMobile.x}, ${stunPosMobile.y})`} filter="url(#wm-glow)">
-          <rect x="-26" y="-10" width="52" height="20" rx="10" fill={stunAccent} opacity="0.24" />
-          <rect x="-24" y="-8" width="48" height="16" rx="8" fill="#071122" stroke={stunAccent} stroke-width="1.4" />
-          <text x="0" y="3" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">WebRTC</text>
-        </g>
-      {/if}
-    </svg>
-
-    {#if inspectorInfo}
-      <div class="dfs-inspector" role="status">
-        <span>{inspectorInfo}</span>
-        <button
-          type="button"
-          class="text-(--slate-400) hover:text-white px-1 cursor-pointer"
-          aria-label={m.home.feedback.close}
-          onclick={() => {
-            selectedNode = null;
-          }}
-        >
-          ×
-        </button>
-      </div>
-    {/if}
-  </div>
-</figure>
+<FlowStageShell
+  idPrefix="w"
+  {ariaSummary}
+  {busy}
+  statusAccent={stunAccent}
+  {statusText}
+  upper={{
+    accent: stunAccent,
+    strokeWidth: busy ? 2.5 : 2.3,
+    strokeOpacity: busy && liveProgress?.phase === 'gathering' && stunT < 0.22 ? 0.45 : 0.82,
+    halted: isHaltedBranch,
+    active: stunActive,
+    t: stunT,
+    packetLabel: 'WebRTC',
+    packetDesktopW: 54,
+    packetMobileW: 48,
+    wireLeftLabel: fl.wireStun,
+    wireRightLabel: isHaltedBranch ? fl.wireNoReturn : fl.wireLocalRead,
+    mobileWireLabel: 'WebRTC',
+    mobileWireW: 50,
+  }}
+  lower={{
+    accent: 'var(--sig)',
+    strokeWidth: activeExit?.ip ? 2.4 : 1.8,
+    strokeOpacity: activeExit?.ip ? 0.78 : 0.45,
+    active: httpsActive,
+    t: httpsT,
+    packetLabel: 'HTTPS',
+    packetDesktopW: 48,
+    packetMobileW: 44,
+    wireLeftLabel: fl.wireHttps,
+    wireLeftW: 48,
+    wireRightLabel: fl.wireApi,
+    wireRightW: 38,
+    mobileWireLabel: 'HTTPS',
+    mobileWireW: 46,
+  }}
+  browserLabel={fl.browserNode}
+  browserAria={fl.browserAria}
+  browserSelected={selectedNode === 'browser'}
+  onSelectBrowser={() => toggleNode('browser')}
+  judgeLabel={fl.judgeNode}
+  judgeAria={fl.judgeAria}
+  judgeSelected={selectedNode === 'judge'}
+  {judgeAccent}
+  judgeVerdictTitle={verdictTitleText}
+  {showJudgeRipple}
+  {verdictPulsing}
+  {verdictPulseT}
+  onSelectJudge={() => toggleNode('judge')}
+  {inspectorInfo}
+  closeAria={m.home.feedback.close}
+  onCloseInspector={() => {
+    selectedNode = null;
+  }}
+  upperNode={stunNode}
+  lowerNode={exitNode}
+/>

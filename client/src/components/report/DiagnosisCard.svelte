@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { getMessages, localePath, type Locale } from '../../i18n';
-  import type { ReportModel, Severity } from '../../lib/report';
+  import { getLocaleConfig, getMessages, joinList, localePath, type Locale } from '../../i18n';
+  import type { Finding, ReportModel, Severity } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
+  import { gradeHex } from '../../lib/radarProjection';
   import type { ScanDiff } from '../../lib/scanHistory';
+  import type { RadarGrade } from '../../lib/types';
   import { guideSlugFromHref, specialistToolFromHref, trackEvent } from '../../lib/analytics';
   import type { IconName } from '../../lib/icons';
   import Icon from '../Icon.svelte';
@@ -18,6 +20,7 @@
     onCopyPromo?: (code: string) => void;
     onStart?: () => void;
   }
+
   const FINDING_LINKS: Record<string, string> = {
     'dns-leak': '/dns-leak-test/',
     'webrtc-leak': '/webrtc-leak-test/',
@@ -25,6 +28,7 @@
     'tz-mismatch': '/guides/timezone-language-mismatch/',
     'lang-mismatch': '/guides/timezone-language-mismatch/',
     'datacenter': '/guides/datacenter-vs-residential-ip/',
+    'high-auto-cloud': '/guides/datacenter-vs-residential-ip/',
     'blacklist': '/guides/datacenter-vs-residential-ip/#blacklist',
     'proxy-flag': '/guides/datacenter-vs-residential-ip/',
     'tor-exit': '/guides/datacenter-vs-residential-ip/',
@@ -64,8 +68,7 @@
   }
 
   function formatFindingList(ids: string[]): string {
-    const sep = locale === 'en' ? ', ' : '、';
-    return prioritizeFindings(ids).slice(0, 2).map(shortFindingName).join(sep);
+    return joinList(prioritizeFindings(ids).slice(0, 2).map(shortFindingName), locale);
   }
 
   function shortPlace(geo?: string): string {
@@ -80,8 +83,10 @@
     }
     const resolved = prioritizeFindings(scanDiff.resolvedFindings);
     const added = prioritizeFindings(scanDiff.newFindings);
-    const active = report.findings.filter((f) => f.severity !== 'info');
-    const activeSorted = [...active].sort((a, b) => (a.severity === 'leak' ? 0 : 1) - (b.severity === 'leak' ? 0 : 1));
+    const activeFindings = report.findings.filter((f) => f.severity !== 'info');
+    const activeSorted = [...activeFindings].sort(
+      (a, b) => (a.severity === 'leak' ? 0 : 1) - (b.severity === 'leak' ? 0 : 1),
+    );
 
     const prevPlace = shortPlace(scanDiff.prev.geo);
     const curPlace = shortPlace(report.identity.geo);
@@ -107,7 +112,7 @@
         beforeText: formatFindingList(resolved),
         afterText,
         afterColor,
-        exitNote,
+        exitNote: '',
       };
     }
 
@@ -123,7 +128,7 @@
           beforeText: formatFindingList(resolved),
           afterText: formatFindingList(added),
           afterColor: addedColor,
-          exitNote,
+          exitNote: '',
         };
       }
       if (scanDiff.prev.findingIds.length === 0) {
@@ -133,22 +138,28 @@
           beforeText: d.noIssues,
           afterText: formatFindingList(added),
           afterColor: addedColor,
-          exitNote,
+          exitNote: '',
         };
       }
       return {
         kind: 'single' as const,
         text: h.added(formatFindingList(added)),
         color: addedColor,
-        exitNote,
+        exitNote: '',
       };
     }
 
-    if (scanDiff.scoreDelta >= 10) {
-      return { kind: 'single' as const, text: h.riskBetter, color: 'var(--sig)', exitNote };
-    }
-    if (scanDiff.scoreDelta <= -10) {
-      return { kind: 'single' as const, text: h.riskWorse, color: 'var(--leak)', exitNote };
+    if (scanDiff.gradeChanged) {
+      const formatGrade = (g: RadarGrade) =>
+        g === '?' ? msg.home.grade.titles.unknown : h.gradeLabel(g);
+      return {
+        kind: 'transition' as const,
+        strike: false,
+        beforeText: formatGrade(scanDiff.prevGrade),
+        afterText: formatGrade(scanDiff.currentGrade),
+        afterColor: gradeHex(scanDiff.currentGrade),
+        exitNote: '',
+      };
     }
     if (exitNote) {
       return { kind: 'single' as const, text: exitNote, color: 'var(--slate-300)', exitNote: '' };
@@ -164,8 +175,11 @@
   });
 
   const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
-  const partnerEnabled = ENV.PUBLIC_PARTNER_ENABLED === true || ENV.PUBLIC_PARTNER_ENABLED === 'true' || ENV.PUBLIC_PARTNER_ENABLED === '1';
-  const IP_QUALITY_FINDINGS = new Set(['datacenter', 'blacklist', 'proxy-flag', 'fraud-score', 'open-proxy-port']);
+  const partnerEnabled =
+    ENV.PUBLIC_PARTNER_ENABLED === true ||
+    ENV.PUBLIC_PARTNER_ENABLED === 'true' ||
+    ENV.PUBLIC_PARTNER_ENABLED === '1';
+  const IP_QUALITY_FINDINGS = new Set(['datacenter', 'blacklist', 'proxy-flag', 'fraud-score']);
 
   function envText(key: string): string {
     const val = ENV[key];
@@ -182,7 +196,7 @@
 
   let partner = $derived.by(() => {
     if (!partnerEnabled || !report) return null;
-    const suffix = locale === 'en' ? 'EN' : 'ZH';
+    const suffix = getLocaleConfig(locale).telemetrySuffix;
     const url = envText(`PUBLIC_PARTNER_URL_${suffix}`) || envText('PUBLIC_PARTNER_URL');
     if (!url) return null;
     const hasIPQualityIssue =
@@ -198,9 +212,151 @@
       cta: envText(`PUBLIC_PARTNER_CTA_${suffix}`) || envText('PUBLIC_PARTNER_CTA') || d.partnerCta,
     };
   });
+
+  const DEFAULT_FINDINGS_COUNT = 3;
+  let findingsExpanded = $state(false);
+  $effect(() => {
+    void report?.meta.scanId;
+    void report?.scenario;
+    findingsExpanded = false;
+  });
+  let visibleFindings = $derived(
+    report
+      ? findingsExpanded
+        ? report.findings
+        : report.findings.slice(0, DEFAULT_FINDINGS_COUNT)
+      : [],
+  );
+  let hiddenFindingsCount = $derived(
+    report ? Math.max(0, report.findings.length - DEFAULT_FINDINGS_COUNT) : 0,
+  );
+
+  interface CleanCheckRow {
+    icon: IconName;
+    color: string;
+    text: string;
+  }
+
+  let cleanCheckRows = $derived.by((): CleanCheckRow[] => {
+    if (!report) return [];
+    const cc = d.cleanChecks;
+    const gr = report.radarSummary.grade;
+    const blips = gr.blips;
+    const rows: CleanCheckRow[] = [];
+
+    // 1. TL — 泄露检测
+    const tlUnknowns = blips
+      .filter((b) => b.quadrant === 'TL' && b.ring === 'outer_unknown')
+      .map((b) => b.label);
+    if (tlUnknowns.length === 0) {
+      rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.leaks });
+    } else {
+      const clearLeaks = ['WebRTC', 'DNS', 'IPv6'].filter((name) => !tlUnknowns.includes(name));
+      rows.push({
+        icon: 'circle-info',
+        color: 'var(--unknown)',
+        text:
+          clearLeaks.length > 0
+            ? cc.leaksPartial(joinList(clearLeaks, locale), joinList(tlUnknowns, locale))
+            : cc.leaksAllUnknown(joinList(tlUnknowns, locale)),
+      });
+    }
+
+    // 2. TR — IP 信誉
+    rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.reputation });
+
+    // 3. BR — 浏览器环境
+    const brTzUnknown = blips.some(
+      (b) => b.quadrant === 'BR' && b.ring === 'outer_unknown',
+    );
+    if (report.scenario === 'daily') {
+      rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.envDaily });
+    } else if (brTzUnknown) {
+      rows.push({ icon: 'circle-info', color: 'var(--unknown)', text: cc.envStrictTzUnknown });
+    } else {
+      rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.envStrict });
+    }
+
+    // 4. BL — 出口与连接 (only SS shows "无代理 / VPN 连接特征")
+    const exitLabel = cc.exitLabels[report.identity.ipType] ?? cc.exitLabels.unknown;
+    const connHint = blips.find((b) => b.id.startsWith('conn_'));
+    const hasDcHint = blips.some((b) => b.id === 'datacenter' && b.ring === 'outer_hint');
+    const hasExitUnknown = blips.some((b) => b.id === 'exit_unknown');
+
+    if (gr.grade === 'SS') {
+      rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.exitSS(exitLabel) });
+    } else if (report.scenario === 'daily') {
+      if (hasDcHint) {
+        rows.push({ icon: 'circle-info', color: 'var(--info)', text: cc.exitDailyDatacenter });
+      } else if (report.identity.ipType === 'unknown') {
+        rows.push({ icon: 'circle-info', color: 'var(--unknown)', text: cc.exitDailyUnknown });
+      } else {
+        rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.exitDaily(exitLabel) });
+      }
+    } else if (hasExitUnknown) {
+      rows.push({
+        icon: 'circle-info',
+        color: connHint ? 'var(--info)' : 'var(--unknown)',
+        text: connHint ? cc.exitUnknownConnHint(connHint.label) : cc.exitUnknown,
+      });
+    } else if (connHint) {
+      rows.push({
+        icon: 'circle-info',
+        color: 'var(--info)',
+        text: cc.exitConnHint(exitLabel, connHint.label),
+      });
+    } else if (!gr.connClean) {
+      rows.push({
+        icon: 'circle-info',
+        color: 'var(--unknown)',
+        text: cc.exitConnUnknown(exitLabel),
+      });
+    } else {
+      rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.exitPlain(exitLabel) });
+    }
+
+    return rows;
+  });
 </script>
 
-<div class="glass-card rounded-xl p-6 h-full flex flex-col" class:scan-focus={active}>
+{#snippet findingItem(f: Finding)}
+  {@const m = sevMap[f.severity]}
+  {@const baseHref = FINDING_LINKS[f.id]}
+  {@const href = baseHref ? localePath(baseHref, locale) : undefined}
+  <li class="flex items-start gap-2.5 min-w-0">
+    <span class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1" style="color:{m.color}; background:{m.soft}">
+      <Icon name={m.icon} />{m.label}
+    </span>
+    <div class="min-w-0 flex-1">
+      {#if href}
+        <a
+          {href}
+          onclick={() => {
+            const to = specialistToolFromHref(href);
+            if (to) {
+              trackEvent('tool-open', { from: 'home', to, source: 'finding' });
+              return;
+            }
+            const guide = guideSlugFromHref(href);
+            if (guide) {
+              trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
+            }
+          }}
+          class="text-sm text-(--slate-200) leading-snug hover:text-(--radar-400) underline decoration-slate-600 underline-offset-4 wrap-anywhere"
+        >
+          {f.title}<Icon name="arrow-right" class="ml-1.5 text-[10px]" />
+        </a>
+      {:else}
+        <span class="text-sm text-(--slate-200) leading-snug wrap-anywhere">{f.title}</span>
+      {/if}
+      {#if f.fact}
+        <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{f.fact}</span>
+      {/if}
+    </div>
+  </li>
+{/snippet}
+
+<div class="glass-card rounded-xl p-6 lg:min-h-[428px] flex flex-col" class:scan-focus={active}>
   {#if isScanning}
     <div class="space-y-3 min-h-[12rem] lg:min-h-0">
       <div class="h-6 w-2/5 bg-slate-800 rounded animate-pulse"></div>
@@ -208,63 +364,73 @@
       <div class="h-4 w-3/5 bg-slate-800/50 rounded animate-pulse mt-6"></div>
     </div>
   {:else if report}
+    {@const summary = report.radarSummary}
+    {@const activeFindings = report.findings.filter((f) => f.severity !== 'info')}
     <div class="flex flex-col flex-1 scan-settle" data-nosnippet>
       <div class="flex items-start gap-3">
-        <span class="dot mt-2" style="background:{stateVar(report.verdict.state)}; --_soft:{stateSoft(report.verdict.state)}"></span>
-        <div>
-          <p class="text-xl md:text-2xl font-bold text-white leading-snug">{report.verdict.headline}</p>
-          <p class="text-sm text-(--slate-400) mt-1.5 leading-relaxed max-w-xl">{report.verdict.sub}</p>
+        <span class="dot mt-2" style="background:{stateVar(summary.verdictState)}; --_soft:{stateSoft(summary.verdictState)}"></span>
+        <div class="min-w-0">
+          <p class="text-xl md:text-2xl font-bold text-white leading-snug">
+            {activeFindings.length === 0 && summary.verdictState === 'coherent' ? d.noIssues : summary.headline}
+          </p>
+          <p class="text-sm text-(--slate-400) mt-1.5 leading-relaxed max-w-xl">{summary.sub}</p>
         </div>
       </div>
 
-      <div class="mt-5 pt-4 border-t border-slate-800 flex-1">
-        {#if report.findings.length === 0}
-          <div class="flex items-center gap-2 text-sm text-(--slate-300)">
-            <Icon name="circle-check" style="color:var(--sig)" /> {d.noIssues}
-          </div>
-        {:else}
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-mono text-(--slate-500) tracking-wider">{d.findingsLabel}</span>
-            <span class="text-xs font-mono text-(--slate-600)">{report.findings.length}</span>
-          </div>
-          <ul class="space-y-2.5">
-            {#each report.findings as f}
-              {@const m = sevMap[f.severity]}
-              {@const baseHref = FINDING_LINKS[f.id]}
-              {@const href = baseHref ? localePath(baseHref, locale) : undefined}
-              <li class="flex items-start gap-2.5">
-                <span class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1" style="color:{m.color}; background:{m.soft}">
-                  <Icon name={m.icon} />{m.label}
-                </span>
-                <div class="min-w-0 flex-1">
-                  {#if href}
-                    <a
-                      {href}
-                      onclick={() => {
-                        const to = specialistToolFromHref(href);
-                        if (to) {
-                          trackEvent('tool-open', { from: 'home', to, source: 'finding' });
-                          return;
-                        }
-                        const guide = guideSlugFromHref(href);
-                        if (guide) {
-                          trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
-                        }
-                      }}
-                      class="text-sm text-(--slate-200) leading-snug hover:text-(--radar-400) underline decoration-slate-600 underline-offset-4 wrap-anywhere"
-                    >
-                      {f.title}<Icon name="arrow-right" class="ml-1.5 text-[10px]" />
-                    </a>
-                  {:else}
-                    <span class="text-sm text-(--slate-200) leading-snug wrap-anywhere">{f.title}</span>
-                  {/if}
-                  {#if f.fact}
-                    <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{f.fact}</span>
-                  {/if}
-                </div>
+      <div class="mt-5 pt-4 border-t border-slate-800 flex-1 flex flex-col justify-between">
+        {#if activeFindings.length === 0 && summary.verdictState === 'coherent'}
+          <ul class="space-y-3 text-sm text-(--slate-300)">
+            {#each cleanCheckRows as row}
+              <li class="flex items-center gap-2.5">
+                <Icon name={row.icon} class="text-[14px] shrink-0" style="color:{row.color}" />
+                <span>{row.text}</span>
               </li>
             {/each}
           </ul>
+        {:else if report.findings.length === 0}
+          {@const unmeasuredNames = summary.grade.blips.filter((b) => b.ring === 'outer_unknown').map((b) => b.label)}
+          <ul class="space-y-3.5 text-sm text-(--slate-300)">
+            {#if unmeasuredNames.length > 0}
+              <li class="flex items-center gap-2.5">
+                <Icon name="circle-info" class="text-[14px] shrink-0" style="color:var(--unknown)" />
+                <span>{d.cleanChecks.unmeasuredItems(joinList(unmeasuredNames, locale))}</span>
+              </li>
+            {/if}
+            <li class="flex items-center gap-2.5">
+              <Icon name="circle-check" class="text-[14px] shrink-0" style="color:var(--sig)" />
+              <span>{d.cleanChecks.unmeasuredRest}</span>
+            </li>
+          </ul>
+        {:else}
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-mono text-(--slate-500) tracking-wider">{d.findingsLabel}</span>
+              <span class="text-xs font-mono text-(--slate-500) tnum">{report.findings.length}</span>
+            </div>
+            <ul class="space-y-2.5">
+              {#each visibleFindings as f}
+                {@render findingItem(f)}
+              {/each}
+            </ul>
+          </div>
+
+          {#if hiddenFindingsCount > 0}
+            <div class="mt-3.5">
+              <button
+                type="button"
+                aria-expanded={findingsExpanded}
+                onclick={() => (findingsExpanded = !findingsExpanded)}
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer"
+              >
+                <span>
+                  {findingsExpanded
+                    ? d.showLessFindings(hiddenFindingsCount)
+                    : d.showMoreFindings(hiddenFindingsCount)}
+                </span>
+                <Icon name="chevron-down" class="text-[10px] transition-transform {findingsExpanded ? 'rotate-180' : ''}" />
+              </button>
+            </div>
+          {/if}
         {/if}
       </div>
 
@@ -358,7 +524,7 @@
       {/if}
     </div>
   {:else}
-    <div class="flex flex-col items-start justify-center h-full gap-2.5">
+    <div class="flex flex-col items-start justify-center flex-1 gap-2.5">
       <div class="text-lg font-semibold text-white" data-nosnippet>{msg.common.idle}</div>
       <p class="text-sm text-(--slate-400) leading-relaxed max-w-xl">
         {d.idleDesc}

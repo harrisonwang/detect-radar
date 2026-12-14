@@ -11,27 +11,27 @@ import tailwindcss from '@tailwindcss/vite';
 
 /** @type {Record<string, { priority: number; changefreq: 'weekly' | 'yearly'; lastmod: string }>} */
 const SITEMAP_META = {
-  '/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-12-06' },
+  '/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
   '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
   '/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/guides/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/guides/ai-terminal-exit-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-09' },
-  '/guides/datacenter-vs-residential-ip/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
+  '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/guides/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/guides/ai-terminal-exit-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/guides/datacenter-vs-residential-ip/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/guides/fix-webrtc-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-09' },
   '/guides/multiple-exit-ips-split-routing/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/guides/understanding-score-and-modes/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
+  '/guides/understanding-score-and-modes/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/guides/exit-ip-leak-benchmark-2026/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
   '/guides/fix-ipv6-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
   '/guides/fix-dns-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/card/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-04' },
-  '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-04' },
-  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-03' },
+  '/card/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-14' },
+  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/contact/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
   '/privacy/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-29' },
-  '/terms/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
+  '/terms/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-12-14' },
 };
 
 export default defineConfig({

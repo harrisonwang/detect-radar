@@ -39,6 +39,9 @@ ipintel:
   # L1: 本地数据库路径（可选，留空则跳过）
   city_db_path: "./data/dbip-city-lite.mmdb"
   asn_db_path: "./data/dbip-asn-lite.mmdb"
+  cn_v4_db_path: "./data/ip2region-cn/ip2region_v4.xdb"
+  cn_v6_db_path: "./data/ip2region-cn/ip2region_v6.xdb"
+  cn_geo_db_path: "./data/cn-geo/cn-geo.mmdb"
 
   # L3: 远程 API Keys（按优先级排序，留空则跳过）
   # 优先级: ipapi.is > BigDataCloud > IPRegistry > IP2Location
@@ -51,8 +54,13 @@ ipintel:
   cache_ttl: 24h
   l3_daily_limit: 800              # 每日全局 L3 远程 API 调用上限（超限自动降级为 L1+L2，0=不限）
 
-  # Cloudflare Radar API Token（用于获取 ASN 真实用户占比）
+  # Cloudflare Radar API Token（用于获取近 30 天网段真人占比）
   cloudflare_radar_token: "your-api-key"
+
+# 公开信誉核查（DNSBL + Tor 出口名单，不主动探测用户端口）
+reputation:
+  enabled: true
+  tor_list_url: "https://check.torproject.org/torbulkexitlist"
 
 # Redis 配置
 redis:
@@ -60,9 +68,16 @@ redis:
   password: ""
   db: 0
 
-# SQLite 配置（托管检测数据库）
+# SQLite 配置（托管检测数据库与扫描遥测库）
 sqlite:
   path: "./data/hosting.db"
+
+telemetry:
+  path: "./data/scans.db"
+  retention_enabled: true
+  scan_retention_days: 90
+  feedback_retention_days: 90
+  cleanup_interval: 1h
 
 # Cloudflare 发信；账户 ID 和 Token 留空时关闭。
 # Token 权限：Email Sending: Edit。
@@ -72,7 +87,7 @@ mail:
   from: "noreply@detectradar.com"
   to: "feedback@detectradar.com"
 
-# RTT 物理探测（Phase 1 只采集不计分）：服务器自身坐标，用于地理-延迟下限校验。
+# RTT 与连接特征探测：服务器自身坐标，用于地理-延迟下限校验及严格模式 SS/S 连接特征判定。
 # 填部署机房经纬度。IP 声称位置到本机的大圆距离 → 物理最小往返时延；
 # nginx 实测出口↔服务器 TCP RTT 低于下限即 geo violation（IP 位置与延迟矛盾）。
 rtt:

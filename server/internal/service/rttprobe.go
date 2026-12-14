@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strings"
 	"sync"
 	"time"
 )
@@ -86,6 +87,7 @@ func (s *RTTProbeStore) RecordWithMeta(probeID, tcpRTTHeader string, meta *TCPCo
 	if s == nil || !isValidProbeID(probeID) {
 		return false
 	}
+	probeID = strings.Clone(probeID)
 	ms, ok := parseTCPInfoMS(tcpRTTHeader)
 	validMeta := meta != nil && meta.PeerMSS > 0 && meta.EstMTU > 0
 	if !ok && !validMeta {
@@ -156,6 +158,7 @@ func (s *RTTProbeStore) HasMeta(probeID string) bool {
 	if s == nil || !isValidProbeID(probeID) {
 		return false
 	}
+	probeID = strings.Clone(probeID)
 	now := s.nowFn()
 	s.mu.Lock()
 	defer s.mu.Unlock()

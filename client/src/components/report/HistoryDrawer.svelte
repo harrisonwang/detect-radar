@@ -1,15 +1,25 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { getMessages, type Locale } from '../../i18n';
+  import { getLocaleConfig, getMessages, joinList, type Locale } from '../../i18n';
   import { maskIP } from '../../lib/ipDisplay';
-  import { stateSoft, stateVar } from '../../lib/report';
-  import { MAX_SNAPSHOTS, sortSnapshots, type HistorySortKey, type ScanSnapshot } from '../../lib/scanHistory';
+  import { GRADE_RGB, gradeHex } from '../../lib/radarProjection';
+  import {
+    gradeRank,
+    hasMeasuredFraudScore,
+    MAX_SNAPSHOTS,
+    snapshotGrade,
+    sortSnapshots,
+    type HistorySortKey,
+    type ScanSnapshot,
+  } from '../../lib/scanHistory';
+  import type { RadarGrade, ScanScenario } from '../../lib/types';
   import { copyShareText } from '../../lib/shareSummary';
   import { trackEvent } from '../../lib/analytics';
   import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
+    scenario?: ScanScenario;
     open: boolean;
     history: ScanSnapshot[];
     currentScanId?: string;
@@ -25,6 +35,7 @@
 
   let {
     locale = 'zh-CN',
+    scenario = 'strict',
     open,
     history,
     currentScanId = '',
@@ -40,9 +51,11 @@
 
   let m = $derived(getMessages(locale));
   let h = $derived(m.home.history);
+  let localeCfg = $derived(getLocaleConfig(locale));
 
   let sortBy = $state<HistorySortKey>('best');
-  let sorted = $derived(sortSnapshots(history, sortBy));
+  let sorted = $derived(sortSnapshots(history, sortBy, scenario));
+  const nodeGrade = (s: ScanSnapshot): RadarGrade => snapshotGrade(s, scenario);
 
   let manualTargetId = $state<string | null>(null);
   let swapped = $state(false);
@@ -154,8 +167,16 @@
     return out;
   }
 
-  function riskLabel(level: string): string {
-    return m.home.riskLevel[level as keyof typeof m.home.riskLevel] ?? level;
+  function gradeTitle(g: RadarGrade): string {
+    return g === '?' ? m.home.grade.titles.unknown : m.home.grade.titles[g];
+  }
+
+  function gradeDisplay(g: RadarGrade): string {
+    return g === '?' ? `? ${gradeTitle(g)}` : `${g} · ${gradeTitle(g)}`;
+  }
+
+  function gradeSoft(g: RadarGrade): string {
+    return `rgba(${GRADE_RGB[g]}, 0.14)`;
   }
 
   function usageLabel(t: ScanSnapshot['ipType']): string {
@@ -237,7 +258,17 @@
       nameB = `${nameB} (${maskIP(b.ip)})`;
     }
     const notes: string[] = [];
-    const sep = locale === 'en' ? ', ' : '、';
+    const sep = localeCfg.listSeparator;
+
+    const gradeA = nodeGrade(a);
+    const gradeB = nodeGrade(b);
+    if (gradeA !== '?' && gradeB !== '?' && gradeA !== gradeB) {
+      if (gradeRank(gradeA) < gradeRank(gradeB)) {
+        notes.push(h.summaryHigherGrade(nameA, gradeA, gradeB));
+      } else {
+        notes.push(h.summaryHigherGrade(nameB, gradeB, gradeA));
+      }
+    }
 
     const leaksA = leakLabels(a);
     const leaksB = leakLabels(b);
@@ -253,11 +284,13 @@
       notes.push(h.summaryCleanBlacklist(nameB, a.blacklistCount));
     }
 
-    const fraudDiff = b.fraudScore - a.fraudScore;
-    if (fraudDiff >= 10) {
-      notes.push(h.summaryFraudLower(nameA, fraudDiff));
-    } else if (fraudDiff <= -10) {
-      notes.push(h.summaryFraudLower(nameB, Math.abs(fraudDiff)));
+    if (hasMeasuredFraudScore(a) && hasMeasuredFraudScore(b)) {
+      const fraudDiff = b.fraudScore - a.fraudScore;
+      if (fraudDiff >= 10) {
+        notes.push(h.summaryFraudLower(nameA, fraudDiff));
+      } else if (fraudDiff <= -10) {
+        notes.push(h.summaryFraudLower(nameB, Math.abs(fraudDiff)));
+      }
     }
 
     const isAccessNet = (t: ScanSnapshot['ipType']) => t === 'residential' || t === 'isp' || t === 'mobile';
@@ -277,7 +310,7 @@
     }
 
     if (notes.length === 0) return h.summarySame;
-    return notes.slice(0, 3).join(locale === 'en' ? '; ' : '；');
+    return notes.slice(0, 3).join(localeCfg.semicolonSeparator);
   });
 
   function mdCell(text: string): string {
@@ -285,7 +318,7 @@
   }
 
   function formatCompareMarkdown(a: ScanSnapshot, b: ScanSnapshot): string {
-    const sep = locale === 'en' ? ', ' : '、';
+    const sep = localeCfg.listSeparator;
     const nameA = mdCell(`${flag(a.countryCode) ? `${flag(a.countryCode)} ` : ''}${nodeDisplayName(a)} (${maskIP(a.ip)})`);
     const nameB = mdCell(`${flag(b.countryCode) ? `${flag(b.countryCode)} ` : ''}${nodeDisplayName(b)} (${maskIP(b.ip)})`);
     const leakText = (s: ScanSnapshot) => {
@@ -293,6 +326,7 @@
       return mdCell(l.length > 0 ? l.join(sep) : h.noLeaks);
     };
     const blText = (s: ScanSnapshot) => (s.blacklistCount > 0 ? h.blacklistHit(s.blacklistCount) : h.blacklistClean);
+    const fraudText = (s: ScanSnapshot) => (hasMeasuredFraudScore(s) ? `${s.fraudScore} / 100` : '—');
     const rttText = (s: ScanSnapshot) => (s.rttMinMS != null ? h.rttLabel(s.rttMinMS.toFixed(0)) : '—');
     const mtuText = (s: ScanSnapshot) => (s.estMTU != null ? String(s.estMTU) : '—');
 
@@ -301,8 +335,9 @@
       '',
       `| ${h.colMetric} | ${nameA} | ${nameB} |`,
       `| --- | --- | --- |`,
+      `| ${h.metricGrade} | ${mdCell(gradeDisplay(nodeGrade(a)))} | ${mdCell(gradeDisplay(nodeGrade(b)))} |`,
       `| ${h.metricType} | ${usageLabel(a.ipType)} | ${usageLabel(b.ipType)} |`,
-      `| ${h.metricFraud} | ${a.fraudScore} / 100 | ${b.fraudScore} / 100 |`,
+      `| ${h.metricFraud} | ${fraudText(a)} | ${fraudText(b)} |`,
       `| ${h.metricBlacklist} | ${blText(a)} | ${blText(b)} |`,
       `| ${h.metricLeaks} | ${leakText(a)} | ${leakText(b)} |`,
       `| ${h.metricRtt} | ${rttText(a)} | ${rttText(b)} |`,
@@ -411,7 +446,11 @@
         {#if canCompare && leftNode && rightNode}
           {@const leaksL = leakLabels(leftNode)}
           {@const leaksR = leakLabels(rightNode)}
-          {@const fraudDiff = rightNode.fraudScore - leftNode.fraudScore}
+          {@const leftGrade = nodeGrade(leftNode)}
+          {@const rightGrade = nodeGrade(rightNode)}
+          {@const leftHasFraud = hasMeasuredFraudScore(leftNode)}
+          {@const rightHasFraud = hasMeasuredFraudScore(rightNode)}
+          {@const fraudDiff = leftHasFraud && rightHasFraud ? rightNode.fraudScore - leftNode.fraudScore : null}
           {@const rttDiff =
             leftNode.rttMinMS != null && rightNode.rttMinMS != null
               ? Math.round(rightNode.rttMinMS - leftNode.rttMinMS)
@@ -465,6 +504,16 @@
               </div>
 
               <div class="history-cmp-row">
+                <span class="history-cmp-metric">{h.metricGrade}</span>
+                <span class="history-cmp-val font-mono font-semibold" style:color={gradeHex(leftGrade)}>
+                  {gradeDisplay(leftGrade)}
+                </span>
+                <span class="history-cmp-val font-mono font-semibold" style:color={gradeHex(rightGrade)}>
+                  {gradeDisplay(rightGrade)}
+                </span>
+              </div>
+
+              <div class="history-cmp-row">
                 <span class="history-cmp-metric">{h.metricType}</span>
                 <span class="history-cmp-val">
                   {usageLabel(leftNode.ipType)}
@@ -476,20 +525,28 @@
 
               <div class="history-cmp-row">
                 <span class="history-cmp-metric">{h.metricFraud}</span>
-                <span class="history-cmp-val font-mono tnum" style:color={leftNode.fraudScore > 50 ? 'var(--leak)' : undefined}>
-                  {leftNode.fraudScore}
-                  {#if fraudDiff <= -10}
-                    <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
-                  {:else if fraudDiff >= 10}
-                    <span class="history-delta is-good">▼ {h.deltaLower}</span>
+                <span class="history-cmp-val font-mono tnum" style:color={leftHasFraud && leftNode.fraudScore > 50 ? 'var(--warn)' : undefined}>
+                  {#if leftHasFraud}
+                    {leftNode.fraudScore}
+                    {#if fraudDiff != null && fraudDiff <= -10}
+                      <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
+                    {:else if fraudDiff != null && fraudDiff >= 10}
+                      <span class="history-delta is-good">▼ {h.deltaLower}</span>
+                    {/if}
+                  {:else}
+                    —
                   {/if}
                 </span>
-                <span class="history-cmp-val font-mono tnum" style:color={rightNode.fraudScore > 50 ? 'var(--leak)' : undefined}>
-                  {rightNode.fraudScore}
-                  {#if fraudDiff >= 10}
-                    <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
-                  {:else if fraudDiff <= -10}
-                    <span class="history-delta is-good">▼ {h.deltaLower}</span>
+                <span class="history-cmp-val font-mono tnum" style:color={rightHasFraud && rightNode.fraudScore > 50 ? 'var(--warn)' : undefined}>
+                  {#if rightHasFraud}
+                    {rightNode.fraudScore}
+                    {#if fraudDiff != null && fraudDiff >= 10}
+                      <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
+                    {:else if fraudDiff != null && fraudDiff <= -10}
+                      <span class="history-delta is-good">▼ {h.deltaLower}</span>
+                    {/if}
+                  {:else}
+                    —
                   {/if}
                 </span>
               </div>
@@ -513,10 +570,10 @@
               <div class="history-cmp-row">
                 <span class="history-cmp-metric">{h.metricLeaks}</span>
                 <span class="history-cmp-val" style:color={leaksL.length > 0 ? 'var(--leak)' : undefined}>
-                  {leaksL.length > 0 ? leaksL.join(locale === 'en' ? ', ' : '、') : h.noLeaks}
+                  {leaksL.length > 0 ? joinList(leaksL, locale) : h.noLeaks}
                 </span>
                 <span class="history-cmp-val" style:color={leaksR.length > 0 ? 'var(--leak)' : undefined}>
-                  {leaksR.length > 0 ? leaksR.join(locale === 'en' ? ', ' : '、') : h.noLeaks}
+                  {leaksR.length > 0 ? joinList(leaksR, locale) : h.noLeaks}
                 </span>
               </div>
 
@@ -552,7 +609,7 @@
             </div>
 
             <div class="history-compare-summary">
-              <span class="text-[11px] font-medium text-(--slate-400)">{h.summaryHeading}{locale === 'en' ? ': ' : '：'}</span>
+              <span class="text-[11px] font-medium text-(--slate-400)">{h.summaryHeading}{localeCfg.colonSeparator}</span>
               <span class="text-xs text-slate-200 leading-relaxed">{compareSummary}</span>
             </div>
           </section>
@@ -566,11 +623,19 @@
               <p class="history-single-hint">{h.compareSingleHint}</p>
             {/if}
             {#each sorted as item, idx (item.id)}
+              {@const itemGrade = nodeGrade(item)}
               {@const leaks = leakLabels(item)}
               {@const isCurrent = item.id === currentScanId}
               {@const isBaseline = item.id === baselineId}
               {@const isInCompare = canCompare && (item.id === leftNode?.id || item.id === rightNode?.id)}
-              {@const isBest = sortBy === 'best' && idx === 0 && sorted.length >= 2 && leaks.length === 0 && item.verdictState !== 'leak'}
+              {@const isBest =
+                sortBy === 'best' &&
+                idx === 0 &&
+                sorted.length >= 2 &&
+                leaks.length === 0 &&
+                itemGrade !== 'C' &&
+                itemGrade !== 'D' &&
+                itemGrade !== '?'}
               <div
                 class="history-row"
                 class:is-current={isCurrent}
@@ -580,8 +645,13 @@
                   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                     <span
                       class="dot shrink-0"
-                      style="background:{stateVar(item.verdictState)}; --_soft:{stateSoft(item.verdictState)}"
+                      style="background:{gradeHex(itemGrade)}; --_soft:{gradeSoft(itemGrade)}"
                     ></span>
+                    <span
+                      class="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[11px] font-bold leading-none shrink-0"
+                      style="color:{gradeHex(itemGrade)}; background:{gradeSoft(itemGrade)}; border:1px solid rgba({GRADE_RGB[itemGrade]}, 0.35)"
+                      title={gradeTitle(itemGrade)}
+                    >{itemGrade}</span>
                     <span class="text-sm font-medium text-white break-words">
                       {#if flag(item.countryCode)}<span class="mr-1 emoji">{flag(item.countryCode)}</span>{/if}{item.label ? item.label : rowPlaceOrg(item)}
                     </span>
@@ -610,10 +680,10 @@
                   <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--slate-400)">
                     <span>{usageLabel(item.ipType)}</span>
                     <span class="text-(--slate-600)">·</span>
-                    <span>{h.riskText(riskLabel(item.riskLevel))}</span>
+                    <span style="color:{gradeHex(itemGrade)}">{gradeTitle(itemGrade)}</span>
                     <span class="text-(--slate-600)">·</span>
                     {#if leaks.length > 0}
-                      <span style="color:var(--leak)">{leaks.join(locale === 'en' ? ', ' : '、')}</span>
+                      <span style="color:var(--leak)">{joinList(leaks, locale)}</span>
                     {:else}
                       <span>{h.noLeaks}</span>
                     {/if}

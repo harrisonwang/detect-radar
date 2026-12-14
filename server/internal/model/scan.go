@@ -99,7 +99,6 @@ type FPJSAudit struct {
 
 type FPJSHookAudit struct {
 	Status  string   `json:"status"`
-	Message string   `json:"message"`
 	Methods []string `json:"methods"`
 }
 
@@ -107,10 +106,8 @@ type ScanResponse struct {
 	ScanID           string               `json:"scan_id"`
 	Status           string               `json:"status"`
 	Scenario         string               `json:"scenario,omitempty"`
-	Score            int                  `json:"score"`
-	RiskLevel        string               `json:"risk_level"`
-	Diagnosis        []DiagnosisItem      `json:"diagnosis"`
-	Dimensions       []DimensionScore     `json:"dimensions"`
+	Grade            string               `json:"grade"`
+	Diagnosis        []DiagnosisItem      `json:"-"`
 	Analysis         ScanAnalysis         `json:"analysis"`
 	ServerData       ScanServerData       `json:"server_data"`
 	ProcessedAt      string               `json:"processed_at"`
@@ -122,15 +119,6 @@ type DiagnosisItem struct {
 	Status string `json:"status"`
 	Text   string `json:"text"`
 	Code   string `json:"code,omitempty"`
-}
-
-type DimensionScore struct {
-	Key    string `json:"key"`
-	Label  string `json:"label"`
-	Score  int    `json:"score"`
-	State  string `json:"state"`
-	Passed int    `json:"passed"`
-	Total  int    `json:"total"`
 }
 
 type ScanAnalysis struct {
@@ -172,6 +160,7 @@ type IdentityAnalysis struct {
 	IPTypeConfidence int      `json:"ip_type_confidence"`
 	Verdict          string   `json:"verdict"`
 	FraudScore       int      `json:"fraud_score"`
+	FraudScoreKnown  bool     `json:"fraud_score_known,omitempty"`
 	IsProxy          bool     `json:"is_proxy"`
 	IsVPN            bool     `json:"is_vpn"`
 	IsTor            bool     `json:"is_tor"`
@@ -179,11 +168,7 @@ type IdentityAnalysis struct {
 	HumanRatio       *float64 `json:"human_ratio,omitempty"`
 
 	BlacklistHits []string `json:"blacklist_hits"`
-	OpenPorts     []int    `json:"open_ports,omitempty"`
-	OpenProxyPort bool     `json:"open_proxy_port,omitempty"`
-	WeakProxyPort bool     `json:"weak_proxy_port,omitempty"`
 	IsTorExit     bool     `json:"is_tor_exit,omitempty"`
-	ExposureTags  []string `json:"exposure_tags,omitempty"`
 }
 
 type FingerprintAnalysis struct {
@@ -240,7 +225,6 @@ type PrivacyIPv6 struct {
 
 type AutomationAnalysis struct {
 	WebdriverDetected bool     `json:"webdriver_detected"`
-	NoDesktopPlugins  bool     `json:"no_desktop_plugins,omitempty"`
 	HookedMethods     []string `json:"hooked_methods,omitempty"`
 	AutomationTraces  []string `json:"automation_traces"`
 	OverallStatus     string   `json:"overall_status"`

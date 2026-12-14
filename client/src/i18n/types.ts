@@ -1,11 +1,15 @@
-export type Locale = 'zh-CN' | 'en';
-
-export const DEFAULT_LOCALE: Locale = 'zh-CN';
-
-export function isEnglish(locale: Locale): boolean {
-  return locale === 'en';
-}
-
-export function apiLang(locale: Locale): 'zh' | 'en' {
-  return locale === 'en' ? 'en' : 'zh';
-}
+export {
+  SUPPORTED_LOCALES,
+  DEFAULT_LOCALE,
+  X_DEFAULT_LOCALE,
+  LOCALE_CONFIGS,
+  getLocaleConfig,
+  getAlternateLocale,
+  ogImagePath,
+  formatParen,
+  normalizeLocale,
+  apiLang,
+  isChineseLocale,
+  type Locale,
+  type LocaleConfig,
+} from './registry';

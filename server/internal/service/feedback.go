@@ -72,7 +72,7 @@ func (j *Journal) FeedbackEvent(scanID, category, note, replyEmail string, resp 
 	}
 	if resp != nil && instanceID != "" {
 		ev["context"] = map[string]any{
-			"score": resp.Score, "risk_level": resp.RiskLevel,
+			"grade": resp.Grade,
 			"fired": firedRules(resp.Diagnosis), "analysis": resp.Analysis,
 		}
 	}

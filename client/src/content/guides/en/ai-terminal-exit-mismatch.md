@@ -12,7 +12,7 @@ locale: "en"
 order: 1
 ogImage: "/og-split-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-06"
+dateModified: "2026-12-14"
 toolHref: "/en/split-routing-test/"
 toolLabel: "Open Split Routing Test"
 relatedSlugs:
@@ -41,7 +41,7 @@ Three patterns cover most failures:
 
 ```bash
 # Exit IP and estimated MTU comparison only
-curl -s https://detectradar.com/c/<code-from-page>
+curl -sS https://detectradar.com/c/<code-from-page>
 
 # Split Routing "+AI Connectivity" (macOS / Linux; Windows popover provides probe.ps1)
 curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code-from-page>
@@ -63,11 +63,11 @@ Results render directly inside the `>_ Terminal` branch of the split-routing for
 
 ```bash
 # Default exit, ASN, human traffic ratio, and blocklist check
-curl -s https://detectradar.com/en/
+curl -sS https://detectradar.com/en/
 
 # Separate IPv4-only and IPv6-only probes (JSON format: /en/card/#api)
-curl -s "https://4.detectradar.com/?lang=en"
-curl -s "https://6.detectradar.com/?lang=en"
+curl -sS "https://4.detectradar.com/?lang=en"
+curl -sS "https://6.detectradar.com/?lang=en"
 ```
 
 If `4.detectradar.com` shows your proxy exit while `6.detectradar.com` shows your local ISP, your terminal IPv6 is bypassing the tunnel. You can confirm on the [IPv6 Leak Test](/en/ipv6-leak-test/).
@@ -106,7 +106,7 @@ Prefer `socks5h://` over `socks5://` so DNS lookups also run through the proxy. 
 
 ### Case 2: Different Exit Countries or Overlapping TUN + System Proxy
 
-Run the [Split Routing Test](/en/split-routing-test/) to compare all 35 browser targets against your `>_ Terminal` exit and AI probes in one fork diagram:
+Run the [Split Routing Test](/en/split-routing-test/) to compare all 34 browser targets against your `>_ Terminal` exit and AI probes in one fork diagram:
 
 - Check whether your rule set pins AI domains to a dedicated group while terminal env vars fall through to the default node.
 - If both TUN and System Proxy are enabled simultaneously, browsers and terminal apps may route through different exits; disable redundant System Proxy when running TUN.
@@ -120,4 +120,4 @@ Run the [Split Routing Test](/en/split-routing-test/) to compare all 35 browser 
 
 ## Step 3: Verify
 
-Re-run `curl -s https://detectradar.com/en/` or Split Routing **`+AI Connectivity`**. Matching exits and **Reachable** statuses confirm your local proxy routing and node-level connectivity are clear (web captchas and account-level checks remain independent on each provider's platform).
+Re-run `curl -sS https://detectradar.com/en/` or Split Routing **`+AI Connectivity`**. Matching exits and **Reachable** statuses confirm your local proxy routing and node-level connectivity are clear (web captchas and account-level checks remain independent on each provider's platform).

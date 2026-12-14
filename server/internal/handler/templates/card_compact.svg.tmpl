@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{{.Width}}" height="{{.Height}}" viewBox="0 0 {{.Width}} {{.Height}}" role="img" aria-label="{{.Aria}}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="{{.Pal.BgStart}}"/>
+      <stop offset="100%" stop-color="{{.Pal.BgEnd}}"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="{{.RectWidth}}" height="{{.RectHeight}}" rx="12" fill="url(#bg)" stroke="{{.Pal.Border}}"/>
+  <circle cx="22" cy="27" r="4.5" fill="{{.DotColor}}"/>
+  <text x="34" y="32" fill="{{.Pal.Title}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="{{.IPSize}}" font-weight="700">{{.IP}}</text>
+  <text x="442" y="30" text-anchor="end" fill="{{.Pal.Accent}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="600">DetectRadar</text>
+  <text x="18" y="55" fill="{{.Pal.Muted}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12">{{.SubLine}}</text>
+  <line x1="18" y1="65" x2="442" y2="65" stroke="{{.Pal.PanelBorder}}" stroke-width="1"/>
+  <text x="18" y="81" fill="{{.Pal.Text}}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11" font-weight="500">{{.MetaLine}}</text>
+  <text x="442" y="81" text-anchor="end" fill="{{.Pal.Subtle}}" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5">{{.BrandURL}}</text>
+</svg>

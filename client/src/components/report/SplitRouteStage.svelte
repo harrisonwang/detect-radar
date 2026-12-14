@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { getMessages, type Locale } from '../../i18n';
+  import { getLocaleConfig, getMessages, type Locale } from '../../i18n';
   import { maskIP } from '../../lib/ipDisplay';
   import {
     CATEGORY_ORDER,
@@ -246,7 +246,7 @@
   function focusForTerminalGroup(g: SplitGroup): ActiveFocus {
     let subNote: string | undefined;
     if (terminalDiagnostics?.proxy) {
-      const sep = locale === 'en' ? ': ' : '：';
+      const sep = getLocaleConfig(locale).colonSeparator;
       const routeSummary = fullRouteSummary(terminalDiagnostics);
       const linesOut = [
         routeSummary ? `${tc.diagRouteRow}${sep}${routeSummary}` : '',
@@ -772,7 +772,7 @@
 {/snippet}
 
 {#snippet categoryMatrix(g: SplitGroup)}
-  <div class="sr-cat-rows" class:is-en={locale === 'en'}>
+  <div class="sr-cat-rows" class:is-en={getLocaleConfig(locale).isWideLabels}>
     {@render categoryMatrixRows(g)}
   </div>
 {/snippet}
@@ -815,7 +815,7 @@
       {/if}
     </div>
 
-    <div class="sr-cat-rows" class:is-en={locale === 'en'} class:is-dimmed={branchLinked}>
+    <div class="sr-cat-rows" class:is-en={getLocaleConfig(locale).isWideLabels} class:is-dimmed={branchLinked}>
       {@render categoryMatrixRows(g)}
     </div>
   </div>
@@ -860,7 +860,7 @@
     </div>
 
     {#if hasAIProbes}
-      <div class="sr-cat-rows" class:is-en={locale === 'en'} class:is-dimmed={branchLinked}>
+      <div class="sr-cat-rows" class:is-en={getLocaleConfig(locale).isWideLabels} class:is-dimmed={branchLinked}>
         {@render aiProbeRows(g)}
       </div>
     {:else}
@@ -882,7 +882,7 @@
       <span class="sr-hollow-dot" aria-hidden="true"></span>
       <span>{s.unreachable}</span>
     </span>
-    <div class="sr-cat-rows" class:is-en={locale === 'en'}>
+    <div class="sr-cat-rows" class:is-en={getLocaleConfig(locale).isWideLabels}>
       {#each failedRows as row (row.key)}
         <div class="sr-cat-row">
           <span class="sr-cat-label">{row.label}</span>
@@ -1018,7 +1018,7 @@
               <span class="sr-hollow-dot" aria-hidden="true"></span>
               <span>{s.unreachable}</span>
             </span>
-            <div class="sr-cat-rows mt-2" class:is-en={locale === 'en'}>
+            <div class="sr-cat-rows mt-2" class:is-en={getLocaleConfig(locale).isWideLabels}>
               {#each failedRows as row (row.key)}
                 <div class="sr-cat-row">
                   <span class="sr-cat-label">{row.label}</span>
@@ -1085,7 +1085,7 @@
               {/if}
             </div>
             {#if hasAIProbes}
-              <div class="sr-cat-rows mt-2" class:is-en={locale === 'en'}>
+              <div class="sr-cat-rows mt-2" class:is-en={getLocaleConfig(locale).isWideLabels}>
                 {@render aiProbeRows(terminalExitGroup)}
               </div>
             {:else}

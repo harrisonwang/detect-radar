@@ -2,7 +2,7 @@
 
 [English](./README.md) · **简体中文**
 
-**免费、免注册的网络环境一致性与代理泄露检测工具。** 核对当前出口 IP（普通宽带 / 机房）、Cloudflare Radar 近 30 天 ASN 人类流量占比、浏览器时区与语言一致性，检查 DNS、WebRTC 与双栈 IPv6 泄露、多站出口分流及浏览器指纹，生成可前后对比、默认脱敏分享的诊断报告。
+**免费、免注册的 IP 纯净度、代理泄露与浏览器环境检测工具。** 核对当前出口 IP（普通宽带 / 机房）、Cloudflare Radar 近 30 天网段真人占比、连接特征（延迟差与估算 MTU）、浏览器时区与语言一致性，检查 DNS、WebRTC 与双栈 IPv6 泄露、多站出口分流及浏览器指纹，以 SS–D 纯色分级与四象限异常雷达呈现诊断报告，支持前后对比与默认脱敏分享。
 
 [在线体验](https://detectradar.com/) · [DNS 泄露](https://detectradar.com/dns-leak-test/) · [WebRTC 泄露](https://detectradar.com/webrtc-leak-test/) · [IPv6 泄露](https://detectradar.com/ipv6-leak-test/) · [出口分流](https://detectradar.com/split-routing-test/) · [排障指南](https://detectradar.com/guides/) · [2026 实测基准](https://detectradar.com/guides/exit-ip-leak-benchmark-2026/) · [访客卡片 / API](https://detectradar.com/card/) · [macOS 版](https://detectradar.com/macos/) · [检测说明](https://detectradar.com/about/) · [隐私政策](https://detectradar.com/privacy/)
 
@@ -10,12 +10,12 @@
 
 ## 核心功能
 
-- **综合环境检测（严格模式 / 日常模式）**：核对出口 IP 归属地、ASN、运营商、住宅/机房（`DCH`）属性、Cloudflare Radar 近 30 天网段人类流量占比、公开黑名单与代理端口，并比对浏览器时区、语言及 Canvas / Audio / WebGL 指纹与自动化标记，支持浏览器与终端出口实时配对对照。
+- **SS–D 纯色分级雷达检测（严格模式 / 日常模式）**：核对出口 IP 归属地、ASN、运营商、住宅/数据中心属性、Cloudflare Radar 近 30 天网段真人占比、公开黑名单与连接特征（HTTP/TCP 延迟差与估算 MTU），并比对浏览器时区、语言及 Canvas / Audio / WebGL 指纹与自动化标记，支持浏览器与终端出口实时配对对照（绝不主动探测用户端口）。
 - **四大独立专项页**：
   - [DNS 泄露检测](https://detectradar.com/dns-leak-test/) — 自建权威 DNS（`CoreDNS` + `DNSTap`）实测真实递归解析出口，不对公共 Anycast DNS 误报。
   - [WebRTC 泄露检测](https://detectradar.com/webrtc-leak-test/) — 同域自建 UDP STUN（`:3478`）核验公网 ICE 候选与反向分流偏差。
   - [IPv6 泄露检测](https://detectradar.com/ipv6-leak-test/) — 独立纯 IPv4 / IPv6（`4.` / `6.`）单栈端点识别双栈直连旁路。
-  - [多站出口分流检测](https://detectradar.com/split-routing-test/) — 覆盖 35 个常用国内外站点与 AI 服务的浏览器侧出口分流拓扑探测。
+  - [多站出口分流检测](https://detectradar.com/split-routing-test/) — 覆盖 34 个常用国内外站点与 AI 服务的浏览器侧出口分流拓扑探测。
 - **双语排障指南与实测基准报告**：独立的 [`/guides/`](https://detectradar.com/guides/) 排障目录，提供 [DNS 泄露修复](https://detectradar.com/guides/fix-dns-leak/)、[IPv6 泄露修复](https://detectradar.com/guides/fix-ipv6-leak/)、[WebRTC 泄露修复](https://detectradar.com/guides/fix-webrtc-leak/)、[AI 终端与浏览器出口不一致](https://detectradar.com/guides/ai-terminal-exit-mismatch/)、[时区与语言偏差](https://detectradar.com/guides/timezone-language-mismatch/) 按客户端拆解的排查步骤，以及基于真实匿名样本的 [2026 出口 IP、ASN 与代理泄露实测基准报告（22,909 次扫描）](https://detectradar.com/guides/exit-ip-leak-benchmark-2026/)。
 - **动态访客 SVG 卡片 & 免 Key 开放 API**：[`/card/`](https://detectradar.com/card/) 提供实时渲染访客当前出口的 SVG 卡片（`GET /api/v1/card.svg`，支持深浅主题、紧凑模式、IP 打码与 Markdown / BBCode / HTML 一键复制），并开放免 Key 只读 JSON 接口 `GET /api/v1/ip`（含 `4.` / `6.` 双栈、`human_ratio` 与估算 TCP MTU）。
 - **终端与 AI 编程助手自检**：终端直接运行 `curl -s https://detectradar.com` 查看出口卡片（支持 `?format=md` / `?format=bbcode`），或将 [`SKILL.md`](https://detectradar.com/SKILL.md)（`client/public/SKILL.md`）提供给 Claude Code / Codex / Antigravity 自动排查终端代理路由。
@@ -96,6 +96,10 @@ cd server && cp configs/config.yaml.example configs/config.yaml && make run
 # 前端（另开终端，默认调用 http://127.0.0.1:8080，可用 PUBLIC_API_BASE 覆盖）
 cd client && npm install && npm run dev
 ```
+
+## 社区与致谢
+
+本项目在 [LINUX DO](https://linux.do/) 社区进行开源推广，感谢社区佬友的交流、反馈与建议。
 
 ## License
 

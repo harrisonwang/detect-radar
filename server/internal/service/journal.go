@@ -45,14 +45,13 @@ func (j *Journal) ScanEvent(instanceID string, resp *model.ScanResponse, ua stri
 	}
 	a := resp.Analysis
 	ev := map[string]any{
-		"event":      "scan",
-		"ts":         time.Now().UTC().Format(time.RFC3339Nano),
-		"scan_id":    resp.ScanID,
-		"scenario":   NormalizeScenario(resp.Scenario),
-		"ip":         resp.ServerData.ClientIP,
-		"ua":         ua,
-		"score":      resp.Score,
-		"risk_level": resp.RiskLevel,
+		"event":    "scan",
+		"ts":       time.Now().UTC().Format(time.RFC3339Nano),
+		"scan_id":  resp.ScanID,
+		"scenario": NormalizeScenario(resp.Scenario),
+		"ip":       resp.ServerData.ClientIP,
+		"ua":       ua,
+		"grade":    resp.Grade,
 		"identity": map[string]any{
 			"ip_type":     a.Identity.IPType,
 			"verdict":     a.Identity.Verdict,
@@ -79,27 +78,33 @@ func (j *Journal) ScanEvent(instanceID string, resp *model.ScanResponse, ua stri
 		"fingerprint": a.Fingerprint.OverallStatus,
 	}
 	if intel := resp.ServerData.IPIntel; intel != nil {
-		ev["intel"] = map[string]any{
-			"country":        intel.Country,
-			"region":         intel.Region,
-			"city":           intel.City,
-			"isp":            intel.ISP,
-			"timezone":       intel.Timezone,
-			"asn":            intel.ASN,
-			"org":            intel.Org,
-			"source":         intel.Source,
-			"tier":           intel.Tier,
-			"confidence":     intel.Confidence,
-			"usage_type":     intel.UsageType,
-			"usage_type_raw": intel.UsageTypeRaw,
-			"is_mobile":      intel.IsMobile,
-			"method":         intel.DetectMethod,
-			"is_vpn":         intel.IsVPN,
-			"is_proxy":       intel.IsProxy,
-			"is_tor":         intel.IsTor,
-			"is_relay":       intel.IsRelay,
-			"is_anonymous":   intel.IsAnonymous,
+		intelMap := map[string]any{
+			"ip":                   intel.IP,
+			"country":              intel.Country,
+			"region":               intel.Region,
+			"city":                 intel.City,
+			"isp":                  intel.ISP,
+			"timezone":             intel.Timezone,
+			"asn":                  intel.ASN,
+			"org":                  intel.Org,
+			"source":               intel.Source,
+			"tier":                 intel.Tier,
+			"confidence":           intel.Confidence,
+			"usage_type":           intel.UsageType,
+			"usage_type_raw":       intel.UsageTypeRaw,
+			"is_mobile":            intel.IsMobile,
+			"method":               intel.DetectMethod,
+			"is_vpn":               intel.IsVPN,
+			"is_proxy":             intel.IsProxy,
+			"is_residential_proxy": intel.IsResidentialProxy,
+			"is_tor":               intel.IsTor,
+			"is_relay":             intel.IsRelay,
+			"is_anonymous":         intel.IsAnonymous,
 		}
+		if intel.HumanRatio != nil {
+			intelMap["human_ratio"] = *intel.HumanRatio
+		}
+		ev["intel"] = intelMap
 	}
 	ev["diagnosis"] = firedRules(resp.Diagnosis)
 	ev["analysis"] = a
@@ -208,8 +213,7 @@ func (j *Journal) dnsObservationEvent(eventType, key, instanceID, scanID string,
 		"resolvers": resolvers,
 	}
 	if resp != nil {
-		ev["score"] = resp.Score
-		ev["risk_level"] = resp.RiskLevel
+		ev["grade"] = resp.Grade
 		ev["diagnosis"] = firedRules(resp.Diagnosis)
 		ev["analysis"] = resp.Analysis
 	}

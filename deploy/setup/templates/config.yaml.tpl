@@ -56,6 +56,17 @@ redis:
 sqlite:
   path: "./data/hosting.db"
 
+reputation:
+  enabled: true
+  tor_list_url: "https://check.torproject.org/torbulkexitlist"
+
+telemetry:
+  path: "./data/scans.db"
+  retention_enabled: true
+  scan_retention_days: 90
+  feedback_retention_days: 90
+  cleanup_interval: 1h
+
 rtt:
   # 本机经纬度：地理-延迟物理下限校验的锚点，setup 自动探测（.env 可覆盖）
   server_lat: ${SERVER_LAT}

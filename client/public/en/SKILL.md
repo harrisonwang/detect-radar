@@ -1,6 +1,6 @@
 ---
 name: detectradar
-description: Run zero-signup terminal exit IP (IPv4/IPv6), residential vs. datacenter, 30-day ASN human traffic ratio, and DNS leak diagnostics via DetectRadar's free API, then summarize concisely in English.
+description: Run zero-signup terminal exit IP (IPv4/IPv6), residential vs. datacenter, 30-day ASN human share, and DNS leak diagnostics via DetectRadar's free API, then summarize concisely in English.
 ---
 
 # DetectRadar Terminal Self-Check Skill (`SKILL.md`)
@@ -8,7 +8,7 @@ description: Run zero-signup terminal exit IP (IPv4/IPv6), residential vs. datac
 Designed for AI coding agents with terminal access (Antigravity, Claude Code, Codex, OpenClaw, etc.). Zero installation, zero API keys required.
 Chinese version: https://detectradar.com/SKILL.md
 
-- **What this checks**: Current terminal exit IP (IPv4 / IPv6), region / ISP / ASN, residential vs. datacenter classification, Cloudflare Radar 30-day ASN human traffic ratio, server-observed TCP estimated MTU characteristics, real recursive DNS resolvers, and browser-vs-terminal pairing (`/c/<code>`) when a user provides a pairing code.
+- **What this checks**: Current terminal exit IP (IPv4 / IPv6), region / ISP / ASN, residential vs. datacenter classification, Cloudflare Radar 30-day ASN human share, server-observed TCP estimated MTU characteristics, real recursive DNS resolvers, and browser-vs-terminal pairing (`/c/<code>`) when a user provides a pairing code.
 - **What this cannot check**: Arbitrary third-party IP addresses, or browser-side per-site split routing, HTTP RTT delta, WebRTC, timezone/language consistency, and browser fingerprints.
 
 ---
@@ -74,7 +74,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 - Reachable baseline: JSON `401` on Anthropic / OpenAI / CloudCode, JSON `200` on `auth.openai.com`, and JSON `400` (`API_KEY_INVALID`) on Gemini `?key=invalid` indicate **Available**; unsupported-region messages indicate **Region Unsupported**; non-JSON `403` / WAF challenges indicate **Restricted**.
 - When the user provides a web pairing code `<code>`:
-  - Basic exit match: `curl -s https://detectradar.com/c/<code>`
+  - Basic exit match: `curl -sS https://detectradar.com/c/<code>`
   - Sync local route + AI availability to the browser tab: `POST https://detectradar.com/c/<code>` with sanitized JSON (`{ "source": "agent", "os": "macos|linux|windows", "proxy": { "mode": "direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown", "system_host": "...", "tun_active": false, "fake_ip_dns": false, "env_proxy": "...", "cli_mismatch": false }, "ai_probes": [ { "id": "claude_code|codex|antigravity|claude_api|gpt_api|gemini_api", "status": "available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown", "http_status": 401, "latency_ms": 180 } ] }`). Never transmit proxy credentials or API keys.
 
 ---
@@ -84,7 +84,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 | Field / Check | Canonical Definition |
 | --- | --- |
 | `usage_type` | Strictly one of three values: `isp` (access/ISP network), `hosting` (datacenter/hosting, DCH), `unknown` — **never** `datacenter`; optional `usage_type_raw` carries granular international types (`residential`/`isp`/`mobile`/`business`/`education`/`government`/`satellite`/`hosting`) |
-| `human_ratio` | Cloudflare Radar 30-day **ASN-level** HTTP human traffic percentage (`0–100`); network background context only, **not** an individual IP score; omitted when unavailable |
+| `human_ratio` | Cloudflare Radar 30-day **ASN-level** human share (HTTP human traffic percentage, `0–100`); network background context only, **not** an individual IP score; omitted when unavailable |
 | `connection` | Optional per-TCP-connection observation (`peer_mss`, `est_mtu` via `MSS+40`/`MSS+60`, `mtu_clamped`, and single-link `characteristic`: `suspected_tunneling` suspected VPN); no HTTP RTT delta is measured here, and an empty characteristic does not prove a direct path |
 | `is_vpn` / `is_proxy` | Default requests use fast local `L1+L2` (or reuse an existing 24h deep-scan cache entry for the same IP); `false` only means not flagged locally and does not guarantee a non-proxy IP. Append `&deep=true` only when needed (subject to global daily quota with automatic local fallback) |
 | **DNS Leak** | **Policy v3**: Flagged as a leak when a local ISP resolver (`network_type == "access"`) is observed in a different region than the exit IP (Mainland China, HK, MO, TW treated as distinct regions), **or** when a datacenter/proxy exit leaks to a local ISP resolver on a different ASN. Same-region direct ISP traffic, public DNS (Cloudflare, Google, Quad9, OpenDNS, NextDNS, Control D, AdGuard, Mullvad DNS, AliDNS, DNSPod, etc.), and datacenter resolvers are **not** leaks |
@@ -96,7 +96,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 1. **State the observed path first**: Clarify whether the terminal used `HTTPS_PROXY` or connected directly, and never confuse terminal routing with browser routing.
 2. **Mask full IPs by default**: Write `203.0.*.*` or `2001:db8:*` unless the user explicitly asks for the full address.
-3. **Respect rate limits**: Never poll in a loop; avoid calling `/api/v1/ip/reputation` unless needed.
+3. **Respect rate limits**: Never poll in a loop; prefer fast default endpoints unless `?deep=true` is needed.
 4. **Point browser issues to the web app**: Never claim "No obvious issues" guarantees passing third-party fraud checks. For connection characteristics (RTT delta & estimated MTU), WebRTC, browser timezone/language, or fingerprints, link directly:
    - Full Environment Check: https://detectradar.com/en/
    - Split Routing Test: https://detectradar.com/en/split-routing-test/
@@ -113,7 +113,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 ```text
 Terminal egress check (via HTTPS_PROXY; browser signals not tested):
 - IPv4 exit: 203.0.*.* (Los Angeles, United States · Comcast · AS7922 · ISP)
-- ASN human traffic: 81.5% (Cloudflare Radar 30-day ASN ratio)
+- ASN human share: 81.5% (Cloudflare Radar 30-day ASN ratio)
 - IPv6 exit: Unreachable (no IPv6 leak)
 - DNS check: No leak (Cloudflare Public DNS observed)
 To verify browser timezone, language, WebRTC, or fingerprint consistency, open https://detectradar.com/en/.

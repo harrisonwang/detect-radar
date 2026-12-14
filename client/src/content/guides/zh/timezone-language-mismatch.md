@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 2
 ogImage: "/og-default.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-09"
+dateModified: "2026-12-14"
 toolHref: "/"
 toolLabel: "回首页检测一致性"
 relatedSlugs:
@@ -22,7 +22,7 @@ faqs:
   - question: "能不能只改 Chrome 时区，不改 Windows 或 Mac 系统时间？"
     answer: "可以。临时测试可在任意系统打开 Chrome 开发者工具（F12），在命令面板搜索 Sensors 指定 Timezone ID（关闭面板后失效）。macOS 与 Linux 如需持久隔离，可以用 TZ 环境变量启动独立 Chrome 配置文件，全程不动系统时钟。"
   - question: "日常上网或开发需要每次手动改时区和语言吗？"
-    answer: "不需要。在首页顶部切到「日常模式」后，这两项只做展示、不扣分。只有需要严格对齐出口地区的独立浏览器配置或专用测试设备，才值得手动调整。"
+    answer: "不需要。在首页顶部切到「日常模式」后，这两项会直接免评，不影响雷达评级。只有需要严格对齐出口地区的独立浏览器配置或专用测试设备，才值得手动调整。"
   - question: "为什么装了时区伪装扩展，反而出现 Canvas / Audio 接口被篡改提示？"
     answer: "不少「一键伪装环境」扩展在改时区时会顺带 Hook 原生 Canvas、Audio 或 Date 接口，DetectRadar 会检出被改写的原生接口。部分实现不完整的扩展还会导致 Intl.DateTimeFormat() 与 getTimezoneOffset() 互相矛盾。"
 ---
@@ -40,7 +40,7 @@ DetectRadar 在 [首页](/) 通过浏览器公开接口核对这两项：
 
 ## 先判断：要不要改，用哪种方式
 
-- **日常上网或开发调试**：无需频繁改动系统时钟，在 [首页](/) 顶部切到 **日常模式** 即可仅展示这两项而不扣分（详见 [分数与模式说明](/guides/understanding-score-and-modes/)）。
+- **日常上网或开发调试**：无需频繁改动系统时钟，在 [首页](/) 顶部切到 **日常模式** 即可免评这两项（详见 [SS–D 评级与模式说明](/guides/understanding-score-and-modes/)）。
 - **需要严格对齐出口地区的独立业务**：按自己所用平台从下表选对应方式，优先用独立配置隔离，避免反复改动主力电脑时钟。
 
 | 方案 | 重启后持久 | 不动系统时钟 | Canvas/Audio Hook 风险 | 适用场景 |

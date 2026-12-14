@@ -1,5 +1,5 @@
 #!name=DetectRadar 出口检测
-#!desc=查看当前出口 IP、归属地、ASN、宽带/机房类型、Cloudflare Radar 网段人类流量占比与 IPv6 旁路检测（不消耗深度扫描配额）
+#!desc=查看当前出口 IP、归属地、ASN、宽带/机房类型、Cloudflare Radar 网段真人占比与 IPv6 旁路检测（不消耗深度扫描配额）
 #!homepage=https://detectradar.com/
 
 [Panel]

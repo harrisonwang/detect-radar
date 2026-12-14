@@ -1,19 +1,19 @@
-# DetectRadar — 完整说明
+# DetectRadar（检测雷达）— 完整说明
 
-> DetectRadar (https://detectradar.com) 是一个免费、免注册、采用 MIT 协议开源的网络环境与代理泄露检测工具。它把当前出口 IP 与浏览器提供的环境信息放在一起核对，同时检查 WebRTC、DNS 和 IPv6 泄露，最后生成问题清单与雷达图。它只呈现可检测的事实：不隐藏身份、不改写指纹、不是 VPN 或代理，也不根据单个 IP 猜测连接用途。
+> DetectRadar（中文名：检测雷达，https://detectradar.com）是一个免费、免注册、采用 MIT 协议开源的 IP 纯净度与网络环境检测工具（SS–D 纯色分级 + 四象限异常雷达）。它把当前出口 IP 与浏览器提供的环境信息放在一起核对，同时检查 WebRTC、DNS 和 IPv6 泄露，生成问题诊断清单与三环异常雷达。它只呈现可检测的事实：不隐藏身份、不改写指纹、不是 VPN 或代理，也不根据单个 IP 猜测连接用途。
 > English version: https://detectradar.com/en/llms-full.txt
 
 ---
 
 ## 1. 站点页面
 
-- **在线综合检测（https://detectradar.com/）**：免费、免注册采集浏览器指纹与当前连接出口信息，检查住宅 IP / 机房 IP 属性、环境一致性与代理泄露，生成问题清单与四维雷达图，支持在浏览器本地生成隐藏 IP 的分享图；首页支持「严格模式」（含时区、语言、机房 IP 与指纹 Hook）与「日常模式」（聚焦网络泄露与高危 IP，时区、语言、普通机房 IP 与指纹 Hook 只展示不扣分）无等待切换，支持免登录浏览器 vs 终端出口对比，并在浏览器本地保留最多 12 个节点记录，换节点重测后自动展示「和上次比」差异，支持节点备注、固定基准与双节点 6 项指标并排对比及脱敏 Markdown 导出。
+- **在线综合检测（https://detectradar.com/）**：免费、免注册采集浏览器指纹与当前连接出口信息，检查住宅 IP / 机房 IP 属性、近 30 天网段真人占比、公开黑名单、连接特征、环境一致性与代理泄露，以四象限三环异常雷达与 SS–D 纯色分级呈现诊断报告，支持在浏览器本地生成隐藏 IP 的分享图；首页支持「严格模式」（全面校验时区、语言、机房 IP、低真人网段、指纹 Hook 与连接特征，最高可评 `SS`）与「日常模式」（聚焦网络泄露与高危 IP，免评时区、语言、指纹 Hook、低真人网段与连接特征并将机房 IP 转为外圈蓝提示，最高封顶 `S`）无等待切换，支持免登录浏览器 vs 终端出口对比，并在浏览器本地保留最多 12 个节点记录，换节点重测后自动展示「和上次比」差异，支持节点备注、固定基准与双节点 7 项指标并排对比及脱敏 Markdown 导出。
 - **DNS 泄露检测（https://detectradar.com/dns-leak-test/）**：每次使用独立的随机子域名，通过自建权威 DNS 服务识别实际使用的 DNS 服务器及归属地，并在当前浏览器保留最近两次结果，方便换节点或改完 DNS 后对比差别。
 - **WebRTC 泄露检测（https://detectradar.com/webrtc-leak-test/）**：通过自建同域 RFC 5389 UDP STUN（`stun:detectradar.com:3478`）在浏览器本地收集公网与内网 ICE 候选地址（不依赖第三方 Google STUN），并与当前出口 IP 比对（区分普通泄露与反向分流）；展示 mDNS（`*.local`）隐藏状态与 ICE 捕获到的全局 IPv6，支持在同一浏览器保留最近两次检测并对比变化。
 - **IPv6 泄露检测（https://detectradar.com/ipv6-leak-test/）**：独立并发请求纯 IPv4 节点（`4.detectradar.com`）与纯 IPv6 节点（`6.detectradar.com`）实测真实双栈出口，不依赖浏览器 WebRTC，支持在同一浏览器保留最近两次检测并对比变化。
-- **出口分流检测（https://detectradar.com/split-routing-test/）**：独立专项页面，由当前浏览器直连并发探测 35 个 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点的公开回显端点与往返延迟，并通过严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，零外部调用、不留存）补全各出口的城市、运营商与 ASN，以零交叉平面分叉图按出口与分类成行呈现，支持在本地 `localStorage` 保存个人基线与上次快照，并可同屏汇入终端 `curl` 出口对比及 **`+AI 连通性`**（通过只读 `probe.sh` / `probe.ps1` 读取本机 TUN / Fake-IP / 系统代理 / PAC 链路并原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 连通性，直接融进终端分支），支持本地导出脱敏文字与分享图。
+- **出口分流检测（https://detectradar.com/split-routing-test/）**：独立专项页面，由当前浏览器直连并发探测 34 个 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点的公开回显端点与往返延迟，并通过严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，零外部调用、不留存）补全各出口的城市、运营商与 ASN，以零交叉平面分叉图按出口与分类成行呈现，支持在本地 `localStorage` 保存个人基线与上次快照，并可同屏汇入终端 `curl` 出口对比及 **`+AI 连通性`**（通过只读 `probe.sh` / `probe.ps1` 读取本机 TUN / Fake-IP / 系统代理 / PAC 链路并原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 连通性，直接融进终端分支），支持本地导出脱敏文字与分享图。
 - **DetectRadar for macOS（https://detectradar.com/macos/）**：Mac 菜单栏客户端（DetectRadarBar，macOS 13+，Apple Silicon / Intel），支持中英文界面自动切换，在菜单栏随时查看出口 IP、网络类型（DCH / RES / ISP / MOB）与本机代理链路（TUN / Fake-IP / PAC / 系统代理 / 直连），发现 IPv6 旁路泄露时提醒（事件驱动刷新，无后台轮询），并支持按需展开「AI 连通性」快检 Claude / OpenAI / Gemini 的桌面端/CLI 与 API 连通状态（单端连通时明确标示「仅 API 可用」/「仅 Codex 可用」/「仅 Antigravity 可用」）；支持安装包与 Homebrew（`harrisonwang/tap/detectradar-bar`）安装，同页附面向 Antigravity / Claude Code / Codex 的 `SKILL.md` 终端自检用法及中英文 Surge / Stash / Loon 面板模块。
-- **排障指南与实测报告（https://detectradar.com/guides/）**：按真实检出频次整理的中英双语实操排障库，涵盖 Claude Code 与终端代理排查（`/guides/ai-terminal-exit-mismatch/`）、时区与语言修复（`/guides/timezone-language-mismatch/`）、机房与住宅 IP 归属及多站结果差异（`/guides/datacenter-vs-residential-ip/`）、WebRTC 分客户端修复（`/guides/fix-webrtc-leak/`）、IPv6 旁路泄露修复（`/guides/fix-ipv6-leak/`）、DNS 泄露修复（`/guides/fix-dns-leak/`）、多国出口分流排查（`/guides/multiple-exit-ips-split-routing/`）、严格/日常模式扣分规则（`/guides/understanding-score-and-modes/`），以及基于 22,909 次匿名扫描的《2026 出口 IP、热门 ASN 与代理泄露实测报告》（`/guides/exit-ip-leak-benchmark-2026/`，含 Top 20 实测 ASN 及 Cloudflare Radar 人类流量对照）。
+- **排障指南与实测报告（https://detectradar.com/guides/）**：按真实检出频次整理的中英双语实操排障库，涵盖 Claude Code 与终端代理排查（`/guides/ai-terminal-exit-mismatch/`）、时区与语言修复（`/guides/timezone-language-mismatch/`）、机房与住宅 IP 归属及多站结果差异（`/guides/datacenter-vs-residential-ip/`）、WebRTC 分客户端修复（`/guides/fix-webrtc-leak/`）、IPv6 旁路泄露修复（`/guides/fix-ipv6-leak/`）、DNS 泄露修复（`/guides/fix-dns-leak/`）、多国出口分流排查（`/guides/multiple-exit-ips-split-routing/`）、SS–D 评级与严格/日常模式规则（`/guides/understanding-score-and-modes/`），以及基于 22,909 次匿名扫描的《2026 出口 IP、热门 ASN 与代理泄露实测报告》（`/guides/exit-ip-leak-benchmark-2026/`，含 Top 20 实测 ASN 及 Cloudflare Radar 人类流量对照）。
 - **动态访客 IP 卡片与开放 API（https://detectradar.com/card/）**：在线生成可嵌入博客、论坛与 README 的实时 SVG 卡片（后端 `GET /api/v1/card.svg`，固定走本地 `L1+L2` 与缓存 Radar 数据，不触发 L3 远程额度；支持 `theme=dark|light`、`style=card|compact`、`mask=0|1`、`lang=zh|en`、`radar=0|1`、`mtu=0|1`），同页附免 Key 只读 JSON API 接入说明。
 - **检测说明（https://detectradar.com/about/）**：说明检测内容、DNS / WebRTC / IPv6 泄露判断标准、局限性与隐私保护、终端查询与 AI 助手用法及常见问题。
 - **隐私政策（https://detectradar.com/privacy/）**、**服务条款（https://detectradar.com/terms/）**、**联系我们（https://detectradar.com/contact/）**。
@@ -26,9 +26,9 @@
 
 - 展示归属地、ASN、运营商和网络类型（区分普通家庭或办公宽带住宅 IP 与云服务器、托管机房 IP；双栈均连通时同时展示 IPv4 与 IPv6 出口并标注浏览器 `IPv4 优先` / `IPv6 优先`）。
 - 综合 IP2Location / DB-IP 离线库、ip2region（中国大陆）、云厂商网段、托管 ASN 与全球接入网 ASN 数据库、Team Cymru 实时 BGP 与 rDNS 反向解析识别机房与接入网属性。
-- 展示 Cloudflare Radar 近 30 天所属 ASN 维度的人类流量占比（经 Redis 缓存 24 小时，仅反映所属网段整体构成，非单个 IP 评分）。
-- 检查公开黑名单（Spamhaus / SpamCop / Barracuda / DroneBL）、Tor 出口列表和第三方信誉信息（前端页面不展示端口扫描/暴露标签，绝不主动探测用户端口）。
-- **连接特征（试运行）**：在 `POST /api/v1/scans` 的 `analysis.rtt` 中返回同窗口实测的浏览器延迟 `client_min_ms`、服务端 TCP 延迟 `server_tcp_min_ms`、延迟差 `delta_min_ms`，以及经服务端只读 `NETLINK_SOCK_DIAG` 观测到的对端 `peer_mss`、换算后的 `est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、探测端网卡上限 `server_mtu`、是否触及探测端封顶 `mtu_clamped`、`ip_version` 与非互斥标签数组 `characteristics`（可选值：`no_obvious_anomalies`「未见明显异常」、`suspected_tunneling`「疑似 VPN」、`suspected_proxy_relay`「疑似代理」、`inconclusive`「无法判断」；可并存如 `suspected_tunneling` + `suspected_proxy_relay`）。当 `mtu_clamped` 为 `true` 或出口已被识别为移动蜂窝网络时不会误报低 MTU 异常；仅机房出口低 MTU（`< 1492`）或低 MTU 叠加代理延迟差才标 `suspected_tunneling`。仅作信息参考展示，不计入扣分；「未见明显异常」不证明一定是直连。
+- 展示 Cloudflare Radar 近 30 天所属 ASN 维度的网段真人占比（HTTP 人类流量统计，经 Redis 缓存 24 小时，仅反映所属网段整体构成，非单个 IP 评分；严格模式下机房出口且占比 `< 10%` 触发中圈提示 `低真人网段`）。
+- 检查公开黑名单（Spamhaus / SpamCop / Barracuda / DroneBL）、Tor 出口列表和第三方信誉信息（不展示也不评分开放代理端口，绝不主动探测用户端口）。
+- **连接特征**：在 `POST /api/v1/scans` 的 `analysis.rtt` 中返回同窗口实测的浏览器延迟 `client_min_ms`、服务端 TCP 延迟 `server_tcp_min_ms`、延迟差 `delta_min_ms`，以及经服务端只读 `NETLINK_SOCK_DIAG` 观测到的对端 `peer_mss`、换算后的 `est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、探测端网卡上限 `server_mtu`、是否触及探测端封顶 `mtu_clamped`、`ip_version` 与非互斥标签数组 `characteristics`（可选值：`no_obvious_anomalies`「未见明显异常」、`suspected_tunneling`「疑似 VPN」、`suspected_proxy_relay`「疑似代理」、`inconclusive`「无法判断」；同时命中两项正向特征时在雷达上合并标为 `疑似代理/VPN`）。当 `mtu_clamped` 为 `true` 或出口已被识别为移动蜂窝网络时不会误报低 MTU 异常；仅机房出口低 MTU（`< 1492`）或低 MTU 叠加代理延迟差才标 `suspected_tunneling`。在首页严格模式下作为外圈蓝提示，仅用于区分 `S` 与 `SS`（命中提示或未采齐时封顶 `S`，绝不降级至 `B/C/D`），日常模式下免评；「未见明显异常」不证明一定是直连。
 
 ### 2. 环境一致性
 
@@ -38,7 +38,7 @@
 
 ### 3. WebRTC、DNS 与 IPv6 泄露
 
-- **WebRTC**：在浏览器本地通过自建同域 RFC 5389 UDP STUN 服务（`stun:<domain>:3478`，免第三方 Google STUN 依赖、避免直连阻断与分流路径偏差）收集 ICE 候选；同 IP 与同 IPv6 `/64` 前缀在本地直接比对，出现不同公网 IP 时通过服务端纯本地库（`POST /api/v1/leaks/webrtc/assessment`，不留存）核对国家/地区与 ASN/运营商归属，页面状态词固定为 `泄露`、`未泄露`、`无法判断`。跨国家/地区（区分大陆与港澳台）、跨运营商/ASN 或代理/机房出口下暴露的非同网公网 IP（含纯 IPv4 代理漏出原生 IPv6）判为 `泄露`（`reason: "public-leak"`）；当页面走直连接入网出口（`access`）而 WebRTC 候选均为代理/机房节点（`hosting`/`proxy`）时，同样判为 `泄露` 并返回 `reason: "reverse-split"` 与反向分流专属指引（首页 `POST /api/v1/scans` 与 `GET /api/v1/scans/:id` 亦通过可选字段 `analysis.privacy.webrtc.reason` 透出）。同 IP、同 IPv6 `/64` 临时隐私地址、同归属 IPv4/IPv6 双栈、直连非机房同运营商 ASN 的 CGNAT 多出口、仅返回 mDNS（`*.local`）或内网地址（在专项页判 `未泄露`，首页概览标记为 `无法判断` 以提示存在局域网候选），以及已禁用 WebRTC 均不判泄露；缺少出口或归属信息无法比对时判为 `无法判断`。
+- **WebRTC**：在浏览器本地通过自建同域 RFC 5389 UDP STUN 服务（`stun:<domain>:3478`，免第三方 Google STUN 依赖、避免直连阻断与分流路径偏差）收集 ICE 候选；同 IP 与同 IPv6 `/64` 前缀在本地直接比对，出现不同公网 IP 时通过服务端纯本地库（`POST /api/v1/leaks/webrtc/assessment`，不留存）核对国家/地区与 ASN/运营商归属，页面状态词固定为 `泄露`、`未泄露`、`无法判断`。跨国家/地区（区分大陆与港澳台）、跨运营商/ASN 或代理/机房出口下暴露的非同网公网 IP（含纯 IPv4 代理漏出原生 IPv6）判为 `泄露`（`reason: "public-leak"`）；当页面走直连接入网出口（`access`）而 WebRTC 候选均为代理/机房节点（`hosting`/`proxy`）时，同样判为 `泄露` 并返回 `reason: "reverse-split"` 与反向分流专属指引（首页 `POST /api/v1/scans` 与 `GET /api/v1/scans/:id` 亦通过可选字段 `analysis.privacy.webrtc.reason` 透出）。同 IP、同 IPv6 `/64` 临时隐私地址、同归属 IPv4/IPv6 双栈、直连非机房同运营商 ASN 的 CGNAT 多出口、仅返回 mDNS（`*.local`）或局域网内网地址，以及已禁用 WebRTC，首页与专项页统一判为 `未泄露`；采集异常或缺少出口/归属信息无法比对时判为 `无法判断`。
 - **IPv6**：首页与 `/ipv6-leak-test/` 均并发探测纯 IPv4 节点（`4.detectradar.com`）与纯 IPv6 节点（`6.detectradar.com`），不依赖 WebRTC 接口，即使彻底禁用 WebRTC 也能独立检测。页面状态词固定为 `泄露`、`未泄露`、`无法判断`；当 IPv6 经与 IPv4 不同地区（中国大陆与港澳台分开算）的接入网运营商直连，或 IPv4 走机房/代理而 IPv6 走不同 ASN 的同地区接入网运营商直连时判为 `泄露`；仅连通 IPv4、仅连通 IPv6、同地区直连双栈及机房/WARP 双栈分流均判为 `未泄露`；双栈均未连通或跨区/代理下 IPv6 归属未分类时判为 `无法判断`。当双栈均观测到未封顶估算 MTU 且一侧低于 `1492`、另一侧不低于 `1492`（差值 ≥ 20）时，页面展示传输层 MTU 差异佐证（不改变固定判定口径）。
 - **DNS 泄露判断标准（Policy v3）**：
   - 每次测试均生成独立随机子域名，不受历史 DNS 缓存影响。
@@ -52,12 +52,18 @@
 - 核对 WebGL 显卡信息与浏览器声明的操作系统是否相符（仅对照操作系统，不对照出口国家）。
 - 检查是否存在浏览器自动化控制标记。
 
+### 5. SS–D 纯色分级与严格 / 日常模式
+
+- **四象限三环雷达**：按 `泄露检测`（左上）、`IP 信誉`（右上）、`出口与连接`（左下）、`浏览器环境`（右下）四象限绘制异常点；内圈红为高危风险，中圈黄为微瑕偏差，外圈蓝为辅助提示（不降级至 B/C/D），外圈灰为未测出 / 无法判断。
+- **SS–D 六档分级（另设 `?` 检测受限）**：出口获取失败或外圈灰 ≥ 3 项为 **`?`（检测受限）**；内圈红 ≥ 2 项为 **`D`（极度高危）**；内圈红 1 项为 **`C`（高危风险）**；0 红且中圈黄 ≥ 1 项为 **`B`（微瑕）**；0 红 0 黄且外圈灰 1–2 项为 **`A`（基本纯净）**；0 红 0 黄 0 灰且处于日常模式、或严格模式存在外圈蓝提示/连接特征未采齐时为 **`S`（纯净）**；仅严格模式下 0 红 0 黄 0 灰 0 蓝提示且连接特征确认为 `no_obvious_anomalies` 时为 **`SS`（极度纯净）**。
+- **日常模式放宽项**：免评时区、语言、Canvas/Audio Hook、可疑非 `webdriver` 自动化特征、低真人网段（`<10%`）、灰区出口与连接特征；机房出口转为外圈蓝提示不降级；单条非移动黑名单降为中圈黄；日常模式最高封顶 `S`。完整触发对照表见 https://detectradar.com/guides/understanding-score-and-modes/。
+
 ---
 
 ## 3. 终端查询与 AI Agent 集成（SKILL.md）
 
-- **查终端当前出口**：命令行直接执行 `curl -s https://detectradar.com`（英文摘要可用 `https://detectradar.com/en/` 或 `?lang=en`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要，包含黑名单状态与服务端观测到的 TCP 估算 MTU；需要发到论坛或贴进笔记时，可加 `?format=md` 或 `?format=bbcode` 直接输出已隐藏完整 IP 的 Markdown 表格或 BBCode（需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh` / `?lang=en`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）、`tier` 及可选 `connection`（`peer_mss`、`est_mtu`、`server_mtu`、`mtu_clamped`、`ip_version`、`characteristic`）。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
-- **浏览器 vs 终端双端对比与 `+AI 连通性` 回传**：网页端通过 `POST /api/v1/compare` 生成 5 分钟有效的一次性短码（仅记录当前连接真实出口，不接受任意第三方 IP，单会话最多 8 次终端更新）；终端执行 `curl -s https://detectradar.com/c/<code>`（亦支持 `GET /api/v1/compare/<code>/terminal`）记录双端出口与估算 MTU 并返回纯文本结论；分流页 `+AI 连通性` 模式提供可先审计的只读脚本 `GET /c/probe.sh`（macOS/Linux）与 `GET /c/probe.ps1`（Windows），采集脱敏本机代理模式（`proxy.mode`：`direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown`）与 6 项原生 TLS 探针（`claude_code|codex|antigravity|claude_api|gpt_api|gemini_api`，状态枚举 `available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown`），经 `POST /c/<code>`（或 `POST /api/v1/compare/<code>/terminal`，16KB 请求体上限，服务端强制剥离代理账密与路径、钳制时延至 `0..30000ms`）回传至浏览器 `GET /api/v1/compare/<code>`（重跑基础 `GET /c/<code>` 时清空旧诊断）。仅反映网络与地区层连通性，不含网页人机验证与账号风控。
+- **查终端当前出口**：命令行直接执行 `curl -sS https://detectradar.com`（英文摘要可用 `https://detectradar.com/en/` 或 `?lang=en`，并可分别访问 `https://4.detectradar.com`、`https://6.detectradar.com` 核对双栈真实出口）即可返回纯文本出口摘要，包含黑名单状态与服务端观测到的 TCP 估算 MTU；需要发到论坛或贴进笔记时，可加 `?format=md` 或 `?format=bbcode` 直接输出已隐藏完整 IP 的 Markdown 表格或 BBCode（需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时请求 `https://detectradar.com/api/v1/ip`（支持 `?lang=zh` / `?lang=en`，以及 `4.detectradar.com` 与 `6.detectradar.com`）。返回当前连接的 `ip`、`country`、`city`、`asn`、`org`、`usage_type`（枚举固定为 `isp` / `hosting` / `unknown`）、`tier` 及可选 `connection`（`peer_mss`、`est_mtu`、`server_mtu`、`mtu_clamped`、`ip_version`、`characteristic`）。默认仅走本地 `L1+L2` 或复用服务端同 IP 的深扫缓存，HTTP 响应头固定 `Cache-Control: no-store`；附加 `?deep=true` 才请求第三方 L3 深度识别（受全站每日配额上限保护，超限时自动回退 `L1+L2`）。
+- **浏览器 vs 终端双端对比与 `+AI 连通性` 回传**：网页端通过 `POST /api/v1/compare` 生成 5 分钟有效的一次性短码（仅记录当前连接真实出口，不接受任意第三方 IP，单会话最多 8 次终端更新）；终端执行 `curl -sS https://detectradar.com/c/<code>`（亦支持 `GET /api/v1/compare/<code>/terminal`）记录双端出口与估算 MTU 并返回纯文本结论；分流页 `+AI 连通性` 模式提供可先审计的只读脚本 `GET /c/probe.sh`（macOS/Linux）与 `GET /c/probe.ps1`（Windows），采集脱敏本机代理模式（`proxy.mode`：`direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown`）与 6 项原生 TLS 探针（`claude_code|codex|antigravity|claude_api|gpt_api|gemini_api`，状态枚举 `available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown`），经 `POST /c/<code>`（或 `POST /api/v1/compare/<code>/terminal`，16KB 请求体上限，服务端强制剥离代理账密与路径、钳制时延至 `0..30000ms`）回传至浏览器 `GET /api/v1/compare/<code>`（重跑基础 `GET /c/<code>` 时清空旧诊断）。仅反映网络与地区层连通性，不含网页人机验证与账号风控。
 - **终端 3 步 DNS 探测**：`POST https://detectradar.com/api/v1/leaks/dns` 获取 `id` 与 `test_domain` → `dig +short "r1.<test_domain>"` 触发真实解析 → `GET https://detectradar.com/api/v1/leaks/dns/<id>` 获取实际捕获到的 `dns_servers`（无查询到达时 `assessment.state` 为 `unobserved`，未绑定 `scan_id` 时为 `unknown`；可对照出口判断，或将 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 提交至 `POST /api/v1/leaks/dns/assessment`，其中 `exit.type` 为 `access` / `hosting` / `proxy`）。
 - **Agent 技能文件**：https://detectradar.com/SKILL.md （英文版 https://detectradar.com/en/SKILL.md，纯文本 Markdown，供 Antigravity、Claude Code、Codex 等直接读取）。
 
@@ -69,7 +75,7 @@
 - 终端命令可观测终端进程的出口 IP、估算 MTU 与 DNS，无法检测网页端应用层延迟差、浏览器 WebRTC、时区/语言一致性及浏览器指纹。
 - “未见明显异常”只代表本次检测没有命中已知矛盾或暴露项，不代表在任何第三方平台上一定安全或不会被风控拦截。
 - Canvas 绘图结果在浏览器本地计算为不可逆哈希值后再提交（不上传原始画面）；Audio 仅检查原生接口是否被改写；WebGL 仅提交显卡渲染器型号原文用于与操作系统比对。
-- 网页端分享支持复制纯文本、论坛 Markdown / BBCode 以及保存横版（4:3）与手机竖版（4:5）分享图，全部在浏览器本地生成并自动隐藏完整 IP。
+- 网页端分享支持复制纯文本、论坛 Markdown / BBCode 以及保存横版（16:9）与手机竖版（4:5）分享图，全部在浏览器本地生成并自动隐藏完整 IP。
 
 ---
 

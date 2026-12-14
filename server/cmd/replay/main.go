@@ -25,8 +25,8 @@ type report struct {
 	Skipped      int                    `json:"skipped"`
 	SkipReasons  map[string]int         `json:"skip_reasons"`
 	ChangedCount int                    `json:"changed_count"`
-	OldLevelDist map[string]int         `json:"old_level_dist"`
-	NewLevelDist map[string]int         `json:"new_level_dist"`
+	OldGradeDist map[string]int         `json:"old_grade_dist"`
+	NewGradeDist map[string]int         `json:"new_grade_dist"`
 	Flips        []service.ReplayResult `json:"flips"`
 }
 
@@ -66,8 +66,8 @@ func run(dbPath string) (*report, error) {
 	rep := &report{
 		Database:     dbPath,
 		SkipReasons:  map[string]int{},
-		OldLevelDist: map[string]int{},
-		NewLevelDist: map[string]int{},
+		OldGradeDist: map[string]int{},
+		NewGradeDist: map[string]int{},
 	}
 
 	visit := func(event []byte) error {
@@ -79,8 +79,8 @@ func run(dbPath string) (*report, error) {
 			return nil
 		}
 		rep.Replayable++
-		rep.OldLevelDist[res.OldLevel]++
-		rep.NewLevelDist[res.NewLevel]++
+		rep.OldGradeDist[res.OldGrade]++
+		rep.NewGradeDist[res.NewGrade]++
 		if res.Changed {
 			rep.ChangedCount++
 			rep.Flips = append(rep.Flips, res)
@@ -98,17 +98,31 @@ func run(dbPath string) (*report, error) {
 	return rep, nil
 }
 
-var levelOrder = []string{"safe", "low", "medium", "high", "critical"}
+var gradeOrder = []string{
+	service.GradeSS,
+	service.GradeS,
+	service.GradeA,
+	service.GradeB,
+	service.GradeC,
+	service.GradeD,
+	service.GradeLimited,
+}
 
 func printReport(w *os.File, rep *report) {
-	levelLabels := map[string]string{
-		"safe": "安全", "low": "低风险", "medium": "中风险", "high": "高风险", "critical": "严重风险",
+	gradeLabels := map[string]string{
+		service.GradeSS:      "SS 极度纯净",
+		service.GradeS:       "S 纯净",
+		service.GradeA:       "A 基本纯净",
+		service.GradeB:       "B 微瑕",
+		service.GradeC:       "C 高危风险",
+		service.GradeD:       "D 极度高危",
+		service.GradeLimited: "? 检测受限",
 	}
-	displayLevel := func(level string) string {
-		if label, ok := levelLabels[level]; ok {
+	displayGrade := func(g string) string {
+		if label, ok := gradeLabels[g]; ok {
 			return label
 		}
-		return "未知（" + level + "）"
+		return "未知（" + g + "）"
 	}
 	fmt.Fprintln(w, "影子回放对比报告")
 	fmt.Fprintln(w, "================")
@@ -132,8 +146,8 @@ func printReport(w *os.File, rep *report) {
 	if rep.ChangedCount > 0 {
 		fmt.Fprintln(w, "结论翻转清单:")
 		for _, r := range rep.Flips {
-			fmt.Fprintf(w, "  %s  分数 %d→%d  风险等级 %s→%s\n",
-				scanPrefix(r.ScanID), r.OldScore, r.NewScore, displayLevel(r.OldLevel), displayLevel(r.NewLevel))
+			fmt.Fprintf(w, "  %s  评级 %s→%s\n",
+				scanPrefix(r.ScanID), displayGrade(r.OldGrade), displayGrade(r.NewGrade))
 			if len(r.AddedCodes) > 0 {
 				fmt.Fprintf(w, "      + 新增命中: %v\n", r.AddedCodes)
 			}
@@ -144,34 +158,34 @@ func printReport(w *os.File, rep *report) {
 	}
 
 	if rep.Replayable > 0 {
-		fmt.Fprintln(w, "\n风险等级分布对比 (旧 → 新):")
-		fmt.Fprintf(w, "  %-10s %6s %6s\n", "风险等级", "旧", "新")
-		for _, lvl := range levelDisplayOrder(rep) {
-			fmt.Fprintf(w, "  %-10s %6d %6d\n", displayLevel(lvl), rep.OldLevelDist[lvl], rep.NewLevelDist[lvl])
+		fmt.Fprintln(w, "\n评级分布对比 (旧 → 新):")
+		fmt.Fprintf(w, "  %-14s %6s %6s\n", "评级", "旧", "新")
+		for _, g := range gradeDisplayOrder(rep) {
+			fmt.Fprintf(w, "  %-14s %6d %6d\n", displayGrade(g), rep.OldGradeDist[g], rep.NewGradeDist[g])
 		}
 	}
 }
 
-func levelDisplayOrder(rep *report) []string {
+func gradeDisplayOrder(rep *report) []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, lvl := range levelOrder {
-		if rep.OldLevelDist[lvl] > 0 || rep.NewLevelDist[lvl] > 0 {
-			out = append(out, lvl)
-			seen[lvl] = true
+	for _, g := range gradeOrder {
+		if rep.OldGradeDist[g] > 0 || rep.NewGradeDist[g] > 0 {
+			out = append(out, g)
+			seen[g] = true
 		}
 	}
 	extra := map[string]bool{}
-	for lvl := range rep.OldLevelDist {
-		extra[lvl] = true
+	for g := range rep.OldGradeDist {
+		extra[g] = true
 	}
-	for lvl := range rep.NewLevelDist {
-		extra[lvl] = true
+	for g := range rep.NewGradeDist {
+		extra[g] = true
 	}
 	var rest []string
-	for lvl := range extra {
-		if !seen[lvl] {
-			rest = append(rest, lvl)
+	for g := range extra {
+		if !seen[g] {
+			rest = append(rest, g)
 		}
 	}
 	sort.Strings(rest)

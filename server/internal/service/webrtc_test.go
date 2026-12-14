@@ -341,7 +341,7 @@ func TestAssessWebRTC(t *testing.T) {
 		}
 	})
 
-	t.Run("homepage_refine_marks_reverse_split_and_localizes_diagnosis", func(t *testing.T) {
+	t.Run("homepage_refine_marks_reverse_split", func(t *testing.T) {
 		exitIntel, _ := ipSvc.Lookup(ctx, ctV4A, LookupOptions{LocalOnly: true})
 		pa := model.PrivacyAnalysis{
 			WebRTC: model.PrivacyWebRTC{Status: "warning", LeakedIPs: []string{usVPNv4}, MatchesExitIP: true},
@@ -359,7 +359,7 @@ func TestAssessWebRTC(t *testing.T) {
 
 		analysis := cleanAnalysis()
 		analysis.Privacy = pa
-		_, _, diagZH, _ := scoreForScenario(analysis, exitIntel, ScenarioStrict)
+		_, diagZH := gradeForScenario(analysis, exitIntel, ScenarioStrict)
 		foundZH := false
 		for _, item := range diagZH {
 			if item.Code == "WEBRTC_LEAK" && strings.Contains(item.Text, "反向分流") {
@@ -374,14 +374,8 @@ func TestAssessWebRTC(t *testing.T) {
 			Analysis:  analysis,
 			Diagnosis: diagZH,
 		}, "en")
-		foundEN := false
-		for _, item := range projEN.Diagnosis {
-			if item.Code == "WEBRTC_LEAK" && strings.Contains(item.Text, "reverse split-tunnel") {
-				foundEN = true
-			}
-		}
-		if !foundEN {
-			t.Fatalf("expected EN reverse-split diagnosis, got %+v", projEN.Diagnosis)
+		if projEN.Analysis.Privacy.WebRTC.Reason != "reverse-split" {
+			t.Fatalf("expected EN projection to preserve reverse-split reason, got %+v", projEN.Analysis.Privacy.WebRTC)
 		}
 	})
 }

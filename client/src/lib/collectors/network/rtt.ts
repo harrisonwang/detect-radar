@@ -62,7 +62,7 @@ export async function collectRTT(options?: CollectRTTOptions): Promise<Collector
     typeof performance === 'undefined' ||
     typeof performance.now !== 'function'
   ) {
-    return { status: 'unsupported', error: 'fetch/performance 不可用' };
+    return { status: 'unsupported', error: 'fetch/performance unavailable' };
   }
 
   const startWall = performance.now();
@@ -101,7 +101,7 @@ export async function collectRTT(options?: CollectRTTOptions): Promise<Collector
     if (samples.length < MIN_USABLE) {
       return {
         status: 'error',
-        error: `有效 RTT 样本不足 (${samples.length}/${MIN_USABLE})`,
+        error: `insufficient RTT samples (${samples.length}/${MIN_USABLE})`,
         timing: round1(performance.now() - startWall),
       };
     }

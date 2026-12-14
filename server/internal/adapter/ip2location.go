@@ -42,7 +42,7 @@ type ip2lResponse struct {
 
 	NetSpeed string `json:"net_speed"`
 
-	FraudScore int `json:"fraud_score"`
+	FraudScore *int `json:"fraud_score"`
 
 	Proxy struct {
 		IsVPN              bool   `json:"is_vpn"`
@@ -104,8 +104,10 @@ func (a *IP2LocationAdapter) transform(resp *ip2lResponse) *model.IPIntel {
 		IsProxy:   p.IsPublicProxy || p.IsWebProxy || resp.IsProxy,
 		IsTor:     p.IsTor,
 		IsHosting: p.IsDataCenter,
-
-		FraudScore: resp.FraudScore,
+	}
+	if resp.FraudScore != nil {
+		intel.FraudScore = *resp.FraudScore
+		intel.FraudScoreKnown = true
 	}
 
 	if resp.TimeZoneInfo.Olson != "" {

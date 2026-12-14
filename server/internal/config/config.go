@@ -57,9 +57,8 @@ type RTTConfig struct {
 }
 
 type ReputationConfig struct {
-	Enabled       bool   `mapstructure:"enabled"`
-	ShodanBaseURL string `mapstructure:"shodan_base_url"`
-	TorListURL    string `mapstructure:"tor_list_url"`
+	Enabled    bool   `mapstructure:"enabled"`
+	TorListURL string `mapstructure:"tor_list_url"`
 }
 
 type RedisConfig struct {
@@ -206,7 +205,6 @@ func setDefaults() {
 	viper.SetDefault("mail.to", "feedback@detectradar.com")
 
 	viper.SetDefault("reputation.enabled", true)
-	viper.SetDefault("reputation.shodan_base_url", "https://internetdb.shodan.io")
 	viper.SetDefault("reputation.tor_list_url", "https://check.torproject.org/torbulkexitlist")
 
 	viper.SetDefault("rtt.server_lat", 34.0522)

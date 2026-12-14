@@ -18,7 +18,6 @@ const (
 	cnCentroidSlackKM = 800.0
 
 	ConnCharNoObviousAnomalies  = "no_obvious_anomalies"
-	ConnCharLowMTU              = "low_mtu"
 	ConnCharSuspectedTunneling  = "suspected_tunneling"
 	ConnCharSuspectedProxyRelay = "suspected_proxy_relay"
 	ConnCharInconclusive        = "inconclusive"

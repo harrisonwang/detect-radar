@@ -103,14 +103,6 @@ export function classifyLocalScope(ip: string): RTCLocalScope | undefined {
   return undefined;
 }
 
-export function isPrivateIPv4(ip: string): boolean {
-  return !ip.includes(':') && classifyLocalScope(ip) !== undefined;
-}
-
-export function isPrivateIPv6(ip: string): boolean {
-  return ip.includes(':') && classifyLocalScope(ip) !== undefined;
-}
-
 function parseCandidateType(parts: string[]): RTCCandidateType {
   const typIdx = parts.indexOf('typ');
   const raw = typIdx >= 0 ? (parts[typIdx + 1] ?? '').toLowerCase() : '';
@@ -276,7 +268,7 @@ export async function gatherRTCCandidates(
 
 export function toWebRTCLeakResult(g: RTCGatherResult): CollectorResult<WebRTCLeakData> {
   if (!g.apiSupported) {
-    return { status: 'unsupported', error: 'RTCPeerConnection 不可用' };
+    return { status: 'unsupported', error: 'RTCPeerConnection unavailable' };
   }
   return {
     status: 'success',

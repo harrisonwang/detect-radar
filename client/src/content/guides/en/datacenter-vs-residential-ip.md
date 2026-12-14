@@ -3,7 +3,7 @@ guideSlug: "datacenter-vs-residential-ip"
 title: "Datacenter vs. Residential IP: Why Checkers Disagree"
 h1: "Datacenter vs. ISP vs. Residential IP: Why IP Checkers Disagree"
 description: "Why a dedicated VPS still flags as datacenter, why IP checkers contradict each other on broadcast ranges, and why no site can count shared users."
-tldr: "No external site can count how many people share your IP. What can be verified objectively are three signals: ASN and range type (hosting vs. ISP), 30-day ASN human traffic ratio, and public blocklists."
+tldr: "No external site can count how many people share your IP. What can be verified objectively are three signals: ASN and range type (hosting vs. ISP), 30-day ASN human share, and public blocklists."
 summary: "Why a private VPS still shows as datacenter, why different checkers give opposite labels, and what can actually be verified."
 category: "ip"
 categoryLabel: "Exit IP & ASN"
@@ -12,7 +12,7 @@ locale: "en"
 order: 3
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-06"
+dateModified: "2026-12-14"
 toolHref: "/en/"
 toolLabel: "Inspect Your Exit IP"
 relatedSlugs:
@@ -32,7 +32,7 @@ Seeing "Residential" on one site and "Datacenter" on another for the exact same 
 
 Being the sole user of a VPS does not change its network classification. Even on a dedicated server from AWS, Google Cloud, Oracle, DigitalOcean, DMIT, or BandwagonHost (IT7), the IP range and ASN are registered to a hosting provider.
 
-For everyday browsing on a clean VPS, switch to **Daily mode** on the [home page](/en/) so standard datacenter exits stay informational only (see [IP quality score & Strict vs. Daily mode](/en/guides/understanding-score-and-modes/)).
+For everyday browsing on a clean VPS, switch to **Daily mode** on the [home page](/en/) so standard datacenter exits become non-penalizing outer hints (see [SS–D Grading & Strict vs. Daily Mode](/en/guides/understanding-score-and-modes/)).
 
 ## Can Any Website Really Count Shared Users on an IP?
 
@@ -43,7 +43,7 @@ DetectRadar skips invented user counts and shows three verifiable signals instea
 | Signal | What Is Checked | What It Does (and Does Not) Prove |
 | --- | --- | --- |
 | **Exit Type & ASN** | Cloud CIDR lists, access-network ASN catalog, BGP routing, and rDNS | Distinguishes hosting from consumer access networks; cannot prove whether a VPS is private or shared |
-| **Cloudflare Radar Human Ratio** | 30-day global HTTP human vs. bot ratio for the IP's ASN | Shows overall automation density across the entire ASN; not a single-IP score |
+| **ASN Human Share (Cloudflare Radar)** | 30-day global HTTP human vs. bot share for the IP's ASN | Shows overall automation density across the entire ASN (datacenter ASNs below 10% flag as Low-Human ASN in Strict mode); not a single-IP score |
 | **Public Blocklists & Tor** | Spamhaus, SpamCop, Barracuda, DroneBL, and Tor exit lists | Indicates recent public abuse listings or known Tor exit status on that exact IP |
 
 <h2 id="blacklist">What to Do If Your Exit IP Hits a Blocklist</h2>
@@ -54,4 +54,4 @@ When the report shows **Exit IP listed on blocklists**:
 2. **Shared proxy node**: Switch to another node or exit region and re-test on [DetectRadar](/en/). To compare multiple candidate nodes objectively, open **Node Comparison** on the home page to add custom notes, pin a baseline, and inspect IP type, fraud score, blocklists, leaks, RTT, and estimated MTU side by side (stored locally in your browser only).
 3. **Self-hosted server**: Verify no open proxy ports or compromised mailers are running on your host. Because commercial ranges sometimes inherit prior tenant history, requesting an IP swap from your provider is often faster than appealing each list individually (note: DetectRadar filters residential-only Spamhaus PBL entries to avoid false alarms on home broadband).
 
-Clean metadata (residential/ISP, zero blocklists, and high ASN human traffic) only means no obvious anomalies were observed. It does not guarantee how any third-party platform scores your traffic. For real-world numbers across AWS, DMIT, BandwagonHost, Oracle, AT&T, HiNet, and 14 other top ASNs, see our [2026 Exit IP & Leak Benchmark (22,909 Scans)](/en/guides/exit-ip-leak-benchmark-2026/).
+Clean metadata (residential/ISP, zero blocklists, and high ASN human share) only means no obvious anomalies were observed. It does not guarantee how any third-party platform scores your traffic. For real-world numbers across AWS, DMIT, BandwagonHost, Oracle, AT&T, HiNet, and 14 other top ASNs, see our [2026 Exit IP & Leak Benchmark (22,909 Scans)](/en/guides/exit-ip-leak-benchmark-2026/).

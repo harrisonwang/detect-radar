@@ -58,10 +58,9 @@ type BrowserInfo struct {
 }
 
 type TimezoneCheck struct {
-	Passed      bool   `json:"passed"`
-	Browser     string `json:"browser"`
-	Expected    string `json:"expected"`
-	OffsetHours int    `json:"offset_hours,omitempty"`
+	Passed   bool   `json:"passed"`
+	Browser  string `json:"browser"`
+	Expected string `json:"expected"`
 }
 
 type LanguageCheck struct {

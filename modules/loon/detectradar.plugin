@@ -1,5 +1,5 @@
 #!name = DetectRadar 出口检测
-#!desc = 长按节点检测出口 IP、归属地、ASN、宽带/机房类型、Cloudflare Radar 网段人类流量占比与 IPv6 旁路
+#!desc = 长按节点检测出口 IP、归属地、ASN、宽带/机房类型、Cloudflare Radar 网段真人占比与 IPv6 旁路
 #!author = DetectRadar
 #!homepage = https://detectradar.com/
 #!icon = https://detectradar.com/icon-192.png

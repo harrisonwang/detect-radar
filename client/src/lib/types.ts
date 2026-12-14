@@ -1,12 +1,7 @@
-import type { RTTData } from './collectors/types';
+import type { CollectorResult, RTTData } from './collectors/types';
 
+export type { CollectorResult };
 export type ScanScenario = 'strict' | 'daily';
-
-export interface DiagnosisItem {
-  status: 'success' | 'warning' | 'error';
-  text: string;
-  code?: string;
-}
 
 export interface TCPConnectionInfo {
   peer_mss?: number;
@@ -33,6 +28,7 @@ export interface NetworkIdentity {
   org?: string;
   isp?: string;
   fraud_score?: number;
+  fraud_score_known?: boolean;
   usage_type: UsageType;
   usage_type_raw?: string;
   confidence?: number;
@@ -65,18 +61,10 @@ export type IPUsageKind =
 
 export interface FingerprintHookAudit {
   status: 'SAFE' | 'DANGER';
-  message: string;
   methods: string[];
 }
 
 export type IPIntel = NetworkIdentity;
-
-export interface CollectorResult<T = unknown> {
-  status: 'success' | 'error' | 'unsupported' | 'denied';
-  data?: T;
-  error?: string;
-  timing?: number;
-}
 
 export interface FPJSAudit {
   hook: FingerprintHookAudit;
@@ -93,27 +81,23 @@ export interface ScanRequest {
   create_dns_test?: boolean;
 }
 
-export type RiskLevel = 'safe' | 'low' | 'medium' | 'high' | 'critical';
-
 export interface IdentityAnalysis {
   ip_type: IPUsageKind;
   ip_type_confidence: number;
   verdict: 'residential_pass' | 'datacenter_fail' | 'gray_unknown';
   fraud_score: number;
+  fraud_score_known?: boolean;
   is_proxy: boolean;
   is_vpn: boolean;
   is_tor: boolean;
   is_hosting: boolean;
   human_ratio?: number;
   blacklist_hits: string[];
-  open_ports?: number[];
-  open_proxy_port?: boolean;
   is_tor_exit?: boolean;
-  exposure_tags?: string[];
 }
 
 export interface FingerprintAnalysis {
-  canvas: { status: 'native' | 'noise' | 'blocked'; is_stable: boolean; is_hooked: boolean };
+  canvas: { status: 'native' | 'noise' | 'blocked' | 'unknown'; is_stable: boolean; is_hooked: boolean };
   audio: { status: 'native' | 'blocked' | 'unknown'; is_hooked: boolean };
   webgl: {
     status: 'match' | 'mismatch' | 'unknown';
@@ -140,7 +124,6 @@ export interface TimezoneCheck {
   passed: boolean;
   browser: string;
   expected: string;
-  offset_hours?: number;
 }
 
 export interface LanguageCheck {
@@ -157,7 +140,6 @@ export interface ConsistencyChecks {
 
 export interface AutomationAnalysis {
   webdriver_detected: boolean;
-  no_desktop_plugins?: boolean;
   hooked_methods?: string[];
   automation_traces: string[];
   overall_status: 'safe' | 'suspicious' | 'detected';
@@ -211,23 +193,15 @@ export interface ScanServerData {
   http_version?: string;
 }
 
-export interface DimensionScore {
-  key: 'identity' | 'consistency' | 'leak' | 'environment';
-  label: string;
-  score: number;
-  state: 'coherent' | 'contradiction' | 'leak' | 'unknown';
-  passed: number;
-  total: number;
-}
+export type RadarChannelKey = 'exit_class' | 'exit_reputation' | 'leak' | 'browser';
+export type ChannelState = 'coherent' | 'scoped_pass' | 'contradiction' | 'leak' | 'unknown' | 'exempt';
+export type RadarGrade = 'SS' | 'S' | 'A' | 'B' | 'C' | 'D' | '?';
+export type HumanTrafficTier = 'high_human' | 'neutral' | 'high_auto_cloud';
 
 export interface ScanResponse {
   scan_id: string;
   status: string;
   scenario?: ScanScenario;
-  score: number;
-  risk_level: RiskLevel;
-  diagnosis: DiagnosisItem[];
-  dimensions: DimensionScore[];
   analysis: ScanAnalysis;
   server_data: ScanServerData;
   processed_at: string;

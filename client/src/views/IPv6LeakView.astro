@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import IPv6CheckPage from '../components/IPv6CheckPage.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
-import { getMessages, localePath, type Locale } from '../i18n';
+import { getMessages, localePath, ogImagePath, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -18,7 +18,7 @@ const canonical = localePath('/ipv6-leak-test/', locale);
   title={m.seo.ipv6.title}
   canonical={canonical}
   locale={locale}
-  ogImage={locale === 'en' ? '/og-ipv6-en.png' : '/og-ipv6.png'}
+  ogImage={ogImagePath('ipv6', locale)}
   description={m.seo.ipv6.description}
   pageType="tool"
   appName={m.seo.ipv6.appName}

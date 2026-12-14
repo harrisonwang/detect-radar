@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getMessages, type Locale } from '../../i18n';
+  import { getLocaleConfig, getMessages, type Locale } from '../../i18n';
   import { maskIP } from '../../lib/ipDisplay';
   import Icon from '../Icon.svelte';
 
@@ -7,11 +7,12 @@
     locale?: Locale;
     ip: string;
     revealed: boolean;
+    leaked?: boolean;
     onToggleReveal?: () => void;
     onCopyFeedback?: (message: string) => void;
   }
 
-  let { locale = 'zh-CN', ip, revealed, onToggleReveal, onCopyFeedback }: Props = $props();
+  let { locale = 'zh-CN', ip, revealed, leaked = false, onToggleReveal, onCopyFeedback }: Props = $props();
   let c = $derived(getMessages(locale).common);
   let address = $derived(revealed ? ip || '—' : maskIP(ip));
   let action = $derived(revealed ? c.ipMask : c.ipReveal);
@@ -29,12 +30,13 @@
 <div class="flex min-w-0 items-center gap-2.5">
   <button
     type="button"
-    class="min-w-0 break-all text-left font-mono font-semibold text-white hover:text-(--radar-400) transition-colors cursor-pointer"
+    class="min-w-0 break-all text-left font-mono font-semibold hover:text-(--radar-400) transition-colors cursor-pointer {leaked ? '' : 'text-white'}"
+    style:color={leaked ? 'var(--leak)' : undefined}
     class:text-base={revealed && ip.includes(':')}
     class:text-2xl={!revealed || !ip.includes(':')}
     onclick={onToggleReveal}
     title={action}
-    aria-label={locale === 'en' ? `${action}, ${address}` : `${action}，${address}`}
+    aria-label={`${action}${getLocaleConfig(locale).commaSeparator}${address}`}
     data-ip-display
   >{address}</button>
   {#if ip && onCopyFeedback}

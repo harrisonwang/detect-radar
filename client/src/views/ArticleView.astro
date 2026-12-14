@@ -19,7 +19,7 @@ const { Content } = await render(entry);
 const { data } = entry;
 const m = getMessages(data.locale);
 const faqs = data.hasFaqs ? getAboutFaqs(data.locale) : undefined;
-const faqHeading = data.locale === 'en' ? 'Frequently Asked Questions' : '常见问题';
+const faqHeading = m.seo.guides.faqHeading;
 ---
 
 <Layout

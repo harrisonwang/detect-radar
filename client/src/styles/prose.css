@@ -1,0 +1,53 @@
+.prose [id] {
+  scroll-margin-top: 5rem;
+}
+
+.prose code:not(pre code):not(:where(.not-prose, .not-prose *)) {
+  overflow-wrap: anywhere;
+  padding: 0.12em 0.36em;
+  border-radius: 0.3125rem;
+  background: rgba(148, 163, 184, 0.14);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 400;
+  font-size: 0.86em;
+  color: var(--slate-200);
+}
+.prose code:not(pre code):not(:where(.not-prose, .not-prose *))::before,
+.prose code:not(pre code):not(:where(.not-prose, .not-prose *))::after {
+  content: none;
+}
+.prose a code:not(:where(.not-prose, .not-prose *)) {
+  color: inherit;
+}
+.prose pre:not(:where(.not-prose, .not-prose *)) {
+  background: rgba(7, 13, 27, 0.85);
+  border: 1px solid rgba(30, 41, 59, 0.9);
+  border-radius: 0.75rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.guide-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.guide-prose thead {
+  background: rgba(15, 23, 42, 0.72);
+}
+.guide-prose th,
+.guide-prose td {
+  white-space: nowrap;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+}
+@media (min-width: 40rem) {
+  .guide-prose table {
+    display: table;
+  }
+  .guide-prose th,
+  .guide-prose td {
+    white-space: normal;
+  }
+}

@@ -12,7 +12,7 @@ locale: "en"
 order: 2
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-09"
+dateModified: "2026-12-14"
 toolHref: "/en/"
 toolLabel: "Re-check Consistency"
 relatedSlugs:
@@ -40,7 +40,7 @@ Other websites often check `Date.prototype.getTimezoneOffset()` and the HTTP `Ac
 
 ## Decide First: Do You Need to Change Them?
 
-- **Regular browsing or development**: Keep your system clock untouched and switch to **Daily mode** at the top of the [home page](/en/) so timezone and language stay informational (see [Strict vs. Daily Mode](/en/guides/understanding-score-and-modes/)).
+- **Regular browsing or development**: Keep your system clock untouched and switch to **Daily mode** at the top of the [home page](/en/) so timezone and language are exempt from grading (see [SS–D Grading & Strict vs. Daily Mode](/en/guides/understanding-score-and-modes/)).
 - **Dedicated regional profiles or testing**: Pick one of the options below instead of toggling your main workstation clock back and forth.
 
 | Method | Persists After Restart | Leaves OS Clock Untouched | Canvas/Audio Hook Risk | Best For |

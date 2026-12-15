@@ -91,6 +91,9 @@ const related = data.relatedSlugs
         </div>
         <a
           href={data.toolHref}
+          data-umami-event="guide-tool-cta"
+          data-umami-event-guide={data.guideSlug}
+          data-umami-event-locale={data.locale}
           class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
         >
           <span>{data.toolLabel}</span>

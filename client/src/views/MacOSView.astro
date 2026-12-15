@@ -189,6 +189,8 @@ const copiedFallback = m.macos.copiedFallback;
                 href={GITHUB_RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-umami-event="macos-releases"
+                data-umami-event-locale={locale}
                 class="text-xs text-(--slate-400) hover:text-white transition-colors sm:ml-1 text-center sm:text-left"
               >
                 {m.macos.releaseHistory}
@@ -237,6 +239,8 @@ const copiedFallback = m.macos.copiedFallback;
                   type="button"
                   data-copy-cmd={XATTR_CMD}
                   data-copy-announce={m.macos.gatekeeperCopied}
+                  data-track-event="gatekeeper-copy"
+                  data-track-target="xattr"
                   class="copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-800 bg-slate-900/90 text-(--slate-400) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
                   title={m.macos.gatekeeperCopyTitle}
                   aria-label={m.macos.gatekeeperCopyTitle}
@@ -310,7 +314,12 @@ const copiedFallback = m.macos.copiedFallback;
             <span class="dot bg-(--radar-400)" style="--_soft: var(--sig-soft);" aria-hidden="true"></span>
             <span>{m.macos.agentTag}</span>
             <span aria-hidden="true" class="text-slate-700">·</span>
-            <a href={SKILL_PATH} class="font-mono text-[11px] text-(--slate-400) hover:text-white transition-colors">SKILL.md ↗</a>
+            <a
+              href={SKILL_PATH}
+              data-umami-event="skill-doc-open"
+              data-umami-event-locale={locale}
+              class="font-mono text-[11px] text-(--slate-400) hover:text-white transition-colors"
+            >SKILL.md ↗</a>
           </p>
           <h2 id="agent" class="mt-2 text-lg font-semibold text-white tracking-[-0.01em]">
             {m.macos.agentHeading}

@@ -926,6 +926,16 @@ async function checkI18nContract() {
   if (i18n.stripLocalePrefix('/en/dns-leak-test/') !== '/dns-leak-test/' || i18n.stripLocalePrefix('/de/dns-leak-test/') !== '/dns-leak-test/' || i18n.stripLocalePrefix('/ja/about/') !== '/about/') {
     fail('i18n[routing]: stripLocalePrefix mismatch');
   }
+  const analytics = await bundleTsModule('src/lib/analytics.ts');
+  if (
+    analytics.specialistToolFromHref('/dns-leak-test/') !== 'dns' ||
+    analytics.specialistToolFromHref('/en/webrtc-leak-test/') !== 'webrtc' ||
+    analytics.specialistToolFromHref('/de/ipv6-leak-test/') !== 'ipv6' ||
+    analytics.specialistToolFromHref('/ja/split-routing-test/') !== 'split' ||
+    analytics.guideSlugFromHref('/en/guides/fix-dns-leak/#sec') !== 'fix-dns-leak'
+  ) {
+    fail('i18n[analytics]: specialistToolFromHref/guideSlugFromHref locale prefix handling mismatch');
+  }
   if (i18n.switchLocalePath('/en/guides/fix-dns-leak/', 'zh-CN') !== '/guides/fix-dns-leak/') {
     fail('i18n[routing]: switchLocalePath en->zh mismatch');
   }

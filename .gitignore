@@ -69,6 +69,7 @@ cmd/*/bin/
 
 # Project specific
 temp/
+.audit/
 
 data/
 !/data/

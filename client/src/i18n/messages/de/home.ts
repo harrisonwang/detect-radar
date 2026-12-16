@@ -77,6 +77,7 @@ export const deHome = {
         fraudScore: 'Risikoscore',
         botTraffic: 'Wenig Mensch-ASN',
         datacenter: 'Rechenzentrum',
+        broadcastIp: 'Broadcast-IP',
         exitUnknown: 'Unbekannte IP',
         suspectedProxy: 'Verdacht Proxy',
         suspectedVpn: 'Verdacht VPN',
@@ -124,6 +125,8 @@ export const deHome = {
         headline: 'Keine Auffälligkeiten',
         subStrict: 'Exit-IP, Verbindungsmerkmale und Browser-Umgebung sind alle unauffällig.',
         subConnHint: 'Kernprüfungen unauffällig; bei den Verbindungsmerkmalen gab es einen Hinweis.',
+        subBroadcastHint: 'Kernprüfungen unauffällig; diese Exit-IP wird regionsübergreifend per Broadcast geroutet.',
+        subConnAndBroadcastHint: 'Kernprüfungen unauffällig; bei Verbindung und IP-Herkunft gab es Hinweise.',
         subConnUnknown: 'Kernprüfungen unauffällig; Verbindungsmerkmale waren nicht messbar.',
         subPartial: 'Abgeschlossene Prüfungen sind unauffällig, einzelne Werte fehlten.',
         subDaily: 'Keine Netzwerk-Leaks und keine kritischen Sperrlisteneinträge.',
@@ -152,10 +155,21 @@ export const deHome = {
         },
         exitSS: (exit: string) => `${exit}, keine Proxy-/VPN-Verbindungsmerkmale`,
         exitConnHint: (exit: string, hint: string) => `${exit}, ${hint} (Hinweis)`,
+        exitBroadcastHint: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}, Verbindung unauffällig; Broadcast-IP (registriert in ${reg}, genutzt in ${geo})`
+            : `${exit}, Verbindung unauffällig; regionsübergreifende Broadcast-IP`,
+        exitBroadcastConnUnknown: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}, Broadcast-IP (registriert in ${reg}, genutzt in ${geo}); Verbindung offen`
+            : `${exit}, regionsübergreifende Broadcast-IP; Verbindung offen`,
+        exitConnAndBroadcastHint: (exit: string, hint: string) =>
+          `${exit}, Broadcast-IP und ${hint} (Hinweis)`,
         exitConnUnknown: (exit: string) => `${exit}, Verbindungsmerkmale offen`,
         exitPlain: (exit: string) => `${exit}, Verbindungsmerkmale unauffällig`,
         exitUnknown: 'Exit-Typ nicht erkannt',
         exitUnknownConnHint: (hint: string) => `Exit-Typ nicht erkannt, ${hint} (Hinweis)`,
+        exitUnknownBroadcast: 'Exit-Typ nicht erkannt; regionsübergreifende Broadcast-IP',
         exitDaily: (exit: string) => `${exit}`,
         exitDailyDatacenter: 'Rechenzentrum-Exit (im Alltagsmodus nur Hinweis)',
         exitDailyUnknown: 'Exit-Typ unbekannt (im Alltagsmodus ausgenommen)',
@@ -268,6 +282,31 @@ export const deHome = {
         tipIpv6: 'IPv4 und IPv6 erreichbar; aktuell wird IPv6 bevorzugt',
       },
       location: 'Standort',
+      ipOrigin: {
+        native: 'Native IP',
+        broadcast: 'Broadcast-IP',
+        anycast: 'Global Edge',
+        unknown: 'Herkunft offen',
+        tipNative: (geo: string, rir: string) => {
+          if (geo && rir) return `Registriert und geroutet in ${geo} (${rir})`;
+          if (geo) return `Registriert und geroutet in ${geo}`;
+          if (rir) return `Registriert und geroutet in derselben Region (${rir})`;
+          return 'Registriert und geroutet in derselben Region';
+        },
+        tipNativeOverseasAsn: (asnCountry: string) =>
+          `Betreiber-ASN in ${asnCountry}; IP-Block lokal registriert`,
+        tipBroadcast: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `Registriert in ${reg}${rir ? ` (${rir})` : ''}, genutzt in ${geo}`
+            : `Registrierungs- und Einsatzland weichen ab${rir ? ` (${rir})` : ''}`,
+        tipCloudRegion: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `Registriert in ${reg}${rir ? ` (${rir})` : ''}, Cloud-Standort ${geo}`
+            : `Regionsübergreifende Cloud-Bereitstellung${rir ? ` (${rir})` : ''}`,
+        tipBroadcastNote: 'Einige Dienste nutzen weiterhin das Ursprungsland',
+        tipAnycast: 'Globales Edge-Netz (Anycast), automatisch zum nächsten Knoten',
+        tipUnknown: 'Register- und Geodaten weichen ab; derzeit nicht bestimmbar',
+      },
       operator: 'ISP / Org',
       exitType: 'Exit-Typ',
       asn: 'ASN',
@@ -303,14 +342,16 @@ export const deHome = {
         no_obvious_anomalies: 'Unauffällig',
         suspected_tunneling: 'Verdacht VPN',
         suspected_proxy_relay: 'Verdacht Proxy',
+        suspected_both: 'Verdacht Proxy / VPN',
         inconclusive: 'Nicht bestimmbar',
       },
       connCharNote: {
         no_obvious_anomalies: 'Latenzdifferenz und Transportwerte sind unauffällig, keine klaren Proxy- oder VPN-Signale',
         no_obvious_anomalies_clamped: 'Latenzdifferenz ist unauffällig, keine klaren Proxy-Signale',
-        suspected_tunneling: 'Verbindung zeigt Tunnel-Kapselungsmerkmale, typisch für VPNs oder TUN-Modus',
-        suspected_proxy_relay: 'HTTP-RTT liegt deutlich über der Server-TCP-RTT, was auf ein Proxy-Relay hindeutet',
-        inconclusive: 'Zu wenig Messwerte in diesem Durchlauf für eine Einordnung',
+        suspected_tunneling: 'Reduzierte Pfad-MTU deutet auf VPN- oder TUN-Kapselung hin',
+        suspected_proxy_relay: 'HTTP-RTT liegt deutlich über der TCP-RTT — Hinweis auf ein Proxy-Relay',
+        suspected_both: 'Erhöhte Latenzdifferenz und reduzierte Pfad-MTU deuten auf Proxy-Relay und VPN-Tunnel hin',
+        inconclusive: 'Zu wenig Messwerte für eine sichere Einordnung',
       },
       terminalCompare: {
         trigger: 'Terminal prüfen',

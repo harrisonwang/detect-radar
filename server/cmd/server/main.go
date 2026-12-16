@@ -434,6 +434,9 @@ func initIPIntelService(cfg *config.Config, infra *Infrastructure) *service.IPIn
 	}
 
 	svc := service.NewIPIntelService(registry, infra.RedisCache, hostingDetector, radarService, cnGeo)
+	if infra.SQLiteDB != nil {
+		svc.SetRIRRepository(repository.NewRIRRepository(infra.SQLiteDB.DB()))
+	}
 	svc.SetCNGeoCalibrator(cnCal)
 	svc.SetL3DailyLimit(cfg.IPIntel.L3DailyLimit)
 	if cfg.IPIntel.L3DailyLimit > 0 {

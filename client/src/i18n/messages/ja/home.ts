@@ -77,6 +77,7 @@ export const jaHome = {
         fraudScore: '不正スコア',
         botTraffic: '低人間ASN',
         datacenter: 'データセンター',
+        broadcastIp: 'ブロードキャスト',
         exitUnknown: 'IP不明',
         suspectedProxy: 'プロキシ疑い',
         suspectedVpn: 'VPN疑い',
@@ -124,6 +125,8 @@ export const jaHome = {
         headline: '明らかな異常なし',
         subStrict: '出口 IP・接続特徴・ブラウザ環境はいずれも正常です。',
         subConnHint: '主要項目は正常ですが、接続特徴に参考サインがあります。',
+        subBroadcastHint: '主要項目は正常ですが、この出口 IP は他地域登録のブロードキャスト IP です。',
+        subConnAndBroadcastHint: '主要項目は正常ですが、接続特徴と IP 帰属に参考サインがあります。',
         subConnUnknown: '主要項目は正常ですが、接続特徴は測定できませんでした。',
         subPartial: '完了した項目は正常です（一部項目は未測定）。',
         subDaily: 'ネットワークリークおよび高リスクな IP 記録はありません。',
@@ -152,10 +155,21 @@ export const jaHome = {
         },
         exitSS: (exit: string) => `${exit}、プロキシ/VPN 接続特徴なし`,
         exitConnHint: (exit: string, hint: string) => `${exit}、${hint}（参考）`,
+        exitBroadcastHint: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}、接続特徴は正常；ブロードキャスト IP（登録：${reg}、現在：${geo}）`
+            : `${exit}、接続特徴は正常；他地域登録のブロードキャスト IP`,
+        exitBroadcastConnUnknown: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}、ブロードキャスト IP（登録：${reg}、現在：${geo}）；接続特徴未測定`
+            : `${exit}、他地域登録のブロードキャスト IP；接続特徴未測定`,
+        exitConnAndBroadcastHint: (exit: string, hint: string) =>
+          `${exit}、ブロードキャスト IP・${hint}（参考）`,
         exitConnUnknown: (exit: string) => `${exit}、接続特徴未測定`,
         exitPlain: (exit: string) => `${exit}、接続特徴は正常`,
         exitUnknown: '出口種別を特定できず',
         exitUnknownConnHint: (hint: string) => `出口種別不明、${hint}（参考）`,
+        exitUnknownBroadcast: '出口種別不明；他地域登録のブロードキャスト IP',
         exitDaily: (exit: string) => `${exit}`,
         exitDailyDatacenter: 'データセンター出口（日常モードでは参考表示）',
         exitDailyUnknown: '出口種別不明（日常モードでは減点対象外）',
@@ -268,6 +282,29 @@ export const jaHome = {
         tipIpv6: 'IPv4・IPv6 ともに通信可能で、現在は IPv6 が優先されています',
       },
       location: '地域',
+      ipOrigin: {
+        native: 'ネイティブ IP',
+        broadcast: 'ブロードキャスト IP',
+        anycast: 'グローバルエッジ',
+        unknown: '帰属未確認',
+        tipNative: (geo: string, rir: string) => {
+          const meta = [geo, rir].filter(Boolean).join('・');
+          return meta ? `登録国と現在地が一致（${meta}）` : '登録国と現在地が一致';
+        },
+        tipNativeOverseasAsn: (asnCountry: string) =>
+          `運用 ASN は${asnCountry}登録、IP 帯域は現地登録`,
+        tipBroadcast: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `登録国は${reg}${rir ? `（${rir}）` : ''}、現在は${geo}で利用`
+            : `登録国と現在の利用地域が不一致${rir ? `（${rir}）` : ''}`,
+        tipCloudRegion: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `${reg}${rir ? `（${rir}）` : ''}登録、クラウド事業者が${geo}に展開`
+            : `クラウド事業者による他地域展開${rir ? `（${rir}）` : ''}`,
+        tipBroadcastNote: '一部サイトは元の登録国として扱う場合があります',
+        tipAnycast: 'グローバル共有エッジ（Anycast）、最寄り拠点へ接続',
+        tipUnknown: '登録情報または位置 DB に差異があり判定不可',
+      },
       operator: 'ISP / 組織',
       exitType: '回線種別',
       asn: 'ASN',
@@ -303,13 +340,15 @@ export const jaHome = {
         no_obvious_anomalies: '明らかな異常なし',
         suspected_tunneling: 'VPN 疑い',
         suspected_proxy_relay: 'プロキシ疑い',
+        suspected_both: 'プロキシ / VPN 疑い',
         inconclusive: '判定不可',
       },
       connCharNote: {
         no_obvious_anomalies: '遅延差・経路 MTU ともに正常範囲で、明確なプロキシ/VPN 特徴は見られません',
         no_obvious_anomalies_clamped: '遅延差は正常範囲で、明確なプロキシ中継特徴は見られません',
-        suspected_tunneling: 'VPN や TUN モードに典型的なトンネルカプセル化特徴が見られます',
-        suspected_proxy_relay: 'HTTP RTT がサーバー TCP RTT より大幅に高く、プロキシ中継の可能性があります',
+        suspected_tunneling: '経路 MTU が小さく、VPN や TUN トンネルの特徴が見られます',
+        suspected_proxy_relay: 'HTTP RTT が TCP RTT より高く、プロキシ中継の可能性があります',
+        suspected_both: '遅延差が大きく経路 MTU も小さいため、プロキシ中継と VPN トンネル双方の特徴が見られます',
         inconclusive: '今回の接続信号が不足しているため判定できません',
       },
       terminalCompare: {

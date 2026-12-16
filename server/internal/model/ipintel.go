@@ -29,6 +29,25 @@ type LocalizedGeo struct {
 	ISP         string `json:"isp,omitempty"`
 }
 
+type IPOriginStatus string
+
+const (
+	IPOriginNative      IPOriginStatus = "native"
+	IPOriginBroadcast   IPOriginStatus = "broadcast"
+	IPOriginCloudRegion IPOriginStatus = "cloud_region"
+	IPOriginAnycast     IPOriginStatus = "anycast"
+	IPOriginUnknown     IPOriginStatus = "unknown"
+)
+
+type IPOrigin struct {
+	Status          IPOriginStatus `json:"status"`
+	RIR             string         `json:"rir,omitempty"`
+	RegistryCountry string         `json:"registry_country,omitempty"`
+	GeoCountry      string         `json:"geo_country,omitempty"`
+	ASNCountry      string         `json:"asn_country,omitempty"`
+	CrossRIR        bool           `json:"cross_rir,omitempty"`
+}
+
 type TCPConnectionInfo struct {
 	PeerMSS        int    `json:"peer_mss,omitempty"`
 	EstMTU         int    `json:"est_mtu,omitempty"`
@@ -75,6 +94,7 @@ type IPIntel struct {
 	FraudScoreKnown bool               `json:"fraud_score_known,omitempty"`
 	HumanRatio      *float64           `json:"human_ratio,omitempty"`
 	Connection      *TCPConnectionInfo `json:"connection,omitempty"`
+	IPOrigin        *IPOrigin          `json:"ip_origin,omitempty"`
 
 	Source    string    `json:"source"`
 	Tier      string    `json:"tier"`

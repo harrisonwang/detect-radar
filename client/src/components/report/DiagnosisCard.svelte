@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getLocaleConfig, getMessages, joinList, localePath, type Locale } from '../../i18n';
+  import { countryName, getLocaleConfig, getMessages, joinList, localePath, type Locale } from '../../i18n';
   import type { Finding, ReportModel, Severity } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
   import { gradeHex } from '../../lib/radarProjection';
@@ -280,8 +280,12 @@
     // 4. BL — 出口与连接 (only SS shows "无代理 / VPN 连接特征")
     const exitLabel = cc.exitLabels[report.identity.ipType] ?? cc.exitLabels.unknown;
     const connHint = blips.find((b) => b.id.startsWith('conn_'));
+    const hasBroadcastHint = blips.some((b) => b.id === 'broadcast_ip');
     const hasDcHint = blips.some((b) => b.id === 'datacenter' && b.ring === 'outer_hint');
     const hasExitUnknown = blips.some((b) => b.id === 'exit_unknown');
+    const origin = report.identity.ipOrigin;
+    const originRegName = origin?.registry_country ? countryName(origin.registry_country, locale) : '';
+    const originGeoName = origin?.geo_country ? countryName(origin.geo_country, locale) : '';
 
     if (gr.grade === 'SS') {
       rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.exitSS(exitLabel) });
@@ -296,14 +300,32 @@
     } else if (hasExitUnknown) {
       rows.push({
         icon: 'circle-info',
-        color: connHint ? 'var(--info)' : 'var(--unknown)',
-        text: connHint ? cc.exitUnknownConnHint(connHint.label) : cc.exitUnknown,
+        color: connHint || hasBroadcastHint ? 'var(--info)' : 'var(--unknown)',
+        text: connHint
+          ? cc.exitUnknownConnHint(connHint.label)
+          : hasBroadcastHint
+            ? cc.exitUnknownBroadcast
+            : cc.exitUnknown,
+      });
+    } else if (connHint && hasBroadcastHint) {
+      rows.push({
+        icon: 'circle-info',
+        color: 'var(--info)',
+        text: cc.exitConnAndBroadcastHint(exitLabel, connHint.label),
       });
     } else if (connHint) {
       rows.push({
         icon: 'circle-info',
         color: 'var(--info)',
         text: cc.exitConnHint(exitLabel, connHint.label),
+      });
+    } else if (hasBroadcastHint) {
+      rows.push({
+        icon: 'circle-info',
+        color: 'var(--info)',
+        text: gr.connClean
+          ? cc.exitBroadcastHint(exitLabel, originRegName, originGeoName)
+          : cc.exitBroadcastConnUnknown(exitLabel, originRegName, originGeoName),
       });
     } else if (!gr.connClean) {
       rows.push({

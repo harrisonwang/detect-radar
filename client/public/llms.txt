@@ -5,7 +5,7 @@
 
 ## English Pages (`/en/`)
 
-- [IP Quality, Leak & Fingerprint Radar (EN)](https://detectradar.com/en/): Free SS–D six-tier grading (plus `?` Limited) across Strict & Daily modes with a 4-quadrant anomaly radar; checks exit IP (residential vs. datacenter), ASN, ISP, public DNSBL blocklists, Cloudflare Radar 30-day ASN human share, connection characteristics (HTTP/TCP RTT delta & estimated MTU), browser-vs-terminal split-tunnel comparison, local before/after diff & side-by-side node comparison, timezone/language consistency, DNS/WebRTC/IPv6 leaks, and browser fingerprint integrity, with masked PNG posters and Markdown/BBCode copy.
+- [IP Quality, Leak & Fingerprint Radar (EN)](https://detectradar.com/en/): Free SS–D six-tier grading (plus `?` Limited) across Strict & Daily modes with a 4-quadrant anomaly radar; checks exit IP (residential vs. datacenter, RIR-based native vs. broadcast IP origin), ASN, ISP, public DNSBL blocklists, Cloudflare Radar 30-day ASN human share, connection characteristics (HTTP/TCP RTT delta & estimated MTU), browser-vs-terminal split-tunnel comparison, local before/after diff & side-by-side node comparison, timezone/language consistency, DNS/WebRTC/IPv6 leaks, and browser fingerprint integrity, with masked PNG posters and Markdown/BBCode copy.
 - [DNS Leak Test (EN)](https://detectradar.com/en/dns-leak-test/): Authoritative nameserver + DNSTap test revealing real recursive DNS resolvers, catching cross-region ISP and proxy-bypass leaks with local before/after comparison.
 - [WebRTC Leak Test (EN)](https://detectradar.com/en/webrtc-leak-test/): Same-domain self-hosted UDP STUN (`stun:detectradar.com:3478`) ICE candidate check comparing exposed public/LAN IPs and mDNS (`*.local`) masking against your exit IP, including reverse split-tunnel detection.
 - [IPv6 Leak Test (EN)](https://detectradar.com/en/ipv6-leak-test/): Concurrent IPv4-only (`4.detectradar.com`) and IPv6-only (`6.detectradar.com`) dual-stack test catching ISP bypass leaks independently of WebRTC, with per-stack estimated MTU corroboration.
@@ -25,7 +25,7 @@
 
 ## 中文核心工具（`/`）
 
-- [IP 纯净度与网络环境检测雷达](https://detectradar.com/): 免费、免注册的 SS–D 六档分级（另设 `?` 检测受限）与四象限异常扫描雷达（严格 / 日常双模式）；核对当前出口 IP 的归属地、ASN、运营商、住宅 / 数据中心属性、公开黑名单记录与 Cloudflare Radar 近 30 天网段真人占比，观测连接特征（HTTP/TCP 延迟差与估算 MTU），支持免登录浏览器 vs 终端双端出口对比、纯本地前后差异对比（和上次比）与多节点并排对比，排查 WebRTC、DNS、IPv6 泄露及浏览器时区、语言与指纹特征，生成脱敏分享海报与报告摘要。
+- [IP 纯净度与网络环境检测雷达](https://detectradar.com/): 免费、免注册的 SS–D 六档分级（另设 `?` 检测受限）与四象限异常扫描雷达（严格 / 日常双模式）；核对当前出口 IP 的归属地、基于五大 RIR 注册表的原生 / 广播 IP 归属、ASN、运营商、住宅 / 数据中心属性、公开黑名单记录与 Cloudflare Radar 近 30 天网段真人占比，观测连接特征（HTTP/TCP 延迟差与估算 MTU），支持免登录浏览器 vs 终端双端出口对比、纯本地前后差异对比（和上次比）与多节点并排对比，排查 WebRTC、DNS、IPv6 泄露及浏览器时区、语言与指纹特征，生成脱敏分享海报与报告摘要。
 - [DNS 泄露检测](https://detectradar.com/dns-leak-test/): 基于自建权威 DNS 服务检测实际使用的 DNS 服务器归属地，识别跨地区接入网与代理旁路 DNS 泄露，区分公共 DNS 与机房解析，同一浏览器内保留最近两次结果以便对比变化。
 - [WebRTC 泄露检测](https://detectradar.com/webrtc-leak-test/): 通过自建同域 UDP STUN（`stun:detectradar.com:3478`）在浏览器本地收集 ICE 候选，核对公网候选 IP 与当前出口 IP 是否一致（区分普通泄露与反向分流），检查内网地址与 mDNS（`*.local`）隐私保护状态，支持改配置后同页对比。
 - [IPv6 泄露检测](https://detectradar.com/ipv6-leak-test/): 独立并发探测纯 IPv4（`4.detectradar.com`）与纯 IPv6（`6.detectradar.com`）真实双栈出口，不依赖 WebRTC 即可检出接入网运营商 IPv6 旁路泄露，并附双栈估算 MTU 传输佐证。

@@ -85,6 +85,16 @@ function formatHomeIPv6Leak(row: ReadoutRow, locale: Locale): string {
   return s.ipv6None;
 }
 
+function originSummaryLabel(report: ReportModel, locale: Locale): string {
+  const status = report.identity.ipOrigin?.status;
+  if (!status || status === 'unknown') return '';
+  const oc = getMessages(locale).home.identity.ipOrigin;
+  if (status === 'broadcast' || status === 'cloud_region') return oc.broadcast;
+  if (status === 'native') return oc.native;
+  if (status === 'anycast') return oc.anycast;
+  return '';
+}
+
 function formatSecondaryExit(report: ReportModel, locale: Locale): string {
   const { secondaryIp, secondaryFamily, secondaryLeaked } = report.identity;
   if (!secondaryIp || !secondaryFamily) return '';
@@ -134,6 +144,10 @@ export function formatHomeShareText(
 
   if (report.identity.present) {
     const extraTags: string[] = [...report.identity.flags];
+    const originTag = originSummaryLabel(report, locale);
+    if (originTag) {
+      extraTags.push(originTag);
+    }
     if (report.identity.stackPreference) {
       extraTags.push(m.home.identity.stackPref[report.identity.stackPreference]);
     }
@@ -263,6 +277,10 @@ function buildHomeForumRows(
 
   if (report.identity.present) {
     const extraTags: string[] = [...report.identity.flags];
+    const originTag = originSummaryLabel(report, locale);
+    if (originTag) {
+      extraTags.push(originTag);
+    }
     if (report.identity.stackPreference) {
       extraTags.push(idCopy.stackPref[report.identity.stackPreference]);
     }

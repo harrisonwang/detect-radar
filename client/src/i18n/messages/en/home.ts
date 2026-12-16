@@ -77,6 +77,7 @@ export const enHome = {
         fraudScore: 'Fraud Score',
         botTraffic: 'Low-Human ASN',
         datacenter: 'Datacenter',
+        broadcastIp: 'Broadcast IP',
         exitUnknown: 'Unknown IP',
         suspectedProxy: 'Suspected Proxy',
         suspectedVpn: 'Suspected VPN',
@@ -124,6 +125,8 @@ export const enHome = {
         headline: 'No obvious issues',
         subStrict: 'Exit IP, connection traits, and browser environment are all normal.',
         subConnHint: 'Core checks are normal; connection traits showed an advisory hint.',
+        subBroadcastHint: 'Core checks are normal; this exit is a cross-region broadcast IP.',
+        subConnAndBroadcastHint: 'Core checks are normal; connection traits and IP origin showed advisory hints.',
         subConnUnknown: 'Core checks are normal; connection traits could not be measured.',
         subPartial: 'Completed checks are normal, with minor items unmeasured.',
         subDaily: 'No network leaks and no high-risk exit IP records.',
@@ -153,11 +156,22 @@ export const enHome = {
         exitSS: (exit: string) => `${exit}, no proxy / VPN connection traits`,
         exitConnHint: (exit: string, hint: string) =>
           `${exit}, ${/suspected/i.test(hint) ? hint.toLowerCase() : `suspected ${hint.toLowerCase()}`} traits (advisory)`,
+        exitBroadcastHint: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}, connection traits normal; broadcast IP (registered in ${reg}, routed in ${geo})`
+            : `${exit}, connection traits normal; cross-region broadcast IP`,
+        exitBroadcastConnUnknown: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}, broadcast IP (registered in ${reg}, routed in ${geo}); connection traits unmeasured`
+            : `${exit}, cross-region broadcast IP; connection traits unmeasured`,
+        exitConnAndBroadcastHint: (exit: string, hint: string) =>
+          `${exit}, broadcast IP with ${/suspected/i.test(hint) ? hint.toLowerCase() : `suspected ${hint.toLowerCase()}`} traits (advisory)`,
         exitConnUnknown: (exit: string) => `${exit}, connection traits unmeasured`,
         exitPlain: (exit: string) => `${exit}, connection traits normal`,
         exitUnknown: 'Exit type unidentified',
         exitUnknownConnHint: (hint: string) =>
           `Exit type unidentified, ${/suspected/i.test(hint) ? hint.toLowerCase() : `suspected ${hint.toLowerCase()}`} traits (advisory)`,
+        exitUnknownBroadcast: 'Exit type unidentified; cross-region broadcast IP',
         exitDaily: (exit: string) => `${exit}`,
         exitDailyDatacenter: 'Datacenter exit (advisory in Daily mode)',
         exitDailyUnknown: 'Exit type unidentified (exempt in Daily mode)',
@@ -270,6 +284,31 @@ export const enHome = {
         tipIpv6: 'Both IPv4 and IPv6 are reachable; IPv6 is currently preferred',
       },
       location: 'Location',
+      ipOrigin: {
+        native: 'Native IP',
+        broadcast: 'Broadcast IP',
+        anycast: 'Global Edge',
+        unknown: 'Origin Unverified',
+        tipNative: (geo: string, rir: string) => {
+          if (geo && rir) return `Registered and routed in ${geo} (${rir})`;
+          if (geo) return `Registered and routed in ${geo}`;
+          if (rir) return `Registered and routed in the same region (${rir})`;
+          return 'Registered and routed in the same region';
+        },
+        tipNativeOverseasAsn: (asnCountry: string) =>
+          `Operator ASN is in ${asnCountry}; IP block is registered locally`,
+        tipBroadcast: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `Registered in ${reg}${rir ? ` (${rir})` : ''}, routed in ${geo}`
+            : `Registration and routed countries differ${rir ? ` (${rir})` : ''}`,
+        tipCloudRegion: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `Registered in ${reg}${rir ? ` (${rir})` : ''}, cloud-deployed in ${geo}`
+            : `Cross-region cloud deployment${rir ? ` (${rir})` : ''}`,
+        tipBroadcastNote: 'Some sites may still go by the registration country',
+        tipAnycast: 'Global shared edge network (Anycast), routed to nearest node',
+        tipUnknown: 'Registry or geo sources disagree; origin unverified',
+      },
       operator: 'ISP / Org',
       exitType: 'Exit Type',
       asn: 'ASN',
@@ -305,14 +344,16 @@ export const enHome = {
         no_obvious_anomalies: 'No Obvious Anomalies',
         suspected_tunneling: 'Suspected VPN',
         suspected_proxy_relay: 'Suspected Proxy',
+        suspected_both: 'Suspected Proxy / VPN',
         inconclusive: 'Inconclusive',
       },
       connCharNote: {
         no_obvious_anomalies: 'Response timing and transport traits look normal, with no obvious proxy or VPN signs',
         no_obvious_anomalies_clamped: 'Response timing looks normal, with no obvious proxy signs',
-        suspected_tunneling: 'Connection shows encrypted tunnel encapsulation traits, common with VPNs or TUN proxy modes',
-        suspected_proxy_relay: 'Application RTT is noticeably higher than server TCP RTT, suggesting traffic passes through a proxy relay',
-        inconclusive: 'Not enough connection signals were captured this time to judge line traits',
+        suspected_tunneling: 'Reduced path MTU suggests VPN or TUN tunnel encapsulation',
+        suspected_proxy_relay: 'Application RTT is noticeably higher than TCP RTT, suggesting a proxy relay',
+        suspected_both: 'Elevated RTT delta and reduced path MTU suggest proxy relay and VPN tunnel traits',
+        inconclusive: 'Not enough connection signals captured to judge line traits',
       },
       terminalCompare: {
         trigger: 'Compare Terminal',

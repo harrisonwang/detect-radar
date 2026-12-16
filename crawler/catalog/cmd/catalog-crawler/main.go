@@ -20,6 +20,7 @@ func main() {
 	seedPath := flag.String("seed", "", "可选种子 JSON 路径（如 data/catalog_seed.json）")
 	enablePeeringDB := flag.Bool("peeringdb", true, "是否同步 PeeringDB（默认增量 ?since=）")
 	enableBGPTools := flag.Bool("bgptools", true, "是否同步 bgp.tools/asns.csv（默认 ETag 差量）")
+	enableRIR := flag.Bool("rir", true, "是否同步五大 RIR 官方 delegated 注册表（支持 ETag/Last-Modified 304）")
 	enableWikidata := flag.Bool("wikidata", false, "是否用 Wikidata SPARQL 增量补全接入网中文名")
 	wikidataLimit := flag.Int("wikidata-limit", 200, "单次 Wikidata 补全的最大 ASN 数量")
 	full := flag.Bool("full", false, "忽略增量游标执行全量拉取")
@@ -112,6 +113,13 @@ func main() {
 		}
 	}
 
+	if *enableRIR {
+		hadSource = true
+		n, rirFailed := catalogsync.SyncAllRIRs(db, nil, *full, ua)
+		totalChanged += n
+		failed += rirFailed
+	}
+
 	if *enableWikidata {
 		hadSource = true
 		n, err := catalogsync.SyncWikidata(db, *wikidataLimit, ua)
@@ -125,7 +133,7 @@ func main() {
 	}
 
 	if !hadSource {
-		log.Fatal("至少启用一个同步源（--seed / --peeringdb / --bgptools / --wikidata）")
+		log.Fatal("至少启用一个同步源（--seed / --peeringdb / --bgptools / --rir / --wikidata）")
 	}
 
 	if totalChanged > 0 {

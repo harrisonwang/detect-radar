@@ -69,6 +69,7 @@ export const zhHome = {
         fraudScore: '欺诈分',
         botTraffic: '低真人网段',
         datacenter: '数据中心',
+        broadcastIp: '广播 IP',
         exitUnknown: '出口未知',
         suspectedProxy: '疑似代理',
         suspectedVpn: '疑似 VPN',
@@ -116,6 +117,8 @@ export const zhHome = {
         headline: '未检测到明显异常',
         subStrict: '出口 IP、连接特征与浏览器环境均正常。',
         subConnHint: '核心检测项均正常，连接特征存在提示项。',
+        subBroadcastHint: '核心检测项均正常，当前出口为跨区广播 IP。',
+        subConnAndBroadcastHint: '核心检测项均正常，连接特征与 IP 归属存在提示项。',
         subConnUnknown: '核心检测项均正常，连接特征暂未测出。',
         subPartial: '已完成检测的项目均正常，个别项目暂未测出。',
         subDaily: '无网络泄露，出口 IP 无高危风险记录。',
@@ -145,11 +148,22 @@ export const zhHome = {
         exitSS: (exit: string) => `${exit}，无代理 / VPN 连接特征`,
         exitConnHint: (exit: string, hint: string) =>
           `${exit}，存在${hint}${/[A-Za-z0-9]$/.test(hint) ? ' ' : ''}连接特征`,
+        exitBroadcastHint: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}，连接特征正常；当前为广播 IP（注册于${reg}，现用于${geo}）`
+            : `${exit}，连接特征正常；当前为跨区广播 IP`,
+        exitBroadcastConnUnknown: (exit: string, reg: string, geo: string) =>
+          reg && geo
+            ? `${exit}，当前为广播 IP（注册于${reg}，现用于${geo}），连接特征暂未测出`
+            : `${exit}，当前为跨区广播 IP，连接特征暂未测出`,
+        exitConnAndBroadcastHint: (exit: string, hint: string) =>
+          `${exit}，为跨区广播 IP 且存在${hint}${/[A-Za-z0-9]$/.test(hint) ? ' ' : ''}连接特征`,
         exitConnUnknown: (exit: string) => `${exit}，连接特征暂未测出`,
         exitPlain: (exit: string) => `${exit}，连接特征正常`,
         exitUnknown: '出口类型暂未识别',
         exitUnknownConnHint: (hint: string) =>
           `出口类型暂未识别，存在${hint}${/[A-Za-z0-9]$/.test(hint) ? ' ' : ''}连接特征`,
+        exitUnknownBroadcast: '出口类型暂未识别，当前为跨区广播 IP',
         exitDaily: (exit: string) => `${exit}`,
         exitDailyDatacenter: '数据中心出口（日常模式仅作提示）',
         exitDailyUnknown: '出口类型暂未识别（日常模式免评）',
@@ -262,6 +276,29 @@ export const zhHome = {
         tipIpv6: 'IPv4 与 IPv6 均已连通，当前优先走 IPv6',
       },
       location: '归属地',
+      ipOrigin: {
+        native: '原生 IP',
+        broadcast: '广播 IP',
+        anycast: '全球节点',
+        unknown: '归属待确认',
+        tipNative: (geo: string, rir: string) => {
+          const meta = [geo, rir].filter(Boolean).join(' · ');
+          return meta ? `注册地与当前定位一致（${meta}）` : '注册地与当前定位一致';
+        },
+        tipNativeOverseasAsn: (asnCountry: string) =>
+          `运营商 ASN 注册于${asnCountry}，IP 段已本地登记`,
+        tipBroadcast: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `注册于${reg}${rir ? `（${rir}）` : ''}，现用于${geo}`
+            : `注册地与当前定位不一致${rir ? `（${rir}）` : ''}`,
+        tipCloudRegion: (reg: string, geo: string, rir: string) =>
+          reg && geo
+            ? `注册于${reg}${rir ? `（${rir}）` : ''}，云厂商部署于${geo}`
+            : `云厂商跨区部署${rir ? `（${rir}）` : ''}`,
+        tipBroadcastNote: '部分网站可能按注册地识别',
+        tipAnycast: '全球共享边缘网络（Anycast），就近接入',
+        tipUnknown: '注册记录或定位库存在差异，暂无法确认',
+      },
       operator: '运营商',
       exitType: '出口类型',
       asn: 'ASN',
@@ -297,14 +334,16 @@ export const zhHome = {
         no_obvious_anomalies: '未见明显异常',
         suspected_tunneling: '疑似 VPN',
         suspected_proxy_relay: '疑似代理',
+        suspected_both: '疑似代理 / VPN',
         inconclusive: '无法判断',
       },
       connCharNote: {
         no_obvious_anomalies: '响应速度与传输特征正常，未见明显代理或 VPN 痕迹',
         no_obvious_anomalies_clamped: '响应速度正常，未见明显代理痕迹',
-        suspected_tunneling: '当前连接存在加密隧道封装特征，常见于 VPN 或 TUN 代理模式',
-        suspected_proxy_relay: '浏览器实测往返耗时明显高于服务端 TCP 往返耗时，流量可能经过代理中转',
-        inconclusive: '本次连接采样信息不够完整，暂时无法判断线路特征',
+        suspected_tunneling: '路径 MTU 偏小，存在 VPN 或 TUN 隧道封装特征',
+        suspected_proxy_relay: '应用延迟明显高于 TCP 延迟，流量可能经过代理中转',
+        suspected_both: '延迟差偏高且路径 MTU 偏小，存在代理中转与 VPN 隧道特征',
+        inconclusive: '本次采样信息不完整，暂无法判断线路特征',
       },
       terminalCompare: {
         trigger: '对比终端 IP',

@@ -6,6 +6,7 @@ import type {
   ConnectionCharacteristic,
   HumanTrafficTier,
   IPIntel,
+  IPOrigin,
   IPUsageKind,
   IdentityAnalysis,
   RadarChannelKey,
@@ -49,6 +50,7 @@ export interface IdentityProjectionInput {
   present: boolean;
   ipType: IPUsageKind;
   usageLabel: string;
+  ipOrigin?: IPOrigin;
   humanRatio?: number;
   flags: string[];
   blacklist: string[];
@@ -183,6 +185,14 @@ export function projectRadar(opts: {
       pushBlip('conn_proxy', 'BL', bl.suspectedProxy, 'outer_hint');
     } else if (hasTunnelChar) {
       pushBlip('conn_vpn', 'BL', bl.suspectedVpn, 'outer_hint');
+    }
+
+    const origin = identity.ipOrigin ?? intel?.ip_origin;
+    if (
+      identity.present &&
+      (origin?.status === 'broadcast' || origin?.status === 'cloud_region')
+    ) {
+      pushBlip('broadcast_ip', 'BL', bl.broadcastIp, 'outer_hint');
     }
   }
 
@@ -434,9 +444,17 @@ export function projectRadar(opts: {
     if (grade === 'A') {
       sub = m.verdict.coherent.subPartial;
     } else if (grade === 'S') {
-      sub = blips.some((b) => b.id.startsWith('conn_'))
-        ? m.verdict.coherent.subConnHint
-        : m.verdict.coherent.subConnUnknown;
+      const hasConnHint = blips.some((b) => b.id.startsWith('conn_'));
+      const hasBroadcastHint = blips.some((b) => b.id === 'broadcast_ip');
+      if (hasConnHint && hasBroadcastHint) {
+        sub = m.verdict.coherent.subConnAndBroadcastHint;
+      } else if (hasConnHint) {
+        sub = m.verdict.coherent.subConnHint;
+      } else if (hasBroadcastHint) {
+        sub = m.verdict.coherent.subBroadcastHint;
+      } else {
+        sub = m.verdict.coherent.subConnUnknown;
+      }
     }
   }
 

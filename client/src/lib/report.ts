@@ -112,6 +112,7 @@ function buildIdentity(
     masked: maskIP(intel?.ip || ''),
     geo: geoParts.join(' · ') || m.common.unknownLocation,
     countryCode: /^[A-Za-z]{2}$/.test(rawCountry) ? rawCountry.toUpperCase() : '',
+    ipOrigin: intel?.ip_origin,
     asn: intel?.asn || '—',
     org: dnsProvider(intel?.isp ?? '') || dnsProvider(intel?.org ?? '') || '—',
     ipType,

@@ -3,6 +3,7 @@ import type {
   ConnectionCharacteristic,
   DNSVerdict,
   HumanTrafficTier,
+  IPOrigin,
   IPUsageKind,
   RadarGrade,
   ScanAnalysis,
@@ -45,6 +46,7 @@ export interface IdentityReadout {
   stackPreference?: 'ipv4' | 'ipv6';
   geo: string;
   countryCode: string;
+  ipOrigin?: IPOrigin;
   asn: string;
   org: string;
   ipType: IPUsageKind;

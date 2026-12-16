@@ -10,6 +10,7 @@ import (
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/cache"
 	"detect-radar/internal/model"
+	"detect-radar/internal/repository"
 	"detect-radar/internal/util"
 )
 
@@ -50,6 +51,7 @@ type IPIntelService struct {
 	radarService    *RadarService
 	cnGeo           *adapter.IP2RegionCN
 	cnCal           cnGeoCalibrator
+	rirRepo         rirLookup
 
 	l3DailyLimit   int
 	l3QuotaMu      sync.Mutex
@@ -99,6 +101,14 @@ func (s *IPIntelService) SetCNGeoCalibrator(cal *adapter.CNGeoCalibrator) {
 	s.cnCal = cal
 }
 
+func (s *IPIntelService) SetRIRRepository(repo *repository.RIRRepository) {
+	if repo == nil {
+		s.rirRepo = nil
+		return
+	}
+	s.rirRepo = repo
+}
+
 func (s *IPIntelService) now() time.Time {
 	if s.nowFunc != nil {
 		return s.nowFunc()
@@ -142,11 +152,23 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 	if s.cache != nil {
 		if cached, fromDeep := s.getCache(ctx, ip, opts); cached != nil {
 			cp := cloneIntel(cached)
+			dirty := false
 			if cp.HumanRatio == nil && opts.RadarMode != RadarSkip && s.radarService != nil && s.radarService.IsEnabled() && cp.ASN != "" {
 				if humanRatio := s.lookupRadar(ctx, cp.ASN, opts); humanRatio != nil {
 					cp.HumanRatio = humanRatio
-					s.setCache(ctx, ip, cp, fromDeep)
+					dirty = true
 				}
+			}
+			if cp.IPOrigin == nil && s.rirRepo != nil && s.rirRepo.HasData() {
+				if orig := ResolveIPOrigin(s.rirRepo, ip, cp, ipOriginMeta{
+					cnGeoApplied: cp.Source == "ip2region-cn",
+				}); orig != nil {
+					cp.IPOrigin = orig
+					dirty = true
+				}
+			}
+			if dirty {
+				s.setCache(ctx, ip, cp, fromDeep)
 			}
 			return cp, nil
 		}
@@ -180,9 +202,11 @@ func (s *IPIntelService) LookupOfflineGeo(ctx context.Context, rawIP string) *mo
 		l1Region = intel.GeoEN.Region
 	}
 
+	cnGeoApplied := false
 	if s.cnGeo != nil {
 		if res, ok := s.cnGeo.Lookup(ip); ok {
 			applyCNGeo(intel, res)
+			cnGeoApplied = true
 		}
 	}
 
@@ -193,6 +217,11 @@ func (s *IPIntelService) LookupOfflineGeo(ctx context.Context, rawIP string) *mo
 	}
 
 	intel.IP = ip
+	if s.rirRepo != nil {
+		intel.IPOrigin = ResolveIPOrigin(s.rirRepo, ip, intel, ipOriginMeta{
+			cnGeoApplied: cnGeoApplied,
+		})
+	}
 	return intel
 }
 
@@ -264,11 +293,15 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		intel = &model.IPIntel{IP: ip}
 	}
 
+	l1Country := NormalizeOriginCountry(intel.Country, intel.Region, intel.City)
+
 	var asnStale bool
+	var cloudProvider string
 	if s.hostingDetector != nil {
 		result, err := s.hostingDetector.Detect(ip)
 		if err == nil {
 			localASN := intel.ASN
+			cloudProvider = result.CloudProvider
 			asnStale = applyHostingResult(intel, result)
 			intel.Tier = appendTier(intel.Tier, "L2")
 			if asnStale {
@@ -325,6 +358,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 			}(radarPrefetchASN)
 		}
 	}
+	var remoteGeoCountry string
 	if allowL3 && shouldDeepScan {
 		remoteIntel, blocked := s.lookupRemote(ctx, ip, opts.PreferSource)
 		if blocked {
@@ -332,6 +366,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		}
 		if remoteIntel != nil {
 			remoteSucceeded = true
+			remoteGeoCountry = NormalizeOriginCountry(remoteIntel.Country, remoteIntel.Region, remoteIntel.City)
 			intel = s.merge(intel, remoteIntel)
 			if cnGeo != nil {
 				applyCNGeo(intel, cnGeo)
@@ -389,6 +424,15 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		intel.IP = normalized
 	} else {
 		intel.IP = ip
+	}
+
+	if s.rirRepo != nil {
+		intel.IPOrigin = ResolveIPOrigin(s.rirRepo, intel.IP, intel, ipOriginMeta{
+			cloudProvider:    cloudProvider,
+			localGeoCountry:  l1Country,
+			remoteGeoCountry: remoteGeoCountry,
+			cnGeoApplied:     cnGeo != nil,
+		})
 	}
 
 	if s.cache != nil {

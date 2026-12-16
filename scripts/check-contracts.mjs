@@ -587,6 +587,48 @@ async function checkRadarGradingContract() {
   expectEq('strict-tz-lang-grade', gTzStrict.grade, 'B');
   expectEq('strict-tz-lang-merged', gTzStrict.middleYellowCount, 1);
   expectEq('daily-tz-lang-exempt', run(tzLang, 'daily', 'zh-CN').grade, 'S');
+
+  // 8. IP Origin: native/anycast/unknown keep SS; broadcast/cloud_region cap SS -> S in Strict (exempt in Daily)
+  expectEq(
+    'strict-native-keeps-SS',
+    run((_a, id) => {
+      id.ipOrigin = { status: 'native', rir: 'apnic', registry_country: 'JP', geo_country: 'JP' };
+    }, 'strict', 'zh-CN').grade,
+    'SS',
+  );
+  expectEq(
+    'strict-anycast-keeps-SS',
+    run((_a, id) => {
+      id.ipOrigin = { status: 'anycast', rir: 'arin', registry_country: 'US', geo_country: 'JP' };
+    }, 'strict', 'zh-CN').grade,
+    'SS',
+  );
+  expectEq(
+    'strict-origin-unknown-keeps-SS',
+    run((_a, id) => {
+      id.ipOrigin = { status: 'unknown' };
+    }, 'strict', 'zh-CN').grade,
+    'SS',
+  );
+  const gBroadcastZh = run((_a, id) => {
+    id.ipOrigin = { status: 'broadcast', rir: 'ripencc', registry_country: 'DE', geo_country: 'JP', cross_rir: true };
+  }, 'strict', 'zh-CN');
+  expectEq('strict-broadcast-caps-S', gBroadcastZh.grade, 'S');
+  expectEq('strict-broadcast-hint-count', gBroadcastZh.outerHintCount, 1);
+  expectEq('strict-broadcast-label-zh', gBroadcastZh.blips[0]?.label, '广播 IP');
+  const gBroadcastEn = run((_a, id) => {
+    id.ipOrigin = { status: 'broadcast', rir: 'ripencc', registry_country: 'DE', geo_country: 'JP', cross_rir: true };
+  }, 'strict', 'en');
+  expectEq('strict-broadcast-label-en', gBroadcastEn.blips[0]?.label, 'Broadcast IP');
+  const gBroadcastDaily = run((_a, id) => {
+    id.ipOrigin = { status: 'broadcast', rir: 'ripencc', registry_country: 'DE', geo_country: 'JP', cross_rir: true };
+  }, 'daily', 'zh-CN');
+  expectEq('daily-broadcast-exempt', gBroadcastDaily.outerHintCount, 0);
+  const gCloudRegion = run((_a, id) => {
+    id.ipOrigin = { status: 'cloud_region', rir: 'arin', registry_country: 'US', geo_country: 'JP', cross_rir: true };
+  }, 'strict', 'zh-CN');
+  expectEq('strict-cloud-region-caps-S', gCloudRegion.grade, 'S');
+  expectEq('strict-cloud-region-hint-count', gCloudRegion.outerHintCount, 1);
 }
 
 async function checkScanHistoryContract() {

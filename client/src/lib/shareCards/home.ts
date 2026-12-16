@@ -455,9 +455,29 @@ function drawTerminalWhisper(
   });
 }
 
+function originBadgeForPoster(
+  report: ReportModel,
+  locale: Locale,
+): { label: string; color: string } | null {
+  const status = report.identity.ipOrigin?.status;
+  if (!status || status === 'unknown') return null;
+  const oc = getMessages(locale).home.identity.ipOrigin;
+  if (status === 'broadcast' || status === 'cloud_region') {
+    return { label: oc.broadcast, color: '#7dd3fc' };
+  }
+  if (status === 'native') {
+    return { label: oc.native, color: C.slate300 };
+  }
+  if (status === 'anycast') {
+    return { label: oc.anycast, color: C.slate300 };
+  }
+  return null;
+}
+
 function drawCompactIdentityBlock(
   ctx: CanvasRenderingContext2D,
   report: ReportModel,
+  locale: Locale,
   x: number,
   y: number,
   w: number,
@@ -495,8 +515,9 @@ function drawCompactIdentityBlock(
     color: C.slate200,
   });
 
-  // Line 2: Exit Usage Type · ASN · Masked IP
+  // Line 2: Exit Usage Type · IP Origin · ASN · Masked IP
   const usageLabel = id.status === 'ready' && id.usageLabel ? id.usageLabel : '';
+  const originBadge = id.status === 'ready' ? originBadgeForPoster(report, locale) : null;
   const tailParts = [
     id.asn && id.asn !== '—' ? id.asn : '',
     id.masked && id.masked !== '—' ? id.masked : '',
@@ -507,6 +528,12 @@ function drawCompactIdentityBlock(
       ? RADAR_COLORS.amber
       : C.slate200;
   let line2X = x;
+  const drawSep = () => {
+    const sepFont = font(15.5, 400, SANS);
+    ctx.font = sepFont;
+    drawText(ctx, ' · ', line2X, line2Y, { font: sepFont, color: C.slate500 });
+    line2X += ctx.measureText(' · ').width;
+  };
   if (usageLabel) {
     const usageFont = font(15.5, 500, SANS);
     ctx.font = usageFont;
@@ -515,17 +542,19 @@ function drawCompactIdentityBlock(
       color: usageColor,
     });
     line2X += ctx.measureText(usageLabel).width;
-    if (tailParts.length > 0) {
-      const sepFont = font(15.5, 400, SANS);
-      ctx.font = sepFont;
-      drawText(ctx, ' · ', line2X, line2Y, {
-        font: sepFont,
-        color: C.slate500,
-      });
-      line2X += ctx.measureText(' · ').width;
-    }
+    if (originBadge || tailParts.length > 0) drawSep();
   }
-  const tailText = tailParts.join(' · ') || (!usageLabel ? '—' : '');
+  if (originBadge) {
+    const originFont = font(15.5, 500, SANS);
+    ctx.font = originFont;
+    drawText(ctx, originBadge.label, line2X, line2Y, {
+      font: originFont,
+      color: originBadge.color,
+    });
+    line2X += ctx.measureText(originBadge.label).width;
+    if (tailParts.length > 0) drawSep();
+  }
+  const tailText = tailParts.join(' · ') || (!usageLabel && !originBadge ? '—' : '');
   if (tailText) {
     const line2Font = font(15.5, 400, MONO);
     ctx.font = line2Font;
@@ -539,6 +568,7 @@ function drawCompactIdentityBlock(
 function drawIdentityRow(
   ctx: CanvasRenderingContext2D,
   report: ReportModel,
+  locale: Locale,
   x: number,
   y: number,
   w: number,
@@ -578,9 +608,11 @@ function drawIdentityRow(
   const orgVal = id.org && id.org !== '—' ? id.org : '';
   const asnVal = includeAsn && id.asn && id.asn !== '—' && id.asn !== orgVal ? id.asn : '';
   const usageVal = id.status === 'ready' && id.usageLabel ? id.usageLabel : '';
+  const originBadge = id.status === 'ready' ? originBadgeForPoster(report, locale) : null;
   const leftParts = [
     id.geo && id.geo !== '—' ? id.geo : '',
     usageVal,
+    originBadge?.label ?? '',
     orgVal,
     asnVal,
   ].filter(Boolean);
@@ -671,7 +703,7 @@ async function renderPortraitPoster(
   ctx.lineTo(W - PX, divY);
   ctx.stroke();
 
-  drawIdentityRow(ctx, report, PX, 1156, innerW, gr.grade, 23, true);
+  drawIdentityRow(ctx, report, locale, PX, 1156, innerW, gr.grade, 23, true);
 
   // 5. Viral Footer CTA
   const footY = 1254;
@@ -796,7 +828,7 @@ async function renderLandscapePoster(
   ctx.lineTo(PX + leftW, divY);
   ctx.stroke();
 
-  drawCompactIdentityBlock(ctx, report, PX, 488, leftW, gr.grade);
+  drawCompactIdentityBlock(ctx, report, locale, PX, 488, leftW, gr.grade);
 
   const footY = localeCfg.searchFallback ? 588 : 604;
   const ctaFontSize = localeCfg.isWideLabels ? 14.5 : 15.5;

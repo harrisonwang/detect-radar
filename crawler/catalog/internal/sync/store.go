@@ -59,6 +59,23 @@ CREATE TABLE IF NOT EXISTS sync_meta (
     row_count      INTEGER NOT NULL DEFAULT 0,
     last_synced_at INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS rir_ip_ranges (
+    ip_version  TINYINT NOT NULL,
+    ip_start    BLOB NOT NULL,
+    ip_end      BLOB NOT NULL,
+    rir         TEXT NOT NULL,
+    reg_country TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (ip_version, ip_start, ip_end)
+);
+CREATE INDEX IF NOT EXISTS idx_rir_ip_rir ON rir_ip_ranges(rir);
+CREATE TABLE IF NOT EXISTS rir_asn_ranges (
+    asn_start   INTEGER NOT NULL,
+    asn_end     INTEGER NOT NULL,
+    rir         TEXT NOT NULL,
+    asn_country TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (asn_start, asn_end)
+);
+CREATE INDEX IF NOT EXISTS idx_rir_asn_rir ON rir_asn_ranges(rir);
 `
 
 type ASNCatalogRow struct {

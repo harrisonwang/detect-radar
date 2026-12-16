@@ -66,6 +66,7 @@ type HostingResult struct {
 	Confidence    int    `json:"confidence"`
 	Method        string `json:"method,omitempty"`
 	RDNS          string `json:"rdns,omitempty"`
+	CloudProvider string `json:"-"`
 	NeedsDeepScan bool   `json:"needs_deep_scan"`
 }
 
@@ -586,7 +587,9 @@ func applyCloudRangeMetadata(result *HostingResult, cloudRange *repository.Cloud
 		return
 	}
 	serviceASN, serviceOrg := parseServiceASNAndOrg(cloudRange.Service)
-	meta := cloudProviderDefaults[strings.ToLower(strings.TrimSpace(cloudRange.Provider))]
+	provider := strings.ToLower(strings.TrimSpace(cloudRange.Provider))
+	result.CloudProvider = provider
+	meta := cloudProviderDefaults[provider]
 
 	asn := serviceASN
 	if asn == 0 {

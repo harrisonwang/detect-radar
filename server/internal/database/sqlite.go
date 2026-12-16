@@ -162,6 +162,27 @@ func (s *SQLiteDB) initTables() error {
 		row_count INTEGER NOT NULL DEFAULT 0,
 		last_synced_at INTEGER NOT NULL DEFAULT 0
 	);
+
+	CREATE TABLE IF NOT EXISTS rir_ip_ranges (
+		ip_version TINYINT NOT NULL,
+		ip_start BLOB NOT NULL,
+		ip_end BLOB NOT NULL,
+		rir TEXT NOT NULL,
+		reg_country TEXT NOT NULL DEFAULT '',
+		PRIMARY KEY (ip_version, ip_start, ip_end)
+	);
+
+	CREATE INDEX IF NOT EXISTS idx_rir_ip_rir ON rir_ip_ranges(rir);
+
+	CREATE TABLE IF NOT EXISTS rir_asn_ranges (
+		asn_start INTEGER NOT NULL,
+		asn_end INTEGER NOT NULL,
+		rir TEXT NOT NULL,
+		asn_country TEXT NOT NULL DEFAULT '',
+		PRIMARY KEY (asn_start, asn_end)
+	);
+
+	CREATE INDEX IF NOT EXISTS idx_rir_asn_rir ON rir_asn_ranges(rir);
 	`
 
 	_, err := s.db.Exec(schema)
@@ -182,7 +203,7 @@ func (s *SQLiteDB) Stats() (map[string]int64, error) {
 	tables := []string{
 		"cloud_ip_ranges", "hosting_providers", "hosting_keywords",
 		"hosting_provider_exclusions", "asn_catalog", "network_aliases",
-		"public_dns_ips", "geo_names",
+		"public_dns_ips", "geo_names", "rir_ip_ranges", "rir_asn_ranges",
 	}
 	for _, table := range tables {
 		var count int64

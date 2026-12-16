@@ -28,6 +28,10 @@ func cloneIntel(src *model.IPIntel) *model.IPIntel {
 		conn := *src.Connection
 		cp.Connection = &conn
 	}
+	if src.IPOrigin != nil {
+		orig := *src.IPOrigin
+		cp.IPOrigin = &orig
+	}
 	return &cp
 }
 

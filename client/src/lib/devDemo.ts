@@ -11,10 +11,11 @@ export interface DevDemoPreset {
 }
 
 export const DEV_DEMO_PRESETS: readonly DevDemoPreset[] = [
-  { id: 'ss-clean', badge: 'SS→S', labelZh: '日本家宽 · 链路纯净', labelEn: 'JP Residential · Pristine' },
+  { id: 'ss-clean', badge: 'SS→S', labelZh: '日本家宽 · 原生双栈纯净', labelEn: 'JP Residential · Native Dual-Stack' },
+  { id: 's-broadcast', badge: 'S', labelZh: '日本 ISP · 跨区广播 IP', labelEn: 'JP ISP · Cross-Region Broadcast' },
   { id: 's-clean', badge: 'S', labelZh: '日本家宽 · 全部通过（疑似 VPN）', labelEn: 'JP Residential · All clear (suspected VPN)' },
   { id: 'a-partial', badge: 'A', labelZh: '家宽 · DNS 未查到', labelEn: 'Residential · DNS unknown' },
-  { id: 'b-dc', badge: 'B→S', labelZh: 'DMIT 机房 · 时区语言冲突', labelEn: 'DMIT Datacenter · Locale diff' },
+  { id: 'b-dc', badge: 'B→S', labelZh: 'DMIT 机房 · 广播 + 时区冲突', labelEn: 'DMIT Datacenter · Broadcast + Locale' },
   { id: 'c-dns', badge: 'C', labelZh: '日本家宽 · DNS 泄露', labelEn: 'JP Residential · DNS leak' },
   { id: 'c-blacklist', badge: 'C', labelZh: 'HiNet 家宽 · 黑名单', labelEn: 'HiNet · Blocklisted' },
   { id: 'c-bot', badge: 'C', labelZh: '美国家宽 · 自动化标记', labelEn: 'US Residential · Automation' },
@@ -25,6 +26,7 @@ export const DEV_DEMO_PRESETS: readonly DevDemoPreset[] = [
 
 const SHORTHAND: Record<string, string> = {
   ss: 'ss-clean',
+  broadcast: 's-broadcast',
   s: 's-clean',
   a: 'a-partial',
   b: 'b-dc',
@@ -84,6 +86,8 @@ function emptyCollectors(leakedCarrier?: string, ipv6Addr?: string): AllCollecto
 }
 
 export function buildDevDemoCollectors(presetId: string): AllCollectorResults {
+  if (presetId === 'ss-clean') return emptyCollectors(undefined, '2400:2200:540::1');
+  if (presetId === 'b-dc') return emptyCollectors(undefined, '2605:52c0:2:180::1');
   if (presetId === 'd-dual') return emptyCollectors('中国电信', '240e:3b7:3204::1');
   if (presetId === 'd-worst') return emptyCollectors('中国联通', '2408:8207:1820::1');
   return emptyCollectors();
@@ -168,6 +172,13 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
             isp: 'SoftBank',
             usage_type: 'isp',
             human_ratio: 81,
+            ip_origin: {
+              status: 'native',
+              rir: 'apnic',
+              registry_country: 'JP',
+              geo_country: 'JP',
+              asn_country: 'JP',
+            },
             source: 'maxmind',
             tier: 'L1',
           },
@@ -178,7 +189,7 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
           privacy: {
             webrtc: { status: 'safe', reason: 'matches-exit', leaked_ips: [], matches_exit_ip: true },
             dns: { status: 'safe', matches_exit_ip: true, assessment: { policy_version: DNS_POLICY_VERSION, state: 'clear', reason: 'public-or-hosting-only' } },
-            ipv6: { status: 'disabled' },
+            ipv6: isSS ? { status: 'safe', address: '2400:2200:540::1' } : { status: 'disabled' },
             overall_status: 'safe',
           },
           consistency: {
@@ -192,6 +203,52 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
         },
       };
     }
+
+    case 's-broadcast':
+      return {
+        ...base,
+        server_data: {
+          client_ip: '194.233.68.42',
+          http_version: 'HTTP/2',
+          ip_intel: {
+            ip: '194.233.68.42',
+            country: 'JP',
+            country_name: '日本',
+            city: '东京',
+            timezone: 'Asia/Tokyo',
+            asn: 'AS60614',
+            isp: 'Akari Networks',
+            usage_type: 'isp',
+            human_ratio: 68,
+            ip_origin: {
+              status: 'broadcast',
+              rir: 'ripencc',
+              registry_country: 'DE',
+              geo_country: 'JP',
+              asn_country: 'GB',
+              cross_rir: true,
+            },
+            source: 'maxmind',
+            tier: 'L1+L2',
+          },
+        },
+        analysis: {
+          identity: { ip_type: 'isp', ip_type_confidence: 92, verdict: 'residential_pass', fraud_score: 0, is_proxy: false, is_vpn: false, is_tor: false, is_hosting: false, human_ratio: 68, blacklist_hits: [] },
+          fingerprint: { canvas: { status: 'native', is_stable: true, is_hooked: false }, audio: { status: 'native', is_hooked: false }, webgl: { status: 'match', vendor_matches_ua: true }, overall_status: 'native' },
+          privacy: {
+            webrtc: { status: 'safe', reason: 'matches-exit', leaked_ips: [], matches_exit_ip: true },
+            dns: { status: 'safe', matches_exit_ip: true, assessment: { policy_version: DNS_POLICY_VERSION, state: 'clear', reason: 'public-or-hosting-only' } },
+            ipv6: { status: 'disabled' },
+            overall_status: 'safe',
+          },
+          consistency: {
+            timezone: { passed: true, browser: 'Asia/Tokyo', expected: 'Asia/Tokyo' },
+            language: { passed: true, browser: 'ja-JP', expected: ['ja'], ip_country: 'JP' },
+          },
+          automation: { webdriver_detected: false, automation_traces: [], overall_status: 'safe' },
+          rtt: rtt(41.8, 39.2, 1500, ['no_obvious_anomalies']),
+        },
+      };
 
     case 'a-partial':
       return {
@@ -248,6 +305,14 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
             usage_type: 'hosting',
             is_hosting: true,
             human_ratio: 22,
+            ip_origin: {
+              status: 'broadcast',
+              rir: 'apnic',
+              registry_country: 'HK',
+              geo_country: 'US',
+              asn_country: 'HK',
+              cross_rir: true,
+            },
             source: 'maxmind',
             tier: 'L1',
           },
@@ -258,7 +323,7 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
           privacy: {
             webrtc: { status: 'safe', reason: 'matches-exit', leaked_ips: [], matches_exit_ip: true },
             dns: { status: 'safe', matches_exit_ip: true, assessment: { policy_version: DNS_POLICY_VERSION, state: 'clear', reason: 'public-or-hosting-only' } },
-            ipv6: { status: 'disabled' },
+            ipv6: { status: 'safe', address: '2605:52c0:2:180::1' },
             overall_status: 'safe',
           },
           consistency: {
@@ -484,6 +549,14 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
             usage_type: 'hosting',
             is_hosting: true,
             human_ratio: 4,
+            ip_origin: {
+              status: 'cloud_region',
+              rir: 'arin',
+              registry_country: 'US',
+              geo_country: 'JP',
+              asn_country: 'US',
+              cross_rir: true,
+            },
             source: 'maxmind',
             tier: 'L1',
           },

@@ -15,6 +15,17 @@ export interface TCPConnectionInfo {
 export type PublicUsageType = 'isp' | 'hosting' | 'unknown';
 export type UsageType = PublicUsageType | 'private';
 
+export type IPOriginStatus = 'native' | 'broadcast' | 'cloud_region' | 'anycast' | 'unknown';
+
+export interface IPOrigin {
+  status: IPOriginStatus;
+  rir?: string;
+  registry_country?: string;
+  geo_country?: string;
+  asn_country?: string;
+  cross_rir?: boolean;
+}
+
 export interface NetworkIdentity {
   ip: string;
   country: string;
@@ -35,6 +46,7 @@ export interface NetworkIdentity {
   detect_method?: string;
   human_ratio?: number;
   connection?: TCPConnectionInfo;
+  ip_origin?: IPOrigin;
   source?: string;
   tier?: string;
   fetched_at?: string;

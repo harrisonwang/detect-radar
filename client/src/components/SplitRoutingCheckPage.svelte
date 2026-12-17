@@ -6,6 +6,7 @@
   import { isAutomatedCrawler } from '../lib/crawler';
   import { canonicalIP } from '../lib/ip';
   import { maskIP } from '../lib/ipDisplay';
+  import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { formatSplitShareText } from '../lib/shareSummary';
   import { createCompareController } from '../lib/compareController.svelte';
   import { createShareController } from '../lib/shareController.svelte';
@@ -54,7 +55,7 @@
   let resolvedExits = $state<Record<string, SplitExitGeo>>({});
   let resolvingGeo = $state(false);
   let finishedAt = $state<number | null>(null);
-  let revealed = $state(true);
+  let revealed = $derived(ipPrivacy.revealed);
   let runToken = 0;
   let earlyResolveTimer: number | null = null;
 
@@ -503,17 +504,6 @@
             onChangeOS={(os) => void compare.changeOS(os)}
             onChangeMode={(mode) => void compare.changeMode(mode)}
           />
-
-          <button
-            type="button"
-            class="tc-charm"
-            onclick={() => {
-              revealed = !revealed;
-            }}
-          >
-            <Icon name={revealed ? 'eye-slash' : 'eye'} class="text-[11px] text-(--slate-400)" />
-            <span>{revealed ? p.hideIP : p.showIP}</span>
-          </button>
         </div>
       </div>
     </div>

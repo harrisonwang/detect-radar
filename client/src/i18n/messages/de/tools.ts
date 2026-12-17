@@ -553,8 +553,6 @@ export const deTools = {
       vsLastLabel: 'vs. vorher',
       driftUnreachable: 'Unerreichbar',
       driftRecovered: 'Erreichbar',
-      hideIP: 'IPs maskieren',
-      showIP: 'IPs zeigen',
       latencyLabel: (ms: number) => `${ms}ms`,
       copyIPTooltip: 'Klicken zum Kopieren der Exit-IP',
       rules: [

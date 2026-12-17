@@ -548,8 +548,6 @@ export const zhTools = {
       vsLastLabel: '和上次比',
       driftUnreachable: '未连通',
       driftRecovered: '已连通',
-      hideIP: '隐藏 IP',
-      showIP: '显示 IP',
       latencyLabel: (ms: number) => `${ms}ms`,
       copyIPTooltip: '点击复制出口 IP',
       rules: [

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { trackEvent, type SpecialistTool } from '../../lib/analytics';
+  import { ipPrivacy } from '../../lib/ipPrivacy.svelte';
   import {
     LOCALE_CONFIGS,
     SUPPORTED_LOCALES,
@@ -23,7 +25,6 @@
     onRescan?: () => void;
     isScanning?: boolean;
     ready?: boolean;
-    failureText?: string;
   }
   let {
     page = 'home',
@@ -36,7 +37,6 @@
     onRescan,
     isScanning = false,
     ready = false,
-    failureText,
   }: Props = $props();
 
   const PAGE_BASE: Record<'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card', string> = {
@@ -59,10 +59,13 @@
   function localeHref(target: Locale): string {
     return switchLocalePath(basePath, target);
   }
-  let statusText = $derived(isScanning ? m.nav.scanning : failureText || (ready ? m.nav.done : m.nav.idle));
-  let statusColor = $derived(isScanning ? 'var(--warn)' : ready && !failureText ? 'var(--sig)' : 'var(--unknown)');
   let canShare = $derived(Boolean(onCopyText || onScreenshot));
   let shareDisabled = $derived(isScanning || !ready);
+  let ipToggleLabel = $derived(ipPrivacy.revealed ? m.nav.hideIP : m.nav.showIP);
+
+  onMount(() => {
+    ipPrivacy.sync();
+  });
 
   let shareOpen = $state(false);
   let langOpen = $state(false);
@@ -231,19 +234,31 @@
       </nav>
 
       <div class="report-actions">
-        {#if !isStaticPage}
-          <span class="status-pill text-xs font-mono text-(--slate-500) whitespace-nowrap" role="status" data-nosnippet>
-            <span aria-hidden="true" class="dot" style:background={statusColor} style:--_soft="transparent"></span>
-            {statusText}
-          </span>
-        {/if}
-
         <div class="icon-actions">
-          {#if !isStaticPage && (ready || !isScanning || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
-            <button type="button" onclick={onRescan} disabled={isScanning} class="hbtn" title={m.nav.rescan} aria-label={m.nav.rescan}>
-              <Icon name="rotate-right" class="text-sm" />
+          {#if !isStaticPage}
+            <button
+              type="button"
+              onclick={onRescan}
+              disabled={isScanning}
+              class="hbtn"
+              title={m.nav.rescan}
+              aria-label={m.nav.rescan}
+            >
+              <Icon name="rotate-right" class={`text-sm${isScanning ? ' motion-safe:animate-spin' : ''}`} />
             </button>
-            {#if canShare && (ready || page === 'dns' || page === 'webrtc' || page === 'ipv6' || page === 'split')}
+            <button
+              type="button"
+              onclick={() => ipPrivacy.toggle()}
+              class="hbtn"
+              class:is-active={!ipPrivacy.revealed}
+              title={ipToggleLabel}
+              aria-label={ipToggleLabel}
+              aria-pressed={!ipPrivacy.revealed}
+              data-ip-privacy-toggle
+            >
+              <Icon name={ipPrivacy.revealed ? 'eye' : 'eye-slash'} class="text-sm" />
+            </button>
+            {#if canShare}
               <div class="share-wrap" bind:this={shareWrap}>
                 <button
                   type="button"
@@ -362,11 +377,6 @@
     justify-content: flex-end;
     max-width: 100%;
     gap: 0 0.5rem;
-  }
-  .status-pill {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
   }
   .icon-actions { display: flex; align-items: center; column-gap: inherit; }
   .site-nav {
@@ -499,6 +509,14 @@
     color: var(--radar-400);
     background: var(--slate-700);
   }
+  .hbtn.is-active {
+    color: var(--radar-400);
+    background: rgba(74, 222, 128, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.28);
+  }
+  .hbtn.is-active:hover:not(:disabled) {
+    background: rgba(74, 222, 128, 0.2);
+  }
   .hbtn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
@@ -568,11 +586,6 @@
     }
   }
 
-  @media (max-width: 34rem) {
-    .status-pill {
-      display: none;
-    }
-  }
   .share-wrap {
     position: relative;
   }
@@ -625,18 +638,19 @@
     flex-shrink: 0;
   }
   @media (max-width: 26rem) {
-    .report-actions { column-gap: 0.35rem; }
-    .hbtn { width: 35px; height: 35px; }
-    .lang-btn { width: auto; min-width: 35px; padding-inline: 0.45rem; font-size: 0.72rem; }
-    .header-wrap { padding-inline: 0.875rem; }
-  }
-  @media (max-width: 23rem) {
     .report-actions { column-gap: 0.25rem; }
     .hbtn { width: 32px; height: 32px; }
-    .lang-btn { width: auto; min-width: 32px; padding-inline: 0.4rem; }
+    .lang-btn { width: auto; min-width: 32px; padding-inline: 0.4rem; font-size: 0.72rem; }
     .header-wrap { padding-inline: 0.75rem; }
     .brand { gap: 0.35rem; }
-    .brand > span:last-child { font-size: 1.02rem; }
+    .brand > span:last-child { font-size: 1.05rem; }
+  }
+  @media (max-width: 23rem) {
+    .report-actions { column-gap: 0.2rem; }
+    .hbtn { width: 30px; height: 30px; }
+    .lang-btn { width: auto; min-width: 30px; padding-inline: 0.35rem; }
+    .header-wrap { padding-inline: 0.625rem; }
+    .brand > span:last-child { font-size: 0.98rem; }
   }
   @media (max-width: 20rem) {
     .brand > span:first-child { display: none; }

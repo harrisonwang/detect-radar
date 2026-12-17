@@ -549,8 +549,6 @@ export const jaTools = {
       vsLastLabel: '前回比較',
       driftUnreachable: '接続不可',
       driftRecovered: '到達回復',
-      hideIP: 'IP マスク',
-      showIP: 'IP 表示',
       latencyLabel: (ms: number) => `${ms}ms`,
       copyIPTooltip: 'クリックで出口 IP をコピー',
       rules: [

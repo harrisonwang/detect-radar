@@ -553,8 +553,6 @@ export const enTools = {
       vsLastLabel: 'vs. previous',
       driftUnreachable: 'Unreachable',
       driftRecovered: 'Reachable',
-      hideIP: 'Mask IPs',
-      showIP: 'Show IPs',
       latencyLabel: (ms: number) => `${ms}ms`,
       copyIPTooltip: 'Click to copy exit IP',
       rules: [

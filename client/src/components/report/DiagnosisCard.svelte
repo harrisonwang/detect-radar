@@ -2,6 +2,7 @@
   import { countryName, getLocaleConfig, getMessages, joinList, localePath, type Locale } from '../../i18n';
   import type { Finding, ReportModel, Severity } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
+  import { maskIPsInText } from '../../lib/ipDisplay';
   import { gradeHex } from '../../lib/radarProjection';
   import type { ScanDiff } from '../../lib/scanHistory';
   import type { RadarGrade } from '../../lib/types';
@@ -13,6 +14,7 @@
     locale?: Locale;
     report: ReportModel | null;
     isScanning?: boolean;
+    revealed?: boolean;
     active?: boolean;
     scanDiff?: ScanDiff | null;
     historyCount?: number;
@@ -42,6 +44,7 @@
     locale = 'zh-CN',
     report,
     isScanning = false,
+    revealed = true,
     active = false,
     scanDiff = null,
     historyCount = 0,
@@ -375,7 +378,7 @@
         <span class="text-sm text-(--slate-200) leading-snug wrap-anywhere">{f.title}</span>
       {/if}
       {#if f.fact}
-        <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{f.fact}</span>
+        <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{revealed ? f.fact : maskIPsInText(f.fact)}</span>
       {/if}
     </div>
   </li>

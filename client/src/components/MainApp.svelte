@@ -18,6 +18,7 @@
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { createCompareController } from '../lib/compareController.svelte';
   import { buildReport, type ReportModel } from '../lib/report';
   import {
@@ -68,7 +69,7 @@
   let isScanning = $state(true);
   let scanError = $state<string | null>(null);
   let dnsPending = $state(true);
-  let ipRevealed = $state(true);
+  let ipRevealed = $derived(ipPrivacy.revealed);
   let scanStage = $state<ScanStage>('identity');
   let completedStages = $state<ScanStage[]>([]);
   let revealedKeys = $state<DimensionKey[]>([]);
@@ -397,7 +398,7 @@
   }
 
   function toggleReveal() {
-    ipRevealed = !ipRevealed;
+    ipPrivacy.toggle();
   }
 
   let distinctHistoryCount = $derived(new Set(effectiveHistory.map((s) => s.ip)).size);
@@ -660,6 +661,7 @@
           {locale}
           report={report}
           isScanning={isScanning}
+          revealed={ipRevealed}
           active={activeDimension === 'identity'}
           {scanDiff}
           historyCount={distinctHistoryCount}
@@ -717,6 +719,7 @@
           rows={report?.leaks ?? []}
           state={channelStateOf('leak')}
           isScanning={isScanning}
+          revealed={ipRevealed}
           settled={revealedKeys.includes('leak')}
           active={activeDimension === 'leak'}
           skeletonRows={3}
@@ -731,6 +734,7 @@
           state={channelStateOf('browser')}
           headerNote={scenario === 'daily' && !report?.radarSummary.hardSpoof ? m.home.channels.regionReferenceOnly : undefined}
           isScanning={isScanning}
+          revealed={ipRevealed}
           settled={revealedKeys.includes('consistency') || revealedKeys.includes('environment')}
           active={activeDimension === 'consistency' || activeDimension === 'environment'}
           skeletonRows={3}

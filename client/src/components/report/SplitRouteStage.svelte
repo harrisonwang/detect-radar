@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { countryName, getLocaleConfig, getMessages, type Locale } from '../../i18n';
-  import { maskIP } from '../../lib/ipDisplay';
+  import { maskIP, maskIPsInText } from '../../lib/ipDisplay';
   import {
     CATEGORY_ORDER,
     countryFlag,
@@ -148,8 +148,8 @@
   }
 
   function formatDriftNote(d: SplitDrift): string {
-    const prevLabel = `${countryFlag(d.prevCountry) ? `${countryFlag(d.prevCountry)} ` : ''}${d.prevPlace || formatDisplayIP(d.prevIp)}`.trim();
-    const currLabel = `${countryFlag(d.currCountry) ? `${countryFlag(d.currCountry)} ` : ''}${d.currPlace || formatDisplayIP(d.currIp)}`.trim();
+    const prevLabel = `${countryFlag(d.prevCountry) ? `${countryFlag(d.prevCountry)} ` : ''}${d.prevPlace || d.prevIp}`.trim();
+    const currLabel = `${countryFlag(d.currCountry) ? `${countryFlag(d.currCountry)} ` : ''}${d.currPlace || d.currIp}`.trim();
     if (d.kind === 'failed') return s.baselineFailedNote(prevLabel);
     if (d.kind === 'recovered') return s.baselineRecoveredNote(currLabel);
     return s.baselineChangeNote(prevLabel, currLabel);
@@ -247,7 +247,7 @@
       origin: 'browser',
       linkedBranchKey: hasTerminal && g.terminalJoined ? `terminal:${g.key}` : undefined,
       headline: '',
-      ip: formatDisplayIP(g.ip),
+      ip: g.ip,
       meta: buildGroupMeta(g),
     };
   }
@@ -269,7 +269,7 @@
       origin: 'terminal',
       linkedBranchKey: terminalMatchedGroup ? `browser:${g.key}` : undefined,
       headline: '',
-      ip: formatDisplayIP(g.ip),
+      ip: g.ip,
       meta: buildTerminalMeta(g),
       subNote,
     };
@@ -287,7 +287,7 @@
       branchKey: `terminal:${g.key}`,
       origin: 'terminal',
       headline: `${name} · ${statusText}`,
-      ip: formatDisplayIP(g.ip),
+      ip: g.ip,
       meta: [placePart, latPart, routeTag].filter(Boolean).join(' · '),
       explain: tc.aiTipExplain[item.status],
       subNote: terminalDiagnostics?.proxy?.cli_mismatch ? tc.diagCliMismatch : undefined,
@@ -315,7 +315,7 @@
       branchKey: `terminal:${g.key}`,
       origin: 'terminal',
       headline: `${name} · ${regionLabel}`,
-      ip: formatDisplayIP(g.ip),
+      ip: g.ip,
       meta: [statusText, exitCountryLabel].filter(Boolean).join(' · '),
       explain,
     };
@@ -328,7 +328,7 @@
       branchKey: `browser:${g.key}`,
       origin: 'browser',
       headline: s.sees(leaf.label),
-      ip: formatDisplayIP(g.ip),
+      ip: g.ip,
       meta: buildGroupMeta(g, leaf.latencyMs),
       driftNote: d ? formatDriftNote(d) : undefined,
     };
@@ -348,13 +348,13 @@
     const tcpLine = info?.tcpIp
       ? s.h3TipTcpLine(
           `${tcpFlag ? `${tcpFlag} ` : ''}${tcpPlace}`.trim(),
-          formatDisplayIP(info.tcpIp),
+          info.tcpIp,
         )
       : '';
     const h3Flag = countryFlag(g.countryCode || info?.h3Country || '');
     const h3Line = s.h3TipH3Line(
       `${h3Flag ? `${h3Flag} ` : ''}${g.place}`.trim(),
-      formatDisplayIP(g.ip),
+      g.ip,
     );
     return {
       id: `bypass:${g.key}:${leaf.key}`,
@@ -1248,13 +1248,13 @@
             <span class="text-(--slate-400)">{activeFocus.headline}</span>
           {/if}
           {#if activeFocus.ip}
-            <span class="font-mono font-semibold text-white break-all">{activeFocus.ip}</span>
+            <span class="font-mono font-semibold text-white break-all">{formatDisplayIP(activeFocus.ip)}</span>
           {/if}
         </div>
       {/if}
       {#if activeFocus.meta}
         <div class="text-(--slate-300) whitespace-pre-line" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
-          {activeFocus.meta}
+          {revealed ? activeFocus.meta : maskIPsInText(activeFocus.meta)}
         </div>
       {/if}
       {#if activeFocus.explain}
@@ -1269,7 +1269,7 @@
       {/if}
       {#if activeFocus.driftNote}
         <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 text-xs" style="color: var(--warn)">
-          {activeFocus.driftNote}
+          {revealed ? activeFocus.driftNote : maskIPsInText(activeFocus.driftNote)}
         </div>
       {/if}
     </div>

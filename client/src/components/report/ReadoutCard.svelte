@@ -2,6 +2,7 @@
   import { getMessages, type Locale } from '../../i18n';
   import type { ReadoutRow } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
+  import { maskIPsInText } from '../../lib/ipDisplay';
   import { channelStateSoft, channelStateVar } from '../../lib/radarProjection';
   import type { ChannelState } from '../../lib/types';
   import { specialistToolFromHref, trackEvent } from '../../lib/analytics';
@@ -18,6 +19,7 @@
     state: ChannelState;
     headerNote?: string;
     isScanning?: boolean;
+    revealed?: boolean;
     settled?: boolean;
     active?: boolean;
     skeletonRows?: number;
@@ -32,6 +34,7 @@
     state: cardState,
     headerNote,
     isScanning = false,
+    revealed = true,
     settled = false,
     active = false,
     skeletonRows = 3,
@@ -43,6 +46,7 @@
 </script>
 
 {#snippet rowItem(r: ReadoutRow)}
+  {@const displayValue = revealed ? r.value : maskIPsInText(r.value)}
   {@const showDot =
     r.state === 'leak' ||
     r.state === 'contradiction' ||
@@ -74,7 +78,7 @@
       {:else if r.href}
         <a
           href={r.href}
-          aria-label={`${r.label} ${r.value}`}
+          aria-label={`${r.label} ${displayValue}`}
           onclick={() => {
             const to = specialistToolFromHref(r.href);
             if (to) trackEvent('tool-open', { from: 'home', to, source: 'readout' });
@@ -86,7 +90,7 @@
               : 'hover:text-(--radar-400)'}"
           style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'unknown' ? 'var(--slate-400)' : 'var(--slate-200)'}"
         >
-          <span>{r.value}</span>
+          <span>{displayValue}</span>
           <Icon
             name={r.state === 'leak' ? 'arrow-right' : 'chevron-right'}
             class="text-[10px] shrink-0 transition-transform group-hover:translate-x-0.5 {r.state === 'leak'
@@ -98,7 +102,7 @@
         <span
           class="text-sm tnum"
           style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' || r.key === 'hardware' ? 'var(--slate-400)' : 'var(--slate-200)'}"
-        >{r.value}</span>
+        >{displayValue}</span>
       {/if}
     </div>
   </div>

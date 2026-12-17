@@ -11,6 +11,8 @@
   import { compareDNS, DNSCheckError, dnsNetworks, dnsProviderGroups, measureDNS, withDNSAssessment, type DNSProgress } from '../lib/dnsCheck';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { maskIP, maskIPsInText } from '../lib/ipDisplay';
+  import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../lib/dnsHistory';
   import { dnsProvider, dnsRegion, dnsVerdictNote, exitUsageLabel, getDnsStatus } from '../lib/dnsPresentation';
   import { createShareController } from '../lib/shareController.svelte';
@@ -36,7 +38,7 @@
   let failure = $state<'empty' | 'limited' | 'unavailable' | null>(null);
   let pendingExit = $state.raw<DNSExit | null>(null);
   let liveProgress = $state.raw<DNSProgress | null>(null);
-  let revealExit = $state(true);
+  let revealExit = $derived(ipPrivacy.revealed);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   const share = createShareController({
@@ -211,7 +213,7 @@
           {locale}
           ip={exit.ip}
           revealed={revealExit}
-          onToggleReveal={() => { revealExit = !revealExit; }}
+          onToggleReveal={() => ipPrivacy.toggle()}
           onCopyFeedback={(message) => toast?.show(message)}
         />
       </div>
@@ -235,7 +237,6 @@
   onRescan={() => run('retest')}
   isScanning={!ready || busy}
   ready={!!current}
-  failureText={error?.title}
 />
 
 <main class="report-main flex-1 min-w-0">
@@ -310,7 +311,7 @@
                           <span class="ecs-arrow" aria-hidden="true">↳</span>
                           <span class="ecs-label">{m.dns.page.ecsSubnetLabel}</span>
                           {#if ecsPlace}<span class="ecs-place">{ecsPlace}</span>{/if}
-                          <span class="ecs-cidr font-mono">{ecs.subnet}</span>
+                          <span class="ecs-cidr font-mono">{revealExit ? ecs.subnet : maskIPsInText(ecs.subnet)}</span>
                           {#if ecs.suspect}
                             <span class="badge ecs-leak">{m.dns.page.ecsMismatchTag}</span>
                           {/if}
@@ -350,9 +351,9 @@
                                 {#if current.verdict?.suspect_ips?.includes(resolver.ip) || resolver.ecs?.suspect}
                                   <span class="suspect-dot" aria-hidden="true"></span><span class="sr-only">{statusMap.suspected.title}</span>
                                 {/if}
-                                <span class="ip-address">{resolver.ip}</span>
+                                <span class="ip-address">{revealExit ? resolver.ip : maskIP(resolver.ip)}</span>
                                 {#if resolver.ecs?.subnet}
-                                  <span class="badge" class:ecs-leak={resolver.ecs.suspect}>{m.dns.page.ecsDetailTag(resolver.ecs.subnet)}</span>
+                                  <span class="badge" class:ecs-leak={resolver.ecs.suspect}>{m.dns.page.ecsDetailTag(revealExit ? resolver.ecs.subnet : maskIPsInText(resolver.ecs.subnet))}</span>
                                 {/if}
                                 {#if !error && comparison?.addedIPs.has(resolver.ip)}<span class="badge new">{m.common.added}</span>{/if}
                               </li>
@@ -369,7 +370,7 @@
                   <p class="region">{busy ? m.common.noLongerSeenPrevious : m.common.noLongerSeenCurrent}</p>
                   <ul class="resolver-addresses mt-2">
                     {#each comparison.removedIPs as ip (ip)}
-                      <li class="resolver-address"><span class="ip-address">{ip}</span></li>
+                      <li class="resolver-address"><span class="ip-address">{revealExit ? ip : maskIP(ip)}</span></li>
                     {/each}
                   </ul>
                 </div>

@@ -14,6 +14,8 @@
     exitUsageLabel,
   } from '../lib/dnsPresentation';
   import { canonicalIP, isIPv6Address, sameIP, sameIPv6Prefix64 } from '../lib/ip';
+  import { maskIP, maskIPsInText } from '../lib/ipDisplay';
+  import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import {
     compareWebRTC,
     getWebrtcStatus,
@@ -45,7 +47,7 @@
   let busy = $state(false);
   let pendingExit = $state.raw<DNSExit | null>(null);
   let liveProgress = $state.raw<WebRTCProgress | null>(null);
-  let revealExit = $state(true);
+  let revealExit = $derived(ipPrivacy.revealed);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   const share = createShareController({
@@ -227,9 +229,7 @@
           {locale}
           ip={exit.ip}
           revealed={revealExit}
-          onToggleReveal={() => {
-            revealExit = !revealExit;
-          }}
+          onToggleReveal={() => ipPrivacy.toggle()}
           onCopyFeedback={(message) => toast?.show(message)}
         />
       </div>
@@ -365,7 +365,7 @@
                               <span class="suspect-dot" aria-hidden="true"></span>
                               <span class="sr-only">{statusMap.leaked.title}</span>
                             {/if}
-                            <span class="ip-address">{canonIP}</span>
+                            <span class="ip-address">{revealExit ? canonIP : maskIP(canonIP)}</span>
                           </div>
                           {#if candMeta}
                             <span class="candidate-meta">{candMeta}</span>
@@ -409,7 +409,7 @@
                   <ul class="candidate-list" aria-label={m.webrtc.page.localAddrAria}>
                     {#each current.localIPs as ip (ip)}
                       <li class="candidate-item">
-                        <span class="ip-address">{ip}</span>
+                        <span class="ip-address">{revealExit ? ip : maskIP(ip)}</span>
                         <div class="network-tags">
                           <span class="badge">{localScopeLabel(localScopeByIP.get(ip), locale)}</span>
                           {#if comparison?.addedLocalIPs.has(ip)}
@@ -426,7 +426,7 @@
                 <div class="row-head w-full">
                   <span class="row-label">{m.webrtc.page.ipv6AddrLabel}</span>
                   {#if current.ipv6Global}
-                    <span class="ip-address">{current.ipv6Global}</span>
+                    <span class="ip-address">{revealExit ? current.ipv6Global : maskIP(current.ipv6Global)}</span>
                   {:else if !current.apiSupported}
                     <span class="region">{m.webrtc.page.ipv6Skipped}</span>
                   {:else}
@@ -455,7 +455,7 @@
                 <ul class="detail-list" aria-label={m.webrtc.page.rawListAria}>
                   {#each current.candidates as cand (`${cand.address}|${cand.type}|${cand.protocol}`)}
                     <li class="detail-row">
-                      <span class="ip-address">{cand.address}</span>
+                      <span class="ip-address">{revealExit || cand.kind === 'mdns' ? cand.address : maskIP(cand.address)}</span>
                       <div class="network-tags">
                         <span class="badge font-mono">{cand.protocol.toUpperCase()}</span>
                         <span class="badge font-mono">{cand.type}</span>
@@ -479,7 +479,7 @@
                   <p class="region">{busy ? m.common.noLongerSeenPrevious : m.common.noLongerSeenCurrent}</p>
                   <ul class="resolver-addresses mt-2">
                     {#each removedAll as ip (ip)}
-                      <li class="resolver-address"><span class="ip-address">{ip}</span></li>
+                      <li class="resolver-address"><span class="ip-address">{revealExit ? ip : maskIP(ip)}</span></li>
                     {/each}
                   </ul>
                 </div>
@@ -582,15 +582,15 @@
             <dl class="change-list">
               <div>
                 <dt>{m.webrtc.page.publicIPLabel}</dt>
-                <dd>{comparison.publicChange}</dd>
+                <dd>{revealExit ? comparison.publicChange : maskIPsInText(comparison.publicChange)}</dd>
               </div>
               <div>
                 <dt>{m.webrtc.page.localAddrLabel}</dt>
-                <dd>{comparison.localChange}</dd>
+                <dd>{revealExit ? comparison.localChange : maskIPsInText(comparison.localChange)}</dd>
               </div>
               <div>
                 <dt>{m.common.exitIP}</dt>
-                <dd>{comparison.exitChange}</dd>
+                <dd>{revealExit ? comparison.exitChange : maskIPsInText(comparison.exitChange)}</dd>
               </div>
             </dl>
           {/if}

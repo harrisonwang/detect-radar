@@ -66,6 +66,7 @@ export const deTools = {
         'Öffentliches DNS ohne lokales ISP-ECS (Cloudflare, Google, Quad9, OpenDNS, NextDNS, AdGuard usw.) und Direct-ISPs derselben Region gelten als ',
       ],
       fixGuideLink: 'DNS-Anleitung',
+      fixGuideCta: 'Anleitung: DNS-Leck beheben (EN)',
     },
     compare: {
       removedCurrent: 'Entfernt: ',
@@ -251,6 +252,7 @@ export const deTools = {
       ],
       ipv6ToolLink: 'IPv6-Leak-Test',
       fixGuideLink: 'WebRTC-Anleitung',
+      fixGuideCta: 'Anleitung: WebRTC-Leck beheben (EN)',
     },
     compare: {
       added: (list: string) => `Neu: ${list}`,
@@ -394,6 +396,7 @@ export const deTools = {
         'Nur IPv4, nur IPv6, Dual-Stack derselben Region sowie Rechenzentrum-/WARP-Split gelten als ',
       ],
       fixGuideLink: 'IPv6-Anleitung',
+      fixGuideCta: 'Anleitung: IPv6-Leck beheben (EN)',
     },
     compare: {
       bothUnreachable: 'In beiden Läufen unerreichbar',

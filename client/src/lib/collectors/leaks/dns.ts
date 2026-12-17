@@ -4,13 +4,58 @@ import type { DNSLeakResult, DNSLeakTestResponse, ScanResponse, ScanScenario } f
 import type { CollectorResult, DNSLeakData } from '../types';
 import { createDNSLeakTest, getDNSLeakResult } from '../../api';
 
-function triggerResolution(testDomain: string): void {
-  const label = `r${Math.floor(performance.now())}${Math.floor(performance.now() * 7) % 9973}`;
-  const url = `https://${label}-${testDomain}/pixel.gif?t=${Date.now()}`;
+let probeSeq = 0;
+
+function nextProbeLabel(): string {
+  probeSeq = (probeSeq + 1) % 10000;
+  let rand = '';
   try {
-    const img = new Image();
-    img.referrerPolicy = 'no-referrer';
-    img.src = url;
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(3);
+      crypto.getRandomValues(bytes);
+      rand = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {
+  }
+  if (!rand) {
+    rand = Math.floor(Math.random() * 0xffffff)
+      .toString(16)
+      .padStart(6, '0');
+  }
+  return `p${probeSeq.toString(36)}${rand}`;
+}
+
+const PROBE_FETCH_TIMEOUT_MS = 4000;
+
+function triggerResolution(testDomain: string, transport: 'fetch' | 'image' = 'fetch'): void {
+  const url = `https://${nextProbeLabel()}-${testDomain}/`;
+  if (transport === 'image') {
+    try {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = url;
+    } catch {
+    }
+    return;
+  }
+
+  try {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer =
+      controller && typeof setTimeout === 'function'
+        ? setTimeout(() => controller.abort(), PROBE_FETCH_TIMEOUT_MS)
+        : null;
+    fetch(url, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      ...(controller ? { signal: controller.signal } : {}),
+    })
+      .catch(() => {})
+      .finally(() => {
+        if (timer !== null) clearTimeout(timer);
+      });
   } catch {
   }
 }
@@ -37,17 +82,21 @@ export interface DNSLeakCollectorResult extends CollectorResult<DNSLeakData> {
 
 async function startDNSProbe(opts: DNSObserveOptions) {
   const test = opts.initialTest ?? (await createDNSLeakTest(opts.scanId, opts.locale));
-  triggerResolution(test.test_domain);
+  triggerResolution(test.test_domain, 'fetch');
   await sleep(PROBE_GAP_MS);
-  triggerResolution(test.test_domain);
-  return test.id;
+  triggerResolution(test.test_domain, 'fetch');
+  return { id: test.id, testDomain: test.test_domain };
 }
 
 async function observeDNS(opts: DNSObserveOptions): Promise<DNSLeakResult> {
-  const id = await startDNSProbe(opts);
+  const { id, testDomain } = await startDNSProbe(opts);
   let lastResult: DNSLeakResult | null = null;
 
   for (let i = 0; i < LONG_POLL_ROUNDS.length; i++) {
+    if (i > 0) {
+      triggerResolution(testDomain, 'fetch');
+      triggerResolution(testDomain, 'image');
+    }
     try {
       const result = await getDNSLeakResult(id, opts.locale, {
         ...LONG_POLL_ROUNDS[i],

@@ -180,6 +180,7 @@ export const deHome = {
         unmeasuredRest: 'Alle übrigen abgeschlossenen Prüfungen sind unauffällig',
       },
       findingsLabel: 'BEFUNDE',
+      fixGuideAction: 'Anleitung (EN)',
       showMoreFindings: (n: number) => `${n} weitere anzeigen`,
       showLessFindings: (n: number) => `${n} ausblenden`,
       idleDesc: 'Prüft Exit-IP (Privat vs. Rechenzentrum, Sperrlisten, ASN-Menschanteil), Verbindungsmerkmale, Zeitzone & Sprache, DNS-/WebRTC-/IPv6-Leaks und Browser.',

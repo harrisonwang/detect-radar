@@ -12,7 +12,7 @@ locale: "en"
 order: 4
 ogImage: "/og-webrtc-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-09"
+dateModified: "2026-12-17"
 toolHref: "/en/webrtc-leak-test/"
 toolLabel: "Open WebRTC Leak Test"
 relatedSlugs:
@@ -93,7 +93,15 @@ Capturing UDP on the same tunnel fixes WebRTC leaks across every browser and app
 | **Clash Verge / Mihomo** | TUN & `udp: true` | System HTTP proxy does not capture UDP; enable **TUN mode** and confirm the node has `udp: true` (nodes missing it can still leak or drop UDP) |
 | **Surge / Stash** | Enhanced Mode & `udp-relay` | Enable Enhanced Mode (VIF/TUN), set `udp-relay=true` on the node, and keep STUN (`UDP 3478`) and HTTPS on the same exit |
 | **Shadowrocket (iOS)** | Global & node UDP | Enable **Settings → UDP** plus **UDP Forwarding** on the active node, and keep UDP 3478 aligned with web rules |
+| **v2rayNG / Clash Meta / FlClash / sing-box (Android)** | VPN/TUN & per-app bypass | Confirm system VPN/TUN mode is active with node **UDP forwarding (`udp: true`)**, and check that your browser and in-app WebView host apps (such as X or Telegram) are not in per-app bypass lists |
 | **v2rayN (Windows)** | System proxy vs. TUN | Enable **TUN mode** and verify the outbound supports UDP relay |
+
+## Still Leaking After Changing Settings?
+
+1. **Node missing UDP support**: Even with TUN enabled, if your proxy node lacks `udp: true` / `udp-relay` or drops UDP upstream, STUN traffic can fall back outside the tunnel.
+2. **Browser background processes still running**: On Windows and macOS, `--force-webrtc-ip-handling-policy` only takes effect after closing every background Chrome/Edge process and relaunching cleanly.
+3. **Mobile split-tunnel rules bypassing UDP 3478**: Check Shadowrocket/Stash (iOS) or v2rayNG/FlClash (Android) routing rules and per-app bypass lists so browser and WebView UDP stays inside the tunnel.
+4. **Exposed candidate is an IPv6 address**: If the leaked public candidate is your native IPv6 address, also check dual-stack routing in the [IPv6 Leak Fix Guide](/en/guides/fix-ipv6-leak/).
 
 ## Verify Your Fix
 

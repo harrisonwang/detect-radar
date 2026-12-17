@@ -66,6 +66,7 @@ export const jaTools = {
         'ローカル ECS を含まないパブリック DNS（Cloudflare・Google・Quad9・OpenDNS・NextDNS 等）や同一地域の直結 ISP は ',
       ],
       fixGuideLink: 'DNS リーク対処ガイド',
+      fixGuideCta: 'DNS リークの対処ガイドを見る（英語）',
     },
     compare: {
       removedCurrent: '消失：',
@@ -247,6 +248,7 @@ export const jaTools = {
       ],
       ipv6ToolLink: 'IPv6 リークテスト',
       fixGuideLink: 'WebRTC 対処ガイド',
+      fixGuideCta: 'WebRTC リークの対処ガイドを見る（英語）',
     },
     compare: {
       added: (list: string) => `追加：${list}`,
@@ -390,6 +392,7 @@ export const jaTools = {
         'IPv4 のみ、IPv6 のみ、同一地域デュアルスタック、および DC/WARP 分流は ',
       ],
       fixGuideLink: 'IPv6 対処ガイド',
+      fixGuideCta: 'IPv6 リークの対処ガイドを見る（英語）',
     },
     compare: {
       bothUnreachable: '前回・今回ともに接続不可',

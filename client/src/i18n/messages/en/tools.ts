@@ -66,6 +66,7 @@ export const enTools = {
         'Public DNS without local ISP ECS (Cloudflare, Google, Quad9, OpenDNS, NextDNS, AliDNS, etc.) and same-region direct ISPs are marked as ',
       ],
       fixGuideLink: 'DNS fix guide',
+      fixGuideCta: 'How to fix DNS leaks',
     },
     compare: {
       removedCurrent: 'Removed: ',
@@ -251,6 +252,7 @@ export const enTools = {
       ],
       ipv6ToolLink: 'IPv6 Leak Test',
       fixGuideLink: 'WebRTC fix guide',
+      fixGuideCta: 'How to fix WebRTC leaks',
     },
     compare: {
       added: (list: string) => `Added ${list}`,
@@ -394,6 +396,7 @@ export const enTools = {
         'IPv4-only, IPv6-only, same-region direct dual-stack, and datacenter/WARP split routing are marked as ',
       ],
       fixGuideLink: 'IPv6 fix guide',
+      fixGuideCta: 'How to fix IPv6 leaks',
     },
     compare: {
       bothUnreachable: 'Unreachable in both checks',

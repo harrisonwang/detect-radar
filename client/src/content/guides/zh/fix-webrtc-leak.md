@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 4
 ogImage: "/og-webrtc.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-09"
+dateModified: "2026-12-17"
 toolHref: "/webrtc-leak-test/"
 toolLabel: "打开 WebRTC 泄露检测"
 relatedSlugs:
@@ -91,9 +91,17 @@ Brave 自带这个选项，不需要装扩展：
 | --- | --- | --- |
 | **WireGuard / OpenVPN / VPN 客户端** | 分流排除与断网保护 | 确认浏览器未被加入直连白名单，开启全局 UDP 转发与 Kill-Switch，避免 STUN 探测回退到本机 Wi-Fi 或蜂窝网 |
 | **Shadowrocket（iOS）** | 全局与节点 UDP 转发 | 打开 **设置 → UDP** 并开启当前节点的 **UDP 转发**；确认规则模式未将 UDP 3478 与网页拆到不同出口 |
+| **v2rayNG / Clash Meta / FlClash / sing-box（Android）** | VPN/TUN 与分应用绕过 | 确认系统 VPN/TUN 已开启且节点启用 **UDP 转发（`udp: true`）**；检查浏览器以及 X、Telegram 等内置 WebView 宿主应用未被加入“绕过代理/直连”名单 |
 | **Clash Verge / Mihomo** | TUN 与 `udp: true` | 系统 HTTP 代理不接管 UDP，需开启 **TUN 模式**并确保节点包含 `udp: true`（缺少该字段时即使开 TUN 仍可能走直连或丢包） |
 | **Surge / Stash** | 增强模式与 `udp-relay` | 开启增强模式（VIF / TUN），在节点启用 `udp-relay=true`，避免 STUN 与 HTTPS 分走不同策略组 |
 | **v2rayN（Windows）** | 系统代理 vs TUN | 仅开系统代理不接管浏览器 UDP，开启 **Tun 模式**并确认节点支持 UDP 转发 |
+
+## 改完复测仍泄露？重点排查这 4 处
+
+1. **节点不支持或未开启 UDP 转发**：即使客户端开了 TUN，只要节点配置缺少 `udp: true` / `udp-relay` 或服务端未放行 UDP，STUN 探测仍可能回退本机网络。
+2. **浏览器未彻底重启所有后台进程**：在 Windows / macOS 给 Chrome 或 Edge 添加 `--force-webrtc-ip-handling-policy` 启动参数后，必须彻底退出托盘与后台进程再重新打开，否则沿用旧进程不会生效。
+3. **移动端分应用代理或规则把 UDP 3478 放进直连**：检查 Shadowrocket / Stash（iOS）或 v2rayNG / FlClash（Android）的分流规则与绕过应用列表，避免浏览器或内置 WebView 的 UDP 走直连。
+4. **公网候选中露出的是本机 IPv6 地址**：若 WebRTC 暴露的额外公网地址为 IPv6，请同时按 [IPv6 泄露修复指南](/guides/fix-ipv6-leak/) 排查双栈路由。
 
 ## 复测验证
 

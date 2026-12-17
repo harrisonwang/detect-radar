@@ -40,6 +40,12 @@
     'webdriver': '/guides/understanding-score-and-modes/',
   };
 
+  const LEAK_GUIDE_LINKS: Record<string, string> = {
+    'dns-leak': '/guides/fix-dns-leak/',
+    'webrtc-leak': '/guides/fix-webrtc-leak/',
+    'ipv6-leak': '/guides/fix-ipv6-leak/',
+  };
+
   let {
     locale = 'zh-CN',
     report,
@@ -351,6 +357,8 @@
   {@const m = sevMap[f.severity]}
   {@const baseHref = FINDING_LINKS[f.id]}
   {@const href = baseHref ? localePath(baseHref, locale) : undefined}
+  {@const guideBaseHref = LEAK_GUIDE_LINKS[f.id]}
+  {@const guideHref = guideBaseHref ? localePath(guideBaseHref, locale) : undefined}
   <li class="flex items-start gap-2.5 min-w-0">
     <span class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1" style="color:{m.color}; background:{m.soft}">
       <Icon name={m.icon} />{m.label}
@@ -379,6 +387,20 @@
       {/if}
       {#if f.fact}
         <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{revealed ? f.fact : maskIPsInText(f.fact)}</span>
+      {/if}
+      {#if guideHref}
+        <a
+          href={guideHref}
+          onclick={() => {
+            const guide = guideSlugFromHref(guideHref);
+            if (guide) {
+              trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
+            }
+          }}
+          class="mt-1 inline-flex items-center gap-1 text-xs text-(--radar-400)/90 hover:text-(--radar-400) underline decoration-emerald-400/35 underline-offset-4 transition-colors"
+        >
+          <span>{d.fixGuideAction}</span><Icon name="arrow-right" class="text-[10px]" />
+        </a>
       {/if}
     </div>
   </li>

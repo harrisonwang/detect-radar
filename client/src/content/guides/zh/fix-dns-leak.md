@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 9
 ogImage: "/og-dns.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-06"
+dateModified: "2026-12-17"
 toolHref: "/dns-leak-test/"
 toolLabel: "打开 DNS 泄露检测"
 relatedSlugs:
@@ -47,8 +47,22 @@ relatedSlugs:
 | **Clash Verge / Mihomo** | 开启 **TUN 模式** + **`enhanced-mode: fake-ip`**（本机直接返回虚拟 IP，真实域名交由远端节点解析）。若坚持用 `redir-host`，请开启 `respect-rules: true` 并配置加密 `nameserver-policy`，避免把本地运营商 UDP DNS 放进默认组。 |
 | **Surge / Stash** | 开启 **增强模式（VIF）** 并保持 Fake-IP 开启；不要把本地运营商 DNS 写进全局 `dns-server`，仅限国内域名分流使用。 |
 | **Shadowrocket（iOS）** | 在 **设置 → DNS** 使用加密远程 DNS（DoH/DoT），确认海外与检测域名未命中直连本地 DNS 规则。 |
+| **v2rayNG / Clash Meta / FlClash / sing-box（Android）** | 确认已开启系统 VPN/TUN 接管而非分应用绕过；在客户端内启用 **Fake-IP** 或远程加密 DNS（DoH），仅对国内直连规则保留国内 DNS，并检查 **Android 设置 → 网络 → 私人 DNS** 未固定指向本地运营商 DoT 或与 Fake-IP 冲突。 |
 | **v2rayN（Windows）** | 开启 **Tun 模式**，在核心 DNS 设置启用 `fakedns` 或远程 DoH，仅对国内直连域名（`geosite:cn`）使用国内 DNS。 |
 | **Chrome / Edge / Firefox** | 打开浏览器 **隐私和安全 → 使用安全 DNS**：若已由代理客户端 TUN/Fake-IP 统一接管 DNS，建议关闭浏览器自带 DoH，或显式改为全球公共 DoH，不要选择“使用您当前的服务提供商”。 |
+
+## ECS（EDNS Client Subnet）子网泄露怎么看？
+
+部分支持 RFC 7871 的公共递归 DNS（如 Google、阿里 DNS、DNSPod 等）在向上游权威服务器查询时，会附带客户端所在网段（ECS 子网）用于就近调度。如果解析器本身是公共 DNS，但其附带的 **ECS 子网归属你的本地宽带/运营商**、而你的网页出口在海外，DetectRadar 仍会将其标为疑似 DNS 泄露——这说明 DNS 查询是在本地发往公共 DNS 后才带出的本地网段。
+
+修法与普通 DNS 泄露一致：让海外域名的解析通过代理隧道由远端节点发出（启用 TUN + Fake-IP 或走代理的远程 DNS），避免由本机直连公共 DNS。
+
+## 改完配置后复测仍泄露？重点排查这 4 处
+
+1. **浏览器内置安全 DNS 仍在绕路**：Windows 上 Chrome / Edge 即使客户端已开 TUN，如果浏览器启用了自带安全 DNS 且指向本地运营商，依然会直接漏出本地解析器。
+2. **多宿主并发抢答或间歇抖动**：如果多次复测时成绩在“未泄露”与“疑似泄露”之间反复摇摆，通常是 Windows SMHNR 同时向物理网卡发包，或配置里的 `fallback` / 默认 `nameserver` 混入了本地运营商 DNS。
+3. **手机端内置浏览器与私人 DNS**：在 X、Telegram 等 App 内置 WebView 里测试时，流量跟随系统 VPN；请核对代理 App 没有将对应宿主应用放进“分应用绕过”名单，同时在 Android 端关闭冲突的运营商私人 DNS。
+4. **旧缓存与旧连接未刷新**：修改 DNS 配置后，建议重启代理连接并清理一次系统 DNS 缓存（Windows 可执行 `ipconfig /flushdns`），或新开浏览器标签页再复测。
 
 ## 同页复测确认
 

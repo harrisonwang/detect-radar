@@ -182,6 +182,7 @@ export const enHome = {
         unmeasuredRest: 'All other completed checks are normal',
       },
       findingsLabel: 'FINDINGS',
+      fixGuideAction: 'Fix guide',
       showMoreFindings: (n: number) => `Show ${n} more`,
       showLessFindings: (n: number) => `Hide ${n} more`,
       idleDesc: 'Check your exit IP quality (residential vs. datacenter, blocklists, 30-day ASN human share), connection traits, timezone & language match, DNS / WebRTC / IPv6 leaks, and browser fingerprint.',

@@ -297,6 +297,18 @@
           {#if mtuAsym}
             <p class="diagnosis-note mtu-corroboration">{m.ipv6.page.mtuAsymmetryNote(mtuAsym.v4MTU, mtuAsym.v6MTU)}</p>
           {/if}
+          {#if !busy && verdict?.state === 'leaked'}
+            <p class="mt-2.5">
+              <a
+                href={localePath('/guides/fix-ipv6-leak/', locale)}
+                onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'verdict' })}
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-(--radar-400) underline decoration-emerald-400/40 underline-offset-4 hover:text-emerald-300 transition-colors"
+              >
+                <span>{m.ipv6.page.fixGuideCta}</span>
+                <Icon name="arrow-right" class="text-[10px]" />
+              </a>
+            </p>
+          {/if}
         </header>
 
         <div class="columns" class:retesting={busy}>

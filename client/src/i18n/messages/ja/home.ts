@@ -180,6 +180,7 @@ export const jaHome = {
         unmeasuredRest: 'その他の完了項目はすべて正常です',
       },
       findingsLabel: '検出項目',
+      fixGuideAction: '対処ガイド（英語）',
       showMoreFindings: (n: number) => `残り ${n} 件を表示`,
       showLessFindings: (n: number) => `${n} 件を折りたたむ`,
       idleDesc: '出口 IP（住宅/DC判定・ブラックリスト・ASN人間比率）、接続特徴、タイムゾーン・言語一致、DNS/WebRTC/IPv6 リーク、ブラウザ指紋を一括確認します。',

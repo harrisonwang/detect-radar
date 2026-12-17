@@ -278,6 +278,18 @@
           <p class="card-label">{busy ? m.common.retestingPrevious : error ? m.common.previousResult : m.common.thisScan}</p>
           <p class="verdict-title"><span class="dot" class:loading-dot={busy} aria-hidden="true"></span>{status.title}</p>
           {#if note}<p class="diagnosis-note">{note}</p>{/if}
+          {#if !busy && verdictState === 'suspected'}
+            <p class="mt-2.5">
+              <a
+                href={localePath('/guides/fix-dns-leak/', locale)}
+                onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'verdict' })}
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-(--radar-400) underline decoration-emerald-400/40 underline-offset-4 hover:text-emerald-300 transition-colors"
+              >
+                <span>{m.dns.page.fixGuideCta}</span>
+                <Icon name="arrow-right" class="text-[10px]" />
+              </a>
+            </p>
+          {/if}
         </header>
 
         <div class="columns" class:retesting={busy}>

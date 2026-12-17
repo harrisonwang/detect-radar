@@ -174,6 +174,7 @@ export const zhHome = {
         unmeasuredRest: '其余已完成项目均正常',
       },
       findingsLabel: '发现的问题',
+      fixGuideAction: '修复指南',
       showMoreFindings: (n: number) => `展开其余 ${n} 项`,
       showLessFindings: (n: number) => `收起其余 ${n} 项`,
       idleDesc: '一键检测出口 IP 纯净度（住宅/数据中心、公开黑名单、网段真人占比）、连接特征、时区语言一致性，以及 DNS / WebRTC / IPv6 泄露与浏览器指纹。',

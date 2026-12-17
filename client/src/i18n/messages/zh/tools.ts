@@ -64,6 +64,7 @@ export const zhTools = {
         '不附带本地宽带 ECS 的公共 DNS（Cloudflare、Google、Quad9、OpenDNS、NextDNS、AliDNS、DNSPod 等）、机房 DNS 与同地区直连均判为',
       ],
       fixGuideLink: 'DNS 修复指南',
+      fixGuideCta: '查看 DNS 泄露修复指南',
     },
     compare: {
       removedCurrent: '本次未再测到',
@@ -246,6 +247,7 @@ export const zhTools = {
       ],
       ipv6ToolLink: 'IPv6 泄露检测',
       fixGuideLink: 'WebRTC 修复指南',
+      fixGuideCta: '查看 WebRTC 泄露修复指南',
     },
     compare: {
       added: (list: string) => `新增 ${list}`,
@@ -389,6 +391,7 @@ export const zhTools = {
         '仅 IPv4、仅 IPv6、同地区直连双栈及机房/WARP 双栈分流均判为',
       ],
       fixGuideLink: 'IPv6 修复指南',
+      fixGuideCta: '查看 IPv6 泄露修复指南',
     },
     compare: {
       bothUnreachable: '两次均未连通',

@@ -12,7 +12,7 @@ locale: "en"
 order: 9
 ogImage: "/og-dns-en.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-06"
+dateModified: "2026-12-17"
 toolHref: "/en/dns-leak-test/"
 toolLabel: "Open DNS Leak Test"
 relatedSlugs:
@@ -47,8 +47,22 @@ Four setup issues cause nearly all genuine DNS leaks:
 | **Clash Verge / Mihomo** | Enable **TUN mode** + **`enhanced-mode: fake-ip`** (so the browser receives a synthetic Fake-IP and real DNS resolution happens remotely on the proxy node). If using `redir-host`, set `respect-rules: true` and use `proxy-server-nameserver` + encrypted `nameserver-policy` rather than local ISP UDP DNS. |
 | **Surge / Stash** | Enable **Enhanced Mode (VIF)**, keep Fake-IP active, and avoid adding your local carrier's IP to `dns-server` unless scoped explicitly to domestic domains. |
 | **Shadowrocket (iOS)** | Use encrypted remote DNS (DoH/DoT) under **Settings → DNS** and confirm proxy rules do not force `leak` or overseas domains through local ISP DNS. |
+| **v2rayNG / Clash Meta / FlClash / sing-box (Android)** | Confirm system VPN/TUN mode is active and browsers or in-app WebView hosts are not in per-app bypass lists; enable **Fake-IP** or remote encrypted DNS inside the client, and check **Android Settings → Private DNS** so it does not point to a local ISP resolver or conflict with Fake-IP. |
 | **v2rayN (Windows)** | Enable **TUN mode**, configure `fakedns` or remote DoH in Core DNS settings, and ensure domestic ISP DNS is restricted strictly to `geosite:cn` / domestic rules. |
 | **Chrome / Edge / Firefox** | Open browser **Privacy & Security → Use secure DNS**: either disable browser-level DoH when your proxy client handles encrypted DNS via TUN/Fake-IP, or explicitly choose a global public DoH provider rather than "With your current service provider". |
+
+## What About ECS (EDNS Client Subnet) Leaks?
+
+Some public recursive resolvers that support RFC 7871 (such as Google, AliDNS, or DNSPod) attach a truncated client subnet (`ECS`) when querying authoritative nameservers. Even when the resolver IP itself belongs to a public DNS provider, if the attached **ECS subnet belongs to your local access ISP** while your HTTP exit is abroad, DetectRadar flags it as a suspected DNS leak because the query originated from your local network before reaching the tunnel.
+
+The fix is the same: route non-domestic DNS lookups through your proxy tunnel (via TUN + Fake-IP or proxy-routed remote DNS) instead of querying public DNS directly over your local connection.
+
+## Still Seeing a Leak After Changing Settings?
+
+1. **Browser Secure DNS bypassing TUN**: On Windows, Chrome or Edge can still hit a local ISP DoH endpoint even with TUN enabled unless browser Secure DNS is disabled or routed through the tunnel.
+2. **Intermittent flapping between runs**: If retests alternate between *No leak* and *Suspected leak*, Windows SMHNR is likely racing queries over your physical adapter, or a local ISP DNS server is still listed in `nameserver` / `fallback`.
+3. **Mobile in-app browsers & Private DNS**: In-app WebViews (such as X or Telegram) follow the OS VPN stack. Confirm the host app is not excluded in per-app split-tunnel rules and that Android Private DNS is not overriding your tunnel DNS.
+4. **Stale DNS cache**: After editing rules, reconnect the proxy tunnel, flush the OS DNS cache (`ipconfig /flushdns` on Windows), and open a fresh tab before retesting.
 
 ## Verify Your Changes
 

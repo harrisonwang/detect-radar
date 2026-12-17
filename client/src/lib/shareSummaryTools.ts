@@ -29,7 +29,7 @@ export interface DNSShareTextInput {
   providers: {
     name: string;
     regions: string;
-    type: 'public' | 'access' | 'hosting';
+    type?: 'public' | 'access' | 'hosting';
     suspect: boolean;
   }[];
   comparisonSummary?: string | null;
@@ -47,6 +47,9 @@ export function formatDNSShareText(data: DNSShareTextInput, locale: Locale = 'zh
   } else if (data.verdict?.reason === 'proxy-isp-bypass') {
     const names = data.verdict.networks?.map((n) => dnsProvider(n)).filter(Boolean) ?? [];
     if (names.length) reasonText = s.proxyBypassShort(joinList(names, locale));
+  } else if (data.verdict?.reason === 'ecs-cross-region-isp' || data.verdict?.reason === 'ecs-proxy-isp-bypass') {
+    const names = data.verdict.networks?.map((n) => dnsProvider(n)).filter(Boolean) ?? [];
+    if (names.length) reasonText = s.ecsLeakShort(joinList(names, locale));
   }
   lines.push(kv(s.verdictLabel, formatVerdictWithNote(data.verdictTitle, reasonText, locale), locale));
 
@@ -264,14 +267,23 @@ export function formatSplitShareText(data: SplitShareTextInput, locale: Locale =
     const meta = [
       `${flag ? `${flag} ` : ''}${g.place}`.trim(),
       g.asn || undefined,
+      g.isWarp ? 'WARP' : undefined,
       typeof g.avgLatencyMs === 'number' ? `${g.avgLatencyMs}ms` : undefined,
       g.isIPv6 ? 'IPv6' : undefined,
     ];
     const head = formatExitLine(g.ip, meta, [], locale);
     const sites = joinList(g.leaves.map((l) => l.label), locale);
+    const bypassText =
+      g.bypassLeaves.length > 0
+        ? `${m.split.h3BypassLabel}${getLocaleConfig(locale).colonSeparator}${joinList(
+            g.bypassLeaves.map((l) => `${l.label} (HTTP/3)`),
+            locale,
+          )}`
+        : '';
+    const detail = [sites, bypassText].filter(Boolean).join(getLocaleConfig(locale).pipeSeparator);
     lines.push(
-      sites
-        ? `  • ${head}${getLocaleConfig(locale).colonSeparator}${sites}`
+      detail
+        ? `  • ${head}${getLocaleConfig(locale).colonSeparator}${detail}`
         : `  • ${head}`,
     );
   }

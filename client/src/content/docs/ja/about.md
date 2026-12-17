@@ -7,7 +7,7 @@ locale: "ja"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-16"
+dateModified: "2026-12-17"
 hasFaqs: true
 ---
 
@@ -15,9 +15,9 @@ DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 /
 
 ## 診断項目と仕組み
 
-- **出口 IP・ネイティブ/ブロードキャスト判定・回線種別**：位置情報・ISP/組織・ASN（デュアルスタック時は IPv4/IPv6 両方と優先表示）を判定し、一般向け住宅/モバイル ISP とクラウド・ホスティング帯域を区別します。さらに 5 大 RIR（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）公式 `delegated` 登録情報と現在地を照合して **ネイティブ IP**・**ブロードキャスト IP**・**グローバルエッジ**（Anycast は対象外）・**帰属未確認** を表示します（厳格モードでブロードキャスト IP は外周の参考サインとなり上限 `S` 止め、`B`/`C`/`D` への減点なし、日常モードは対象外）。あわせて Cloudflare Radar 30 日間 ASN 人間比率（単一 IP スコアではなく ASN 全体の統計）、公開ブラックリスト、Tor 出口リストを照合します。ユーザー端末へのポートスキャンは一切行いません。
+- **出口 IP・ネイティブ/ブロードキャスト判定・回線種別**：位置情報・ISP/組織・ASN（デュアルスタック時は IPv4/IPv6 両方と優先表示）を判定し、一般向け住宅/モバイル ISP、クラウド・ホスティング帯域、および Apple 公式の **iCloud プライベートリレー**（独立した `プライバシーリレー` 種別：厳格モードでは中周の黄、日常モードでは減点なしの外周青ヒント扱いとなり、悪性プロキシ/VPN 警告や低人間比率 ASN の対象外）を区別します。さらに 5 大 RIR（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）公式 `delegated` 登録情報と現在地を照合して **ネイティブ IP**・**ブロードキャスト IP**・**グローバルエッジ**（Anycast は対象外）・**帰属未確認** を表示します（厳格モードでブロードキャスト IP は外周の参考サインとなり上限 `S` 止め、`B`/`C`/`D` への減点なし、日常モードは対象外）。あわせて Cloudflare Radar 30 日間 ASN 人間比率（単一 IP スコアではなく ASN 全体の統計）、公開ブラックリスト、Tor 出口リストを照合します。ユーザー端末へのポートスキャンは一切行いません。
 - **接続特徴**：同一ウィンドウ内の HTTP RTT とサーバー側 TCP RTT の差（遅延差）、および読み取り専用カーネルソケット照会（`NETLINK_SOCK_DIAG`）で得た対向 TCP MSS からの推定経路 MTU（IPv4 は `MSS+40`、IPv6 は `MSS+60`）を独立観測します。ラベルは相互排他ではなく（`明らかな異常なし`・`VPN 疑い`・`プロキシ疑い`・`判定不可`、両方該当時はレーダー外周に `プロキシ/VPN`）、厳格モードでは参考サインまたは未測定時に上限を `S` 止めとし（`B`/`C`/`D` への減点はなし）、正常確認時のみ `SS` となります。日常モードでは対象外です。
-- **[スプリットルーティング確認](/ja/split-routing-test/)**：ブラウザから国内外 34 サイトの公開エンドポイントを並列測定し、オフライン DB のみの `POST /api/v1/split/exits`（上限 8 IP・保存なし）で各出口の地域・ISP・ASN を解決します。交差なし平面分岐図、ローカル基準比較、ターミナル比較および **`+AI 疎通確認`** に対応しています。
+- **[スプリットルーティング確認](/ja/split-routing-test/)**：ブラウザから国内外 34 サイトの公開エンドポイントを並列測定し、Cloudflare `WARP` 出口の自動表示や HTTP/3（UDP）経由のプロキシ迂回検出を行い、オフライン DB のみの `POST /api/v1/split/exits`（上限 8 IP・保存なし）で各出口の地域・ISP・ASN を解決します。交差なし平面分岐図、ローカル基準比較、ターミナル比較および **`+AI・地域判定`**（AI 疎通確認と Google / Apple / Cloudflare の地域判定比較）に対応しています。
 - **タイムゾーン・言語**：ブラウザのタイムゾーンと優先言語が出口 IP 地域と整合するか確認します。CPU コア数・メモリ等の端末情報は参考表示のみで減点しません。
 - **ネットワークリーク**：DNS 照会、WebRTC ICE 候補、IPv6 通信が現在の出口を迂回していないか検証します。
 - **ブラウザ環境**：Canvas / Audio 標準 API の改変有無、`navigator.webdriver`、WebGL GPU と宣言 OS の整合性を確認します。
@@ -27,8 +27,8 @@ DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 /
 
 [DNS リークテスト](/ja/dns-leak-test/) は測定ごとにランダムなサブドメインを生成してキャッシュを回避し、自前権威ネームサーバーへ実際に到達した再帰 DNS リゾルバを観測します。
 
-- **リークあり**：出口 IP と別地域のローカル ISP DNS、またはデータセンター/プロキシ出口を迂回する別 ASN のローカル ISP DNS を観測した場合。
-- **リークなし**：同一地域の直結 ISP 通信、またはパブリック DNS（Cloudflare・Google・Quad9・OpenDNS・NextDNS・Control D・AdGuard・Mullvad DNS 等）およびデータセンター系リゾルバのみの場合。
+- **リークあり**：出口 IP と別地域のローカル ISP DNS、データセンター/プロキシ出口を迂回する別 ASN のローカル ISP DNS、または再帰リゾルバが EDNS0 Client Subnet（ECS・RFC 7871）でローカル ISP の公開プレフィックスを転送している場合。
+- **リークなし**：同一地域の直結 ISP 通信、またはローカル ISP の ECS プレフィックスを露出していないパブリック DNS（Cloudflare・Google・Quad9・OpenDNS・NextDNS・Control D・AdGuard・Mullvad DNS 等）およびデータセンター系リゾルバのみの場合。
 - **DNS 未検出 / 判定不可**：広告ブロッカーやタイムアウトで照会が到達しない場合、または出口・リゾルバ情報が不足している場合。
 
 <h2 id="webrtc">WebRTC リーク検査の仕組み</h2>
@@ -55,7 +55,7 @@ DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 /
 
 <h2 id="sources">データソースとオープンソース</h2>
 
-- **地域・ASN**：オフライン IP2Location / DB-IP、ip2region、5 大 RIR 公式 `delegated` 登録情報（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）、PeeringDB、Team Cymru BGP、rDNS ヒューリスティクスを組み合わせて判定します。
+- **地域・ASN**：オフライン IP2Location / DB-IP、ip2region、5 大 RIR 公式 `delegated` 登録情報（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）、Apple 公式 iCloud プライベートリレー帯域、PeeringDB、Team Cymru BGP、rDNS ヒューリスティクスを組み合わせて判定します。
 - **レピュテーション**：公開 DNSBL（Spamhaus・SpamCop・Barracuda・DroneBL）および公式 Tor 出口リスト。
 - **ASN 人間比率**：Cloudflare Radar 30 日間 ASN HTTP 人間トラフィック統計（24 時間キャッシュ）。
 - **オープンソース**：無料・登録不要・MIT ライセンスで <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a> に公開しています。

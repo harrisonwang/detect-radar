@@ -181,6 +181,17 @@
   background: rgba(251, 191, 36, 0.07);
   color: var(--warn);
 }
+.sr-exit-tag.is-warp {
+  border-color: rgba(249, 115, 22, 0.35);
+  background: rgba(249, 115, 22, 0.1);
+  color: #fdba74;
+}
+.sr-exit-tag.is-leak {
+  font-family: inherit;
+  border-color: rgba(248, 113, 113, 0.36);
+  background: rgba(248, 113, 113, 0.1);
+  color: var(--leak);
+}
 .sr-exit-latency {
   font-size: 0.75rem;
   color: var(--slate-500);
@@ -378,6 +389,37 @@
 }
 .sr-leaf-pill.is-ai-warn .sr-ai-status {
   color: var(--warn);
+}
+.sr-leaf-pill.is-region-ok {
+  color: var(--slate-300);
+}
+.sr-leaf-pill.is-region-ok .sr-ai-status {
+  color: var(--slate-400);
+}
+.sr-leaf-pill.is-region-ok:hover .sr-ai-status,
+.sr-leaf-pill.is-region-ok:focus-visible .sr-ai-status,
+.sr-leaf-pill.is-region-ok.is-active .sr-ai-status {
+  color: var(--slate-200);
+}
+.sr-leaf-pill.is-region-mismatch {
+  border-color: rgba(251, 191, 36, 0.42);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fde68a;
+}
+.sr-leaf-pill.is-region-mismatch:hover,
+.sr-leaf-pill.is-region-mismatch:focus-visible,
+.sr-leaf-pill.is-region-mismatch.is-active {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(251, 191, 36, 0.18);
+  color: #ffffff;
+}
+.sr-leaf-pill.is-region-mismatch .sr-ai-status {
+  color: var(--warn);
+}
+.sr-leaf-pill.is-region-mismatch:hover .sr-ai-status,
+.sr-leaf-pill.is-region-mismatch:focus-visible .sr-ai-status,
+.sr-leaf-pill.is-region-mismatch.is-active .sr-ai-status {
+  color: #fef3c7;
 }
 .sr-leaf-pill.is-muted .sr-ai-status {
   color: var(--slate-400);

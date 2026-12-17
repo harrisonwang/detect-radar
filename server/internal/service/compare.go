@@ -80,12 +80,19 @@ type AIProbeItem struct {
 	Detail     string `json:"detail,omitempty"`
 }
 
+type PlatformRegionItem struct {
+	ID      string `json:"id"`
+	Country string `json:"country,omitempty"`
+	Status  string `json:"status"`
+}
+
 type TerminalDiagnostics struct {
-	Source     string             `json:"source"`
-	OS         string             `json:"os,omitempty"`
-	Proxy      *TerminalProxyInfo `json:"proxy,omitempty"`
-	AIProbes   []AIProbeItem      `json:"ai_probes,omitempty"`
-	ObservedAt time.Time          `json:"observed_at"`
+	Source          string               `json:"source"`
+	OS              string               `json:"os,omitempty"`
+	Proxy           *TerminalProxyInfo   `json:"proxy,omitempty"`
+	AIProbes        []AIProbeItem        `json:"ai_probes,omitempty"`
+	PlatformRegions []PlatformRegionItem `json:"platform_regions,omitempty"`
+	ObservedAt      time.Time            `json:"observed_at"`
 }
 
 type CompareSession struct {
@@ -329,6 +336,16 @@ func (s *CompareService) RecordTerminalWithDiagnostics(code string, terminalInte
 		conn:       connCopy,
 		observedAt: now,
 	}
+	if cleanDiag != nil && len(cleanDiag.PlatformRegions) > 0 {
+		exitCC := ""
+		if terminalIntel != nil {
+			exitCC = geoBucket(terminalIntel)
+			if exitCC == "" {
+				exitCC = strings.ToUpper(strings.TrimSpace(terminalIntel.Country))
+			}
+		}
+		evaluatePlatformRegionStatuses(cleanDiag.PlatformRegions, exitCC)
+	}
 	rec.diagnostics = cleanDiag
 	rec.terminalUpdates++
 
@@ -346,6 +363,34 @@ var allowedAIProbeGroup = map[string]string{
 	"claude_api":  "api",
 	"gpt_api":     "api",
 	"gemini_api":  "api",
+}
+
+var allowedPlatformRegionOrder = []string{"google", "apple", "cloudflare"}
+
+func normalizeISO2(raw string) string {
+	cc := strings.ToUpper(strings.TrimSpace(raw))
+	if len(cc) != 2 || cc == "XX" || cc == "ZZ" || cc[0] < 'A' || cc[0] > 'Z' || cc[1] < 'A' || cc[1] > 'Z' {
+		return ""
+	}
+	return cc
+}
+
+func evaluatePlatformRegionStatuses(items []PlatformRegionItem, exitCountry string) {
+	exitCC := normalizeISO2(exitCountry)
+	for i := range items {
+		cc := normalizeISO2(items[i].Country)
+		if cc == "" {
+			items[i].Country = ""
+			items[i].Status = "unavailable"
+			continue
+		}
+		items[i].Country = cc
+		if exitCC != "" && cc != exitCC {
+			items[i].Status = "mismatch"
+		} else {
+			items[i].Status = "ok"
+		}
+	}
 }
 
 func SanitizeTerminalDiagnostics(in *TerminalDiagnostics, now time.Time) *TerminalDiagnostics {
@@ -433,16 +478,48 @@ func SanitizeTerminalDiagnostics(in *TerminalDiagnostics, now time.Time) *Termin
 		}
 	}
 
-	if proxy == nil && len(probes) == 0 {
+	var regions []PlatformRegionItem
+	if len(in.PlatformRegions) > 0 {
+		byID := make(map[string]PlatformRegionItem, len(allowedPlatformRegionOrder))
+		for _, item := range in.PlatformRegions {
+			id := strings.ToLower(strings.TrimSpace(item.ID))
+			switch id {
+			case "google", "apple", "cloudflare":
+			default:
+				continue
+			}
+			if _, dup := byID[id]; dup {
+				continue
+			}
+			cc := normalizeISO2(item.Country)
+			status := "ok"
+			if cc == "" {
+				status = "unavailable"
+			}
+			byID[id] = PlatformRegionItem{
+				ID:      id,
+				Country: cc,
+				Status:  status,
+			}
+		}
+		for _, id := range allowedPlatformRegionOrder {
+			if item, ok := byID[id]; ok {
+				regions = append(regions, item)
+			}
+		}
+	}
+
+	if proxy == nil && len(probes) == 0 && len(regions) == 0 {
 		return nil
 	}
 
 	return &TerminalDiagnostics{
-		Source:     source,
-		OS:         osName,
-		Proxy:      proxy,
-		AIProbes:   probes,
-		ObservedAt: now,
+		Source:          source,
+		OS:              osName,
+		Proxy:           proxy,
+		AIProbes:        probes,
+		PlatformRegions: regions,
+		ObservedAt:      now,
 	}
 }
 
@@ -458,6 +535,10 @@ func cloneDiagnostics(in *TerminalDiagnostics) *TerminalDiagnostics {
 	if len(in.AIProbes) > 0 {
 		cp.AIProbes = make([]AIProbeItem, len(in.AIProbes))
 		copy(cp.AIProbes, in.AIProbes)
+	}
+	if len(in.PlatformRegions) > 0 {
+		cp.PlatformRegions = make([]PlatformRegionItem, len(in.PlatformRegions))
+		copy(cp.PlatformRegions, in.PlatformRegions)
 	}
 	return &cp
 }

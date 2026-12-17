@@ -300,12 +300,49 @@ probe_one() {
   printf '%s|%s|%s|%s\n' "$STATUS" "$HTTP_CODE" "$LAT_MS" "$DETAIL" >"$out_file"
 }
 
+probe_region_google() {
+  CC="$(curl -fsSL --max-time 5 --connect-timeout 4 -A "Mozilla/5.0" "https://www.youtube.com/premium" 2>/dev/null \
+    | grep -oE '"INNERTUBE_CONTEXT_GL":"[A-Z]{2}"' | head -n 1 | sed -e 's/.*"INNERTUBE_CONTEXT_GL":"\([A-Z][A-Z]\)".*/\1/')"
+  printf '%s\n' "${CC:-}" >"$TMP/reg_google.out"
+}
+
+probe_region_apple() {
+  CC="$(curl -fsSL --max-time 5 --connect-timeout 4 "https://gspe1-ssl.ls.apple.com/pep/gcc" 2>/dev/null \
+    | tr -d '\r\n ' | grep -oE '^[A-Z]{2}$' | head -n 1)"
+  printf '%s\n' "${CC:-}" >"$TMP/reg_apple.out"
+}
+
+probe_region_cf() {
+  CC="$(curl -fsSL --max-time 5 --connect-timeout 4 "https://www.cloudflare.com/cdn-cgi/trace" 2>/dev/null \
+    | awk -F'=' '$1=="loc"{print $2; exit}' | tr -d '\r\n ' | grep -oE '^[A-Z]{2}$' | head -n 1)"
+  printf '%s\n' "${CC:-}" >"$TMP/reg_cf.out"
+}
+
 probe_one anthropic   anthropic   GET  "https://api.anthropic.com/v1/models" &
 probe_one openai      openai      GET  "https://api.openai.com/v1/models" &
 probe_one openai_auth openai_auth GET  "https://auth.openai.com/.well-known/openid-configuration" &
 probe_one gemini      gemini      GET  "https://generativelanguage.googleapis.com/v1beta/models?key=invalid" &
 probe_one cloudcode   cloudcode   POST "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist" &
+probe_region_google &
+probe_region_apple &
+probe_region_cf &
 wait
+
+read_region() {
+  tr -d '\r\n ' <"$TMP/$1.out" 2>/dev/null || true
+}
+
+REG_GOOGLE="$(read_region reg_google)"
+REG_APPLE="$(read_region reg_apple)"
+REG_CF="$(read_region reg_cf)"
+
+region_json() {
+  if [ -n "$2" ]; then
+    printf '{"id":"%s","country":"%s","status":"ok"}' "$1" "$(json_escape "$2")"
+  else
+    printf '{"id":"%s","status":"unavailable"}' "$1"
+  fi
+}
 
 read_field() {
   awk -F'|' -v idx="$2" '{print $idx; exit}' "$TMP/$1.out" 2>/dev/null
@@ -343,7 +380,7 @@ probe_json() {
     "$1" "${2:-unknown}" "$(int_val "${3:-0}")" "$(int_val "${4:-0}")" "$(json_escape "${5:-}")"
 }
 
-PAYLOAD="$(printf '{"source":"script","os":"%s","proxy":{"mode":"%s","system_host":"%s","pac_host":"%s","tun_active":%s,"fake_ip_dns":%s,"env_proxy":"%s","no_proxy_set":%s,"cli_mismatch":%s},"ai_probes":[%s,%s,%s,%s,%s,%s]}' \
+PAYLOAD="$(printf '{"source":"script","os":"%s","proxy":{"mode":"%s","system_host":"%s","pac_host":"%s","tun_active":%s,"fake_ip_dns":%s,"env_proxy":"%s","no_proxy_set":%s,"cli_mismatch":%s},"ai_probes":[%s,%s,%s,%s,%s,%s],"platform_regions":[%s,%s,%s]}' \
   "$OS_NAME" \
   "$MODE" \
   "$(json_escape "$SYS_HOST")" \
@@ -359,6 +396,9 @@ PAYLOAD="$(printf '{"source":"script","os":"%s","proxy":{"mode":"%s","system_hos
   "$(probe_json claude_api "$ANT_S" "$ANT_C" "$ANT_L" "$ANT_D")" \
   "$(probe_json gpt_api "$OAI_S" "$OAI_C" "$OAI_L" "$OAI_D")" \
   "$(probe_json gemini_api "$GEM_S" "$GEM_C" "$GEM_L" "$GEM_D")" \
+  "$(region_json google "$REG_GOOGLE")" \
+  "$(region_json apple "$REG_APPLE")" \
+  "$(region_json cloudflare "$REG_CF")" \
 )"
 
 curl -sS --max-time 10 -X POST -H "Content-Type: application/json" --data "$PAYLOAD" "$BASE/c/$CODE"

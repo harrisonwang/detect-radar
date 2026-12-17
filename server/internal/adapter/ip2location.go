@@ -118,6 +118,9 @@ func (a *IP2LocationAdapter) transform(resp *ip2lResponse) *model.IPIntel {
 
 	intel.UsageTypeRaw = a.mapUsageTypeRaw(resp.UsageType, resp.NetSpeed)
 	intel.UsageType = a.mapUsageType(resp.UsageType)
+	if strings.EqualFold(strings.Split(strings.TrimSpace(resp.UsageType), "/")[0], "CDN") {
+		intel.IsCDN = true
+	}
 
 	if p.IsResidentialProxy {
 		intel.IsProxy = true

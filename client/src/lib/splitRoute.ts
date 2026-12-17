@@ -147,9 +147,18 @@ export const CATEGORY_ORDER: readonly SplitCategory[] = [
 const TARGET_CAT_MAP = new Map<SplitTargetId, SplitCategory>(SPLIT_TARGETS.map((t) => [t.id, t.category]));
 
 const PROBE_TIMEOUT_MS = 6000;
+const H3_FOLLOWUP_TIMEOUT_MS = 2500;
+const H3_FOLLOWUP_DELAY_MS = 220;
 const PROBE_CONCURRENCY = 8;
 const BASELINE_STORAGE_KEY = 'detectradar:split:baseline:v1';
 const LAST_STORAGE_KEY = 'detectradar:split:last:v1';
+
+export interface SplitH3BypassInfo {
+  h3Ip: string;
+  h3Country?: string;
+  tcpIp?: string;
+  tcpCountry?: string;
+}
 
 export interface SplitProbeResult {
   id: SplitTargetId;
@@ -157,6 +166,9 @@ export interface SplitProbeResult {
   ip?: string;
   country?: string;
   latencyMs?: number;
+  warp?: boolean;
+  http?: string;
+  h3Bypass?: SplitH3BypassInfo;
 }
 
 export type SplitResults = Partial<Record<SplitTargetId, SplitProbeResult>>;
@@ -176,6 +188,7 @@ export interface SplitLeaf {
   targetId?: SplitTargetId;
   category?: SplitCategory;
   latencyMs?: number;
+  h3Bypass?: SplitH3BypassInfo;
 }
 
 export interface SplitCategoryRow {
@@ -192,9 +205,11 @@ export interface SplitGroup {
   asn: string;
   isSelf: boolean;
   isIPv6: boolean;
+  isWarp: boolean;
   terminalJoined: boolean;
   avgLatencyMs?: number;
   leaves: SplitLeaf[];
+  bypassLeaves: SplitLeaf[];
   rows: SplitCategoryRow[];
 }
 
@@ -206,6 +221,7 @@ export interface SplitView {
   done: number;
   total: number;
   exitCount: number;
+  bypassCount: number;
 }
 
 export interface SplitTargetRecord {
@@ -256,7 +272,14 @@ function elapsedMs(t0: number): number {
   return Math.max(1, Math.round(performance.now() - t0));
 }
 
-function parseCfTrace(text: string): { ip: string; country: string } | null {
+interface CfTraceParsed {
+  ip: string;
+  country: string;
+  warp: boolean;
+  http: string;
+}
+
+function parseCfTrace(text: string): CfTraceParsed | null {
   const entries: Record<string, string> = {};
   for (const line of text.split('\n')) {
     const idx = line.indexOf('=');
@@ -265,15 +288,22 @@ function parseCfTrace(text: string): { ip: string; country: string } | null {
   const ip = extractFirstPublicIP(entries.ip);
   if (!ip) return null;
   const loc = (entries.loc ?? '').toUpperCase();
-  return { ip, country: /^[A-Z]{2}$/.test(loc) && loc !== 'XX' ? loc : '' };
+  const warpRaw = (entries.warp ?? '').toLowerCase();
+  const http = (entries.http ?? '').toLowerCase();
+  return {
+    ip,
+    country: /^[A-Z]{2}$/.test(loc) && loc !== 'XX' ? loc : '',
+    warp: warpRaw === 'on' || warpRaw === 'plus',
+    http,
+  };
 }
 
-async function fetchCfTraceUrl(url: string): Promise<{ ip: string; country: string } | null> {
+async function fetchCfTraceUrl(url: string, timeoutMs = PROBE_TIMEOUT_MS): Promise<CfTraceParsed | null> {
   const resp = await fetch(url, {
     cache: 'no-store',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
-    signal: timeoutSignal(PROBE_TIMEOUT_MS),
+    signal: timeoutSignal(timeoutMs),
   });
   if (!resp.ok) return null;
   return parseCfTrace(await resp.text());
@@ -319,22 +349,70 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
       trace = await fetchCfTraceUrl(target.fallbackUrl).catch(() => null);
     }
     if (!trace) return failed;
-    return { id: target.id, ok: true, ip: trace.ip, country: trace.country, latencyMs: elapsedMs(t0) };
+    return {
+      id: target.id,
+      ok: true,
+      ip: trace.ip,
+      country: trace.country,
+      latencyMs: elapsedMs(t0),
+      warp: trace.warp,
+      http: trace.http,
+    };
   } catch {
     return failed;
   }
 }
 
 export async function runSplitProbes(onResult: (result: SplitProbeResult) => void): Promise<void> {
+  const firstPass = new Map<SplitTargetId, SplitProbeResult>();
   let cursor = 0;
   const worker = async () => {
     while (cursor < SPLIT_TARGETS.length) {
       const target = SPLIT_TARGETS[cursor++];
-      onResult(await probeTarget(target));
+      const res = await probeTarget(target);
+      firstPass.set(target.id, res);
+      onResult(res);
     }
   };
   const count = Math.min(PROBE_CONCURRENCY, SPLIT_TARGETS.length);
   await Promise.all(Array.from({ length: count }, () => worker()));
+
+  const followupTargets = SPLIT_TARGETS.filter((t) => {
+    if (t.kind !== 'cftrace') return false;
+    const prev = firstPass.get(t.id);
+    return Boolean(prev?.ok && prev.ip && prev.http !== 'http/3');
+  });
+  if (followupTargets.length === 0) return;
+
+  await new Promise<void>((resolve) => setTimeout(resolve, H3_FOLLOWUP_DELAY_MS));
+
+  let fCursor = 0;
+  const followupWorker = async () => {
+    while (fCursor < followupTargets.length) {
+      const target = followupTargets[fCursor++];
+      const prev = firstPass.get(target.id);
+      if (!prev?.ok || !prev.ip) continue;
+      let trace = await fetchCfTraceUrl(target.url, H3_FOLLOWUP_TIMEOUT_MS).catch(() => null);
+      if (!trace && target.fallbackUrl) {
+        trace = await fetchCfTraceUrl(target.fallbackUrl, H3_FOLLOWUP_TIMEOUT_MS).catch(() => null);
+      }
+      if (!trace || trace.http !== 'http/3') continue;
+      const tcpIp = canonicalIP(prev.ip);
+      const h3Ip = canonicalIP(trace.ip);
+      if (!tcpIp || !h3Ip || tcpIp === h3Ip) continue;
+      onResult({
+        ...prev,
+        h3Bypass: {
+          h3Ip,
+          h3Country: trace.country,
+          tcpIp,
+          tcpCountry: prev.country,
+        },
+      });
+    }
+  };
+  const fCount = Math.min(PROBE_CONCURRENCY, followupTargets.length);
+  await Promise.all(Array.from({ length: fCount }, () => followupWorker()));
 }
 
 function joinPlace(parts: string[]): string {
@@ -409,17 +487,24 @@ export function selectSplitExitsToResolve(
   const stats = new Map<string, { hasCountry: boolean; hits: number; order: number }>();
   let order = 0;
 
-  for (const r of Object.values(results)) {
-    if (!r?.ok || !r.ip) continue;
-    const key = canonicalIP(r.ip);
-    if (!key || key === selfKey || alreadyHandled.has(key) || !isPublicGlobalIP(key)) continue;
+  const recordCandidate = (rawIp: string | undefined, hasCountry: boolean) => {
+    if (!rawIp) return;
+    const key = canonicalIP(rawIp);
+    if (!key || key === selfKey || alreadyHandled.has(key) || !isPublicGlobalIP(key)) return;
     const existing = stats.get(key);
-    const hasCountry = Boolean(r.country);
     if (existing) {
       existing.hits += 1;
       if (hasCountry) existing.hasCountry = true;
     } else {
       stats.set(key, { hasCountry, hits: 1, order: order++ });
+    }
+  };
+
+  for (const r of Object.values(results)) {
+    if (!r?.ok) continue;
+    recordCandidate(r.ip, Boolean(r.country));
+    if (r.h3Bypass?.h3Ip) {
+      recordCandidate(r.h3Bypass.h3Ip, Boolean(r.h3Bypass.h3Country));
     }
   }
 
@@ -461,8 +546,10 @@ export function buildSplitView(opts: {
     asn: '',
     isSelf: Boolean(selfKey) && key === selfKey,
     isIPv6: isIPv6Address(key),
+    isWarp: false,
     terminalJoined: false,
     leaves: [],
+    bypassLeaves: [],
     rows: [],
   });
 
@@ -474,7 +561,81 @@ export function buildSplitView(opts: {
     groups.set(selfKey, g);
   }
 
+  const domesticIps = new Set<string>();
+  for (const target of SPLIT_TARGETS) {
+    if (target.category !== 'domestic') continue;
+    const dr = results[target.id];
+    if (dr?.ok && dr.ip) {
+      const k = canonicalIP(dr.ip);
+      if (k) domesticIps.add(k);
+    }
+  }
+
+  const ensureGroup = (key: string, countryCode = ''): SplitGroup => {
+    let g = groups.get(key);
+    if (!g) {
+      g = newGroup(key, countryCode);
+      groups.set(key, g);
+    } else if (!g.countryCode && countryCode) {
+      g.countryCode = countryCode;
+    }
+    return g;
+  };
+
+  const terminalKey = canonicalIP(terminal?.ip);
+
+  const resolveCountry = (ipKey: string, rawCountry?: string): string => {
+    const resolved = resolvedExits?.[ipKey];
+    if (resolved) {
+      const cc = normalizeGeoBucket({
+        country: resolved.country ?? '',
+        region: resolved.region ?? '',
+        country_name: resolved.country_name ?? '',
+        city: resolved.city ?? '',
+      });
+      if (cc) return cc;
+    }
+    if (ipKey === selfKey && selfExit?.countryCode) return selfExit.countryCode;
+    if (terminal && ipKey === terminalKey && terminal.country) {
+      const cc = terminal.country.trim().toUpperCase();
+      if (/^[A-Z]{2}$/.test(cc) && cc !== 'XX') return cc;
+    }
+    const raw = (rawCountry ?? '').trim().toUpperCase();
+    return /^[A-Z]{2}$/.test(raw) && raw !== 'XX' ? raw : '';
+  };
+
+  const resolveASN = (ipKey: string): string => {
+    const resolved = resolvedExits?.[ipKey];
+    if (resolved?.asn) return formatASN(resolved.asn);
+    if (ipKey === selfKey && selfExit?.asn) return formatASN(selfExit.asn);
+    if (terminal && ipKey === terminalKey && terminal.asn) return formatASN(terminal.asn);
+    return '';
+  };
+
+  const isDeterministicH3Bypass = (
+    tcpKey: string,
+    h3Key: string,
+    rawTcpCountry?: string,
+    rawH3Country?: string,
+  ): { confirmed: boolean; tcpCountry: string; h3Country: string } => {
+    const tcpCountry = resolveCountry(tcpKey, rawTcpCountry);
+    const h3Country = resolveCountry(h3Key, rawH3Country);
+    if (tcpCountry && h3Country && tcpCountry !== h3Country) {
+      return { confirmed: true, tcpCountry, h3Country };
+    }
+    if (domesticIps.has(h3Key) && !domesticIps.has(tcpKey)) {
+      return { confirmed: true, tcpCountry, h3Country };
+    }
+    const tcpASN = resolveASN(tcpKey);
+    const h3ASN = resolveASN(h3Key);
+    if (tcpASN && h3ASN && tcpASN !== h3ASN) {
+      return { confirmed: true, tcpCountry, h3Country };
+    }
+    return { confirmed: false, tcpCountry, h3Country };
+  };
+
   let done = selfKey ? 1 : 0;
+  const bypassTargetIds = new Set<SplitTargetId>();
 
   for (const target of SPLIT_TARGETS) {
     const leaf: SplitLeaf = {
@@ -496,18 +657,32 @@ export function buildSplitView(opts: {
     }
     leaf.latencyMs = r.latencyMs;
     const key = canonicalIP(r.ip);
-    let g = groups.get(key);
-    if (!g) {
-      g = newGroup(key, r.country ?? '');
-      groups.set(key, g);
-    } else if (!g.countryCode && r.country) {
-      g.countryCode = r.country;
-    }
+
+    const g = ensureGroup(key, r.country ?? '');
+    if (r.warp) g.isWarp = true;
     g.leaves.push(leaf);
+
+    if (r.h3Bypass?.h3Ip) {
+      const h3Key = canonicalIP(r.h3Bypass.h3Ip);
+      if (h3Key && h3Key !== key) {
+        const verdict = isDeterministicH3Bypass(key, h3Key, r.h3Bypass.tcpCountry || r.country, r.h3Bypass.h3Country);
+        if (verdict.confirmed) {
+          const h3Group = ensureGroup(h3Key, verdict.h3Country);
+          h3Group.bypassLeaves.push({
+            ...leaf,
+            h3Bypass: {
+              ...r.h3Bypass,
+              h3Country: verdict.h3Country || r.h3Bypass.h3Country,
+              tcpCountry: verdict.tcpCountry || r.h3Bypass.tcpCountry,
+            },
+          });
+          bypassTargetIds.add(target.id);
+        }
+      }
+    }
   }
 
   let terminalGroup: SplitGroup | null = null;
-  const terminalKey = canonicalIP(terminal?.ip);
   if (terminal && terminalKey) {
     const terminalLeaf: SplitLeaf = { key: 'terminal', label: s.terminalLeaf, kind: 'terminal' };
     const joined = groups.get(terminalKey);
@@ -570,7 +745,7 @@ export function buildSplitView(opts: {
     }
 
     g.rows = rows;
-    g.avgLatencyMs = medianLatency(g.leaves);
+    g.avgLatencyMs = medianLatency(g.leaves) ?? medianLatency(g.bypassLeaves);
   };
 
   const ordered = [...groups.values()];
@@ -605,7 +780,7 @@ export function buildSplitView(opts: {
   const total = SPLIT_TARGETS.length + (selfKey ? 1 : 0);
   const exitCount = ordered.length + (terminalGroup ? 1 : 0);
 
-  return { groups: ordered, terminalGroup, failed, pending, done, total, exitCount };
+  return { groups: ordered, terminalGroup, failed, pending, done, total, exitCount, bypassCount: bypassTargetIds.size };
 }
 
 export function buildSplitSnapshot(view: SplitView, time = Date.now()): SplitSnapshot {

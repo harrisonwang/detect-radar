@@ -97,10 +97,6 @@ cd server && cp configs/config.yaml.example configs/config.yaml && make run
 cd client && npm install && npm run dev
 ```
 
-## Community & Acknowledgements
-
-Special thanks to the [LINUX DO](https://linux.do/) community for feedback, testing, and discussions.
-
 ## License
 
 [MIT](LICENSE)

@@ -69,9 +69,10 @@ var originDomesticParent = map[string]string{
 }
 
 var anycastCloudProviders = map[string]struct{}{
-	"cloudflare": {},
-	"fastly":     {},
-	"bunny":      {},
+	"cloudflare":      {},
+	"cloudflare_warp": {},
+	"fastly":          {},
+	"bunny":           {},
 }
 
 var anycastASNs = map[uint64]struct{}{

@@ -63,8 +63,23 @@ func applyHostingResult(intel *model.IPIntel, result *HostingResult) bool {
 		}
 	}
 
-	if result.IsHosting {
+	if result.IsRelay {
+		intel.IsRelay = true
+		if result.RelayProvider != "" {
+			intel.RelayProvider = result.RelayProvider
+		}
+		if intel.IsICloudPrivateRelay() {
+			intel.IsHosting = false
+			intel.UsageTypeRaw = "relay"
+		}
+	} else if result.IsHosting {
 		intel.IsHosting = true
+		if result.IsWARP {
+			intel.IsWARP = true
+		}
+		if result.IsCDN {
+			intel.IsCDN = true
+		}
 	} else if result.IsResidential {
 		if result.IsMobile {
 			intel.UsageTypeRaw = "mobile"
@@ -155,8 +170,35 @@ func (s *IPIntelService) merge(local, remote *model.IPIntel) *model.IPIntel {
 		remote.Org = local.Org
 	}
 
-	if local.IsHosting && !remote.IsHosting {
+	if local.IsRelay && !remote.IsRelay {
+		remote.IsRelay = true
+	}
+	if local.RelayProvider != "" && remote.RelayProvider == "" {
+		remote.RelayProvider = local.RelayProvider
+	}
+	if remote.IsICloudPrivateRelay() {
+		remote.IsHosting = false
+		remote.UsageTypeRaw = "relay"
+		if !remote.IsVPN && !remote.IsProxy && !remote.IsTor && !remote.IsResidentialProxy {
+			remote.IsAnonymous = false
+		}
+	} else if local.IsHosting && !remote.IsHosting {
 		remote.IsHosting = true
+	}
+	if local.IsWARP && !remote.IsWARP {
+		remote.IsWARP = true
+	}
+	if local.IsCDN && !remote.IsCDN {
+		remote.IsCDN = true
+	}
+	if remote.ASNType == "" && local.ASNType != "" {
+		remote.ASNType = local.ASNType
+	}
+	if remote.CompanyType == "" && local.CompanyType != "" {
+		remote.CompanyType = local.CompanyType
+	}
+	if remote.ISPClass == "" && local.ISPClass != "" {
+		remote.ISPClass = local.ISPClass
 	}
 	if local.IsResidentialProxy && !remote.IsResidentialProxy {
 		remote.IsResidentialProxy = true

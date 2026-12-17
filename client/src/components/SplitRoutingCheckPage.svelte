@@ -36,6 +36,7 @@
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
   import SplitRouteStage from './report/SplitRouteStage.svelte';
+  import TerminalCompareAnchor from './report/TerminalCompareAnchor.svelte';
 
   interface Props {
     locale?: Locale;
@@ -45,7 +46,6 @@
   let m = $derived(getMessages(locale));
   let s = $derived(m.split);
   let p = $derived(s.page);
-  let tcCopy = $derived(m.home.identity.terminalCompare);
 
   let ready = $state(false);
   let status = $state<SplitStatus>('idle');
@@ -63,8 +63,6 @@
   let currentSnap = $state<SplitSnapshot | null>(null);
 
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
-  let cmdPopoverOpen = $state(false);
-  let compareAnchorEl = $state<HTMLDivElement | null>(null);
 
   function showToast(msg: string, tone: 'ok' | 'error' = 'ok') {
     toast?.show(msg, tone);
@@ -74,15 +72,6 @@
     page: 'split',
     getLocale: () => locale,
     onFeedback: showToast,
-    onStarted: () => {
-      cmdPopoverOpen = true;
-    },
-    onCompleted: () => {
-      cmdPopoverOpen = false;
-    },
-    onReset: () => {
-      cmdPopoverOpen = false;
-    },
   });
 
   const share = createShareController({
@@ -130,6 +119,7 @@
     if (status === 'running') return p.testingTitle(view.done, view.total);
     if (status === 'idle') return p.waitingTitle;
     if (view.exitCount === 0) return p.allFailedTitle;
+    if (view.bypassCount > 0) return p.bypassExitsTitle(view.exitCount, view.bypassCount);
     if (view.exitCount === 1) return p.singleExitTitle;
     return p.splitExitsTitle(view.exitCount);
   });
@@ -145,9 +135,11 @@
       ? 'var(--warn)'
       : status === 'idle' || view.exitCount === 0
         ? 'var(--unknown)'
-        : baselineDiff && baselineDiff.changes.length > 0
-          ? 'var(--warn)'
-          : 'var(--sig)',
+        : view.bypassCount > 0
+          ? 'var(--leak)'
+          : baselineDiff && baselineDiff.changes.length > 0
+            ? 'var(--warn)'
+            : 'var(--sig)',
   );
 
   let statusSoft = $derived(
@@ -155,9 +147,11 @@
       ? 'var(--warn-soft)'
       : status === 'idle' || view.exitCount === 0
         ? 'var(--unknown-soft)'
-        : baselineDiff && baselineDiff.changes.length > 0
-          ? 'var(--warn-soft)'
-          : 'var(--sig-soft)',
+        : view.bypassCount > 0
+          ? 'var(--leak-soft)'
+          : baselineDiff && baselineDiff.changes.length > 0
+            ? 'var(--warn-soft)'
+            : 'var(--sig-soft)',
   );
 
   function formatDriftShort(c: SplitDrift): string {
@@ -210,12 +204,6 @@
     baseline = null;
     trackEvent('split-baseline-clear', { page: 'split' });
     showToast(p.baselineCleared);
-  }
-
-  function formatCountdown(sec: number): string {
-    const mins = Math.floor(sec / 60);
-    const rem = sec % 60;
-    return `${mins}:${rem.toString().padStart(2, '0')}`;
   }
 
   function clearEarlyResolveTimer() {
@@ -393,12 +381,18 @@
     baseline = loadSplitBaseline();
     previousSnap = loadSplitLast();
     ready = true;
-    if (isAutomatedCrawler()) return;
-    void run('auto');
-    const queryCompareCode = consumeQueryCompareCode();
-    if (queryCompareCode) {
-      void compare.hydrate(queryCompareCode);
+    const handleVisibility = () => compare.onVisibilityChange();
+    document.addEventListener('visibilitychange', handleVisibility);
+    if (!isAutomatedCrawler()) {
+      void run('auto');
+      const queryCompareCode = consumeQueryCompareCode();
+      if (queryCompareCode) {
+        void compare.hydrate(queryCompareCode);
+      }
     }
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   });
 
   onDestroy(() => {
@@ -409,17 +403,7 @@
 </script>
 
 <svelte:window
-  onclick={(e) => {
-    const target = e.target as Node;
-    if (cmdPopoverOpen && compareAnchorEl && !compareAnchorEl.contains(target)) {
-      cmdPopoverOpen = false;
-    }
-  }}
   onkeydown={(e) => {
-    if (e.key === 'Escape' && cmdPopoverOpen) {
-      cmdPopoverOpen = false;
-      return;
-    }
     if (
       (e.key === 'r' || e.key === 'R') &&
       !e.metaKey &&
@@ -503,144 +487,22 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <div class="tc-anchor" bind:this={compareAnchorEl}>
-            {#if compare.status === 'creating'}
-              <div class="tc-charm is-listening" role="status" aria-live="polite">
-                <span class="tc-sonar-dot" aria-hidden="true"></span>
-                <span>{tcCopy.creating}</span>
-              </div>
-            {:else if compare.status === 'waiting'}
-              <div class="tc-listening-group" role="status" aria-live="polite">
-                <button
-                  type="button"
-                  class="tc-listening-trigger"
-                  aria-expanded={cmdPopoverOpen}
-                  onclick={(e) => {
-                    e.stopPropagation();
-                    cmdPopoverOpen = !cmdPopoverOpen;
-                  }}
-                >
-                  <span class="tc-sonar-dot" aria-hidden="true"></span>
-                  <span class="hidden sm:inline">
-                    {compare.autoCopied ? tcCopy.listeningCopied : tcCopy.listeningManual}
-                  </span>
-                  <span class="sm:hidden">
-                    {compare.autoCopied ? tcCopy.listeningCopiedCompact : tcCopy.listeningManualCompact}
-                  </span>
-                  {#if compare.remainingSec > 0}
-                    <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(compare.remainingSec)}</span>
-                  {/if}
-                  <Icon
-                    name="chevron-down"
-                    class="text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="tc-listening-close"
-                  aria-label={tcCopy.close}
-                  onclick={() => compare.reset()}
-                >
-                  <Icon name="xmark" class="text-[11px]" />
-                </button>
-              </div>
-            {:else if compare.status === 'completed' && completedTerminal}
-              <div class="tc-listening-group">
-                <span class="tc-listening-trigger cursor-default">
-                  <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-                  <span>{s.terminalLeaf}</span>
-                </span>
-                <button
-                  type="button"
-                  class="tc-listening-close"
-                  aria-label={tcCopy.close}
-                  onclick={() => compare.reset()}
-                >
-                  <Icon name="xmark" class="text-[11px]" />
-                </button>
-              </div>
-            {:else}
-              <button
-                type="button"
-                class="tc-charm"
-                title={tcCopy.triggerTooltip}
-                onclick={() => compare.start()}
-              >
-                <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-                <span class="hidden sm:inline">{tcCopy.trigger}</span>
-                <span class="sm:hidden">{tcCopy.triggerCompact}</span>
-              </button>
-            {/if}
-
-            {#if compare.status === 'waiting' && cmdPopoverOpen && compare.command}
-              <div class="tc-cmd-popover" role="dialog" aria-label={tcCopy.trigger}>
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div
-                    class="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950/80 p-0.5 shrink-0"
-                    role="group"
-                    aria-label={tcCopy.modeSwitchAria}
-                  >
-                    {#each ([['basic', tcCopy.modeBasic], ['ai', tcCopy.modeAI]] as const) as [key, label]}
-                      <button
-                        type="button"
-                        onclick={(e) => {
-                          e.stopPropagation();
-                          void compare.changeMode(key);
-                        }}
-                        class="px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer {compare.cmdMode === key
-                          ? 'bg-slate-800 text-white'
-                          : 'text-(--slate-500) hover:text-slate-200'}"
-                      >{label}</button>
-                    {/each}
-                  </div>
-                  <div
-                    class="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950/80 p-0.5 shrink-0"
-                    role="group"
-                    aria-label={tcCopy.osSwitchAria}
-                  >
-                    {#each ([['unix', tcCopy.osUnix], ['windows', tcCopy.osWindows]] as const) as [key, label]}
-                      <button
-                        type="button"
-                        onclick={(e) => {
-                          e.stopPropagation();
-                          void compare.changeOS(key);
-                        }}
-                        class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer {compare.cmdOS === key
-                          ? 'bg-slate-800 text-white'
-                          : 'text-(--slate-500) hover:text-slate-200'}"
-                      >{label}</button>
-                    {/each}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  class="tc-popover-cmd"
-                  onclick={() => compare.copyCommand()}
-                  title={tcCopy.copyCommand}
-                >
-                  <code>{compare.command}</code>
-                  <span class="tc-popover-copy">
-                    <Icon name={compare.autoCopied ? 'check' : 'copy'} class="text-[10px]" />
-                    <span>{compare.autoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
-                  </span>
-                </button>
-                <div class="tc-popover-foot">
-                  <span>{compare.autoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}</span>
-                  {#if compare.cmdMode === 'ai' && compare.scriptSourceUrl}
-                    <a
-                      href={compare.scriptSourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="tc-popover-link"
-                    >
-                      <span>{tcCopy.viewScript}</span>
-                      <Icon name="arrow-up-right-from-square" class="text-[9px]" />
-                    </a>
-                  {/if}
-                </div>
-              </div>
-            {/if}
-          </div>
+          <TerminalCompareAnchor
+            {locale}
+            status={compare.status === 'completed' && !completedTerminal ? 'idle' : compare.status}
+            command={compare.command}
+            autoCopied={compare.autoCopied}
+            remainingSec={compare.remainingSec}
+            cmdOS={compare.cmdOS}
+            cmdMode={compare.cmdMode}
+            scriptSourceUrl={compare.scriptSourceUrl}
+            completedLabel={s.terminalLeaf}
+            onStart={() => compare.start()}
+            onClose={() => compare.reset()}
+            onCopyCommand={() => compare.copyCommand()}
+            onChangeOS={(os) => void compare.changeOS(os)}
+            onChangeMode={(mode) => void compare.changeMode(mode)}
+          />
 
           <button
             type="button"

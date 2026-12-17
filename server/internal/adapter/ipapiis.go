@@ -150,17 +150,21 @@ func (a *IPAPIISAdapter) transform(resp *ipapisResponse) *model.IPIntel {
 		if intel.Org == "" {
 			intel.Org = resp.ASN.Descr
 		}
+		intel.ASNType = resp.ASN.Type
 		intel.UsageTypeRaw = resp.ASN.Type
 		intel.UsageType = a.mapUsageType(resp.ASN.Type)
 	}
 
-	if resp.Company != nil && intel.Org == "" {
-		intel.Org = resp.Company.Name
-		if intel.UsageTypeRaw == "" {
-			intel.UsageTypeRaw = resp.Company.Type
-		}
-		if intel.UsageType == "" {
-			intel.UsageType = a.mapUsageType(resp.Company.Type)
+	if resp.Company != nil {
+		intel.CompanyType = resp.Company.Type
+		if intel.Org == "" {
+			intel.Org = resp.Company.Name
+			if intel.UsageTypeRaw == "" {
+				intel.UsageTypeRaw = resp.Company.Type
+			}
+			if intel.UsageType == "" {
+				intel.UsageType = a.mapUsageType(resp.Company.Type)
+			}
 		}
 	}
 

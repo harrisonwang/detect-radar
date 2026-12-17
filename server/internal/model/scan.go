@@ -164,6 +164,8 @@ type IdentityAnalysis struct {
 	IsProxy          bool     `json:"is_proxy"`
 	IsVPN            bool     `json:"is_vpn"`
 	IsTor            bool     `json:"is_tor"`
+	IsRelay          bool     `json:"is_relay,omitempty"`
+	RelayProvider    string   `json:"relay_provider,omitempty"`
 	IsHosting        bool     `json:"is_hosting"`
 	HumanRatio       *float64 `json:"human_ratio,omitempty"`
 

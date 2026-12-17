@@ -122,6 +122,7 @@ export const deCommon = {
       education: 'Bildung',
       government: 'Behörde',
       satellite: 'Satellit',
+      relay: 'Datenschutz-Relay',
       unknown: 'Unbekannt',
     },
     usageTypeNote: {
@@ -133,6 +134,7 @@ export const deCommon = {
       education: 'Universitäts- oder Forschungsnetz',
       government: 'Behördennetz',
       satellite: 'Satelliten-Internet (z. B. Starlink)',
+      relay: 'Offizieller Datenschutz-Relay-Exit (z. B. Apple iCloud Private Relay)',
       unknown: 'Netztyp konnte nicht bestimmt werden',
     },
     privacyFlags: {

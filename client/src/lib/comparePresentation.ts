@@ -1,4 +1,5 @@
 import { getLocaleConfig, getMessages, type Locale } from '../i18n';
+import { resolveUsageKind } from './dnsPresentation';
 import type { CompareEndpoint } from './types';
 
 export function formatCompareLocation(ep: CompareEndpoint | null | undefined, locale: Locale): string {
@@ -30,29 +31,7 @@ export function formatCompareOperator(ep: CompareEndpoint | null | undefined, lo
 
 export function formatCompareUsageType(ep: CompareEndpoint | null | undefined, locale: Locale): string {
   const common = getMessages(locale).common;
-  const u = common.usageType;
-  if (!ep) return u.unknown;
+  if (!ep) return common.usageType.unknown;
   if (ep.usage_type === 'private') return common.privateShort;
-  if (ep.is_hosting || ep.usage_type === 'hosting' || ep.usage_type_raw === 'hosting' || ep.usage_type_raw === 'datacenter') {
-    return u.datacenter;
-  }
-  switch (ep.usage_type_raw) {
-    case 'residential':
-      return u.residential;
-    case 'mobile':
-      return u.mobile;
-    case 'business':
-      return u.business;
-    case 'education':
-      return u.education;
-    case 'government':
-      return u.government;
-    case 'satellite':
-      return u.satellite;
-    case 'isp':
-      return ep.is_mobile ? u.mobile : u.isp;
-  }
-  if (ep.is_mobile) return u.mobile;
-  if (ep.usage_type === 'isp') return u.isp;
-  return u.unknown;
+  return common.usageType[resolveUsageKind(ep)];
 }

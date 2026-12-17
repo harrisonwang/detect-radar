@@ -282,6 +282,7 @@
     const connHint = blips.find((b) => b.id.startsWith('conn_'));
     const hasBroadcastHint = blips.some((b) => b.id === 'broadcast_ip');
     const hasDcHint = blips.some((b) => b.id === 'datacenter' && b.ring === 'outer_hint');
+    const hasRelayHint = blips.some((b) => b.id === 'icloud_relay' && b.ring === 'outer_hint');
     const hasExitUnknown = blips.some((b) => b.id === 'exit_unknown');
     const origin = report.identity.ipOrigin;
     const originRegName = origin?.registry_country ? countryName(origin.registry_country, locale) : '';
@@ -290,7 +291,9 @@
     if (gr.grade === 'SS') {
       rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.exitSS(exitLabel) });
     } else if (report.scenario === 'daily') {
-      if (hasDcHint) {
+      if (hasRelayHint) {
+        rows.push({ icon: 'circle-info', color: 'var(--info)', text: cc.exitDailyRelay });
+      } else if (hasDcHint) {
         rows.push({ icon: 'circle-info', color: 'var(--info)', text: cc.exitDailyDatacenter });
       } else if (report.identity.ipType === 'unknown') {
         rows.push({ icon: 'circle-info', color: 'var(--unknown)', text: cc.exitDailyUnknown });

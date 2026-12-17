@@ -43,6 +43,12 @@ var diagnosisRules = []diagnosisRule{
 		}
 		return ""
 	}},
+	{"IP_ICLOUD_RELAY", "warning", func(a model.ScanAnalysis, intel *model.IPIntel) string {
+		if isICloudPrivateRelay(a, intel) {
+			return "当前浏览器经 Apple iCloud 专用代理中转，其他浏览器与终端出口可能不同"
+		}
+		return ""
+	}},
 	{"IP_GRAY", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
 		if a.Identity.Verdict == "gray_unknown" {
 			return "出口 IP 类型未知，无法高置信归类"
@@ -179,7 +185,13 @@ func gradeForScenario(a model.ScanAnalysis, intel *model.IPIntel, rawScenario st
 
 	// 1. Exit & Link (BL)
 	if !coreExitFailed {
-		if a.Identity.Verdict == "datacenter_fail" {
+		if isICloudPrivateRelay(a, intel) {
+			if isDaily {
+				outerHint++
+			} else {
+				middleYellow++
+			}
+		} else if a.Identity.Verdict == "datacenter_fail" {
 			if isDaily {
 				outerHint++
 			} else {
@@ -287,11 +299,18 @@ func gradeForScenario(a model.ScanAnalysis, intel *model.IPIntel, rawScenario st
 
 func isRelaxedInDaily(code string) bool {
 	switch code {
-	case "TZ_MISMATCH", "LANG_MISMATCH", "IP_DATACENTER", "IP_GRAY", "IP_LOW_HUMAN_ASN", "FP_HOOKED":
+	case "TZ_MISMATCH", "LANG_MISMATCH", "IP_DATACENTER", "IP_ICLOUD_RELAY", "IP_GRAY", "IP_LOW_HUMAN_ASN", "FP_HOOKED":
 		return true
 	default:
 		return false
 	}
+}
+
+func isICloudPrivateRelay(a model.ScanAnalysis, intel *model.IPIntel) bool {
+	if strings.EqualFold(strings.TrimSpace(a.Identity.RelayProvider), "icloud_private_relay") {
+		return true
+	}
+	return intel != nil && intel.IsICloudPrivateRelay()
 }
 
 func hasProxyIntel(a model.ScanAnalysis, intel *model.IPIntel) bool {
@@ -400,6 +419,8 @@ func FormatIPTypeLabel(ipType, lang string) string {
 		return i18n.T(lang, "ip_type.government")
 	case "satellite":
 		return i18n.T(lang, "ip_type.satellite")
+	case "relay":
+		return i18n.T(lang, "ip_type.relay")
 	default:
 		return i18n.T(lang, "ip_type.unknown")
 	}

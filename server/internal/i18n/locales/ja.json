@@ -48,11 +48,13 @@
   "ip_type.education": "教育機関",
   "ip_type.government": "政府機関",
   "ip_type.satellite": "衛星回線",
+  "ip_type.relay": "プライバシーリレー",
   "ip_type.unknown": "不明",
 
   "ip_tag.residential_proxy": "[住宅プロキシ]",
   "ip_tag.proxy": "[プロキシ]",
   "ip_tag.relay": "[リレー]",
+  "ip_tag.icloud_relay": "[iCloud プライベートリレー]",
 
   "conn.suspected_vpn": "VPN の疑い",
   "conn.server_ceiling": "サーバーMTU上限",
@@ -156,5 +158,9 @@
   "compare.proxy_mode.env_proxy": "環境変数プロキシ",
   "compare.proxy_mode.direct": "直接続",
   "compare.proxy_mode.unknown": "不明",
-  "compare.https_proxy_unset": "HTTPS_PROXY 未設定"
+  "compare.https_proxy_unset": "HTTPS_PROXY 未設定",
+  "compare.section_regions": "プラットフォーム地域判定（地域確認のみ）:",
+  "compare.region.mismatch": "[!] 出口と不一致",
+  "compare.region.unavailable": "取得不可",
+  "compare.region.google_hint": "ヒント: Google はこの出口を {cc} として判定しており、検索リダイレクトや Gemini / YouTube の地域制限が起きる場合があります。Google 公式の IP 位置情報報告フォームで修正申請するか、別ノードをお試しください。"
 }

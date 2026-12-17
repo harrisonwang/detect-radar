@@ -167,6 +167,15 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 					dirty = true
 				}
 			}
+			prevRelay, prevHosting, prevRaw := cp.IsRelay, cp.IsHosting, cp.UsageTypeRaw
+			prevWARP, prevCDN, prevISPClass := cp.IsWARP, cp.IsCDN, cp.ISPClass
+			prevASNType, prevCompanyType := cp.ASNType, cp.CompanyType
+			PopulateExitTraits(cp)
+			if cp.IsRelay != prevRelay || cp.IsHosting != prevHosting || cp.UsageTypeRaw != prevRaw ||
+				cp.IsWARP != prevWARP || cp.IsCDN != prevCDN || cp.ISPClass != prevISPClass ||
+				cp.ASNType != prevASNType || cp.CompanyType != prevCompanyType {
+				dirty = true
+			}
 			if dirty {
 				s.setCache(ctx, ip, cp, fromDeep)
 			}
@@ -350,7 +359,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		radarPrefetchCh  chan *float64
 	)
 	if opts.RadarMode == RadarDefault && s.radarService != nil && s.radarService.IsEnabled() {
-		if formattedASN := formatDisplayASN(intel.ASN); formattedASN != "" && allowL3 && (shouldDeepScan || intel.InferUsageType() == "unknown") {
+		if formattedASN := formatDisplayASN(intel.ASN); formattedASN != "" && allowL3 && (shouldDeepScan || (intel.InferUsageType() == "unknown" && !intel.IsICloudPrivateRelay())) {
 			radarPrefetchASN = formattedASN
 			radarPrefetchCh = make(chan *float64, 1)
 			go func(asn string) {
@@ -380,7 +389,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	intel.FetchedAt = s.now()
 	intel.UsageType = intel.InferUsageType()
 
-	if allowL3 && !l3QuotaBlocked && intel.UsageType == "unknown" && s.registry.RemoteCount() > 1 {
+	if allowL3 && !l3QuotaBlocked && intel.UsageType == "unknown" && !intel.IsICloudPrivateRelay() && s.registry.RemoteCount() > 1 {
 		secondIntel, blocked := s.lookupRemoteExcluding(ctx, ip, intel.Source)
 		if blocked {
 			l3QuotaBlocked = true
@@ -434,6 +443,8 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 			cnGeoApplied:     cnGeo != nil,
 		})
 	}
+
+	PopulateExitTraits(intel)
 
 	if s.cache != nil {
 		writeDeep := shouldDeepScan && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)

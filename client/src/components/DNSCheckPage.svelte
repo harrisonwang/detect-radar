@@ -77,6 +77,17 @@
       count: p.regions.reduce((sum, r) => sum + r.samples.length, 0),
     })),
   );
+  let ecsLeakSubnet = $derived.by(() => {
+    const reason = current?.verdict?.reason;
+    if (verdictState !== 'suspected' || (reason !== 'ecs-cross-region-isp' && reason !== 'ecs-proxy-isp-bypass')) {
+      return '';
+    }
+    for (const p of providers) {
+      const hit = p.ecsList.find((e) => e.suspect);
+      if (hit) return hit.subnet;
+    }
+    return '';
+  });
 
   onMount(() => {
     if (isAutomatedCrawler()) {
@@ -150,6 +161,7 @@
             suspect: p.suspect,
           })),
           resolverCount: item.resolvers.length,
+          ecsLeakSubnet,
           locale,
         });
       },
@@ -255,6 +267,7 @@
           {busy}
           {liveProgress}
           hasResult={true}
+          {ecsLeakSubnet}
         />
         {#if busy}
           <div class="progress-track" role="progressbar" aria-label={m.dns.page.retestProgressAria}><span></span></div>
@@ -273,20 +286,38 @@
             <ul class="network-list" aria-label={m.dns.page.networkListAria}>
               {#each providers as provider (provider.key)}
                 <li class="network-row" class:suspect-network={provider.suspect}>
-                  <div class="network-identity">
-                    {#if provider.suspect}
-                      <span class="suspect-dot" aria-hidden="true"></span><span class="sr-only">{statusMap.suspected.title}</span>
-                    {/if}
-                    <span class="network-name">{provider.name}</span>
-                    <span class="region">{joinList(provider.regions.map((region) => dnsRegion(region.country, locale)), locale)}</span>
+                  <div class="network-row-main">
+                    <div class="network-identity">
+                      {#if provider.suspect}
+                        <span class="suspect-dot" aria-hidden="true"></span><span class="sr-only">{statusMap.suspected.title}</span>
+                      {/if}
+                      <span class="network-name">{provider.name}</span>
+                      <span class="region">{joinList(provider.regions.map((region) => dnsRegion(region.country, locale)), locale)}</span>
+                    </div>
+                    <div class="network-tags">
+                      {#if provider.type === 'public'}
+                        <span class="badge">{m.dns.page.tagPublic}</span>
+                      {:else if provider.type === 'access'}
+                        <span class="badge">{m.dns.page.tagAccess}</span>
+                      {/if}
+                    </div>
                   </div>
-                  <div class="network-tags">
-                    {#if provider.type === 'public'}
-                      <span class="badge">{m.dns.page.tagPublic}</span>
-                    {:else if provider.type === 'access'}
-                      <span class="badge">{m.dns.page.tagAccess}</span>
-                    {/if}
-                  </div>
+                  {#if provider.ecsList.length > 0}
+                    <div class="ecs-list">
+                      {#each provider.ecsList as ecs (ecs.subnet)}
+                        {@const ecsPlace = [dnsProvider(ecs.isp ?? ''), ecs.country ? dnsRegion(ecs.country, locale) : ''].filter(Boolean).join(' · ')}
+                        <div class="ecs-subrow" class:is-suspect={ecs.suspect}>
+                          <span class="ecs-arrow" aria-hidden="true">↳</span>
+                          <span class="ecs-label">{m.dns.page.ecsSubnetLabel}</span>
+                          {#if ecsPlace}<span class="ecs-place">{ecsPlace}</span>{/if}
+                          <span class="ecs-cidr font-mono">{ecs.subnet}</span>
+                          {#if ecs.suspect}
+                            <span class="badge ecs-leak">{m.dns.page.ecsMismatchTag}</span>
+                          {/if}
+                        </div>
+                      {/each}
+                    </div>
+                  {/if}
                 </li>
               {/each}
             </ul>
@@ -316,10 +347,13 @@
                           <ul class="resolver-addresses">
                             {#each region.samples as resolver (resolver.ip)}
                               <li class="resolver-address">
-                                {#if current.verdict?.suspect_ips?.includes(resolver.ip)}
+                                {#if current.verdict?.suspect_ips?.includes(resolver.ip) || resolver.ecs?.suspect}
                                   <span class="suspect-dot" aria-hidden="true"></span><span class="sr-only">{statusMap.suspected.title}</span>
                                 {/if}
                                 <span class="ip-address">{resolver.ip}</span>
+                                {#if resolver.ecs?.subnet}
+                                  <span class="badge" class:ecs-leak={resolver.ecs.suspect}>{m.dns.page.ecsDetailTag(resolver.ecs.subnet)}</span>
+                                {/if}
                                 {#if !error && comparison?.addedIPs.has(resolver.ip)}<span class="badge new">{m.common.added}</span>{/if}
                               </li>
                             {/each}
@@ -544,9 +578,20 @@
   .network-tags { flex: none; }
   .exit-meta { color: var(--slate-400); font-size: 0.75rem; }
   .network-list { margin-top: 0.2rem; }
-  .network-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0; }
+  .network-row { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.5rem 0; }
+  .network-row-main { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; width: 100%; }
   .network-row + .network-row { border-top: 1px solid var(--line); }
   .network-row:last-child { padding-bottom: 0; }
+  .ecs-list { display: flex; flex-direction: column; gap: 0.25rem; padding-inline-start: 0.75rem; }
+  .ecs-subrow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.45rem;
+    font-size: 0.75rem; color: var(--slate-400); line-height: 1.45;
+  }
+  .ecs-subrow.is-suspect { color: var(--slate-200); }
+  .ecs-subrow.is-suspect .ecs-arrow,
+  .ecs-subrow.is-suspect .ecs-place { color: var(--leak); font-weight: 500; }
+  .ecs-cidr { font-size: 0.7rem; color: var(--slate-400); }
+  .badge.ecs-leak { color: var(--leak); background: var(--leak-soft); border-color: transparent; }
   .suspect-network .network-name { color: var(--leak); }
   .suspect-dot { flex: none; display: inline-block; width: 0.33rem; height: 0.33rem; border-radius: 50%; background: var(--leak); }
   .network-identity .suspect-dot { align-self: center; }

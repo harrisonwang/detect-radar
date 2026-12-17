@@ -32,7 +32,7 @@ func main() {
 	}
 
 	dbPath := flag.String("db", "cloud-ip.db", "SQLite 数据库路径（不存在则自动创建）")
-	providers := flag.String("providers", "all", "要爬取的云厂商，逗号分隔，或 all。发官方文件的：aws,gcp,azure,cloudflare,oracle,digitalocean,linode,vultr,fastly,bunny,zscaler；走 ASN 的："+strings.Join(asnNames, ",")+"；启发式兜底层：hosting")
+	providers := flag.String("providers", "all", "要爬取的云厂商，逗号分隔，或 all。发官方文件的：aws,gcp,azure,cloudflare,cloudflare_warp,oracle,digitalocean,linode,vultr,fastly,bunny,zscaler,icloud_private_relay；走 ASN 的："+strings.Join(asnNames, ",")+"；启发式兜底层：hosting")
 	dryRun := flag.Bool("dry-run", false, "仅抓取并打印样例，不写数据库")
 	showVersion := flag.Bool("version", false, "打印版本后退出")
 	flag.Parse()
@@ -43,20 +43,22 @@ func main() {
 	}
 
 	crawlers := map[string]crawler.Crawler{
-		"aws":          &crawler.AWSCrawler{},
-		"gcp":          &crawler.GCPCrawler{},
-		"azure":        &crawler.AzureCrawler{},
-		"cloudflare":   &crawler.CloudflareCrawler{},
-		"oracle":       &crawler.OracleCrawler{},
-		"digitalocean": &crawler.DigitalOceanCrawler{},
-		"linode":       &crawler.LinodeCrawler{},
-		"vultr":        &crawler.VultrCrawler{},
-		"fastly":       &crawler.FastlyCrawler{},
-		"bunny":        &crawler.BunnyCrawler{},
-		"zscaler":      &crawler.ZscalerCrawler{},
+		"aws":                  &crawler.AWSCrawler{},
+		"gcp":                  &crawler.GCPCrawler{},
+		"azure":                &crawler.AzureCrawler{},
+		"cloudflare":           &crawler.CloudflareCrawler{},
+		"cloudflare_warp":      &crawler.CloudflareWARPCrawler{},
+		"oracle":               &crawler.OracleCrawler{},
+		"digitalocean":         &crawler.DigitalOceanCrawler{},
+		"linode":               &crawler.LinodeCrawler{},
+		"vultr":                &crawler.VultrCrawler{},
+		"fastly":               &crawler.FastlyCrawler{},
+		"bunny":                &crawler.BunnyCrawler{},
+		"zscaler":              &crawler.ZscalerCrawler{},
+		"icloud_private_relay": &crawler.ApplePrivateRelayCrawler{},
 	}
 
-	order := []string{"aws", "gcp", "azure", "cloudflare", "oracle", "digitalocean", "linode", "vultr", "fastly", "bunny", "zscaler"}
+	order := []string{"aws", "gcp", "azure", "cloudflare", "cloudflare_warp", "oracle", "digitalocean", "linode", "vultr", "fastly", "bunny", "zscaler", "icloud_private_relay"}
 
 	for _, c := range asnCrawlers {
 		crawlers[c.Name()] = c

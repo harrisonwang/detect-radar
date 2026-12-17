@@ -48,11 +48,13 @@
   "ip_type.education": "教育",
   "ip_type.government": "政府",
   "ip_type.satellite": "卫星",
+  "ip_type.relay": "隐私中继",
   "ip_type.unknown": "未知",
 
   "ip_tag.residential_proxy": "[住宅代理]",
   "ip_tag.proxy": "[代理]",
   "ip_tag.relay": "[中继]",
+  "ip_tag.icloud_relay": "[iCloud 专用代理]",
 
   "conn.suspected_vpn": "疑似 VPN",
   "conn.server_ceiling": "探测节点封顶",
@@ -156,5 +158,9 @@
   "compare.proxy_mode.env_proxy": "终端环境变量代理",
   "compare.proxy_mode.direct": "直连",
   "compare.proxy_mode.unknown": "未知",
-  "compare.https_proxy_unset": "HTTPS_PROXY 未设置"
+  "compare.https_proxy_unset": "HTTPS_PROXY 未设置",
+  "compare.section_regions": "平台地区认定（仅核对地区判断）:",
+  "compare.region.mismatch": "[!] 与出口不一致",
+  "compare.region.unavailable": "未测到",
+  "compare.region.google_hint": "提示: Google 将当前出口认定为 {cc}，可能触发搜索跳转或 Gemini / YouTube 地区限制。可通过 Google 官方 IP 地理位置反馈表申请更正，或更换节点。"
 }

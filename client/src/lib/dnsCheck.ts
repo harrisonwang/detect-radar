@@ -2,7 +2,7 @@ import { formatParen, getMessages, isChineseLocale, joinList, type Locale } from
 import { ApiError, assessDNSObservation, getBrowserExit } from './api';
 import { sampleDNSRound } from './collectors/leaks/dns';
 import { DNS_POLICY_VERSION, browserExit, dnsExitType, dnsProvider, dnsRegion } from './dnsPresentation';
-import type { DNSExit, DNSResolver, DNSVerdict } from './types';
+import type { DNSECSSubnet, DNSExit, DNSResolver, DNSVerdict } from './types';
 
 const DNS_ROUNDS = 3;
 
@@ -63,6 +63,24 @@ export async function withDNSAssessment(check: DNSCheck, locale?: Locale): Promi
   return { ...check, verdict: check.verdict ?? { state: 'unknown', reason: 'assessment-unavailable' } };
 }
 
+function mergeECS(incoming?: DNSECSSubnet, prev?: DNSECSSubnet): DNSECSSubnet | undefined {
+  if (!incoming?.subnet) return prev;
+  if (!prev?.subnet) return incoming;
+  if (incoming.subnet === prev.subnet) {
+    return {
+      subnet: incoming.subnet,
+      country: (incoming.country || prev.country || '').trim().toUpperCase() || undefined,
+      isp: dnsProvider(incoming.isp ?? '') || prev.isp || undefined,
+      asn: incoming.asn || prev.asn,
+      network_type: incoming.network_type ?? prev.network_type,
+      suspect: incoming.suspect || prev.suspect || undefined,
+    };
+  }
+  if (prev.suspect && !incoming.suspect) return prev;
+  if (!incoming.country && !incoming.isp && (prev.country || prev.isp)) return prev;
+  return incoming;
+}
+
 export async function measureDNS(
   onExit: (exit: DNSExit) => void,
   onProgress?: (progress: DNSProgress) => void,
@@ -100,7 +118,7 @@ export async function measureDNS(
     emit();
     const batch = await sampleDNSRound(locale);
     const seen = new Set<string>();
-    for (const { ip, country, isp, asn, network_type } of batch) {
+    for (const { ip, country, isp, asn, network_type, ecs } of batch) {
       if (!ip || seen.has(ip)) continue;
       seen.add(ip);
       const stored = resolvers.get(ip);
@@ -108,6 +126,7 @@ export async function measureDNS(
         ip, country: (country || stored?.country || '').trim().toUpperCase(),
         isp: dnsProvider(isp) || stored?.isp || '',
         asn: asn || stored?.asn, network_type: network_type ?? stored?.network_type,
+        ecs: mergeECS(ecs, stored?.ecs),
         rounds: (stored?.rounds ?? 0) + 1,
       });
     }
@@ -184,13 +203,28 @@ export function dnsProviderGroups(networks: Iterable<DNSNetwork>, locale: Locale
     if (regions) regions.push(network);
     else providers.set(network.providerKey, [network]);
   }
-  return [...providers].map(([key, regions]) => ({
-    key,
-    name: regions[0].name || unknownNetwork,
-    regions,
-    suspect: regions.some((region) => region.suspect),
-    type: regions.every((region) => region.type === regions[0].type) ? regions[0].type : undefined,
-  }));
+  return [...providers].map(([key, regions]) => {
+    const ecsBySubnet = new Map<string, DNSECSSubnet>();
+    for (const region of regions) {
+      for (const sample of region.samples) {
+        if (sample.ecs?.subnet) {
+          const prev = ecsBySubnet.get(sample.ecs.subnet);
+          if (!prev || (sample.ecs.suspect && !prev.suspect)) {
+            ecsBySubnet.set(sample.ecs.subnet, sample.ecs);
+          }
+        }
+      }
+    }
+    const ecsList = [...ecsBySubnet.values()].sort((a, b) => Number(Boolean(b.suspect)) - Number(Boolean(a.suspect)));
+    return {
+      key,
+      name: regions[0].name || unknownNetwork,
+      regions,
+      suspect: regions.some((region) => region.suspect) || Boolean(ecsList[0]?.suspect),
+      type: regions.every((region) => region.type === regions[0].type) ? regions[0].type : undefined,
+      ecsList,
+    };
+  });
 }
 
 function networkLabels(networks: DNSNetwork[], other: Set<string>, locale: Locale) {

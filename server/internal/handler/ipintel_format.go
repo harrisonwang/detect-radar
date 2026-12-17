@@ -261,7 +261,9 @@ func formatIntelTypeLine(intel *model.IPIntel, lang string) string {
 	if intel.IsTor {
 		tags = append(tags, "[Tor]")
 	}
-	if intel.IsRelay {
+	if intel.IsICloudPrivateRelay() {
+		tags = append(tags, i18n.T(lang, "ip_tag.icloud_relay"))
+	} else if intel.IsRelay {
 		tags = append(tags, i18n.T(lang, "ip_tag.relay"))
 	}
 	if len(tags) == 0 {

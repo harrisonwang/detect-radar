@@ -1,6 +1,7 @@
 package model
 
 import (
+	"strings"
 	"time"
 )
 
@@ -75,17 +76,23 @@ type IPIntel struct {
 	Org string `json:"org"`
 	ISP string `json:"isp,omitempty"`
 
-	IsVPN              bool `json:"is_vpn"`
-	IsProxy            bool `json:"is_proxy"`
-	IsResidentialProxy bool `json:"is_residential_proxy,omitempty"`
-	IsTor              bool `json:"is_tor"`
-	IsRelay            bool `json:"is_relay"`
-	IsHosting          bool `json:"is_hosting"`
-	IsMobile           bool `json:"is_mobile"`
-	IsAnonymous        bool `json:"is_anonymous"`
+	IsVPN              bool   `json:"is_vpn"`
+	IsProxy            bool   `json:"is_proxy"`
+	IsResidentialProxy bool   `json:"is_residential_proxy,omitempty"`
+	IsTor              bool   `json:"is_tor"`
+	IsRelay            bool   `json:"is_relay"`
+	RelayProvider      string `json:"relay_provider,omitempty"`
+	IsWARP             bool   `json:"is_warp,omitempty"`
+	IsCDN              bool   `json:"is_cdn,omitempty"`
+	IsHosting          bool   `json:"is_hosting"`
+	IsMobile           bool   `json:"is_mobile"`
+	IsAnonymous        bool   `json:"is_anonymous"`
 
 	UsageType       UsageType          `json:"usage_type"`
 	UsageTypeRaw    string             `json:"usage_type_raw,omitempty"`
+	ASNType         string             `json:"asn_type,omitempty"`
+	CompanyType     string             `json:"company_type,omitempty"`
+	ISPClass        string             `json:"isp_class,omitempty"`
 	Confidence      int                `json:"confidence,omitempty"`
 	DetectMethod    string             `json:"detect_method,omitempty"`
 	NeedsDeepScan   bool               `json:"needs_deep_scan,omitempty"`
@@ -101,8 +108,21 @@ type IPIntel struct {
 	FetchedAt time.Time `json:"fetched_at"`
 }
 
+func (i *IPIntel) IsICloudPrivateRelay() bool {
+	if i == nil {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(i.RelayProvider), "icloud_private_relay")
+}
+
 func (i *IPIntel) HasProxy() bool {
-	return i.IsVPN || i.IsProxy || i.IsResidentialProxy || i.IsTor || i.IsRelay || i.IsAnonymous
+	if i.IsVPN || i.IsProxy || i.IsResidentialProxy || i.IsTor {
+		return true
+	}
+	if i.IsICloudPrivateRelay() {
+		return false
+	}
+	return i.IsRelay || i.IsAnonymous
 }
 
 func (i *IPIntel) InferUsageType() UsageType {
@@ -141,10 +161,15 @@ func (i *IPIntel) EffectiveIPType() string {
 	if i.UsageType == "private" || i.UsageTypeRaw == "private" || i.Country == "LOCAL" {
 		return "private"
 	}
+	if i.IsICloudPrivateRelay() {
+		return "relay"
+	}
 	if i.IsHosting || i.UsageType == "hosting" || i.UsageTypeRaw == "hosting" || i.UsageTypeRaw == "datacenter" {
 		return "datacenter"
 	}
 	switch i.UsageTypeRaw {
+	case "relay":
+		return "relay"
 	case "residential":
 		return "residential"
 	case "mobile":

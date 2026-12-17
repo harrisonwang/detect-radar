@@ -217,11 +217,11 @@ func cardStatusColor(intel *model.IPIntel, pal cardPalette) string {
 	if intel == nil {
 		return pal.DotSlate
 	}
-	if intel.IsVPN || intel.IsProxy || intel.IsTor || intel.IsResidentialProxy || intel.IsRelay {
+	if intel.IsVPN || intel.IsProxy || intel.IsTor || intel.IsResidentialProxy || (intel.IsRelay && !intel.IsICloudPrivateRelay()) {
 		return pal.DotRed
 	}
 	switch intel.EffectiveIPType() {
-	case "datacenter", "hosting":
+	case "datacenter", "hosting", "relay":
 		return pal.DotAmber
 	case "residential", "isp", "mobile", "education", "business", "government", "satellite":
 		return pal.DotGreen

@@ -1,12 +1,16 @@
 package service
 
 import (
+	"encoding/binary"
 	"io"
 	"log"
 	"net"
+	"net/netip"
 	"regexp"
 	"strings"
 	"sync"
+
+	"detect-radar/internal/util"
 
 	dnstap "github.com/dnstap/golang-dnstap"
 	framestream "github.com/farsightsec/golang-framestream"
@@ -117,7 +121,8 @@ func (s *DNSTapService) processFrame(frame []byte) {
 		return
 	}
 
-	queryName := extractQueryName(msg.GetQueryMessage())
+	rawQuery := msg.GetQueryMessage()
+	queryName := extractQueryName(rawQuery)
 	if queryName == "" {
 		return
 	}
@@ -127,10 +132,143 @@ func (s *DNSTapService) processFrame(frame []byte) {
 		return
 	}
 
-	if err := s.dnsService.RecordDNSQuery(testID, resolverIP); err != nil {
+	ecsSubnet := extractEDNSClientSubnet(rawQuery)
+	if err := s.dnsService.RecordDNSQueryWithECS(testID, resolverIP, ecsSubnet); err != nil {
 		return
 	}
-	log.Printf("[DNSTap] Recorded testID=%s resolver=%s", testID, resolverIP)
+	if ecsSubnet != "" {
+		log.Printf("[DNSTap] Recorded testID=%s resolver=%s ecs=%s", testID, resolverIP, ecsSubnet)
+	} else {
+		log.Printf("[DNSTap] Recorded testID=%s resolver=%s", testID, resolverIP)
+	}
+}
+
+func skipDNSName(msg []byte, offset int) (int, bool) {
+	n := len(msg)
+	jumps := 0
+	for offset < n {
+		b := msg[offset]
+		if b == 0 {
+			return offset + 1, true
+		}
+		if b&0xc0 == 0xc0 {
+			if offset+2 > n {
+				return 0, false
+			}
+			return offset + 2, true
+		}
+		if b&0xc0 != 0 {
+			return 0, false
+		}
+		labelLen := int(b)
+		offset += 1 + labelLen
+		jumps++
+		if offset > n || jumps > 128 {
+			return 0, false
+		}
+	}
+	return 0, false
+}
+
+// extractEDNSClientSubnet parses RFC 7871 EDNS0 Client Subnet (OPT code 8)
+// from a raw DNS wire-format query message. Returns canonical public CIDR or "".
+func extractEDNSClientSubnet(msg []byte) string {
+	if len(msg) < 12 {
+		return ""
+	}
+	qdCount := int(binary.BigEndian.Uint16(msg[4:6]))
+	anCount := int(binary.BigEndian.Uint16(msg[6:8]))
+	nsCount := int(binary.BigEndian.Uint16(msg[8:10]))
+	arCount := int(binary.BigEndian.Uint16(msg[10:12]))
+	if arCount == 0 {
+		return ""
+	}
+
+	offset := 12
+	for i := 0; i < qdCount; i++ {
+		next, ok := skipDNSName(msg, offset)
+		if !ok || next+4 > len(msg) {
+			return ""
+		}
+		offset = next + 4
+	}
+
+	skipRRs := anCount + nsCount
+	for i := 0; i < skipRRs; i++ {
+		next, ok := skipDNSName(msg, offset)
+		if !ok || next+10 > len(msg) {
+			return ""
+		}
+		rdLen := int(binary.BigEndian.Uint16(msg[next+8 : next+10]))
+		offset = next + 10 + rdLen
+		if offset > len(msg) {
+			return ""
+		}
+	}
+
+	for i := 0; i < arCount; i++ {
+		next, ok := skipDNSName(msg, offset)
+		if !ok || next+10 > len(msg) {
+			return ""
+		}
+		rrType := binary.BigEndian.Uint16(msg[next : next+2])
+		rdLen := int(binary.BigEndian.Uint16(msg[next+8 : next+10]))
+		rdStart := next + 10
+		rdEnd := rdStart + rdLen
+		if rdEnd > len(msg) {
+			return ""
+		}
+		offset = rdEnd
+
+		if rrType != 41 { // OPT pseudo-RR
+			continue
+		}
+		pos := rdStart
+		for pos+4 <= rdEnd {
+			optCode := binary.BigEndian.Uint16(msg[pos : pos+2])
+			optLen := int(binary.BigEndian.Uint16(msg[pos+2 : pos+4]))
+			pos += 4
+			if pos+optLen > rdEnd {
+				break
+			}
+			optData := msg[pos : pos+optLen]
+			pos += optLen
+			if optCode != 8 || len(optData) < 4 { // EDNS0_SUBNET
+				continue
+			}
+			family := binary.BigEndian.Uint16(optData[0:2])
+			srcPrefix := int(optData[2])
+			if srcPrefix == 0 {
+				continue
+			}
+			addrRaw := optData[4:]
+			minBytes := (srcPrefix + 7) / 8
+			var prefix netip.Prefix
+			switch family {
+			case 1: // IPv4
+				if srcPrefix > 32 || len(addrRaw) < minBytes || len(addrRaw) > 4 {
+					continue
+				}
+				var buf [4]byte
+				copy(buf[:], addrRaw)
+				prefix = netip.PrefixFrom(netip.AddrFrom4(buf), srcPrefix).Masked()
+			case 2: // IPv6
+				if srcPrefix > 128 || len(addrRaw) < minBytes || len(addrRaw) > 16 {
+					continue
+				}
+				var buf [16]byte
+				copy(buf[:], addrRaw)
+				prefix = netip.PrefixFrom(netip.AddrFrom16(buf), srcPrefix).Masked()
+			default:
+				continue
+			}
+			if !util.IsGlobalPublicIP(prefix.Addr().String()) {
+				continue
+			}
+			return prefix.String()
+		}
+	}
+	return ""
 }
 
 func extractQueryName(msg []byte) string {

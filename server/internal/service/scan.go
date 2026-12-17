@@ -327,12 +327,17 @@ func buildIdentity(intel *model.IPIntel) model.IdentityAnalysis {
 		IsProxy:          intel.IsProxy,
 		IsVPN:            intel.IsVPN,
 		IsTor:            intel.IsTor,
+		IsRelay:          intel.IsRelay,
+		RelayProvider:    intel.RelayProvider,
 		IsHosting:        intel.IsHosting,
 		HumanRatio:       intel.HumanRatio,
 	}
 
 	ipType := intel.EffectiveIPType()
 	switch ipType {
+	case "relay":
+		ia.IPType = "relay"
+		ia.Verdict = "relay_notice"
 	case "datacenter":
 		ia.IPType = "datacenter"
 		ia.Verdict = "datacenter_fail"

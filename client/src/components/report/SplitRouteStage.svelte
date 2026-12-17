@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { getLocaleConfig, getMessages, type Locale } from '../../i18n';
+  import { countryName, getLocaleConfig, getMessages, type Locale } from '../../i18n';
   import { maskIP } from '../../lib/ipDisplay';
   import {
     CATEGORY_ORDER,
@@ -16,6 +16,8 @@
     AIProbeID,
     AIProbeItem,
     AIProbeStatus,
+    PlatformRegionID,
+    PlatformRegionItem,
     TerminalDiagnostics,
     TerminalProxyInfo,
   } from '../../lib/types';
@@ -49,6 +51,7 @@
 
   const AI_TOOL_ORDER: readonly AIProbeID[] = ['claude_code', 'codex', 'antigravity'];
   const AI_API_ORDER: readonly AIProbeID[] = ['claude_api', 'gpt_api', 'gemini_api'];
+  const PLATFORM_REGION_ORDER: readonly PlatformRegionID[] = ['google', 'apple', 'cloudflare'];
 
   let aiToolProbes = $derived.by<AIProbeItem[]>(() => {
     const items = terminalDiagnostics?.ai_probes ?? [];
@@ -62,7 +65,13 @@
     return AI_API_ORDER.map((id) => byId.get(id)).filter((x): x is AIProbeItem => Boolean(x));
   });
 
-  let hasAIProbes = $derived(aiToolProbes.length > 0 || aiApiProbes.length > 0);
+  let platformRegions = $derived.by<PlatformRegionItem[]>(() => {
+    const items = terminalDiagnostics?.platform_regions ?? [];
+    const byId = new Map(items.map((i) => [i.id, i]));
+    return PLATFORM_REGION_ORDER.map((id) => byId.get(id)).filter((x): x is PlatformRegionItem => Boolean(x));
+  });
+
+  let hasAIProbes = $derived(aiToolProbes.length > 0 || aiApiProbes.length > 0 || platformRegions.length > 0);
 
   let terminalMatchedGroup = $derived<SplitGroup | null>(
     hasTerminal ? (view.groups.find((g) => g.terminalJoined) ?? null) : null,
@@ -285,6 +294,33 @@
     };
   }
 
+  function focusForRegion(g: SplitGroup, item: PlatformRegionItem): ActiveFocus {
+    const name = tc.platformRegionName[item.id] ?? item.id;
+    const regionLabel = item.country ? countryName(item.country, locale) : tc.platformRegionUnavailable;
+    const exitCountryLabel = g.countryCode ? countryName(g.countryCode, locale) : g.place;
+    const statusText =
+      item.status === 'mismatch'
+        ? tc.platformRegionMismatch
+        : item.status === 'ok'
+          ? tc.platformRegionMatch
+          : '';
+    const explain =
+      item.status === 'mismatch' && item.id === 'google'
+        ? tc.platformRegionGoogleMismatchHint(regionLabel)
+        : item.id === 'google'
+          ? tc.platformRegionGoogleExplain
+          : tc.platformRegionOtherExplain;
+    return {
+      id: `region:${g.key}:${item.id}`,
+      branchKey: `terminal:${g.key}`,
+      origin: 'terminal',
+      headline: `${name} · ${regionLabel}`,
+      ip: formatDisplayIP(g.ip),
+      meta: [statusText, exitCountryLabel].filter(Boolean).join(' · '),
+      explain,
+    };
+  }
+
   function focusForLeaf(g: SplitGroup, leaf: SplitLeaf): ActiveFocus {
     const d = drifts.get(leaf.key);
     return {
@@ -295,6 +331,39 @@
       ip: formatDisplayIP(g.ip),
       meta: buildGroupMeta(g, leaf.latencyMs),
       driftNote: d ? formatDriftNote(d) : undefined,
+    };
+  }
+
+  function focusForBypassLeaf(g: SplitGroup, leaf: SplitLeaf): ActiveFocus {
+    const info = leaf.h3Bypass;
+    const tcpGroup = info?.tcpIp ? view.groups.find((x) => x.ip === info.tcpIp) : undefined;
+    const tcpFlag = countryFlag(tcpGroup?.countryCode || info?.tcpCountry || '');
+    const tcpPlace =
+      tcpGroup?.place ||
+      (info?.tcpCountry
+        ? /^[A-Z]{2}$/i.test(info.tcpCountry)
+          ? countryName(info.tcpCountry, locale)
+          : info.tcpCountry
+        : '');
+    const tcpLine = info?.tcpIp
+      ? s.h3TipTcpLine(
+          `${tcpFlag ? `${tcpFlag} ` : ''}${tcpPlace}`.trim(),
+          formatDisplayIP(info.tcpIp),
+        )
+      : '';
+    const h3Flag = countryFlag(g.countryCode || info?.h3Country || '');
+    const h3Line = s.h3TipH3Line(
+      `${h3Flag ? `${h3Flag} ` : ''}${g.place}`.trim(),
+      formatDisplayIP(g.ip),
+    );
+    return {
+      id: `bypass:${g.key}:${leaf.key}`,
+      branchKey: `browser:${g.key}`,
+      origin: 'browser',
+      headline: s.h3TipHeadline(leaf.label),
+      ip: '',
+      meta: [tcpLine, h3Line].filter(Boolean).join('\n'),
+      subNote: s.h3TipAdvice,
     };
   }
 
@@ -636,6 +705,12 @@
   {#if g.isIPv6}
     <span class="sr-exit-tag">IPv6</span>
   {/if}
+  {#if g.isWarp}
+    <span class="sr-exit-tag is-warp" title={s.warpTooltip}>WARP</span>
+  {/if}
+  {#if g.bypassLeaves.length > 0 && !g.leaves.some((l) => l.kind !== 'terminal')}
+    <span class="sr-exit-tag is-leak">{s.h3BypassLabel}</span>
+  {/if}
   {#if typeof g.avgLatencyMs === 'number'}
     <span class="sr-exit-latency font-mono tnum">{s.page.latencyLabel(g.avgLatencyMs)}</span>
   {/if}
@@ -735,6 +810,32 @@
       </div>
     </div>
   {/if}
+  {#if platformRegions.length > 0}
+    <div class="sr-cat-row">
+      <span class="sr-cat-label">{tc.platformRegionRow}</span>
+      <div class="sr-leaves">
+        {#each platformRegions as item (item.id)}
+          {@const rf = focusForRegion(g, item)}
+          {@const selected = activeFocus?.id === rf.id || activeFocus?.id === `terminal-group:${g.key}`}
+          {@const regionLabel = item.country ? countryName(item.country, locale) : tc.platformRegionUnavailable}
+          <button
+            type="button"
+            class="sr-leaf-pill"
+            class:is-active={selected}
+            class:is-region-mismatch={item.status === 'mismatch'}
+            class:is-region-ok={item.status === 'ok'}
+            class:is-muted={item.status === 'unavailable'}
+            onpointerenter={(e) => enterFocus(rf, e.currentTarget, e.pointerType)}
+            onpointerleave={(e) => leaveFocus(rf, e.pointerType)}
+            onclick={(e) => togglePin(rf, e.currentTarget, e)}
+          >
+            <span>{tc.platformRegionName[item.id] ?? item.id}</span>
+            <span class="sr-ai-status">· {regionLabel}{item.status === 'mismatch' ? ' !' : ''}</span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet categoryMatrixRows(g: SplitGroup)}
@@ -771,10 +872,39 @@
   {/each}
 {/snippet}
 
-{#snippet categoryMatrix(g: SplitGroup)}
-  <div class="sr-cat-rows" class:is-en={getLocaleConfig(locale).isWideLabels}>
-    {@render categoryMatrixRows(g)}
-  </div>
+{#snippet bypassRow(g: SplitGroup)}
+  {#if g.bypassLeaves.length > 0}
+    <div class="sr-cat-row">
+      <span class="sr-cat-label">{s.h3BypassLabel}</span>
+      <div class="sr-leaves">
+        {#each g.bypassLeaves as leaf (`bypass:${leaf.key}`)}
+          {@const bf = focusForBypassLeaf(g, leaf)}
+          {@const selected = activeFocus?.id === bf.id || activeFocus?.id === `browser-group:${g.key}`}
+          <button
+            type="button"
+            class="sr-leaf-pill is-ai-fail"
+            class:is-active={selected}
+            onpointerenter={(e) => enterFocus(bf, e.currentTarget, e.pointerType)}
+            onpointerleave={(e) => leaveFocus(bf, e.pointerType)}
+            onclick={(e) => togglePin(bf, e.currentTarget, e)}
+          >
+            {@render siteMark(leaf)}
+            <span>{leaf.label}</span>
+            <span class="sr-ai-status font-mono">· HTTP/3</span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet categoryMatrix(g: SplitGroup, dimmed = false)}
+  {#if g.rows.length > 0 || g.bypassLeaves.length > 0}
+    <div class="sr-cat-rows" class:is-en={getLocaleConfig(locale).isWideLabels} class:is-dimmed={dimmed}>
+      {@render categoryMatrixRows(g)}
+      {@render bypassRow(g)}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet desktopBrowserBranchRow(g: SplitGroup)}
@@ -815,9 +945,7 @@
       {/if}
     </div>
 
-    <div class="sr-cat-rows" class:is-en={getLocaleConfig(locale).isWideLabels} class:is-dimmed={branchLinked}>
-      {@render categoryMatrixRows(g)}
-    </div>
+    {@render categoryMatrix(g, branchLinked)}
   </div>
 {/snippet}
 
@@ -1125,7 +1253,7 @@
         </div>
       {/if}
       {#if activeFocus.meta}
-        <div class="text-(--slate-300)" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
+        <div class="text-(--slate-300) whitespace-pre-line" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
           {activeFocus.meta}
         </div>
       {/if}

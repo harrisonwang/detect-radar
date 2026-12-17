@@ -8,7 +8,6 @@ import {
   classifyHumanTraffic,
   hasRealFraudScore,
   projectRadar,
-  type RadarChannel,
 } from './radarProjection';
 import { buildFindings } from './reportFindings';
 import {
@@ -68,24 +67,25 @@ function buildIdentity(
       !(a.verdict === 'gray_unknown' && !rawCountry && !(intel.asn || '').trim() && !(intel.org || '').trim()),
   );
   const present = hasCoreExitMeta;
+  const isICloudRelay = Boolean(
+    intel?.relay_provider === 'icloud_private_relay' || a.relay_provider === 'icloud_private_relay',
+  );
+  const exitTag: IdentityReadout['exitTag'] = isICloudRelay
+    ? { kind: 'icloud_relay' }
+    : intel?.is_warp
+      ? { kind: 'warp' }
+      : intel?.is_cdn
+        ? { kind: 'cdn' }
+        : intel?.isp_class === 'dual_isp' || intel?.isp_class === 'single_isp'
+          ? { kind: intel.isp_class, asnType: intel.asn_type, companyType: intel.company_type }
+          : undefined;
   const flags: string[] = [];
   if (intel?.is_vpn || a.is_vpn) flags.push(m.common.privacyFlags.vpn);
   if (intel?.is_residential_proxy) flags.push(m.common.privacyFlags.residentialProxy);
   else if (intel?.is_proxy || a.is_proxy) flags.push(m.common.privacyFlags.proxy);
   if (intel?.is_tor || a.is_tor) flags.push(m.common.privacyFlags.tor);
-  if (intel?.is_relay) flags.push(m.common.privacyFlags.relay);
-  if (intel?.is_anonymous) flags.push(m.common.privacyFlags.anonymous);
-
-  let state: SignalState;
-  if (flags.length > 0 || a.blacklist_hits.length > 0 || a.is_tor_exit) {
-    state = 'leak';
-  } else if (a.verdict === 'datacenter_fail') {
-    state = 'contradiction';
-  } else if (a.verdict === 'gray_unknown' || !present) {
-    state = 'unknown';
-  } else {
-    state = 'coherent';
-  }
+  if (intel?.is_relay && !isICloudRelay) flags.push(m.common.privacyFlags.relay);
+  if (intel?.is_anonymous && !isICloudRelay) flags.push(m.common.privacyFlags.anonymous);
 
   const primaryPlace = (intel?.city || intel?.region || '').trim();
   const countryPlace =
@@ -101,9 +101,9 @@ function buildIdentity(
   ) {
     geoParts.push(countryPlace);
   }
-  const ipType = a.ip_type ?? 'unknown';
+  const ipType: IdentityReadout['ipType'] = isICloudRelay ? 'relay' : (a.ip_type ?? 'unknown');
   const humanRatio = normalizeHumanRatio(intel?.human_ratio ?? a.human_ratio);
-  const humanTier = classifyHumanTraffic(ipType, humanRatio);
+  const humanTier = isICloudRelay ? undefined : classifyHumanTraffic(ipType, humanRatio);
   const fraudScore = Math.max(a.fraud_score ?? 0, intel?.fraud_score ?? 0);
   const fraudScoreAvailable = hasRealFraudScore(intel, a);
 
@@ -118,13 +118,14 @@ function buildIdentity(
     ipType,
     status: 'ready',
     usageLabel: m.common.usageType[ipType] ?? ipType,
-    state,
     confidence: intel?.confidence,
     tier: intel?.tier,
     method: intel?.detect_method,
     humanRatio,
     humanTier,
     flags,
+    isICloudRelay,
+    exitTag,
     fraudScore,
     fraudScoreAvailable,
     blacklist: a.blacklist_hits ?? [],
@@ -185,16 +186,6 @@ function buildRTT(a: ScanAnalysis): RTTReadout | undefined {
   };
 }
 
-function identityStateFromChannels(channels: RadarChannel[]): SignalState {
-  const relevant = channels.filter(
-    (c) => c.key === 'exit_reputation' || c.key === 'exit_class',
-  );
-  if (relevant.some((c) => c.state === 'leak')) return 'leak';
-  if (relevant.some((c) => c.state === 'contradiction')) return 'contradiction';
-  if (relevant.some((c) => c.state === 'unknown')) return 'unknown';
-  return 'coherent';
-}
-
 export function buildReport(
   resp: ScanResponse,
   collectors: AllCollectorResults,
@@ -252,7 +243,6 @@ export function buildReport(
       findingIds: nonInfoIds(otherFindings),
     },
   } as ReportModel['modes'];
-  identity.state = identityStateFromChannels(projection.channels);
   const verdict = {
     state: projection.summary.verdictState,
     headline: projection.summary.headline,

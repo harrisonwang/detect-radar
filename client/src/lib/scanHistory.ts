@@ -380,7 +380,7 @@ function leakCount(s: ScanSnapshot): number {
 }
 
 function ipTypeRank(t: ScanSnapshot['ipType']): number {
-  if (t === 'datacenter') return 2;
+  if (t === 'datacenter' || t === 'relay') return 2;
   if (t === 'unknown') return 1;
   return 0;
 }

@@ -23,7 +23,10 @@ func TestScanEvent_PersistsDiagnosisAndAnalysis(t *testing.T) {
 	a.Identity.BlacklistHits = []string{"zen.spamhaus.org"}
 	a.Privacy.WebRTC.Status = "danger"
 	// IsRelay 只存在于 intel（analysis.identity 不镜像），用它验证 HasProxy 输入可精确重放
-	intel := &model.IPIntel{IsProxy: true, IsRelay: true, DetectMethod: "cloud_ip_range", Tier: "L1+L2", Source: "local"}
+	intel := &model.IPIntel{
+		IsProxy: true, IsRelay: true, RelayProvider: "icloud_private_relay",
+		IsCDN: true, DetectMethod: "cloud_ip_range", Tier: "L1+L2", Source: "local",
+	}
 
 	g, diag := grade(a, intel)
 	resp := &model.ScanResponse{
@@ -104,6 +107,12 @@ func TestScanEvent_PersistsDiagnosisAndAnalysis(t *testing.T) {
 		if got != want {
 			t.Errorf("intel.%s = %v, want %v", key, got, want)
 		}
+	}
+	if intelObj["relay_provider"] != "icloud_private_relay" {
+		t.Errorf("intel.relay_provider = %v, want icloud_private_relay", intelObj["relay_provider"])
+	}
+	if intelObj["is_cdn"] != true {
+		t.Errorf("intel.is_cdn = %v, want true", intelObj["is_cdn"])
 	}
 }
 

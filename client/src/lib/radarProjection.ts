@@ -52,7 +52,9 @@ export interface IdentityProjectionInput {
   usageLabel: string;
   ipOrigin?: IPOrigin;
   humanRatio?: number;
+  humanTier?: HumanTrafficTier;
   flags: string[];
+  isICloudRelay?: boolean;
   blacklist: string[];
   fraudScore: number;
   fraudScoreAvailable: boolean;
@@ -126,7 +128,10 @@ export function projectRadar(opts: {
   const bl = gr.blips;
   const isDaily = scenario === 'daily';
 
-  const humanTier = classifyHumanTraffic(identity.ipType, identity.humanRatio);
+  const isICloudRelay = Boolean(identity.isICloudRelay);
+  const humanTier =
+    identity.humanTier ??
+    (isICloudRelay ? undefined : classifyHumanTraffic(identity.ipType, identity.humanRatio));
   const highAutoCloud = humanTier === 'high_auto_cloud';
 
   const blips: RadarBlip[] = [];
@@ -142,21 +147,24 @@ export function projectRadar(opts: {
   // ---------------------------------------------------------------------------
   // 1. Exit & Link (BL: 90°~180°) — Exit type + RTT/MTU connection traits
   // ---------------------------------------------------------------------------
-  const isDc = identity.present && a.identity.verdict === 'datacenter_fail';
-  const isGray = identity.present && a.identity.verdict === 'gray_unknown';
+  const isRelayExit = identity.present && isICloudRelay;
+  const isDc = identity.present && !isRelayExit && a.identity.verdict === 'datacenter_fail';
+  const isGray = identity.present && !isRelayExit && a.identity.verdict === 'gray_unknown';
 
   let d1State: ChannelState = 'coherent';
   if (!identity.present) {
     d1State = isDaily ? 'exempt' : 'unknown';
   } else if (isDaily) {
     d1State = 'exempt';
-  } else if (isDc) {
+  } else if (isRelayExit || isDc) {
     d1State = 'contradiction';
   } else if (isGray) {
     d1State = 'unknown';
   }
 
-  if (isDc) {
+  if (isRelayExit) {
+    pushBlip('icloud_relay', 'BL', bl.icloudRelay, isDaily ? 'outer_hint' : 'middle');
+  } else if (isDc) {
     pushBlip('datacenter', 'BL', bl.datacenter, isDaily ? 'outer_hint' : 'middle');
   } else if (isGray && !isDaily) {
     pushBlip('exit_unknown', 'BL', bl.exitUnknown, 'outer_unknown');
@@ -210,8 +218,7 @@ export function projectRadar(opts: {
         intel?.is_proxy ||
         intel?.is_residential_proxy ||
         intel?.is_tor ||
-        intel?.is_relay ||
-        intel?.is_anonymous ||
+        (!isICloudRelay && (intel?.is_relay || intel?.is_anonymous)) ||
         a.identity.is_vpn ||
         a.identity.is_proxy ||
         a.identity.is_tor ||

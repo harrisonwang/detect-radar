@@ -44,8 +44,11 @@ export function exitTypeLabel(type: DNSExit['type'], locale: Locale = 'zh-CN'): 
 }
 
 export function resolveUsageKind(
-  info: Pick<IPIntel, 'usage_type' | 'usage_type_raw' | 'is_hosting' | 'is_mobile'>,
+  info: Pick<IPIntel, 'usage_type' | 'usage_type_raw' | 'is_hosting' | 'is_mobile' | 'relay_provider'>,
 ): IPUsageKind {
+  if (info.relay_provider === 'icloud_private_relay' || info.usage_type_raw === 'relay') {
+    return 'relay';
+  }
   if (
     info.is_hosting ||
     info.usage_type === 'hosting' ||
@@ -101,6 +104,14 @@ export function dnsVerdictNote(
       const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
       return n.proxyBypass(names.length ? joinList(names, locale) : undefined);
     }
+    case 'ecs-cross-region-isp': {
+      const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
+      return n.ecsCrossRegion(names.length ? joinList(names, locale) : undefined);
+    }
+    case 'ecs-proxy-isp-bypass': {
+      const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
+      return n.ecsProxyBypass(names.length ? joinList(names, locale) : undefined);
+    }
     case 'same-isp-exit':
     case 'domestic-exit':
       return cur ? n.sameIspCurrent : n.sameIspPrevious;
@@ -122,16 +133,27 @@ export function dnsVerdictNote(
   }
 }
 
+function isAccessExitConflict(
+  exit: DNSExit | null | undefined,
+  country?: string,
+  asn?: string,
+  networkType?: string,
+): boolean {
+  if (!exit?.country || networkType !== 'access' || !country) return false;
+  const exitASN = (exit.asn ?? '').trim().toUpperCase();
+  const sampleASN = (asn ?? '').trim().toUpperCase();
+  if (exitASN && sampleASN && exitASN === sampleASN) return false;
+  if (country.toUpperCase() !== exit.country.toUpperCase()) return true;
+  return exit.type === 'proxy' || exit.type === 'hosting';
+}
+
 export function isLiveResolverSuspect(
   exit: DNSExit | null | undefined,
-  resolver: { country?: string; asn?: string; network_type?: string },
+  resolver: { country?: string; asn?: string; network_type?: string; ecs?: { country?: string; asn?: string; network_type?: string; suspect?: boolean } },
 ): boolean {
-  if (!exit?.country || resolver.network_type !== 'access' || !resolver.country) return false;
-  const exitASN = (exit.asn ?? '').trim().toUpperCase();
-  const rASN = (resolver.asn ?? '').trim().toUpperCase();
-  if (exitASN && rASN && exitASN === rASN) return false;
-  if (resolver.country.toUpperCase() !== exit.country.toUpperCase()) return true;
-  return exit.type === 'proxy' || exit.type === 'hosting';
+  if (resolver.ecs?.suspect) return true;
+  if (isAccessExitConflict(exit, resolver.ecs?.country, resolver.ecs?.asn, resolver.ecs?.network_type)) return true;
+  return isAccessExitConflict(exit, resolver.country, resolver.asn, resolver.network_type);
 }
 
 function formatASN(raw: string | undefined): string | undefined {

@@ -544,3 +544,82 @@ func TestLookup_AutoDeepScanPopulatesDeepCacheAndNormalizesASN(t *testing.T) {
 		t.Fatalf("auto deep scan result not stored in deep cache: %+v", gotDeep)
 	}
 }
+
+func TestLookup_ICloudPrivateRelaySkipsL3ConfirmationAndKeepsRelay(t *testing.T) {
+	const ip = "172.224.226.10"
+	local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+		IP: ip, ASN: "AS13335", Org: "Cloudflare", Country: "US", City: "San Jose", Source: "local", Tier: "L1",
+	}}
+	remote1 := &fakeAdapter{name: "ipapiis", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS13335", Org: "Cloudflare", Country: "US",
+		IsHosting: true, IsRelay: true, IsAnonymous: true, UsageTypeRaw: "hosting", Source: "ipapiis", Tier: "L3",
+	}}
+	remote2 := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS13335", Org: "Cloudflare", Country: "US",
+		IsHosting: true, UsageTypeRaw: "hosting", Source: "ip2location", Tier: "L3",
+	}}
+	reg := adapter.NewRegistry()
+	reg.SetLocal(local)
+	reg.AddRemote(remote1)
+	reg.AddRemote(remote2)
+
+	det, db := newTestDetector(t, nil, ASNRecord{ASNumber: 13335, ASOrg: "Cloudflare"}, nil, nil)
+	_, err := db.Exec(`INSERT INTO cloud_ip_ranges (provider, cidr, ip_start, ip_end, region, service, ip_version) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		"icloud_private_relay", "172.224.226.0/24",
+		net.ParseIP("172.224.226.0").To4(), net.ParseIP("172.224.226.255").To4(),
+		"", "privacy_relay", 4,
+	)
+	if err != nil {
+		t.Fatalf("insert icloud range: %v", err)
+	}
+
+	svc := NewIPIntelService(reg, nil, det, nil, nil)
+
+	// Default scan: 0 remote calls, not overwritten to hosting
+	res, err := svc.Lookup(context.Background(), ip, LookupOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if remote1.calls.Load() != 0 || remote2.calls.Load() != 0 {
+		t.Fatalf("expected 0 remote calls for local iCloud Private Relay, got r1=%d r2=%d", remote1.calls.Load(), remote2.calls.Load())
+	}
+	if !res.IsICloudPrivateRelay() || res.IsHosting || res.UsageTypeRaw != "relay" || res.EffectiveIPType() != "relay" {
+		t.Fatalf("unexpected iCloud Private Relay result: %+v", res)
+	}
+
+	// Deep scan: calls only 1st remote, skips 2nd unknown-confirmation remote, never clobbers back to hosting
+	deepRes, err := svc.Lookup(context.Background(), ip, LookupOptions{DeepScan: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if remote1.calls.Load() != 1 || remote2.calls.Load() != 0 {
+		t.Fatalf("expected deep scan to call r1 once and skip r2, got r1=%d r2=%d", remote1.calls.Load(), remote2.calls.Load())
+	}
+	if !deepRes.IsICloudPrivateRelay() || deepRes.IsHosting || deepRes.UsageTypeRaw != "relay" || deepRes.IsAnonymous {
+		t.Fatalf("deep scan clobbered iCloud Private Relay fields: %+v", deepRes)
+	}
+}
+
+func TestLookup_CacheHitPopulatesExitTraits(t *testing.T) {
+	reg := adapter.NewRegistry()
+	fakeCache := newFakeIntelCache()
+	svc := NewIPIntelService(reg, nil, nil, nil, nil)
+	svc.cache = fakeCache
+
+	// Pre-populate cache with a legacy Cloudflare hosting record lacking IsCDN
+	_ = fakeCache.SetBasic(context.Background(), "104.16.1.1", &model.IPIntel{
+		IP: "104.16.1.1", ASN: "AS13335", Country: "US", IsHosting: true, UsageType: model.UsageTypeHosting,
+	})
+
+	res, err := svc.Lookup(context.Background(), "104.16.1.1", LookupOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.IsCDN {
+		t.Fatalf("expected cache-hit lookup to populate IsCDN for AS13335, got %+v", res)
+	}
+	cached, _ := fakeCache.GetBasic(context.Background(), "104.16.1.1")
+	if cached == nil || !cached.IsCDN {
+		t.Fatalf("expected upgraded IsCDN to be persisted back to cache, got %+v", cached)
+	}
+}

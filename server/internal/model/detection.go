@@ -31,12 +31,13 @@ type DNSLeakTestResponse struct {
 }
 
 type DNSQuery struct {
-	IP          string `json:"ip"`
-	Country     string `json:"country"`
-	ISP         string `json:"isp"`
-	ASN         string `json:"asn,omitempty"`
-	NetworkType string `json:"network_type,omitempty"`
-	QueriedAt   string `json:"queried_at"`
+	IP          string                   `json:"ip"`
+	Country     string                   `json:"country"`
+	ISP         string                   `json:"isp"`
+	ASN         string                   `json:"asn,omitempty"`
+	NetworkType string                   `json:"network_type,omitempty"`
+	ECS         *dnsassessment.ECSSubnet `json:"ecs,omitempty"`
+	QueriedAt   string                   `json:"queried_at"`
 }
 
 type DNSLeakResult struct {

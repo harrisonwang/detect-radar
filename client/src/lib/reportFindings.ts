@@ -87,15 +87,31 @@ export function buildFindings(
       fact: f.torExit.fact,
     });
   }
+  if (id.isICloudRelay) {
+    push({
+      id: 'icloud-relay',
+      severity: scenario === 'strict' ? 'caution' : 'info',
+      title: f.icloudRelay.title,
+      fact: f.icloudRelay.fact,
+    });
+  }
   if (
     scenario === 'strict' &&
+    !id.isICloudRelay &&
     (a.identity.verdict === 'datacenter_fail' || id.ipType === 'datacenter')
   ) {
+    const dcTag =
+      id.exitTag?.kind === 'warp'
+        ? 'WARP'
+        : id.exitTag?.kind === 'cdn'
+          ? 'CDN'
+          : '';
+    const dcOrg = dcTag && id.org && id.org !== '—' ? `${id.org} · ${dcTag}` : id.org;
     push({
       id: 'datacenter',
       severity: 'caution',
       title: f.datacenter.title,
-      fact: f.datacenter.fact(id.org),
+      fact: f.datacenter.fact(dcOrg),
     });
   }
   if (id.fraudScoreAvailable && id.fraudScore > 50) {

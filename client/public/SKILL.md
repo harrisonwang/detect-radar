@@ -58,7 +58,7 @@ dig +short "r1.${domain}" >/dev/null && sleep 2
 curl -sS -m 5 "https://detectradar.com/api/v1/leaks/dns/${id}"
 ```
 
-说明：单跑这 3 步时，若无解析记录到达 `assessment.state` 为 `unobserved`，捕获到记录但未绑定出口时为 `unknown`。拿 `dns_servers` 对照第 2 步的出口归属判断，或把 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 发给 `POST https://detectradar.com/api/v1/leaks/dns/assessment` 拿标准结论（`exit.network` 取 `isp`/`org`，`exit.type` 可填 `access` / `hosting` / `proxy`，`resolvers` 填 `dns_servers`）。
+说明：单跑这 3 步时，若无解析记录到达 `assessment.state` 为 `unobserved`，捕获到记录但未绑定出口时为 `unknown`；若解析器附带了公网 EDNS Client Subnet（ECS），`dns_servers` 内会多出可选 `ecs` 对象（`subnet`/`country`/`isp`/`asn`/`network_type`/`suspect`）。拿 `dns_servers` 对照第 2 步的出口归属判断，或把 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 发给 `POST https://detectradar.com/api/v1/leaks/dns/assessment` 拿标准结论（`exit.network` 取 `isp`/`org`，`exit.type` 可填 `access` / `hosting` / `proxy`，`resolvers` 填 `dns_servers`）。
 
 ### 4. AI 可用性检测与回传网页（当用户排查 Claude Code / Codex / Antigravity 或提供 `/c/<code>` 口令时）
 
@@ -76,7 +76,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 - 正常放行参考：Anthropic / OpenAI / CloudCode 返回 JSON `401`、`auth.openai.com` 返回 JSON `200`、Gemini `?key=invalid` 返回 JSON `400`（`API_KEY_INVALID`）均代表**可用**；返回地区不支持文案为**地区不支持**；非业务 JSON `403`/WAF 验证为**访问受限**。
 - 如果用户提供了网页端配对短码 `<code>`：
   - 仅对比出口：`curl -sS https://detectradar.com/c/<code>`
-  - 附带本机链路与 AI 可用性回传网页：用 `POST https://detectradar.com/c/<code>` 提交脱敏 JSON（`{ "source": "agent", "os": "macos|linux|windows", "proxy": { "mode": "direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown", "system_host": "...", "tun_active": false, "fake_ip_dns": false, "env_proxy": "...", "cli_mismatch": false }, "ai_probes": [ { "id": "claude_code|codex|antigravity|claude_api|gpt_api|gemini_api", "status": "available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown", "http_status": 401, "latency_ms": 180 } ] }`），绝不上传代理账密或 API Key。
+  - 附带本机链路、AI 可用性与平台地区回传网页：用 `POST https://detectradar.com/c/<code>` 提交脱敏 JSON（`{ "source": "agent", "os": "macos|linux|windows", "proxy": { "mode": "direct|system_proxy|pac|tun|tun_and_proxy|env_proxy|unknown", "system_host": "...", "tun_active": false, "fake_ip_dns": false, "env_proxy": "...", "cli_mismatch": false }, "ai_probes": [ { "id": "claude_code|codex|antigravity|claude_api|gpt_api|gemini_api", "status": "available|geo_blocked|restricted|tls_error|timeout|unreachable|unknown", "http_status": 401, "latency_ms": 180 } ], "platform_regions": [ { "id": "google|apple|cloudflare", "country": "US" } ] }`），其中 `platform_regions` 为可选（仅查平台地区认定、不测流媒体解锁；服务端会自动与终端出口地区比对填出 `status`: `ok|mismatch|unavailable`），绝不上传代理账密或 API Key。
 
 ---
 
@@ -84,12 +84,12 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 | 项目 | 准确含义 / 判定口径 |
 | --- | --- |
-| `usage_type` | 只有三个值：`isp`（接入网运营商）、`hosting`（数据中心/机房，DCH）、`unknown`（未知）；**没有** `datacenter`；细分国际标准类型见可选字段 `usage_type_raw`（`residential`/`isp`/`mobile`/`business`/`education`/`government`/`satellite`/`hosting`） |
+| `usage_type` | 只有三个值：`isp`（接入网运营商）、`hosting`（数据中心/机房，DCH）、`unknown`（未知）；**没有** `datacenter`；细分国际标准类型见可选字段 `usage_type_raw`（`residential`/`isp`/`mobile`/`business`/`education`/`government`/`satellite`/`hosting`）；命中 Apple iCloud 专用代理时返回 `is_relay: true` 与 `relay_provider: "icloud_private_relay"`；Cloudflare WARP / CDN 出口返回可选 `is_warp` / `is_cdn`；具备确定性双侧归属证据时返回 `isp_class`（`"dual_isp"` / `"single_isp"`）及 `asn_type` / `company_type` |
 | `ip_origin` | 可选，基于五大 RIR 官方 `delegated` 注册表与定位比对得出的归属对象：`status` 为 `native`（原生 IP）、`broadcast`（跨区广播）、`cloud_region`（云跨区部署）、`anycast`（全球节点）或 `unknown`（归属待确认），附 `rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`；RIR 数据未加载时省略；不保证流媒体解锁或绕过风控 |
 | `human_ratio` | Cloudflare Radar 近 30 天**所属 ASN 网段**的网段真人占比（HTTP 人类流量百分比，`0–100`）；只作网段参考，**不是单个 IP 的评分**；没返回说明该网段暂无数据 |
 | `connection` | 可选，当前单次 TCP 连接观测到的 `peer_mss`、`est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、`mtu_clamped` 与链路特征（`suspected_tunneling` 疑似 VPN）；无应用层延迟差，未触发异常不证明未走代理 |
 | `is_vpn` / `is_proxy` | 默认走本地快查 `L1+L2`（或复用 24h 内同 IP 深扫缓存），值为 `false` 只表示本地未标记，别说成“绝对不是代理”。确需深查再加 `?deep=true`（受全站每日配额限制，超限自动回退本地） |
-| **DNS 泄露** | **判泄露条件（Policy v3）**：抓到与出口不同地区（大陆与港澳台分开算）的接入网运营商 DNS（`network_type == "access"`），**或**当前为机房/代理出口却抓到不同 ASN 的同地区接入网运营商 DNS。同地区直连，以及 Cloudflare/Google/Quad9/OpenDNS/NextDNS/Control D/AdGuard/Mullvad/阿里/DNSPod 等公共 DNS 和常规机房 DNS，**均不算泄露** |
+| **DNS 泄露** | **判泄露条件（Policy v3）**：抓到与出口不同地区（大陆与港澳台分开算）的接入网运营商 DNS（`network_type == "access"`），**或**当前为机房/代理出口却抓到不同 ASN 的同地区接入网运营商 DNS，**或**递归 DNS 附带的公网 EDNS Client Subnet（`ecs`）暴露了跨区/旁路本地接入网（`ecs-cross-region-isp` / `ecs-proxy-isp-bypass`）。同地区直连，以及未暴露本地接入网 ECS 的 Cloudflare/Google/Quad9/OpenDNS/NextDNS/Control D/AdGuard/Mullvad/阿里/DNSPod 等公共 DNS 和常规机房 DNS，**均不算泄露** |
 | **IPv6 泄露** | **判泄露条件**：IPv6 经跨地区（大陆与港澳台分开算）接入网运营商直连，**或** IPv4 为机房/代理出口而 IPv6 经不同 ASN 的同地区接入网运营商直连。仅 IPv4、仅 IPv6、同地区直连双栈以及机房/WARP 双栈分流**均不算泄露** |
 
 ---

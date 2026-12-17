@@ -122,6 +122,9 @@ export function leakRows(
     const reason = pv.dns.assessment?.reason;
     const carrier = compactCarrier(pv.dns.assessment?.networks ?? [], locale);
     if (dnsState === 'suspected') {
+      if (reason === 'ecs-cross-region-isp' || reason === 'ecs-proxy-isp-bypass') {
+        return carrier ? r.dnsLeakEcsCarrier(carrier) : r.dnsLeakEcs;
+      }
       if (reason === 'proxy-isp-bypass') {
         return carrier ? r.dnsLeakProxyCarrier(carrier) : r.dnsLeakProxy;
       }

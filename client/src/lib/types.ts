@@ -55,6 +55,12 @@ export interface NetworkIdentity {
   is_residential_proxy?: boolean;
   is_tor?: boolean;
   is_relay?: boolean;
+  relay_provider?: string;
+  is_warp?: boolean;
+  is_cdn?: boolean;
+  asn_type?: string;
+  company_type?: string;
+  isp_class?: 'dual_isp' | 'single_isp';
   is_hosting?: boolean;
   is_mobile?: boolean;
   is_anonymous?: boolean;
@@ -69,6 +75,7 @@ export type IPUsageKind =
   | 'education'
   | 'government'
   | 'satellite'
+  | 'relay'
   | 'unknown';
 
 export interface FingerprintHookAudit {
@@ -96,12 +103,14 @@ export interface ScanRequest {
 export interface IdentityAnalysis {
   ip_type: IPUsageKind;
   ip_type_confidence: number;
-  verdict: 'residential_pass' | 'datacenter_fail' | 'gray_unknown';
+  verdict: 'residential_pass' | 'datacenter_fail' | 'relay_notice' | 'gray_unknown';
   fraud_score: number;
   fraud_score_known?: boolean;
   is_proxy: boolean;
   is_vpn: boolean;
   is_tor: boolean;
+  is_relay?: boolean;
+  relay_provider?: string;
   is_hosting: boolean;
   human_ratio?: number;
   blacklist_hits: string[];
@@ -228,12 +237,22 @@ export interface DNSLeakTestResponse {
   expires_at: string;
 }
 
+export interface DNSECSSubnet {
+  subnet: string;
+  country?: string;
+  isp?: string;
+  asn?: string;
+  network_type?: 'public' | 'access' | 'hosting';
+  suspect?: boolean;
+}
+
 export interface DNSQuery {
   ip: string;
   country: string;
   isp: string;
   asn?: string;
   network_type?: 'public' | 'access' | 'hosting';
+  ecs?: DNSECSSubnet;
   queried_at: string;
 }
 
@@ -344,11 +363,21 @@ export interface AIProbeItem {
   detail?: string;
 }
 
+export type PlatformRegionID = 'google' | 'apple' | 'cloudflare';
+export type PlatformRegionStatus = 'ok' | 'mismatch' | 'unavailable';
+
+export interface PlatformRegionItem {
+  id: PlatformRegionID;
+  country?: string;
+  status: PlatformRegionStatus;
+}
+
 export interface TerminalDiagnostics {
   source: 'script' | 'agent' | 'bar' | 'cli';
   os?: 'macos' | 'linux' | 'windows';
   proxy?: TerminalProxyInfo;
   ai_probes?: AIProbeItem[];
+  platform_regions?: PlatformRegionItem[];
   observed_at: string;
 }
 

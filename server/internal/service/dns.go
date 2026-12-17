@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/netip"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -196,7 +197,7 @@ func dnsExit(intel *model.IPIntel) *dnsassessment.Exit {
 	}
 	exit := &dnsassessment.Exit{IP: intel.IP, Country: country, Network: network, ASN: formatDisplayASN(intel.ASN)}
 	switch {
-	case intel.IsVPN || intel.IsProxy || intel.IsTor:
+	case intel.HasProxy() || intel.IsRelay:
 		exit.Type = "proxy"
 	case intel.IsHosting || intel.InferUsageType() == "hosting":
 		exit.Type = "hosting"
@@ -206,7 +207,19 @@ func dnsExit(intel *model.IPIntel) *dnsassessment.Exit {
 	return exit
 }
 
+func ecsPrefixIP(subnet string) string {
+	p, err := netip.ParsePrefix(strings.TrimSpace(subnet))
+	if err != nil {
+		return ""
+	}
+	return p.Masked().Addr().String()
+}
+
 func (s *DNSService) RecordDNSQuery(testID, resolverIP string) error {
+	return s.RecordDNSQueryWithECS(testID, resolverIP, "")
+}
+
+func (s *DNSService) RecordDNSQueryWithECS(testID, resolverIP, ecsSubnet string) error {
 	value, ok := s.testCache.Load(testID)
 	if !ok {
 		return ErrDNSTestNotFound
@@ -214,6 +227,24 @@ func (s *DNSService) RecordDNSQuery(testID, resolverIP string) error {
 	state := value.(*dnsTestState)
 
 	geo, hit := s.lookupGeoCache(resolverIP)
+	var ecs *dnsassessment.ECSSubnet
+	ecsIP := ""
+	ecsHit := true
+	if ecsSubnet != "" {
+		ecsIP = ecsPrefixIP(ecsSubnet)
+		ecs = &dnsassessment.ECSSubnet{Subnet: ecsSubnet}
+		if ecsIP != "" {
+			var ecsGeo geoInfo
+			ecsGeo, ecsHit = s.lookupGeoCache(ecsIP)
+			if ecsHit {
+				ecs.Country = ecsGeo.Country
+				ecs.ISP = ecsGeo.ISP
+				ecs.ASN = ecsGeo.ASN
+				ecs.NetworkType = ecsGeo.NetworkType
+			}
+		}
+	}
+
 	state.mu.Lock()
 	test := &state.test
 	if state.expired || time.Now().After(test.CreatedAt.Add(s.dnsCfg.TTL)) {
@@ -241,6 +272,7 @@ func (s *DNSService) RecordDNSQuery(testID, resolverIP string) error {
 		ISP:         geo.ISP,
 		ASN:         geo.ASN,
 		NetworkType: geo.NetworkType,
+		ECS:         ecs,
 		QueriedAt:   time.Now().UTC().Format(time.RFC3339),
 	})
 	state.wakeLocked()
@@ -248,6 +280,9 @@ func (s *DNSService) RecordDNSQuery(testID, resolverIP string) error {
 
 	if !hit {
 		s.enqueueGeoPrefetch(resolverIP)
+	}
+	if ecsIP != "" && !ecsHit {
+		s.enqueueGeoPrefetch(ecsIP)
 	}
 	return nil
 }

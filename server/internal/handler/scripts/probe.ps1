@@ -183,6 +183,43 @@ if ($rank[$aut.status] -gt $rank[$oai.status]) {
 }
 if ($aut.latency_ms -gt $cdx.latency_ms) { $cdx.latency_ms = $aut.latency_ms }
 
+$regHandler = New-Object System.Net.Http.HttpClientHandler
+$regHandler.AllowAutoRedirect = $true
+$regClient = New-Object System.Net.Http.HttpClient($regHandler)
+$regClient.Timeout = [TimeSpan]::FromSeconds(5)
+$regClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0") | Out-Null
+
+$regTasks = @{
+  google     = $regClient.GetStringAsync("https://www.youtube.com/premium")
+  apple      = $regClient.GetStringAsync("https://gspe1-ssl.ls.apple.com/pep/gcc")
+  cloudflare = $regClient.GetStringAsync("https://www.cloudflare.com/cdn-cgi/trace")
+}
+
+function Resolve-PlatformRegion([string]$Id) {
+  try {
+    $body = $regTasks[$Id].GetAwaiter().GetResult()
+    if ($Id -eq "google") {
+      if ($body -match '"INNERTUBE_CONTEXT_GL":"([A-Z]{2})"') {
+        return @{ id = "google"; country = $Matches[1]; status = "ok" }
+      }
+    } elseif ($Id -eq "apple") {
+      $cc = $body.Trim().ToUpper()
+      if ($cc -match '^[A-Z]{2}$') {
+        return @{ id = "apple"; country = $cc; status = "ok" }
+      }
+    } elseif ($Id -eq "cloudflare") {
+      if ($body -match '(?m)^loc=([A-Z]{2})\s*$') {
+        return @{ id = "cloudflare"; country = $Matches[1]; status = "ok" }
+      }
+    }
+  } catch {}
+  return @{ id = $Id; status = "unavailable" }
+}
+
+$regGoogle = Resolve-PlatformRegion "google"
+$regApple  = Resolve-PlatformRegion "apple"
+$regCf     = Resolve-PlatformRegion "cloudflare"
+
 $payload = @{
   source = "script"
   os = "windows"
@@ -204,6 +241,7 @@ $payload = @{
     @{ id = "gpt_api";     status = $oai.status; http_status = $oai.http_status; latency_ms = $oai.latency_ms; detail = $oai.detail },
     @{ id = "gemini_api";  status = $gem.status; http_status = $gem.http_status; latency_ms = $gem.latency_ms; detail = $gem.detail }
   )
+  platform_regions = @($regGoogle, $regApple, $regCf)
 } | ConvertTo-Json -Depth 4 -Compress
 
 $resp = Invoke-RestMethod -Method Post -Uri "$Base/c/$Code" -ContentType "application/json" -Body $payload -TimeoutSec 10

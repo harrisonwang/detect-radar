@@ -32,9 +32,16 @@ func (s *DNSService) analyzeLeakage(test *model.DNSLeakTest) *model.DNSLeakResul
 	unique := make(map[string]model.DNSQuery)
 	for _, q := range test.DNSQueries {
 		if existing, ok := unique[q.IP]; ok {
+			merged := existing
 			if q.Country != "Unknown" && q.Country != "" && (existing.Country == "Unknown" || existing.Country == "") {
-				unique[q.IP] = q
+				merged = q
 			}
+			if merged.ECS == nil && q.ECS != nil {
+				merged.ECS = q.ECS
+			} else if merged.ECS == nil && existing.ECS != nil {
+				merged.ECS = existing.ECS
+			}
+			unique[q.IP] = merged
 			continue
 		}
 		unique[q.IP] = q
@@ -58,7 +65,7 @@ func (s *DNSService) analyzeLeakage(test *model.DNSLeakTest) *model.DNSLeakResul
 	resolvers := make([]dnsassessment.Resolver, 0, len(result.DNSServers))
 	for _, q := range result.DNSServers {
 		resolvers = append(resolvers, dnsassessment.Resolver{
-			IP: q.IP, Country: q.Country, ISP: q.ISP, ASN: q.ASN, NetworkType: q.NetworkType,
+			IP: q.IP, Country: q.Country, ISP: q.ISP, ASN: q.ASN, NetworkType: q.NetworkType, ECS: q.ECS,
 		})
 	}
 	eval := dnsassessment.EvaluateWithCatalog(dnsassessment.Input{
@@ -83,6 +90,10 @@ func (s *DNSService) analyzeLeakage(test *model.DNSLeakTest) *model.DNSLeakResul
 				}
 				if nr.NetworkType != "" {
 					result.DNSServers[i].NetworkType = nr.NetworkType
+				}
+				if nr.ECS != nil {
+					ecsCopy := *nr.ECS
+					result.DNSServers[i].ECS = &ecsCopy
 				}
 			}
 		}
@@ -130,6 +141,32 @@ func dnsEntryName(nameEN, nameZH, lang string) string {
 	return ""
 }
 
+func (s *DNSService) localizeNetworkISP(ip, isp, asn, lang, geoLang string, isZH bool, cat *NetworkCatalog, catVer string) string {
+	if cat != nil {
+		if localized := cat.LocalizeNetwork(isp, asn, geoLang); localized != "" {
+			return localized
+		}
+	}
+	if !isZH {
+		if ip != "" {
+			if cached, ok := s.geoCache.Load(ip); ok {
+				gi := cached.(geoInfo)
+				fresh := gi.CachedAt.IsZero() || (time.Since(gi.CachedAt) < geoCacheTTL && gi.CatalogVer == catVer)
+				if fresh && gi.ISPEN != "" && !containsCJK(gi.ISPEN) {
+					return gi.ISPEN
+				}
+			}
+		}
+		if mapped := ProjectISP(isp, lang); mapped != "" {
+			return mapped
+		}
+		if containsCJK(isp) {
+			return ""
+		}
+	}
+	return isp
+}
+
 func (s *DNSService) ProjectLeakResult(res *model.DNSLeakResult, lang string) *model.DNSLeakResult {
 	if res == nil {
 		return nil
@@ -144,6 +181,11 @@ func (s *DNSService) ProjectLeakResult(res *model.DNSLeakResult, lang string) *m
 		servers := make([]model.DNSQuery, len(res.DNSServers))
 		copy(servers, res.DNSServers)
 		for i := range servers {
+			if servers[i].ECS != nil {
+				ecsCopy := *servers[i].ECS
+				ecsCopy.ISP = s.localizeNetworkISP(ecsPrefixIP(ecsCopy.Subnet), ecsCopy.ISP, ecsCopy.ASN, lang, geoLang, isZH, cat, catVer)
+				servers[i].ECS = &ecsCopy
+			}
 			if cat != nil {
 				if pub, ok := cat.LookupPublicDNSIP(util.CanonicalIP(servers[i].IP)); ok {
 					servers[i].ISP = dnsEntryName(pub.NameEN, pub.NameZH, geoLang)
@@ -160,28 +202,8 @@ func (s *DNSService) ProjectLeakResult(res *model.DNSLeakResult, lang string) *m
 					servers[i].NetworkType = "public"
 					continue
 				}
-				if localized := cat.LocalizeNetwork(servers[i].ISP, servers[i].ASN, geoLang); localized != "" {
-					servers[i].ISP = localized
-					continue
-				}
 			}
-			if !isZH {
-				if cached, ok := s.geoCache.Load(servers[i].IP); ok {
-					gi := cached.(geoInfo)
-					fresh := gi.CachedAt.IsZero() || (time.Since(gi.CachedAt) < geoCacheTTL && gi.CatalogVer == catVer)
-					if fresh && gi.ISPEN != "" && !containsCJK(gi.ISPEN) {
-						servers[i].ISP = gi.ISPEN
-						continue
-					}
-				}
-				if mapped := ProjectISP(servers[i].ISP, lang); mapped != "" {
-					servers[i].ISP = mapped
-					continue
-				}
-				if containsCJK(servers[i].ISP) {
-					servers[i].ISP = ""
-				}
-			}
+			servers[i].ISP = s.localizeNetworkISP(servers[i].IP, servers[i].ISP, servers[i].ASN, lang, geoLang, isZH, cat, catVer)
 		}
 		cp.DNSServers = servers
 	}
@@ -284,6 +306,14 @@ func (s *DNSService) hydrateTestGeo(ctx context.Context, state *dnsTestState) {
 					missing = append(missing, q.IP)
 				}
 			}
+			if q.ECS != nil && q.ECS.Subnet != "" && q.ECS.Country == "" && q.ECS.ISP == "" {
+				if ecsIP := ecsPrefixIP(q.ECS.Subnet); ecsIP != "" {
+					if _, ok := seen[ecsIP]; !ok {
+						seen[ecsIP] = struct{}{}
+						missing = append(missing, ecsIP)
+					}
+				}
+			}
 		}
 		state.mu.Unlock()
 
@@ -327,6 +357,16 @@ func (s *DNSService) hydrateTestGeo(ctx context.Context, state *dnsTestState) {
 					q.ISP = gi.ISP
 					q.ASN = gi.ASN
 					q.NetworkType = gi.NetworkType
+				}
+			}
+			if q.ECS != nil && q.ECS.Subnet != "" && q.ECS.Country == "" && q.ECS.ISP == "" {
+				if ecsIP := ecsPrefixIP(q.ECS.Subnet); ecsIP != "" {
+					if gi, ok := resolved[ecsIP]; ok {
+						q.ECS.Country = gi.Country
+						q.ECS.ISP = gi.ISP
+						q.ECS.ASN = gi.ASN
+						q.ECS.NetworkType = gi.NetworkType
+					}
 				}
 			}
 		}

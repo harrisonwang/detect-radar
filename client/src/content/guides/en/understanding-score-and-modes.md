@@ -12,7 +12,7 @@ locale: "en"
 order: 6
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-14"
+dateModified: "2026-12-17"
 toolHref: "/en/"
 toolLabel: "Inspect Your Radar Grade"
 relatedSlugs:
@@ -38,7 +38,7 @@ Findings are organized into four radar quadrants, with exact ring placement in *
 | Quadrant | Trigger | Strict Mode Ring | Daily Mode Ring |
 | --- | --- | --- | --- |
 | **Leaks** (Top-Left) | WebRTC public IP leak (incl. reverse split-tunnel) | Inner red (high risk) | Inner red (high risk) |
-| | DNS leak (cross-region or bypass access-ISP resolver) | Inner red (high risk) | Inner red (high risk) |
+| | DNS leak (cross-region/bypass access-ISP resolver, or ECS exposing local ISP subnet) | Inner red (high risk) | Inner red (high risk) |
 | | IPv6 bypass leak | Inner red (high risk) | Inner red (high risk) |
 | | WebRTC / DNS / IPv6 inconclusive or unobserved | Outer gray (unknown) | Outer gray (unknown) |
 | **IP Reputation** (Top-Right) | Public DNSBL blocklist hits ≥ 2 (non-mobile) | Inner red (high risk) | Inner red (high risk) |
@@ -48,6 +48,7 @@ Findings are organized into four radar quadrants, with exact ring placement in *
 | | Third-party fraud score above 50 (when available) | Middle amber (minor) | Middle amber (minor) |
 | | Low-Human ASN (datacenter IP with 30-day ASN human share `< 10%`) | Middle amber (minor) | **Exempt (not plotted)** |
 | **Exit & Link** (Bottom-Left) | Datacenter / Hosting exit | Middle amber (minor) | **Outer blue hint (no downgrade)** |
+| | Apple iCloud Private Relay (`Privacy Relay`; exempt from Proxy/VPN red flag & Low-Human ASN) | Middle amber (minor) | **Outer blue hint (no downgrade)** |
 | | Unclassified / gray exit type | Outer gray (unknown) | **Exempt (not plotted)** |
 | | Connection traits: `Suspected Proxy` / `Suspected VPN` (merged as `Proxy / VPN` when both match) | Outer blue hint (caps at S) | **Exempt (not plotted)** |
 | **Browser** (Bottom-Right) | Automation flag (`navigator.webdriver=true`) | Inner red (high risk) | Inner red (high risk) |

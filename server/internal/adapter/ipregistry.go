@@ -125,6 +125,9 @@ func (a *IPRegistryAdapter) transform(resp *iprResponse) *model.IPIntel {
 		IsAnonymous: s.IsAnonymous,
 	}
 
+	intel.ASNType = resp.Connection.Type
+	intel.CompanyType = resp.Company.Type
+
 	connType := resp.Connection.Type
 	if connType == "" {
 		connType = resp.Company.Type

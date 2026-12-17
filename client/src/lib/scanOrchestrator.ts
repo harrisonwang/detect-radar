@@ -31,7 +31,6 @@ export function createEmptyIdentity(locale: Locale): IdentityReadout {
     ipType: 'unknown',
     status: 'loading',
     usageLabel: getMessages(locale).common.scanning,
-    state: 'unknown',
     flags: [],
     fraudScore: 0,
     fraudScoreAvailable: false,

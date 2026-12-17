@@ -101,6 +101,18 @@ func (j *Journal) ScanEvent(instanceID string, resp *model.ScanResponse, ua stri
 			"is_relay":             intel.IsRelay,
 			"is_anonymous":         intel.IsAnonymous,
 		}
+		if intel.RelayProvider != "" {
+			intelMap["relay_provider"] = intel.RelayProvider
+		}
+		if intel.IsWARP {
+			intelMap["is_warp"] = true
+		}
+		if intel.IsCDN {
+			intelMap["is_cdn"] = true
+		}
+		if intel.ISPClass != "" {
+			intelMap["isp_class"] = intel.ISPClass
+		}
 		if intel.HumanRatio != nil {
 			intelMap["human_ratio"] = *intel.HumanRatio
 		}

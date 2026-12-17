@@ -19,8 +19,8 @@ const (
 
 func providerTier(provider string) string {
 	switch provider {
-	case "aws", "gcp", "azure", "cloudflare", "oracle", "digitalocean",
-		"linode", "vultr", "fastly", "bunny", "zscaler":
+	case "aws", "gcp", "azure", "cloudflare", "cloudflare_warp", "oracle", "digitalocean",
+		"linode", "vultr", "fastly", "bunny", "zscaler", "icloud_private_relay":
 		return tierOfficial
 	case "hosting":
 		return tierHosting
@@ -38,6 +38,19 @@ func tierRank(tier string) int {
 	default:
 		return 2
 	}
+}
+
+func serviceRank(provider, service string) int {
+	if service == "privacy_relay" || provider == "icloud_private_relay" {
+		return 3
+	}
+	if service == "warp" || provider == "cloudflare_warp" {
+		return 2
+	}
+	if service == "cdn" {
+		return 1
+	}
+	return 0
 }
 
 func ExportMMDB(db *sql.DB, w io.Writer) (int, error) {
@@ -79,7 +92,11 @@ func ExportMMDB(db *sql.DB, w io.Writer) (int, error) {
 	}
 
 	sort.SliceStable(records, func(i, j int) bool {
-		return tierRank(records[i].tier) < tierRank(records[j].tier)
+		ri, rj := tierRank(records[i].tier), tierRank(records[j].tier)
+		if ri != rj {
+			return ri < rj
+		}
+		return serviceRank(records[i].provider, records[i].service) < serviceRank(records[j].provider, records[j].service)
 	})
 
 	inserted := 0

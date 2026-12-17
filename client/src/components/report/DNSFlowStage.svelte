@@ -36,6 +36,7 @@
     busy?: boolean;
     liveProgress?: DNSProgress | null;
     hasResult?: boolean;
+    ecsLeakSubnet?: string;
   }
 
   let {
@@ -48,6 +49,7 @@
     busy = false,
     liveProgress = null,
     hasResult = false,
+    ecsLeakSubnet = '',
   }: Props = $props();
 
   let m = $derived(getMessages(locale));
@@ -400,7 +402,7 @@
       const total = liveProgress?.totalRounds ?? 3;
       return fl.subProbing(started, total);
     }
-    if (effectiveVerdict === 'suspected') return fl.subSuspected;
+    if (effectiveVerdict === 'suspected') return ecsLeakSubnet ? fl.subSuspectedEcs : fl.subSuspected;
     if (effectiveVerdict === 'clear') {
       if (activeProviders.length > 0 && activeProviders.every((p) => p.type === 'public')) {
         return fl.subClearPublic(activeResolverCount);
@@ -634,7 +636,11 @@
     packetDesktopW: 42,
     packetMobileW: 38,
     wireLeftLabel: fl.wireDns,
-    wireRightLabel: isUnobservedBranch ? fl.wireNoCapture : fl.wireAuth,
+    wireRightLabel: isUnobservedBranch
+      ? fl.wireNoCapture
+      : effectiveVerdict === 'suspected' && ecsLeakSubnet
+        ? fl.wireAuthEcs(ecsLeakSubnet)
+        : fl.wireAuth,
     mobileWireLabel: 'DNS',
     mobileWireW: 44,
   }}

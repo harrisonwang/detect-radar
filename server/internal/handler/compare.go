@@ -232,11 +232,12 @@ func wantsCompareJSON(c *fiber.Ctx) bool {
 }
 
 type submitDiagnosticsEnvelope struct {
-	Diagnostics *service.TerminalDiagnostics `json:"diagnostics"`
-	Source      string                       `json:"source"`
-	OS          string                       `json:"os"`
-	Proxy       *service.TerminalProxyInfo   `json:"proxy"`
-	AIProbes    []service.AIProbeItem        `json:"ai_probes"`
+	Diagnostics     *service.TerminalDiagnostics `json:"diagnostics"`
+	Source          string                       `json:"source"`
+	OS              string                       `json:"os"`
+	Proxy           *service.TerminalProxyInfo   `json:"proxy"`
+	AIProbes        []service.AIProbeItem        `json:"ai_probes"`
+	PlatformRegions []service.PlatformRegionItem `json:"platform_regions"`
 }
 
 func parseSubmitDiagnostics(c *fiber.Ctx) (*service.TerminalDiagnostics, int, string) {
@@ -254,12 +255,13 @@ func parseSubmitDiagnostics(c *fiber.Ctx) (*service.TerminalDiagnostics, int, st
 	if env.Diagnostics != nil {
 		return env.Diagnostics, 0, ""
 	}
-	if env.Proxy != nil || len(env.AIProbes) > 0 {
+	if env.Proxy != nil || len(env.AIProbes) > 0 || len(env.PlatformRegions) > 0 {
 		return &service.TerminalDiagnostics{
-			Source:   env.Source,
-			OS:       env.OS,
-			Proxy:    env.Proxy,
-			AIProbes: env.AIProbes,
+			Source:          env.Source,
+			OS:              env.OS,
+			Proxy:           env.Proxy,
+			AIProbes:        env.AIProbes,
+			PlatformRegions: env.PlatformRegions,
 		}, 0, ""
 	}
 	return nil, 0, ""

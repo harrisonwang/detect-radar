@@ -120,6 +120,7 @@ export const zhCommon = {
       education: '教育',
       government: '政府',
       satellite: '卫星',
+      relay: '隐私中继',
       unknown: '未知',
     },
     usageTypeNote: {
@@ -131,6 +132,7 @@ export const zhCommon = {
       education: '高校或科研教育网',
       government: '政府机构网络',
       satellite: '卫星宽带（如 Starlink）',
+      relay: 'Apple iCloud 专用代理等官方隐私中继出口',
       unknown: '暂无法确定该网络类型',
     },
     privacyFlags: {

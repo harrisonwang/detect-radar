@@ -48,11 +48,13 @@
   "ip_type.education": "Education",
   "ip_type.government": "Government",
   "ip_type.satellite": "Satellite",
+  "ip_type.relay": "Privacy Relay",
   "ip_type.unknown": "Unknown",
 
   "ip_tag.residential_proxy": "[Residential Proxy]",
   "ip_tag.proxy": "[Proxy]",
   "ip_tag.relay": "[Relay]",
+  "ip_tag.icloud_relay": "[iCloud Private Relay]",
 
   "conn.suspected_vpn": "Suspected VPN",
   "conn.server_ceiling": "server link ceiling",
@@ -156,5 +158,9 @@
   "compare.proxy_mode.env_proxy": "Env Proxy",
   "compare.proxy_mode.direct": "Direct",
   "compare.proxy_mode.unknown": "Unknown",
-  "compare.https_proxy_unset": "HTTPS_PROXY unset"
+  "compare.https_proxy_unset": "HTTPS_PROXY unset",
+  "compare.section_regions": "Platform Region Recognition (region check only):",
+  "compare.region.mismatch": "[!] Differs from exit",
+  "compare.region.unavailable": "Unavailable",
+  "compare.region.google_hint": "Note: Google maps this exit to {cc}, which may trigger regional redirects or Gemini/YouTube restrictions. Report IP geolocation corrections via Google's official IP issue form or try another exit."
 }

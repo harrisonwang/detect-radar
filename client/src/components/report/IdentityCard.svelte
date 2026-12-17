@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { countryName, getMessages, type Locale } from '../../i18n';
   import { buildCompareCommand } from '../../lib/compareCommand';
   import { formatCompareLocation, formatCompareOperator } from '../../lib/comparePresentation';
@@ -8,6 +9,7 @@
   import type { IconName } from '../../lib/icons';
   import { stateVar, stateSoft } from '../../lib/report';
   import ExitIPAddress from './ExitIPAddress.svelte';
+  import TerminalCompareAnchor from './TerminalCompareAnchor.svelte';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -65,29 +67,73 @@
   let tcCopy = $derived(idCopy.terminalCompare);
   let showCompareTrigger = $derived(Boolean(onStartCompare && !isScanning && !idle && identity.present));
 
-  let cmdPopoverOpen = $state(false);
-  let compareAnchorEl = $state<HTMLDivElement | null>(null);
+  type TipId = 'compare' | 'stack' | 'origin' | 'usage' | 'conn';
+
   let compareStripEl = $state<HTMLDivElement | null>(null);
   let stackBadgeEl = $state<HTMLDivElement | null>(null);
   let originBadgeEl = $state<HTMLDivElement | null>(null);
   let usageBadgeEl = $state<HTMLDivElement | null>(null);
-  let compareTipPinned = $state(false);
-  let compareTipHovered = $state(false);
-  let compareTipOpen = $derived(compareTipPinned || compareTipHovered);
-  let stackTipPinned = $state(false);
-  let stackTipHovered = $state(false);
-  let stackTipOpen = $derived(stackTipPinned || stackTipHovered);
-  let originTipPinned = $state(false);
-  let originTipHovered = $state(false);
-  let originTipOpen = $derived(originTipPinned || originTipHovered);
-  let usageTipPinned = $state(false);
-  let usageTipHovered = $state(false);
-  let usageTipOpen = $derived(usageTipPinned || usageTipHovered);
-  let connTipPinned = $state(false);
-  let connTipHovered = $state(false);
-  let connTipOpen = $derived(connTipPinned || connTipHovered);
   let connHelpEl = $state<HTMLDivElement | null>(null);
+  let pinnedTip = $state<TipId | null>(null);
+  let hoveredTip = $state<TipId | null>(null);
+  const isTipOpen = (id: TipId) => pinnedTip === id || hoveredTip === id;
   let usageTipNote = $derived(m.common.usageTypeNote[identity.ipType] ?? '');
+
+  let exitTagBadge = $derived.by(() => {
+    const tag = identity.exitTag;
+    if (!tag) return null;
+    const et = idCopy.exitTag;
+    const fmtEntity = (raw?: string) => {
+      if (!raw) return '';
+      const key = raw.toLowerCase() as keyof typeof et.entityType;
+      return et.entityType[key] ?? raw;
+    };
+    switch (tag.kind) {
+      case 'icloud_relay':
+        return {
+          label: et.icloudRelay,
+          tone: 'hint' as const,
+          tip: et.tipIcloudRelay,
+          note: et.tipIcloudRelayNote,
+        };
+      case 'warp':
+        return {
+          label: et.warp,
+          tone: 'hint' as const,
+          tip: et.tipWarp,
+          note: '',
+        };
+      case 'cdn':
+        return {
+          label: et.cdn,
+          tone: 'neutral' as const,
+          tip: et.tipCdn,
+          note: '',
+        };
+      case 'dual_isp': {
+        const a = fmtEntity(tag.asnType);
+        const c = fmtEntity(tag.companyType);
+        return {
+          label: et.dualIsp,
+          tone: 'neutral' as const,
+          tip: a && c ? et.tipDualIsp(a, c) : et.tipDualIspDefault,
+          note: '',
+        };
+      }
+      case 'single_isp': {
+        const a = fmtEntity(tag.asnType);
+        const c = fmtEntity(tag.companyType);
+        return {
+          label: et.singleIsp,
+          tone: 'hint' as const,
+          tip: a && c ? et.tipSingleIsp(a, c) : et.tipSingleIspDefault,
+          note: '',
+        };
+      }
+      default:
+        return null;
+    }
+  });
 
   const RIR_LABELS: Record<string, string> = {
     arin: 'ARIN',
@@ -156,27 +202,26 @@
     }
   });
 
-  function clearOtherTips(keep?: 'compare' | 'stack' | 'origin' | 'usage' | 'conn', clearPinned = false) {
-    if (keep !== 'compare') {
-      compareTipHovered = false;
-      if (clearPinned) compareTipPinned = false;
-    }
-    if (keep !== 'stack') {
-      stackTipHovered = false;
-      if (clearPinned) stackTipPinned = false;
-    }
-    if (keep !== 'origin') {
-      originTipHovered = false;
-      if (clearPinned) originTipPinned = false;
-    }
-    if (keep !== 'usage') {
-      usageTipHovered = false;
-      if (clearPinned) usageTipPinned = false;
-    }
-    if (keep !== 'conn') {
-      connTipHovered = false;
-      if (clearPinned) connTipPinned = false;
-    }
+  function tipHandlers(id: TipId) {
+    return {
+      onpointerenter: (e: PointerEvent) => {
+        if (e.pointerType !== 'touch') hoveredTip = id;
+      },
+      onpointerleave: (e: PointerEvent) => {
+        if (e.pointerType !== 'touch' && hoveredTip === id) hoveredTip = null;
+      },
+      onfocus: (e: FocusEvent & { currentTarget: HTMLButtonElement }) => {
+        if (e.currentTarget.matches(':focus-visible')) hoveredTip = id;
+      },
+      onblur: () => {
+        if (hoveredTip === id) hoveredTip = null;
+      },
+      onclick: (e: MouseEvent) => {
+        e.stopPropagation();
+        pinnedTip = pinnedTip === id ? null : id;
+        if (pinnedTip !== id && hoveredTip === id) hoveredTip = null;
+      },
+    };
   }
 
   async function copySecondaryIP() {
@@ -216,33 +261,14 @@
   });
 
   $effect(() => {
-    if (compareStatus !== 'waiting') {
-      cmdPopoverOpen = false;
-    } else if (!compareAutoCopied && compareUrl) {
-      cmdPopoverOpen = true;
-    }
-  });
-
-  $effect(() => {
     void compareStatus;
     void compareSession;
     void identity;
-    compareTipPinned = false;
-    compareTipHovered = false;
-    stackTipPinned = false;
-    stackTipHovered = false;
-    originTipPinned = false;
-    originTipHovered = false;
-    usageTipPinned = false;
-    usageTipHovered = false;
+    untrack(() => {
+      if (pinnedTip && pinnedTip !== 'conn') pinnedTip = null;
+      if (hoveredTip && hoveredTip !== 'conn') hoveredTip = null;
+    });
   });
-
-  function formatCountdown(sec: number): string {
-    const safe = Math.max(0, Math.floor(sec));
-    const min = Math.floor(safe / 60);
-    const rem = safe % 60;
-    return `${min}:${String(rem).padStart(2, '0')}`;
-  }
 
   function formatPlaceOp(ep: CompareEndpoint): string {
     const loc = formatCompareLocation(ep, locale);
@@ -270,6 +296,7 @@
       case 'education': return 'graduation-cap';
       case 'government': return 'landmark';
       case 'satellite': return 'satellite-dish';
+      case 'relay': return 'shield-halved';
       default: return 'circle-question';
     }
   }
@@ -386,8 +413,10 @@
 
   $effect(() => {
     void rtt;
-    connTipPinned = false;
-    connTipHovered = false;
+    untrack(() => {
+      if (pinnedTip === 'conn') pinnedTip = null;
+      if (hoveredTip === 'conn') hoveredTip = null;
+    });
   });
   let reputationColsClass = $derived(
     identity.fraudScoreAvailable
@@ -399,50 +428,24 @@
 <svelte:window
   onclick={(e) => {
     const target = e.target as Node;
-    if (connTipPinned && connHelpEl && !connHelpEl.contains(target)) {
-      connTipPinned = false;
-    }
-    if (compareTipPinned && compareStripEl && !compareStripEl.contains(target)) {
-      compareTipPinned = false;
-    }
-    if (stackTipPinned && stackBadgeEl && !stackBadgeEl.contains(target)) {
-      stackTipPinned = false;
-    }
-    if (originTipPinned && originBadgeEl && !originBadgeEl.contains(target)) {
-      originTipPinned = false;
-    }
-    if (usageTipPinned && usageBadgeEl && !usageBadgeEl.contains(target)) {
-      usageTipPinned = false;
-    }
-    if (cmdPopoverOpen && compareAnchorEl && !compareAnchorEl.contains(target)) {
-      cmdPopoverOpen = false;
+    if (pinnedTip) {
+      const tipContainers: Record<TipId, HTMLDivElement | null> = {
+        compare: compareStripEl,
+        stack: stackBadgeEl,
+        origin: originBadgeEl,
+        usage: usageBadgeEl,
+        conn: connHelpEl,
+      };
+      const el = tipContainers[pinnedTip];
+      if (el && !el.contains(target)) {
+        pinnedTip = null;
+      }
     }
   }}
   onkeydown={(e) => {
     if (e.key === 'Escape') {
-      if (connTipPinned || connTipHovered) {
-        connTipPinned = false;
-        connTipHovered = false;
-      }
-      if (compareTipPinned || compareTipHovered) {
-        compareTipPinned = false;
-        compareTipHovered = false;
-      }
-      if (stackTipPinned || stackTipHovered) {
-        stackTipPinned = false;
-        stackTipHovered = false;
-      }
-      if (originTipPinned || originTipHovered) {
-        originTipPinned = false;
-        originTipHovered = false;
-      }
-      if (usageTipPinned || usageTipHovered) {
-        usageTipPinned = false;
-        usageTipHovered = false;
-      }
-      if (cmdPopoverOpen) {
-        cmdPopoverOpen = false;
-      }
+      pinnedTip = null;
+      hoveredTip = null;
     }
   }}
 />
@@ -456,138 +459,19 @@
 
     <div class="flex items-center gap-2 shrink-0" data-nosnippet>
       {#if showCompareTrigger}
-        <div class="tc-anchor" bind:this={compareAnchorEl}>
-          {#if compareStatus === 'creating'}
-            <div class="tc-charm is-listening" role="status" aria-live="polite">
-              <span class="tc-sonar-dot" aria-hidden="true"></span>
-              <span>{tcCopy.creating}</span>
-            </div>
-          {:else if compareStatus === 'waiting'}
-            <div class="tc-listening-group" role="status" aria-live="polite">
-              <button
-                type="button"
-                class="tc-listening-trigger"
-                aria-expanded={cmdPopoverOpen}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  cmdPopoverOpen = !cmdPopoverOpen;
-                }}
-              >
-                <span class="tc-sonar-dot" aria-hidden="true"></span>
-                <span class="hidden sm:inline">
-                  {compareAutoCopied ? tcCopy.listeningCopied : tcCopy.listeningManual}
-                </span>
-                <span class="sm:hidden">
-                  {compareAutoCopied ? tcCopy.listeningCopiedCompact : tcCopy.listeningManualCompact}
-                </span>
-                {#if compareRemainingSec > 0}
-                  <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(compareRemainingSec)}</span>
-                {/if}
-                <Icon
-                  name="chevron-down"
-                  class="text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
-                />
-              </button>
-              <button
-                type="button"
-                class="tc-listening-close"
-                aria-label={tcCopy.close}
-                onclick={() => onCloseCompare?.()}
-              >
-                <Icon name="xmark" class="text-[11px]" />
-              </button>
-            </div>
-
-            {#if cmdPopoverOpen && displayCommand}
-              <div class="tc-cmd-popover" role="dialog" aria-label={tcCopy.trigger}>
-                <div class="flex items-center justify-between gap-2 mb-2">
-                  <span class="text-[11px] text-(--slate-400)">
-                    {compareAutoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}
-                  </span>
-                  <div
-                    class="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950/80 p-0.5 shrink-0"
-                    role="group"
-                    aria-label={tcCopy.osSwitchAria}
-                  >
-                    {#each ([['unix', tcCopy.osUnix], ['windows', tcCopy.osWindows]] as const) as [key, label]}
-                      <button
-                        type="button"
-                        onclick={() => onChangeCompareOS?.(key)}
-                        class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer {compareCmdOS === key
-                          ? 'bg-slate-800 text-white'
-                          : 'text-(--slate-500) hover:text-slate-200'}"
-                      >{label}</button>
-                    {/each}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  class="tc-popover-cmd"
-                  onclick={() => onCopyCompareCommand?.()}
-                  title={tcCopy.copyCommand}
-                >
-                  <code>{displayCommand}</code>
-                  <span class="tc-popover-copy">
-                    <Icon name={compareAutoCopied ? 'check' : 'copy'} class="text-[10px]" />
-                    <span>{compareAutoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
-                  </span>
-                </button>
-              </div>
-            {/if}
-          {:else if compareStatus === 'completed'}
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                class="tc-subtle-btn"
-                onclick={() => onStartCompare?.()}
-                title={tcCopy.charmTooltip}
-              >
-                <Icon name="rotate-right" class="text-[10px]" />
-                <span class="hidden sm:inline">{tcCopy.recompare}</span>
-                <span class="sm:hidden">{tcCopy.recompareShort}</span>
-              </button>
-              <button
-                type="button"
-                class="tc-icon-close"
-                aria-label={tcCopy.close}
-                onclick={() => onCloseCompare?.()}
-              >
-                <Icon name="xmark" class="text-xs" />
-              </button>
-            </div>
-          {:else if compareStatus === 'expired' || compareStatus === 'error'}
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                class="tc-charm"
-                onclick={() => onStartCompare?.()}
-              >
-                <Icon name="rotate-right" class="text-[10px] text-(--slate-400)" />
-                <span>{compareStatus === 'expired' ? tcCopy.expiredShort : tcCopy.failedShort}</span>
-              </button>
-              <button
-                type="button"
-                class="tc-icon-close"
-                aria-label={tcCopy.close}
-                onclick={() => onCloseCompare?.()}
-              >
-                <Icon name="xmark" class="text-xs" />
-              </button>
-            </div>
-          {:else}
-            <button
-              type="button"
-              class="tc-charm"
-              title={tcCopy.charmTooltip}
-              onclick={() => onStartCompare?.()}
-            >
-              <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-              <span class="hidden sm:inline">{tcCopy.trigger}</span>
-              <span class="sm:hidden">{tcCopy.triggerCompact}</span>
-              <Icon name="copy" class="text-[11px] text-(--slate-400) ml-0.5 hidden sm:inline-block" />
-            </button>
-          {/if}
-        </div>
+        <TerminalCompareAnchor
+          {locale}
+          status={compareStatus}
+          command={displayCommand}
+          autoCopied={compareAutoCopied}
+          remainingSec={compareRemainingSec}
+          cmdOS={compareCmdOS}
+          showIdleCopyIcon={true}
+          onStart={() => onStartCompare?.()}
+          onClose={() => onCloseCompare?.()}
+          onCopyCommand={() => onCopyCompareCommand?.()}
+          onChangeOS={(os) => onChangeCompareOS?.(os)}
+        />
       {/if}
       <span class="dot" style="background:{stateVar(overallDotState)}; --_soft:{stateSoft(overallDotState)}"></span>
     </div>
@@ -646,36 +530,13 @@
               <button
                 type="button"
                 class="id-meta-tag is-muted truncate"
-                aria-expanded={stackTipOpen}
-                aria-describedby={stackTipOpen ? 'stack-pref-tip' : undefined}
-                onpointerenter={(e) => {
-                  if (e.pointerType !== 'touch') {
-                    clearOtherTips('stack');
-                    stackTipHovered = true;
-                  }
-                }}
-                onpointerleave={(e) => {
-                  if (e.pointerType !== 'touch') stackTipHovered = false;
-                }}
-                onfocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) {
-                    clearOtherTips('stack');
-                    stackTipHovered = true;
-                  }
-                }}
-                onblur={() => {
-                  stackTipHovered = false;
-                }}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  clearOtherTips('stack', true);
-                  stackTipPinned = !stackTipPinned;
-                  if (!stackTipPinned) stackTipHovered = false;
-                }}
+                aria-expanded={isTipOpen('stack')}
+                aria-describedby={isTipOpen('stack') ? 'stack-pref-tip' : undefined}
+                {...tipHandlers('stack')}
               >
                 <span class="truncate">{idCopy.stackPref[identity.stackPreference]}</span>
               </button>
-              {#if stackTipOpen}
+              {#if isTipOpen('stack')}
                 <div id="stack-pref-tip" role="tooltip" class="tc-result-tip is-above">
                   {identity.stackPreference === 'ipv6' ? idCopy.stackPref.tipIpv6 : idCopy.stackPref.tipIpv4}
                 </div>
@@ -722,36 +583,13 @@
               <button
                 type="button"
                 class="id-meta-tag is-{originBadge.tone} truncate"
-                aria-expanded={originTipOpen}
-                aria-describedby={originTipOpen ? 'ip-origin-tip' : undefined}
-                onpointerenter={(e) => {
-                  if (e.pointerType !== 'touch') {
-                    clearOtherTips('origin');
-                    originTipHovered = true;
-                  }
-                }}
-                onpointerleave={(e) => {
-                  if (e.pointerType !== 'touch') originTipHovered = false;
-                }}
-                onfocus={(e) => {
-                  if (e.currentTarget.matches(':focus-visible')) {
-                    clearOtherTips('origin');
-                    originTipHovered = true;
-                  }
-                }}
-                onblur={() => {
-                  originTipHovered = false;
-                }}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  clearOtherTips('origin', true);
-                  originTipPinned = !originTipPinned;
-                  if (!originTipPinned) originTipHovered = false;
-                }}
+                aria-expanded={isTipOpen('origin')}
+                aria-describedby={isTipOpen('origin') ? 'ip-origin-tip' : undefined}
+                {...tipHandlers('origin')}
               >
                 <span class="truncate">{originBadge.label}</span>
               </button>
-              {#if originTipOpen}
+              {#if isTipOpen('origin')}
                 <div id="ip-origin-tip" role="tooltip" class="tc-result-tip is-above">
                   <p class="text-(--slate-200)">{originBadge.tip}</p>
                   {#if originBadge.note}
@@ -781,47 +619,45 @@
 
         <!-- Col 4: Exit Type -->
         <div class="sm:col-span-2 lg:col-span-2 min-w-0 relative" bind:this={usageBadgeEl}>
-          <div class="text-xs text-(--slate-500) mb-1.5">{idCopy.exitType}</div>
+          <div class="flex items-center gap-1.5 text-xs text-(--slate-500) mb-1.5 min-w-0">
+            <span class="shrink-0">{idCopy.exitType}</span>
+            {#if exitTagBadge}
+              <span class="text-(--slate-600) shrink-0" aria-hidden="true">·</span>
+              <button
+                type="button"
+                class="id-meta-tag is-{exitTagBadge.tone} truncate"
+                aria-expanded={isTipOpen('usage')}
+                aria-describedby={isTipOpen('usage') ? 'usage-type-tip' : undefined}
+                {...tipHandlers('usage')}
+              >
+                <span class="truncate">{exitTagBadge.label}</span>
+              </button>
+            {/if}
+          </div>
           <div class="min-h-[32px] flex items-center">
             <button
               type="button"
               class="inline-flex items-center gap-1.5 text-[15px] font-medium cursor-pointer transition-opacity hover:opacity-80 min-w-0"
               style="color:{usageTextColor}"
-              aria-expanded={usageTipOpen}
-              aria-describedby={usageTipOpen && usageTipNote ? 'usage-type-tip' : undefined}
-              onpointerenter={(e) => {
-                if (e.pointerType !== 'touch') {
-                  clearOtherTips('usage');
-                  usageTipHovered = true;
-                }
-              }}
-              onpointerleave={(e) => {
-                if (e.pointerType !== 'touch') usageTipHovered = false;
-              }}
-              onfocus={(e) => {
-                if (e.currentTarget.matches(':focus-visible')) {
-                  clearOtherTips('usage');
-                  usageTipHovered = true;
-                }
-              }}
-              onblur={() => {
-                usageTipHovered = false;
-              }}
-              onclick={(e) => {
-                e.stopPropagation();
-                clearOtherTips('usage', true);
-                usageTipPinned = !usageTipPinned;
-                if (!usageTipPinned) usageTipHovered = false;
-              }}
+              aria-expanded={isTipOpen('usage')}
+              aria-describedby={isTipOpen('usage') && (exitTagBadge || usageTipNote) ? 'usage-type-tip' : undefined}
+              {...tipHandlers('usage')}
             >
               <Icon name={typeIcon(identity.ipType)} class="text-xs shrink-0" style="color:{usageIconColor}" />
               <span class="truncate">{identity.usageLabel}</span>
             </button>
           </div>
 
-          {#if usageTipOpen && usageTipNote}
+          {#if isTipOpen('usage') && (exitTagBadge || usageTipNote)}
             <div id="usage-type-tip" role="tooltip" class="tc-result-tip is-end">
-              {usageTipNote}
+              {#if exitTagBadge}
+                <p class="text-(--slate-200)">{exitTagBadge.tip}</p>
+                {#if exitTagBadge.note}
+                  <p class="mt-0.5 text-[11px] text-(--slate-400)">{exitTagBadge.note}</p>
+                {/if}
+              {:else}
+                {usageTipNote}
+              {/if}
             </div>
           {/if}
         </div>
@@ -856,37 +692,14 @@
               type="button"
               class="tc-strip-verdict"
               style="color:{stripTone}"
-              aria-expanded={compareTipOpen}
-              aria-describedby={compareTipOpen && compareTipNote ? 'tc-result-tip' : undefined}
-              onpointerenter={(e) => {
-                if (e.pointerType !== 'touch') {
-                  clearOtherTips('compare');
-                  compareTipHovered = true;
-                }
-              }}
-              onpointerleave={(e) => {
-                if (e.pointerType !== 'touch') compareTipHovered = false;
-              }}
-              onfocus={(e) => {
-                if (e.currentTarget.matches(':focus-visible')) {
-                  clearOtherTips('compare');
-                  compareTipHovered = true;
-                }
-              }}
-              onblur={() => {
-                compareTipHovered = false;
-              }}
-              onclick={(e) => {
-                e.stopPropagation();
-                clearOtherTips('compare', true);
-                compareTipPinned = !compareTipPinned;
-                if (!compareTipPinned) compareTipHovered = false;
-              }}
+              aria-expanded={isTipOpen('compare')}
+              aria-describedby={isTipOpen('compare') && compareTipNote ? 'tc-result-tip' : undefined}
+              {...tipHandlers('compare')}
             >
               <Icon name={isCompareMatched ? 'circle-check' : isCompareSplit ? 'circle-exclamation' : 'circle-info'} class="text-[11px] shrink-0" />
               <span class="tc-strip-verdict-text">{verdictText}</span>
             </button>
-            {#if compareTipOpen && compareTipNote}
+            {#if isTipOpen('compare') && compareTipNote}
               <div id="tc-result-tip" role="tooltip" class="tc-result-tip is-above is-end">
                 {compareTipNote}
               </div>
@@ -974,36 +787,13 @@
                 <button
                   type="button"
                   class="id-meta-tag is-{connSummary.tone} truncate"
-                  aria-expanded={connTipOpen}
-                  aria-describedby={connTipOpen && connSummary.note ? 'conn-char-tip' : undefined}
-                  onpointerenter={(e) => {
-                    if (e.pointerType !== 'touch') {
-                      clearOtherTips('conn');
-                      connTipHovered = true;
-                    }
-                  }}
-                  onpointerleave={(e) => {
-                    if (e.pointerType !== 'touch') connTipHovered = false;
-                  }}
-                  onfocus={(e) => {
-                    if (e.currentTarget.matches(':focus-visible')) {
-                      clearOtherTips('conn');
-                      connTipHovered = true;
-                    }
-                  }}
-                  onblur={() => {
-                    connTipHovered = false;
-                  }}
-                  onclick={(e) => {
-                    e.stopPropagation();
-                    clearOtherTips('conn', true);
-                    connTipPinned = !connTipPinned;
-                    if (!connTipPinned) connTipHovered = false;
-                  }}
+                  aria-expanded={isTipOpen('conn')}
+                  aria-describedby={isTipOpen('conn') && connSummary.note ? 'conn-char-tip' : undefined}
+                  {...tipHandlers('conn')}
                 >
                   <span class="truncate">{connSummary.label}</span>
                 </button>
-                {#if connTipOpen && connSummary.note}
+                {#if isTipOpen('conn') && connSummary.note}
                   <div id="conn-char-tip" role="tooltip" class="tc-result-tip is-above">
                     {connSummary.note}
                   </div>

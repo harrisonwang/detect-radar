@@ -35,6 +35,14 @@ export interface ReadoutRow {
   };
 }
 
+export type ExitTagKind = 'icloud_relay' | 'warp' | 'cdn' | 'dual_isp' | 'single_isp';
+
+export interface ExitTagInfo {
+  kind: ExitTagKind;
+  asnType?: string;
+  companyType?: string;
+}
+
 export interface IdentityReadout {
   ip: string;
   masked: string;
@@ -52,13 +60,14 @@ export interface IdentityReadout {
   ipType: IPUsageKind;
   status: 'loading' | 'ready';
   usageLabel: string;
-  state: SignalState;
   confidence?: number;
   tier?: string;
   method?: string;
   humanRatio?: number;
   humanTier?: HumanTrafficTier;
   flags: string[];
+  isICloudRelay?: boolean;
+  exitTag?: ExitTagInfo;
   fraudScore: number;
   fraudScoreAvailable: boolean;
   blacklist: string[];

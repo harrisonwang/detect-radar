@@ -89,7 +89,7 @@ func (a *BigDataCloudAdapter) transform(resp *bdcResponse) *model.IPIntel {
 		IsProxy:   h.IsKnownAsProxy,
 		IsTor:     h.IsKnownAsTorServer,
 		IsRelay:   h.ICloudPrivateRelay,
-		IsHosting: h.IsHostingAsn || h.HostingLikelihood >= 8,
+		IsHosting: !h.ICloudPrivateRelay && (h.IsHostingAsn || h.HostingLikelihood >= 8),
 		IsMobile:  h.IsCellular,
 	}
 
@@ -98,8 +98,12 @@ func (a *BigDataCloudAdapter) transform(resp *bdcResponse) *model.IPIntel {
 	}
 
 	intel.UsageType, intel.UsageTypeRaw = a.inferUsageType(resp)
+	if h.ICloudPrivateRelay {
+		intel.RelayProvider = "icloud_private_relay"
+		intel.UsageTypeRaw = "relay"
+	}
 
-	intel.IsAnonymous = intel.IsVPN || intel.IsProxy || intel.IsTor || intel.IsRelay
+	intel.IsAnonymous = intel.IsVPN || intel.IsProxy || intel.IsTor
 
 	intel.UsageType = intel.InferUsageType()
 

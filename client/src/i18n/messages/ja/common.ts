@@ -122,6 +122,7 @@ export const jaCommon = {
       education: '教育機関',
       government: '政府機関',
       satellite: '衛星回線',
+      relay: 'プライバシーリレー',
       unknown: '不明',
     },
     usageTypeNote: {
@@ -133,6 +134,7 @@ export const jaCommon = {
       education: '大学・研究機関ネットワーク',
       government: '政府・公共機関ネットワーク',
       satellite: '衛星インターネット回線（Starlink など）',
+      relay: 'Apple iCloud プライベートリレー等の公式プライバシー中継出口',
       unknown: 'ネットワーク種別を特定できません',
     },
     privacyFlags: {

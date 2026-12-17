@@ -150,6 +150,19 @@ func formatProxyModeText(p *service.TerminalProxyInfo, lang string) string {
 	return strings.Join(parts, " · ")
 }
 
+func formatPlatformRegionName(id string) string {
+	switch id {
+	case "google":
+		return "Google"
+	case "apple":
+		return "Apple"
+	case "cloudflare":
+		return "Cloudflare"
+	default:
+		return id
+	}
+}
+
 func formatCompareText(sess *service.CompareSession) string {
 	lang := sess.Lang
 	verdict, hint := formatCompareVerdictAndHint(sess.Comparison, lang)
@@ -165,6 +178,28 @@ func formatCompareText(sess *service.CompareSession) string {
 	if sess.Diagnostics != nil {
 		if sess.Diagnostics.Proxy != nil {
 			b.WriteString(i18n.T(lang, "compare.line_route", "val", formatProxyModeText(sess.Diagnostics.Proxy, lang)) + "\n")
+		}
+		if len(sess.Diagnostics.PlatformRegions) > 0 {
+			b.WriteString(i18n.T(lang, "compare.section_regions") + "\n")
+			googleMismatch := ""
+			for _, item := range sess.Diagnostics.PlatformRegions {
+				val := i18n.T(lang, "compare.region.unavailable")
+				if item.Country != "" {
+					switch item.Status {
+					case "mismatch":
+						val = fmt.Sprintf("%s  %s", item.Country, i18n.T(lang, "compare.region.mismatch"))
+						if item.ID == "google" {
+							googleMismatch = item.Country
+						}
+					default:
+						val = fmt.Sprintf("%s  [ok]", item.Country)
+					}
+				}
+				fmt.Fprintf(&b, "  - %-12s %s\n", formatPlatformRegionName(item.ID), val)
+			}
+			if googleMismatch != "" {
+				b.WriteString(i18n.T(lang, "compare.region.google_hint", "cc", googleMismatch) + "\n")
+			}
 		}
 		if len(sess.Diagnostics.AIProbes) > 0 {
 			b.WriteString(i18n.T(lang, "compare.section_ai") + "\n")

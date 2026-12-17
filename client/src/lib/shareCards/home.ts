@@ -524,7 +524,7 @@ function drawCompactIdentityBlock(
   ].filter(Boolean);
   const line2Y = y + 36;
   const usageColor =
-    id.ipType === 'datacenter' && report.scenario === 'strict'
+    (id.ipType === 'datacenter' || id.ipType === 'relay') && report.scenario === 'strict'
       ? RADAR_COLORS.amber
       : C.slate200;
   let line2X = x;

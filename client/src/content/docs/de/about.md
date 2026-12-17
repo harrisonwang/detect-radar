@@ -7,7 +7,7 @@ locale: "de"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-16"
+dateModified: "2026-12-17"
 hasFaqs: true
 ---
 
@@ -15,9 +15,9 @@ DetectRadar prüft deine aktuelle Verbindung direkt im Browser: Exit-IP (Privata
 
 ## Was geprüft wird
 
-- **Exit-IP, Native-/Broadcast-Herkunft & Netztyp**: Ermittelt Standort, ISP/Organisation und ASN (bei Dual-Stack inklusive IPv4- und IPv6-Exit sowie `IPv4 bevorzugt` / `IPv6 bevorzugt`), unterscheidet Privat-/Mobilfunk-ISPs von Cloud- und Hosting-Netzen und gleicht den IP-Block mit den offiziellen `delegated`-Registern der fünf RIRs (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC) ab, um **Native IP**, **Broadcast-IP**, **Global Edge** (Anycast ausgenommen) oder **Herkunft offen** anzuzeigen (im Streng-Modus deckelt eine Broadcast-IP als äußerer Hinweis die Stufe bei `S`, ohne auf `B`/`C`/`D` abzuwerten; im Alltagsmodus ausgenommen). Zeigt zudem den Cloudflare-Radar-30-Tage-ASN-Menschanteil (netzweiter HTTP-Kontext, kein Einzel-IP-Score), öffentliche Sperrlisten und Tor-Exit-Listen. DetectRadar führt niemals aktive Portscans durch.
+- **Exit-IP, Native-/Broadcast-Herkunft & Netztyp**: Ermittelt Standort, ISP/Organisation und ASN (bei Dual-Stack inklusive IPv4- und IPv6-Exit sowie `IPv4 bevorzugt` / `IPv6 bevorzugt`), unterscheidet Privat-/Mobilfunk-ISPs, Cloud-/Hosting-Netze und Apples offizielles **iCloud Private Relay** (als eigenständiger Typ `Privacy Relay`: im Streng-Modus mittlerer gelber Ring, im Alltagsmodus blauer Hinweis ohne Abwertung, ausgenommen von Proxy-/VPN-Rotwarnungen und niedrigem ASN-Menschanteil) und gleicht den IP-Block mit den offiziellen `delegated`-Registern der fünf RIRs (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC) ab, um **Native IP**, **Broadcast-IP**, **Global Edge** (Anycast ausgenommen) oder **Herkunft offen** anzuzeigen (im Streng-Modus deckelt eine Broadcast-IP als äußerer Hinweis die Stufe bei `S`, ohne auf `B`/`C`/`D` abzuwerten; im Alltagsmodus ausgenommen). Zeigt zudem den Cloudflare-Radar-30-Tage-ASN-Menschanteil (netzweiter HTTP-Kontext, kein Einzel-IP-Score), öffentliche Sperrlisten und Tor-Exit-Listen. DetectRadar führt niemals aktive Portscans durch.
 - **Verbindungsmerkmale**: Vergleicht die HTTP-RTT im selben Zeitfenster mit der serverseitig gemessenen TCP-RTT (RTT-Delta) und liest die Peer-TCP-MSS über Nur-Lese-Kernelabfragen (`NETLINK_SOCK_DIAG`), um die geschätzte Pfad-MTU (`MSS+40` für IPv4, `MSS+60` für IPv6) zu berechnen. Die Ausgabe ist nicht gegenseitig ausschließend (`Unauffällig`, `Verdacht VPN`, `Verdacht Proxy`, `Nicht bestimmbar`; bei beiden positiven Signalen `Proxy / VPN` auf dem äußeren Hinweisring). Im Streng-Modus deckeln positive Hinweise oder fehlende RTT-Daten die Stufe bei `S` (ohne Abwertung auf `B`/`C`/`D`); `SS` erfordert unauffällige Verbindungsmerkmale. Im Alltagsmodus ausgenommen.
-- **[Split-Routing-Test](/de/split-routing-test/)**: Spezialseite, auf der dein Browser 34 öffentliche Echo-Endpunkte parallel direkt abfragt, eindeutige Exits offline über `POST /api/v1/split/exits` auflöst (max. 8 IPs, rein lokale Datenbanken, null Speicherung), ein überschneidungsfreies Exit-Diagramm mit Latenz sowie lokalem Referenzvergleich zeichnet und optional Browser-vs.-Terminal-Abgleich samt **`+AI-Konnektivität`** bietet.
+- **[Split-Routing-Test](/de/split-routing-test/)**: Spezialseite, auf der dein Browser 34 öffentliche Echo-Endpunkte parallel direkt abfragt, Cloudflare-`WARP`-Exits kennzeichnet, per HTTP/3-Zweitprüfung am Proxy vorbeilaufende Seiten (`Proxy umgangen`) aufdeckt, eindeutige Exits offline über `POST /api/v1/split/exits` auflöst (max. 8 IPs, rein lokale Datenbanken, null Speicherung), ein überschneidungsfreies Exit-Diagramm mit Latenz sowie lokalem Referenzvergleich zeichnet und optional Browser-vs.-Terminal-Abgleich samt **`+AI & Region`** (AI-Erreichbarkeit und Google-/Apple-/Cloudflare-Regionsabgleich) bietet.
 - **Zeitzone & Sprache**: Vergleicht Browser-Zeitzone und bevorzugte Sprache mit der Region der Exit-IP. Hardware-Angaben (CPU-Kerne, RAM, Touch) dienen nur zur Anzeige.
 - **Netzwerk-Leaks**: Prüft, ob DNS-Anfragen, WebRTC-ICE-Kandidaten oder IPv6-Verkehr am aktuellen Exit vorbeilaufen.
 - **Browser-Umgebung**: Prüft, ob native Canvas- oder Audio-APIs überschrieben wirken, ob `navigator.webdriver` gesetzt ist und ob der WebGL-GPU-Renderer zum angegebenen Betriebssystem passt.
@@ -27,8 +27,8 @@ DetectRadar prüft deine aktuelle Verbindung direkt im Browser: Exit-IP (Privata
 
 Der [DNS Leak Test](/de/dns-leak-test/) erzeugt bei jedem Lauf frische zufällige Subdomains, um lokale DNS-Caches zu umgehen und die tatsächlich an unserem autoritativen Nameserver ankommenden rekursiven Resolver zu beobachten.
 
-- **Leak erkannt**: Lokale ISP-DNS-Resolver aus einer anderen Region als deine Exit-IP, oder lokale ISP-Resolver auf einem anderen ASN neben einem Rechenzentrum-/Proxy-Exit.
-- **Kein Leak**: Direkte ISP-Verbindung derselben Region sowie öffentliche DNS-Resolver (Cloudflare, Google, Quad9, OpenDNS, NextDNS, Control D, AdGuard, Mullvad DNS usw.) und Rechenzentrum-Resolver.
+- **Leak erkannt**: Lokale ISP-DNS-Resolver aus einer anderen Region als deine Exit-IP, lokale ISP-Resolver auf einem anderen ASN neben einem Rechenzentrum-/Proxy-Exit oder ein per EDNS0 Client Subnet (ECS, RFC 7871) mitgesendetes öffentliches Präfix deines lokalen ISPs.
+- **Kein Leak**: Direkte ISP-Verbindung derselben Region sowie öffentliche DNS-Resolver (Cloudflare, Google, Quad9, OpenDNS, NextDNS, Control D, AdGuard, Mullvad DNS usw.) und Rechenzentrum-Resolver ohne abweichendes lokales ISP-ECS-Präfix.
 - **Kein DNS-Ergebnis / Unklar**: Wenn Inhaltsblocker oder Timeouts Abfragen verhindern bzw. Exit-/Resolver-Daten unvollständig sind.
 
 <h2 id="webrtc">WebRTC-Leak-Test</h2>
@@ -55,7 +55,7 @@ Der [IPv6 Leak Test](/de/ipv6-leak-test/) und die Startseite prüfen dedizierte 
 
 <h2 id="sources">Datenquellen & Open Source</h2>
 
-- **Standort & ASN**: Offline-Datenbanken IP2Location / DB-IP, ip2region, offizielle RIR-Delegated-Register (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC), PeeringDB, Team-Cymru-BGP und rDNS-Heuristiken.
+- **Standort & ASN**: Offline-Datenbanken IP2Location / DB-IP, ip2region, offizielle RIR-Delegated-Register (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC), Apples offizielle iCloud-Private-Relay-Liste, PeeringDB, Team-Cymru-BGP und rDNS-Heuristiken.
 - **Reputation**: Öffentliche DNSBLs (Spamhaus, SpamCop, Barracuda, DroneBL) sowie die offizielle Tor-Exit-Liste.
 - **ASN-Menschanteil**: Cloudflare Radar 30-Tage-ASN-HTTP-Menschanteil (24 Std. zwischengespeichert).
 - **Open Source**: Kostenlos, ohne Anmeldung, MIT-lizenziert auf <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>.

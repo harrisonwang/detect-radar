@@ -43,6 +43,7 @@ export interface DNSShareCardInput {
   exitTypeLabel: string;
   providers: DNSShareProviderRow[];
   resolverCount: number;
+  ecsLeakSubnet?: string;
   locale?: Locale;
 }
 
@@ -85,9 +86,18 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
         ? fl.moreProviders(topNames)
         : topNames
       : fl.resolverUnknown;
+  const isEcsLeak = data.verdictState === 'suspected' && Boolean(data.ecsLeakSubnet);
+  const maskedEcs = (() => {
+    const raw = data.ecsLeakSubnet ?? '';
+    if (!raw) return '';
+    const slash = raw.indexOf('/');
+    return slash > 0 ? `${maskIP(raw.slice(0, slash))}${raw.slice(slash)}` : maskIP(raw);
+  })();
   const upperSub =
     data.verdictState === 'suspected'
-      ? fl.subSuspected
+      ? isEcsLeak
+        ? fl.subSuspectedEcs
+        : fl.subSuspected
       : data.verdictState === 'clear'
         ? fl.subClearCount(data.resolverCount)
         : unobserved
@@ -105,7 +115,7 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
     upperSub,
     upperSubColor: data.verdictState === 'suspected' ? C.leak : C.slate400,
     upperLeftBadge: fl.wireDns,
-    upperRightBadge: unobserved ? fl.wireNoCapture : fl.wireAuth,
+    upperRightBadge: unobserved ? fl.wireNoCapture : isEcsLeak ? fl.wireAuthEcs(maskedEcs) : fl.wireAuth,
     lowerExitLabel: data.exit?.ip ? `${data.exitNetworkName} · ${data.exitRegion}` : m.common.unavailable,
     lowerExitIP: data.exit?.ip ? maskIP(data.exit.ip) : '—',
     lowerExitSubSuffix: fl.exitSuffix,

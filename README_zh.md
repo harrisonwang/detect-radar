@@ -97,10 +97,6 @@ cd server && cp configs/config.yaml.example configs/config.yaml && make run
 cd client && npm install && npm run dev
 ```
 
-## 社区与致谢
-
-本项目在 [LINUX DO](https://linux.do/) 社区进行开源推广，感谢社区佬友的交流、反馈与建议。
-
 ## License
 
 [MIT](LICENSE)

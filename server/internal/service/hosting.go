@@ -62,6 +62,10 @@ type HostingResult struct {
 	IsHosting     bool   `json:"is_hosting"`
 	IsResidential bool   `json:"is_residential"`
 	IsMobile      bool   `json:"is_mobile,omitempty"`
+	IsRelay       bool   `json:"is_relay,omitempty"`
+	RelayProvider string `json:"relay_provider,omitempty"`
+	IsWARP        bool   `json:"is_warp,omitempty"`
+	IsCDN         bool   `json:"is_cdn,omitempty"`
 	ASNStale      bool   `json:"asn_stale,omitempty"`
 	Confidence    int    `json:"confidence"`
 	Method        string `json:"method,omitempty"`
@@ -232,6 +236,19 @@ func (d *HostingDetector) Detect(ipStr string) (*HostingResult, error) {
 	if d.cloudIPRepo != nil {
 		cloudRange, err := d.cloudIPRepo.FindByIP(ip)
 		if err == nil && cloudRange != nil {
+			if strings.EqualFold(cloudRange.Service, "privacy_relay") || strings.EqualFold(cloudRange.Provider, "icloud_private_relay") {
+				result.IsRelay = true
+				result.RelayProvider = "icloud_private_relay"
+				result.IsHosting = false
+				result.Confidence = 100
+				result.Method = "icloud_private_relay_range"
+				if rec, rerr := d.lookupASNRecord(ip); rerr == nil && rec.ASNumber > 0 {
+					result.ASN = rec.ASNumber
+					result.ASNStr = fmt.Sprintf("AS%d", rec.ASNumber)
+					result.Org = rec.ASOrg
+				}
+				return result, nil
+			}
 			result.IsHosting = true
 			result.Confidence = 100
 			result.Method = "cloud_ip_range"
@@ -524,42 +541,43 @@ type cloudProviderMeta struct {
 }
 
 var cloudProviderDefaults = map[string]cloudProviderMeta{
-	"aws":          {Name: "Amazon Web Services"},
-	"gcp":          {ASN: 15169, Name: "Google Cloud"},
-	"azure":        {ASN: 8075, Name: "Microsoft Azure"},
-	"cloudflare":   {ASN: 13335, Name: "Cloudflare"},
-	"oracle":       {ASN: 31898, Name: "Oracle Cloud"},
-	"digitalocean": {ASN: 14061, Name: "DigitalOcean"},
-	"linode":       {ASN: 63949, Name: "Akamai / Linode"},
-	"vultr":        {ASN: 20473, Name: "Vultr"},
-	"fastly":       {ASN: 54113, Name: "Fastly"},
-	"bunny":        {Name: "Bunny CDN"},
-	"zscaler":      {Name: "Zscaler"},
-	"hetzner":      {Name: "Hetzner"},
-	"ovh":          {ASN: 16276, Name: "OVHcloud"},
-	"contabo":      {ASN: 51167, Name: "Contabo"},
-	"leaseweb":     {Name: "Leaseweb"},
-	"gcore":        {ASN: 199524, Name: "Gcore"},
-	"scaleway":     {ASN: 12876, Name: "Scaleway"},
-	"netcup":       {ASN: 197540, Name: "netcup"},
-	"softlayer":    {ASN: 36351, Name: "IBM Cloud"},
-	"buyvm":        {ASN: 53667, Name: "BuyVM"},
-	"hosthatch":    {ASN: 63473, Name: "HostHatch"},
-	"alibaba":      {Name: "Alibaba Cloud"},
-	"tencent":      {Name: "Tencent Cloud"},
-	"huawei":       {Name: "Huawei Cloud"},
-	"akamai":       {Name: "Akamai"},
-	"rackspace":    {Name: "Rackspace"},
-	"godaddy":      {ASN: 26496, Name: "GoDaddy"},
-	"namecheap":    {ASN: 22612, Name: "Namecheap"},
-	"m247":         {ASN: 9009, Name: "M247"},
-	"selectel":     {ASN: 49505, Name: "Selectel"},
-	"sakura":       {Name: "Sakura Internet"},
-	"flyio":        {ASN: 40509, Name: "Fly.io"},
-	"datacamp":     {ASN: 60068, Name: "DataCamp"},
-	"kamatera":     {ASN: 36007, Name: "Kamatera"},
-	"aeza":         {ASN: 210644, Name: "Aeza"},
-	"timeweb":      {ASN: 9123, Name: "Timeweb"},
+	"aws":             {Name: "Amazon Web Services"},
+	"gcp":             {ASN: 15169, Name: "Google Cloud"},
+	"azure":           {ASN: 8075, Name: "Microsoft Azure"},
+	"cloudflare":      {ASN: 13335, Name: "Cloudflare"},
+	"cloudflare_warp": {ASN: 13335, Name: "Cloudflare"},
+	"oracle":          {ASN: 31898, Name: "Oracle Cloud"},
+	"digitalocean":    {ASN: 14061, Name: "DigitalOcean"},
+	"linode":          {ASN: 63949, Name: "Akamai / Linode"},
+	"vultr":           {ASN: 20473, Name: "Vultr"},
+	"fastly":          {ASN: 54113, Name: "Fastly"},
+	"bunny":           {Name: "Bunny CDN"},
+	"zscaler":         {Name: "Zscaler"},
+	"hetzner":         {Name: "Hetzner"},
+	"ovh":             {ASN: 16276, Name: "OVHcloud"},
+	"contabo":         {ASN: 51167, Name: "Contabo"},
+	"leaseweb":        {Name: "Leaseweb"},
+	"gcore":           {ASN: 199524, Name: "Gcore"},
+	"scaleway":        {ASN: 12876, Name: "Scaleway"},
+	"netcup":          {ASN: 197540, Name: "netcup"},
+	"softlayer":       {ASN: 36351, Name: "IBM Cloud"},
+	"buyvm":           {ASN: 53667, Name: "BuyVM"},
+	"hosthatch":       {ASN: 63473, Name: "HostHatch"},
+	"alibaba":         {Name: "Alibaba Cloud"},
+	"tencent":         {Name: "Tencent Cloud"},
+	"huawei":          {Name: "Huawei Cloud"},
+	"akamai":          {Name: "Akamai"},
+	"rackspace":       {Name: "Rackspace"},
+	"godaddy":         {ASN: 26496, Name: "GoDaddy"},
+	"namecheap":       {ASN: 22612, Name: "Namecheap"},
+	"m247":            {ASN: 9009, Name: "M247"},
+	"selectel":        {ASN: 49505, Name: "Selectel"},
+	"sakura":          {Name: "Sakura Internet"},
+	"flyio":           {ASN: 40509, Name: "Fly.io"},
+	"datacamp":        {ASN: 60068, Name: "DataCamp"},
+	"kamatera":        {ASN: 36007, Name: "Kamatera"},
+	"aeza":            {ASN: 210644, Name: "Aeza"},
+	"timeweb":         {ASN: 9123, Name: "Timeweb"},
 }
 
 func parseServiceASNAndOrg(service string) (uint64, string) {
@@ -588,7 +606,13 @@ func applyCloudRangeMetadata(result *HostingResult, cloudRange *repository.Cloud
 	}
 	serviceASN, serviceOrg := parseServiceASNAndOrg(cloudRange.Service)
 	provider := strings.ToLower(strings.TrimSpace(cloudRange.Provider))
+	serviceName := strings.ToLower(strings.TrimSpace(cloudRange.Service))
 	result.CloudProvider = provider
+	if serviceName == "warp" || provider == "cloudflare_warp" {
+		result.IsWARP = true
+	} else if serviceName == "cdn" {
+		result.IsCDN = true
+	}
 	meta := cloudProviderDefaults[provider]
 
 	asn := serviceASN

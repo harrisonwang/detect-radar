@@ -629,6 +629,26 @@ async function checkRadarGradingContract() {
   }, 'strict', 'zh-CN');
   expectEq('strict-cloud-region-caps-S', gCloudRegion.grade, 'S');
   expectEq('strict-cloud-region-hint-count', gCloudRegion.outerHintCount, 1);
+
+  // 9. iCloud Private Relay: Strict -> B (middle yellow, exempt from proxy red & bot ASN); Daily -> S (outer hint)
+  const relayMut = (a, id) => {
+    a.identity.verdict = 'relay_notice';
+    a.identity.ip_type = 'relay';
+    a.identity.is_relay = true;
+    a.identity.relay_provider = 'icloud_private_relay';
+    a.identity.human_ratio = 4;
+    id.ipType = 'relay';
+    id.isICloudRelay = true;
+    id.humanRatio = 4;
+  };
+  const gRelayStrict = run(relayMut, 'strict', 'zh-CN');
+  expectEq('strict-icloud-relay-grade', gRelayStrict.grade, 'B');
+  expectEq('strict-icloud-relay-yellows', gRelayStrict.middleYellowCount, 1);
+  expectEq('strict-icloud-relay-no-red', gRelayStrict.anomalyCount, 1);
+  const gRelayDaily = run(relayMut, 'daily', 'zh-CN');
+  expectEq('daily-icloud-relay-grade', gRelayDaily.grade, 'S');
+  expectEq('daily-icloud-relay-hints', gRelayDaily.outerHintCount, 1);
+  expectEq('daily-icloud-relay-yellows', gRelayDaily.middleYellowCount, 0);
 }
 
 async function checkScanHistoryContract() {

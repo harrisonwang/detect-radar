@@ -71,14 +71,16 @@ function formatCompactRouteTag(proxy: TerminalProxyInfo | undefined, locale: Loc
 }
 
 function isSplitDomesticOnly(g: SplitGroup): boolean {
+  if (g.bypassLeaves.length > 0) return false;
   const siteLeaves = g.leaves.filter((l) => l.kind === 'site');
   return siteLeaves.length > 0 && siteLeaves.every((l) => l.category === 'domestic');
 }
 
 function prioritizedSiteLeaves(g: SplitGroup): SplitLeaf[] {
-  return g.leaves
+  const normal = g.leaves
     .filter((l) => l.kind === 'site')
     .sort((a, b) => (SPLIT_CAT_PRIORITY[a.category ?? 'domestic'] ?? 9) - (SPLIT_CAT_PRIORITY[b.category ?? 'domestic'] ?? 9));
+  return [...g.bypassLeaves, ...normal];
 }
 
 function aiProbeTone(st: AIProbeStatus): { color: string; failed: boolean } {
@@ -165,7 +167,8 @@ export async function renderSplitShareCard(data: SplitShareCardInput): Promise<B
   drawDeepSpaceGrid(ctx, SW, SH);
 
   const nonDomesticBrowserCount = data.view.groups.filter((g) => !isSplitDomesticOnly(g)).length;
-  const hasSeverityLeak = terminalIsSplit || aiFailCount > 0;
+  const hasBypass = data.view.bypassCount > 0;
+  const hasSeverityLeak = terminalIsSplit || aiFailCount > 0 || hasBypass;
   const hasSeverityWarn = !hasSeverityLeak && (Boolean(data.hasDrift) || nonDomesticBrowserCount > 1);
   const glowRgb = hasSeverityLeak ? '248, 113, 113' : hasSeverityWarn ? '251, 191, 36' : '74, 222, 128';
   const glow = ctx.createRadialGradient(SW * 0.86, SH * 0.12, 0, SW * 0.86, SH * 0.12, 620);
@@ -197,13 +200,17 @@ export async function renderSplitShareCard(data: SplitShareCardInput): Promise<B
   let statusBadgeSoft: string = C.sigSoft;
   if (hasAIProbes) {
     const aiTag = `AI ${aiAvailableCount}/${orderedProbes.length}`;
-    if (terminalIsSplit || aiFailCount > 0) {
+    if (terminalIsSplit || aiFailCount > 0 || hasBypass) {
       statusBadgeText = `${sp.share.badgeExitsShort(data.view.exitCount)} · ${aiTag}`;
       statusBadgeColor = C.leak;
       statusBadgeSoft = C.leakSoft;
     } else {
       statusBadgeText = `${nonDomesticBrowserCount <= 1 ? sp.share.badgeUnified : sp.share.badgeExitsShort(data.view.exitCount)} · ${aiTag}`;
     }
+  } else if (hasBypass) {
+    statusBadgeText = `${sp.share.badgeExitsShort(data.view.exitCount)} · ${sp.h3BypassLabel}`;
+    statusBadgeColor = C.leak;
+    statusBadgeSoft = C.leakSoft;
   } else if (terminalIsSplit) {
     statusBadgeText = sp.share.badgeTerminalSplit(data.view.exitCount);
     statusBadgeColor = C.leak;
@@ -262,9 +269,14 @@ export async function renderSplitShareCard(data: SplitShareCardInput): Promise<B
     const bh = branchHeights[idx];
     const headMidY = curY + branchHeadH / 2;
     const domesticOnly = isSplitDomesticOnly(g);
+    const hasGroupBypass = g.bypassLeaves.length > 0;
     const isSecondarySplit = !domesticOnly && hasSelfExit && !g.isSelf;
 
-    const wireColor = isSecondarySplit ? 'rgba(251, 191, 36, 0.72)' : 'rgba(148, 163, 184, 0.36)';
+    const wireColor = hasGroupBypass
+      ? 'rgba(248, 113, 113, 0.78)'
+      : isSecondarySplit
+        ? 'rgba(251, 191, 36, 0.72)'
+        : 'rgba(148, 163, 184, 0.36)';
     drawRoundedOrthoWire(ctx, originX + originW + 5, browserOriginMidY, branchX - 7, headMidY, trunkX, wireColor, false);
 
     ctx.save();
@@ -275,6 +287,7 @@ export async function renderSplitShareCard(data: SplitShareCardInput): Promise<B
     const flag = countryFlag(g.countryCode);
     const titleStr = `${flag ? `${flag} ` : ''}${g.place}`.trim();
     const metaRight = [
+      g.isWarp ? 'WARP' : '',
       maskIP(g.ip),
       typeof g.avgLatencyMs === 'number' ? `${g.avgLatencyMs}ms` : '',
       g.isIPv6 ? 'IPv6' : '',
@@ -294,7 +307,11 @@ export async function renderSplitShareCard(data: SplitShareCardInput): Promise<B
     let tagColor: string = C.slate400;
     let tagBg = 'rgba(148, 163, 184, 0.10)';
     const siteLeaves = prioritizedSiteLeaves(g);
-    if (domesticOnly) {
+    if (hasGroupBypass) {
+      tagLabel = sp.h3BypassLabel;
+      tagColor = C.leak;
+      tagBg = C.leakSoft;
+    } else if (domesticOnly) {
       tagLabel = sp.share.tagDirect;
     } else if (isSecondarySplit) {
       tagLabel = sp.share.tagSplit;
@@ -325,23 +342,29 @@ export async function renderSplitShareCard(data: SplitShareCardInput): Promise<B
       let shown = 0;
 
       for (const leaf of siteLeaves) {
-        const highlightWarn = isSecondarySplit && leaf.category === 'ai';
-        ctx.font = font(12.5, highlightWarn ? 500 : 400);
-        const pw = Math.ceil(ctx.measureText(leaf.label).width + 18);
+        const isBypassLeaf = Boolean(leaf.h3Bypass);
+        const highlightWarn = !isBypassLeaf && isSecondarySplit && leaf.category === 'ai';
+        const pillLabel = isBypassLeaf ? `${leaf.label} · HTTP/3` : leaf.label;
+        ctx.font = font(12.5, isBypassLeaf || highlightWarn ? 500 : 400);
+        const pw = Math.ceil(ctx.measureText(pillLabel).width + 18);
         if (shown > 0 && px + pw > maxPillRight) break;
 
-        ctx.fillStyle = highlightWarn ? C.warnSoft : 'rgba(148, 163, 184, 0.07)';
+        ctx.fillStyle = isBypassLeaf
+          ? C.leakSoft
+          : highlightWarn
+            ? C.warnSoft
+            : 'rgba(148, 163, 184, 0.07)';
         ctx.beginPath();
         ctx.roundRect(px, py - 12, pw, 24, 6);
         ctx.fill();
-        if (!highlightWarn) {
+        if (!isBypassLeaf && !highlightWarn) {
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
           ctx.lineWidth = 1;
           ctx.stroke();
         }
-        drawText(ctx, leaf.label, px + 9, py + 0.5, {
-          font: font(12.5, highlightWarn ? 500 : 400),
-          color: highlightWarn ? C.warn : C.slate300,
+        drawText(ctx, pillLabel, px + 9, py + 0.5, {
+          font: font(12.5, isBypassLeaf || highlightWarn ? 500 : 400),
+          color: isBypassLeaf ? C.leak : highlightWarn ? C.warn : C.slate300,
         });
         px += pw + 7;
         shown++;

@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-16"
+dateModified: "2026-12-17"
 hasFaqs: true
 ---
 
@@ -15,9 +15,9 @@ DetectRadar（中文名：检测雷达）是一款免费、免注册的开源 IP
 
 ## 检测哪些内容
 
-- **出口 IP、原生 / 广播归属与线路类型**：查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并在标题行标注 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅 IP）与云服务器/机房 IP；对照五大区域互联网注册管理机构（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表与当前地理定位判断 `原生 IP`、`广播 IP`（含云厂商跨区部署）、`全球节点`（Anycast 共享边缘网络豁免）或 `归属待确认`（国家/地区经统一归一化，中国大陆与港澳台严格独立，多源定位冲突时不强下结论）。同时展示 Cloudflare Radar 近 30 天所属 ASN 的网段真人占比（HTTP 人类流量占比，仅作网段背景参考，非单 IP 评分），并核对公开黑名单与 Tor 出口节点（绝不主动扫描或评估用户开放端口）。
+- **出口 IP、原生 / 广播归属与线路类型**：查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并在标题行标注 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅 IP）、云服务器/机房 IP 与 Apple 官方发布的 `iCloud 专用代理`（归为独立的 `隐私中继` 类型：严格模式下仅落中圈黄、日常模式转为外圈蓝提示，不按恶意代理/VPN 判红，也不触发低真人网段扣档）；对照五大区域互联网注册管理机构（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表与当前地理定位判断 `原生 IP`、`广播 IP`（含云厂商跨区部署）、`全球节点`（Anycast 共享边缘网络豁免）或 `归属待确认`（国家/地区经统一归一化，中国大陆与港澳台严格独立，多源定位冲突时不强下结论）。同时展示 Cloudflare Radar 近 30 天所属 ASN 的网段真人占比（HTTP 人类流量占比，仅作网段背景参考，非单 IP 评分），并核对公开黑名单与 Tor 出口节点（绝不主动扫描或评估用户开放端口）。
 - **连接特征**：在同一探测窗口对比浏览器应用延迟与服务端 TCP 延迟（延迟差），并通过服务端只读内核查询对端 TCP MSS 换算估算 MTU（IPv4 按 MSS+40、IPv6 按 MSS+60）。输出非互斥标签（`未见明显异常`、`疑似 VPN`、`疑似代理`、`无法判断`；两项正向特征同时命中时合并标为 `疑似代理 / VPN`）。在严格模式下，连接特征提示与跨区广播 IP 均作为外圈蓝提示，封顶 `S` 级（不降级至 `B/C/D`），只有均无提示且连接特征正常时才会评为 `SS`；日常模式下免评。
-- **[出口分流检测](/split-routing-test/)**：独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 34 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`），并可同屏接入终端出口与 **`+AI 连通性`**（通过只读脚本读取本机 `TUN / Fake-IP / 系统代理 / PAC / HTTPS_PROXY` 状态，并对 Claude Code / Codex / Antigravity 及 Claude / GPT / Gemini API 发起原生 TLS 接口层连通探测，结果直接融进终端分支；仅反映网络与地区层放行，不含网页人机验证与账号风控）。
+- **[出口分流检测](/split-routing-test/)**：独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 34 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并在 Cloudflare 节点出口自动标注 `WARP` 标签，同时对支持 HTTP/3 的站点自动发起同站二次复测以检出「经 HTTP/3（UDP）绕过代理」的站点（在对应泄露出口下方单列 `绕过代理` 行并标注 `HTTP/3`，不影响本地基线与上次对比）。通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`），并可同屏接入终端出口与 **`+AI 与平台地区`**（通过只读脚本读取本机 `TUN / Fake-IP / 系统代理 / PAC / HTTPS_PROXY` 状态，对 Claude Code / Codex / Antigravity 及 Claude / GPT / Gemini API 发起原生 TLS 接口层连通探测，并核对 Google / Apple / Cloudflare 三个平台对当前终端出口的地区认定，结果直接融进终端分支；仅反映网络与地区层事实，不含流媒体解锁、网页人机验证与账号风控）。
 - **时区与语言**：核对浏览器时区、常用语言是否与出口地区一致。页面显示的 CPU、内存等设备参数仅作参考，不计入异常。
 - **网络泄露**：检查 DNS、WebRTC 和 IPv6 有没有绕开当前出口，走回本地宽带或其他线路。
 - **浏览器指纹**：检查网页绘图与音频接口（Canvas / Audio）有没有被插件改写、是否存在自动化脚本标记，以及 WebGL 显卡型号与操作系统是否相符（只核对系统，不对照出口地区）。
@@ -27,8 +27,8 @@ DetectRadar（中文名：检测雷达）是一款免费、免注册的开源 IP
 
 [DNS 泄露检测](/dns-leak-test/)每次都会使用全新随机域名，避开浏览器和系统缓存，直接看是哪台 DNS 服务器在替你解析。
 
-- **泄露**：测到了跨地区（中国大陆与港澳台分开算）接入网运营商的本地 DNS；或当前为机房/代理出口，却测到了不同 ASN 的同地区接入网运营商 DNS。
-- **未泄露**：同地区直连接入网；或测到 Cloudflare、Google、Quad9、OpenDNS、NextDNS、Control D、AdGuard、Mullvad DNS、阿里 DNS、腾讯 DNSPod 等公共 DNS 与常规机房 DNS。
+- **泄露**：测到了跨地区（中国大陆与港澳台分开算）接入网运营商的本地 DNS；或当前为机房/代理出口，却测到了不同 ASN 的同地区接入网运营商 DNS；或递归 DNS 在向权威服务器查询时附带了 RFC 7871 EDNS Client Subnet（ECS）公网网段且该网段归属跨地区或绕过代理的本地接入网运营商（例如公共 DNS 转发了本地宽带网段）。
+- **未泄露**：同地区直连接入网；或测到 Cloudflare、Google、Quad9、OpenDNS、NextDNS、Control D、AdGuard、Mullvad DNS、阿里 DNS、腾讯 DNSPod 等公共 DNS 与常规机房 DNS 且未附带暴露本地接入网的 ECS 网段（注意：Google Public DNS 等公共 DNS 仅在开启 ECS 转发且未匿名化客户端子网时才会携带 ECS）。
 - **无 DNS 结果 / 无法判断**：请求被插件或网络拦截导致没有记录时显示「无 DNS 结果」；缺少归属信息或采样不完整时显示「无法判断」。
 
 <h2 id="webrtc">WebRTC 泄露怎么判断</h2>
@@ -67,7 +67,7 @@ WebRTC 是浏览器自带的音视频直连功能，有时会绕开代理透出�
 
 <h2 id="sources">数据来源与项目背景</h2>
 
-- **地理与 ASN 归属**：综合 IP2Location / DB-IP 离线库、ip2region（中国大陆省市与运营商）、五大 RIR（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表、PeeringDB 全球接入网 ASN、Team Cymru 实时 BGP 路由校准及 rDNS 反向解析。
+- **地理与 ASN 归属**：综合 IP2Location / DB-IP 离线库、ip2region（中国大陆省市与运营商）、五大 RIR（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表、Apple 官方 `iCloud Private Relay` 出口段列表、Cloudflare 官方 `WARP` 出口段列表、PeeringDB 全球接入网 ASN、Team Cymru 实时 BGP 路由校准及 rDNS 反向解析。
 - **公开信誉**：核对 Spamhaus、SpamCop、Barracuda、DroneBL 公开黑名单与 Tor 官方出口列表（绝不主动扫描或探测用户端口）。
 - **网段真人占比**：来自 Cloudflare Radar 近 30 天 ASN 维度 HTTP 人类流量统计（经服务端 Redis 缓存 24 小时），仅反映所属网段整体构成；严格模式下机房出口且占比 `< 10%` 会触发中圈提示（低真人网段）。
 - **DNS、STUN 与双栈实测**：基于自建权威 DNS（CoreDNS + DNSTap）、同域 RFC 5389 UDP STUN 服务（`3478/udp`）与独立纯 IPv4 / 纯 IPv6 接入点（`4.detectradar.com` / `6.detectradar.com`）直接观测。
@@ -87,9 +87,9 @@ curl -sS https://6.detectradar.com
 curl -sL "https://detectradar.com/?format=md"
 ```
 
-命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），包含黑名单状态与服务端观测到的 TCP 估算 MTU（无应用层延迟差）；需要发到论坛或贴进笔记时，加 `?format=md` 或 `?format=bbcode` 可直接输出 Markdown 表格或 BBCode（默认自动隐藏完整 IP，需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征，可选 `ip_origin` 字段返回基于五大 RIR 注册表的原生/广播归属 `status`、`rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`usage_type` 固定枚举 `isp` / `hosting` / `unknown`，细分国际类型见可选字段 `usage_type_raw`，如 `residential` / `mobile` / `business` / `education` / `datacenter`，住宅代理命中见可选 `is_residential_proxy`），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
+命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），包含黑名单状态与服务端观测到的 TCP 估算 MTU（无应用层延迟差）；需要发到论坛或贴进笔记时，加 `?format=md` 或 `?format=bbcode` 可直接输出 Markdown 表格或 BBCode（默认自动隐藏完整 IP，需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征，可选 `ip_origin` 字段返回基于五大 RIR 注册表的原生/广播归属 `status`、`rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`usage_type` 固定枚举 `isp` / `hosting` / `unknown`，细分国际类型见可选字段 `usage_type_raw`，如 `residential` / `mobile` / `business` / `education` / `datacenter`，iCloud 专用代理返回 `is_relay: true` 与 `relay_provider: "icloud_private_relay"`，Cloudflare WARP / CDN 出口分别返回可选 `is_warp` / `is_cdn`，当确凿取得双侧归属时返回 `asn_type` / `company_type` 与确定性 `isp_class`: `"dual_isp"` | `"single_isp"`，住宅代理命中见可选 `is_residential_proxy`），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
 
-### 2. 浏览器与终端双端出口对比（含分流页 `+AI 连通性`）
+### 2. 浏览器与终端双端出口对比（含分流页 `+AI 与平台地区`）
 
 怀疑浏览器走了代理但终端仍在直连（或反之）时，可在[首页](/)「网络身份」卡片或[出口分流检测](/split-routing-test/)点击「对比终端 IP」，生成一个 5 分钟有效的一次性短码并在终端执行：
 
@@ -97,11 +97,11 @@ curl -sL "https://detectradar.com/?format=md"
 # 仅对比双端出口 IP 与估算 MTU
 curl -sS https://detectradar.com/c/<配对码>
 
-# 分流页切换到「+AI 连通性」：顺带核查本机代理链路与 AI 工具/API 连通性
+# 分流页切换到「+AI 与平台地区」：顺带核查本机代理链路、AI 连通性与平台地区认定
 curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>
 ```
 
-基础命令会直接在终端输出双端 IP、归属地、ASN、类型、估算 MTU 差异与常见分流排查提示，并在首页「网络身份」卡片内展开单行终端对比结果条展示终端出口与一致性结论；在分流页切换「`+AI 连通性`」时，只读脚本（macOS/Linux `probe.sh`、Windows `probe.ps1`，均支持点开先审源码）还会读取本机代理状态（脱敏，绝不上传代理账密或 API Key）并原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 鉴权层响应，经 `POST /c/<配对码>`（16KB 体积上限与严格字段清洗）将结果直接汇入分流页终端分支，可分清「可用」「地区不支持」「访问受限」「证书异常」「超时 / 无法连接」（仅反映网络与地区层放行，不含网页人机验证与账号风控）。
+基础命令会直接在终端输出双端 IP、归属地、ASN、类型、估算 MTU 差异与常见分流排查提示，并在首页「网络身份」卡片内展开单行终端对比结果条展示终端出口与一致性结论；在分流页切换「`+AI 与平台地区`」时，只读脚本（macOS/Linux `probe.sh`、Windows `probe.ps1`，均支持点开先审源码）还会读取本机代理状态（脱敏，绝不上传代理账密或 API Key）、原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 鉴权层响应，并检测 Google（通过 YouTube 页面上下文，仅读地区不测解锁）、Apple 与 Cloudflare 三个平台对终端出口的地区认定（`platform_regions`），经 `POST /c/<配对码>`（16KB 体积上限与严格字段清洗）将结果直接汇入分流页终端分支，可分清「可用」「地区不支持」「访问受限」「证书异常」「超时 / 无法连接」及平台地区是否与出口地区一致（仅反映网络与地区层事实，不含网页人机验证与账号风控）。
 
 ### 3. 终端检测 DNS 出口
 
@@ -117,7 +117,7 @@ dig +short "r1.<test_domain>"
 curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>"
 ```
 
-单测未绑定 `scan_id` 时，若未捕获到解析记录 `assessment.state` 为 `unobserved`，捕获到记录但未绑定出口时为 `unknown`；可把 `dns_servers` 和当前出口对照，或提交 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 给 `POST /api/v1/leaks/dns/assessment` 拿标准结论（`exit.network` 取 `/api/v1/ip` 的 `isp`/`org`，`exit.type` 填 `access` / `hosting` / `proxy`，`resolvers` 填 `dns_servers`）。
+单测未绑定 `scan_id` 时，若未捕获到解析记录 `assessment.state` 为 `unobserved`，捕获到记录但未绑定出口时为 `unknown`；若解析器查询附带了公网 EDNS Client Subnet（ECS），对应 `dns_servers` 条目还会返回可选 `ecs` 对象（含 `subnet`、`country`、`isp`、`asn`、`network_type`、`suspect`）。可把 `dns_servers` 和当前出口对照，或提交 `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` 给 `POST /api/v1/leaks/dns/assessment` 拿标准结论（`exit.network` 取 `/api/v1/ip` 的 `isp`/`org`，`exit.type` 填 `access` / `hosting` / `proxy`，`resolvers` 填 `dns_servers`）。
 
 ### 4. 让 AI 助手自动排查
 

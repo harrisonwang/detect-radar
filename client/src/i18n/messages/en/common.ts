@@ -122,6 +122,7 @@ export const enCommon = {
       education: 'Education',
       government: 'Government',
       satellite: 'Satellite',
+      relay: 'Privacy Relay',
       unknown: 'Unknown',
     },
     usageTypeNote: {
@@ -133,6 +134,7 @@ export const enCommon = {
       education: 'University or research network',
       government: 'Government network',
       satellite: 'Satellite internet (e.g. Starlink)',
+      relay: 'Official privacy relay egress (such as Apple iCloud Private Relay)',
       unknown: 'Unable to determine network type',
     },
     privacyFlags: {

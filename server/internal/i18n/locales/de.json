@@ -48,11 +48,13 @@
   "ip_type.education": "Bildung",
   "ip_type.government": "Behörde",
   "ip_type.satellite": "Satellit",
+  "ip_type.relay": "Datenschutz-Relay",
   "ip_type.unknown": "Unbekannt",
 
   "ip_tag.residential_proxy": "[Residential-Proxy]",
   "ip_tag.proxy": "[Proxy]",
   "ip_tag.relay": "[Relay]",
+  "ip_tag.icloud_relay": "[iCloud Private Relay]",
 
   "conn.suspected_vpn": "VPN-Verdacht",
   "conn.server_ceiling": "Server-MTU-Limit",
@@ -156,5 +158,9 @@
   "compare.proxy_mode.env_proxy": "Env-Proxy",
   "compare.proxy_mode.direct": "Direkt",
   "compare.proxy_mode.unknown": "Unbekannt",
-  "compare.https_proxy_unset": "HTTPS_PROXY nicht gesetzt"
+  "compare.https_proxy_unset": "HTTPS_PROXY nicht gesetzt",
+  "compare.section_regions": "Plattform-Regionserkennung (nur Regionsabgleich):",
+  "compare.region.mismatch": "[!] Weicht vom Exit ab",
+  "compare.region.unavailable": "Nicht verfügbar",
+  "compare.region.google_hint": "Hinweis: Google ordnet diesen Exit {cc} zu — dies kann zu Umleitungen oder Gemini-/YouTube-Sperren führen. Korrekturen lassen sich über das offizielle Google-IP-Formular melden oder durch einen anderen Exit beheben."
 }

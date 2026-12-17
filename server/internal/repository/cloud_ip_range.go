@@ -39,6 +39,12 @@ func (r *CloudIPRangeRepository) FindByIP(ip net.IP) (*CloudIPRange, error) {
 		SELECT id, provider, cidr, ip_start, ip_end, region, service, ip_version
 		FROM cloud_ip_ranges
 		WHERE ip_version = ? AND ip_start <= ? AND ip_end >= ?
+		ORDER BY CASE
+			WHEN service = 'privacy_relay' OR provider = 'icloud_private_relay' THEN 0
+			WHEN service = 'warp' OR provider = 'cloudflare_warp' THEN 1
+			WHEN service = 'cdn' THEN 2
+			ELSE 3
+		END
 		LIMIT 1
 	`
 

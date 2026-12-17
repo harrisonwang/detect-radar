@@ -17,14 +17,24 @@ type Exit struct {
 	Type    string `json:"type,omitempty"`
 }
 
-type Resolver struct {
-	IP          string `json:"ip"`
-	Country     string `json:"country"`
-	ISP         string `json:"isp"`
+type ECSSubnet struct {
+	Subnet      string `json:"subnet"`
+	Country     string `json:"country,omitempty"`
+	ISP         string `json:"isp,omitempty"`
 	ASN         string `json:"asn,omitempty"`
 	NetworkType string `json:"network_type,omitempty"`
-	Rounds      int    `json:"rounds,omitempty"`
-	RoundIDs    []int  `json:"round_ids,omitempty"`
+	Suspect     bool   `json:"suspect,omitempty"`
+}
+
+type Resolver struct {
+	IP          string     `json:"ip"`
+	Country     string     `json:"country"`
+	ISP         string     `json:"isp"`
+	ASN         string     `json:"asn,omitempty"`
+	NetworkType string     `json:"network_type,omitempty"`
+	ECS         *ECSSubnet `json:"ecs,omitempty"`
+	Rounds      int        `json:"rounds,omitempty"`
+	RoundIDs    []int      `json:"round_ids,omitempty"`
 }
 
 type Input struct {
@@ -168,10 +178,93 @@ func entryDisplayName(e CatalogEntry, lang string) string {
 	return ""
 }
 
+func normalizeNetworkMeta(isp, asn, netType string, cat Catalog, lang string) (string, string) {
+	if cat != nil {
+		alias, hasAlias := cat.MatchNetworkAlias(isp)
+		asnNum := parseASNNumber(asn)
+		asnEntry, hasASN := CatalogEntry{}, false
+		if asnNum > 0 {
+			asnEntry, hasASN = cat.LookupASN(asnNum)
+		}
+		switch {
+		case netType == "hosting":
+			if hasAlias {
+				return entryDisplayName(alias, lang), netType
+			}
+			cleaned := cleanNetwork(isp)
+			if lang == "en" && containsHan(cleaned) {
+				if hasASN {
+					return entryDisplayName(asnEntry, lang), netType
+				}
+				return "", netType
+			}
+			return cleaned, netType
+		case hasAlias && alias.Role == "access":
+			return entryDisplayName(alias, lang), "access"
+		case (netType == "" || netType == "access") && hasASN && asnEntry.Role == "access":
+			cleaned := cleanNetwork(isp)
+			if cleaned == "" {
+				return entryDisplayName(asnEntry, lang), "access"
+			}
+			if hasAlias {
+				return entryDisplayName(alias, lang), "access"
+			}
+			if lang == "en" && containsHan(cleaned) {
+				return entryDisplayName(asnEntry, lang), "access"
+			}
+			if lang == "zh" && asnEntry.NameZH != "" && containsHan(asnEntry.NameZH) {
+				return asnEntry.NameZH, "access"
+			}
+			return cleaned, "access"
+		case hasAlias:
+			return entryDisplayName(alias, lang), netType
+		default:
+			cleaned := cleanNetwork(isp)
+			if lang == "en" && containsHan(cleaned) {
+				if hasASN {
+					return entryDisplayName(asnEntry, lang), netType
+				}
+				return "", netType
+			}
+			return cleaned, netType
+		}
+	}
+
+	cleaned := cleanNetwork(isp)
+	if lang == "en" && containsHan(cleaned) {
+		return "", netType
+	}
+	return cleaned, netType
+}
+
+func normalizeECS(ecs *ECSSubnet, cat Catalog, lang string) *ECSSubnet {
+	if ecs == nil {
+		return nil
+	}
+	sub := strings.TrimSpace(ecs.Subnet)
+	if sub == "" {
+		return nil
+	}
+	p, err := netip.ParsePrefix(sub)
+	if err != nil {
+		return nil
+	}
+	asn := normalizeASN(ecs.ASN)
+	isp, netType := normalizeNetworkMeta(ecs.ISP, asn, ecs.NetworkType, cat, lang)
+	return &ECSSubnet{
+		Subnet:      p.Masked().String(),
+		Country:     country(ecs.Country),
+		ISP:         isp,
+		ASN:         asn,
+		NetworkType: netType,
+	}
+}
+
 func normalizeResolver(r Resolver, cat Catalog, lang string) Resolver {
 	r.IP = address(r.IP)
 	r.Country = country(r.Country)
 	r.ASN = normalizeASN(r.ASN)
+	r.ECS = normalizeECS(r.ECS, cat, lang)
 
 	if cat != nil {
 		if entry, ok := cat.LookupPublicDNSIP(r.IP); ok {
@@ -188,78 +281,16 @@ func normalizeResolver(r Resolver, cat Catalog, lang string) Resolver {
 		}
 
 		asnNum := parseASNNumber(r.ASN)
-		asnEntry, hasASN := CatalogEntry{}, false
 		if asnNum > 0 {
-			asnEntry, hasASN = cat.LookupASN(asnNum)
-		}
-		if hasASN && asnEntry.Role == "public_dns" {
-			r.ISP = entryDisplayName(asnEntry, lang)
-			r.NetworkType = "public"
-			return r
-		}
-
-		if r.NetworkType == "hosting" {
-			if hasAlias {
-				r.ISP = entryDisplayName(alias, lang)
-			} else {
-				cleaned := cleanNetwork(r.ISP)
-				if lang == "en" && containsHan(cleaned) {
-					if hasASN {
-						r.ISP = entryDisplayName(asnEntry, lang)
-					} else {
-						r.ISP = ""
-					}
-				} else {
-					r.ISP = cleaned
-				}
-			}
-			return r
-		}
-
-		if hasAlias && alias.Role == "access" {
-			r.NetworkType = "access"
-			r.ISP = entryDisplayName(alias, lang)
-			return r
-		}
-
-		if (r.NetworkType == "" || r.NetworkType == "access") && hasASN && asnEntry.Role == "access" {
-			r.NetworkType = "access"
-			cleaned := cleanNetwork(r.ISP)
-			if cleaned == "" {
+			if asnEntry, hasASN := cat.LookupASN(asnNum); hasASN && asnEntry.Role == "public_dns" {
 				r.ISP = entryDisplayName(asnEntry, lang)
-			} else if hasAlias {
-				r.ISP = entryDisplayName(alias, lang)
-			} else if lang == "en" && containsHan(cleaned) {
-				r.ISP = entryDisplayName(asnEntry, lang)
-			} else if lang == "zh" && asnEntry.NameZH != "" && containsHan(asnEntry.NameZH) {
-				r.ISP = asnEntry.NameZH
-			} else {
-				r.ISP = cleaned
+				r.NetworkType = "public"
+				return r
 			}
-			return r
-		}
-
-		if hasAlias {
-			r.ISP = entryDisplayName(alias, lang)
-			return r
-		}
-
-		if lang == "en" && containsHan(cleanNetwork(r.ISP)) {
-			if hasASN {
-				r.ISP = entryDisplayName(asnEntry, lang)
-			} else {
-				r.ISP = ""
-			}
-			return r
 		}
 	}
 
-	cleaned := cleanNetwork(r.ISP)
-	if lang == "en" && containsHan(cleaned) {
-		r.ISP = ""
-		return r
-	}
-	r.ISP = cleaned
+	r.ISP, r.NetworkType = normalizeNetworkMeta(r.ISP, r.ASN, r.NetworkType, cat, lang)
 	return r
 }
 
@@ -287,11 +318,33 @@ func assess(exit *Exit, resolvers []Resolver, observed, total int) Verdict {
 	exitProxyOrHosting := exit.Type == "proxy" || exit.Type == "hosting"
 	var crossIPs, crossNames []string
 	var bypassIPs, bypassNames []string
+	var ecsCrossIPs, ecsCrossNames []string
+	var ecsBypassIPs, ecsBypassNames []string
 	hasSameRegionAccess := false
 	allPublicOrHosting := true
 	unknown := false
 
-	for _, r := range resolvers {
+	for i := range resolvers {
+		r := &resolvers[i]
+		if r.ECS != nil && r.ECS.Subnet != "" && r.ECS.NetworkType == "access" {
+			sameECSASN := exit.ASN != "" && r.ECS.ASN != "" && exit.ASN == r.ECS.ASN
+			if !sameECSASN {
+				if r.ECS.Country != "" && r.ECS.Country != exit.Country {
+					r.ECS.Suspect = true
+					ecsCrossIPs = append(ecsCrossIPs, r.IP)
+					if r.ECS.ISP != "" {
+						ecsCrossNames = append(ecsCrossNames, r.ECS.ISP)
+					}
+				} else if exitProxyOrHosting {
+					r.ECS.Suspect = true
+					ecsBypassIPs = append(ecsBypassIPs, r.IP)
+					if r.ECS.ISP != "" {
+						ecsBypassNames = append(ecsBypassNames, r.ECS.ISP)
+					}
+				}
+			}
+		}
+
 		switch {
 		case r.NetworkType == "public" && r.ISP != "":
 			continue
@@ -328,6 +381,15 @@ func assess(exit *Exit, resolvers []Resolver, observed, total int) Verdict {
 		reason := "proxy-isp-bypass"
 		if len(crossIPs) > 0 {
 			reason = "cross-region-isp"
+		}
+		return Verdict{State: "suspected", Reason: reason, Networks: suspectNames, SuspectIPs: suspectIPs}
+	}
+	if len(ecsCrossIPs) > 0 || len(ecsBypassIPs) > 0 {
+		suspectIPs := append(ecsCrossIPs, ecsBypassIPs...)
+		suspectNames := uniqueNames(append(ecsCrossNames, ecsBypassNames...))
+		reason := "ecs-proxy-isp-bypass"
+		if len(ecsCrossIPs) > 0 {
+			reason = "ecs-cross-region-isp"
 		}
 		return Verdict{State: "suspected", Reason: reason, Networks: suspectNames, SuspectIPs: suspectIPs}
 	}

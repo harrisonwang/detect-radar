@@ -50,28 +50,121 @@
   font-size: 2.5rem;
   letter-spacing: -0.06em;
 }
-.radar-blip-group {
-  transition: opacity 0.18s ease-out, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-box: fill-box;
-  transform-origin: center;
+.radar-quadrant-label {
+  fill: #64748b;
+  transition: fill 200ms ease;
 }
-.radar-blip-group.is-unrevealed {
-  opacity: 0;
-  transform: scale(0.72);
+.radar-quadrant-label.is-lit {
+  fill: #94a3b8;
 }
-.radar-beam-live {
-  opacity: 0.72;
-  animation: radar-spin 2.2s linear infinite;
+.radar-beam-wrap,
+.radar-sonar-pulse,
+.radar-all-clear-ring,
+.radar-hit-ping,
+.radar-blip-dot,
+.radar-blip-label {
+  transform-box: view-box;
 }
 .radar-beam-fade {
-  transition: opacity 0.35s ease-out;
+  transition: opacity 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.radar-origin line,
+.radar-origin circle {
+  transition: stroke 320ms ease, fill 320ms ease;
+}
+.radar-sonar-pulse {
+  opacity: 0;
+  animation: radar-sonar-expand 1.8s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+@keyframes radar-sonar-expand {
+  0% {
+    opacity: 0.24;
+    transform: scale(0.14);
+  }
+  70% {
+    opacity: 0.05;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+.radar-all-clear-ring {
+  opacity: 0;
+  animation: radar-all-clear 640ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes radar-all-clear {
+  0% {
+    opacity: 0.44;
+    transform: scale(0.16);
+  }
+  65% {
+    opacity: 0.14;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+.radar-blip-dot {
+  animation: radar-dot-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes radar-dot-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.radar-blip-label {
+  animation: radar-label-in 200ms cubic-bezier(0.23, 1, 0.32, 1) 45ms both;
+}
+@keyframes radar-label-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.radar-hit-ping {
+  opacity: 0;
+  animation: radar-ping-middle 400ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+.radar-hit-ping.is-inner {
+  animation: radar-ping-inner 440ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes radar-ping-middle {
+  0% {
+    opacity: 0.56;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.35);
+  }
+}
+@keyframes radar-ping-inner {
+  0% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
 }
 .grade-letter-settle {
   transform-origin: center;
-  animation: grade-slam-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: grade-slam-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 @keyframes grade-slam-in {
-  0% { opacity: 0.4; transform: scale(1.06); }
+  0% { opacity: 0.45; transform: scale(1.05); }
   100% { opacity: 1; transform: scale(1); }
 }
 .grade-letter-pulse {
@@ -96,9 +189,32 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .scan-settle, .grade-letter-settle, .grade-letter-pulse, .radar-beam-live { animation: none; }
-  .radar-blip-group, .radar-beam-fade { transition: none; }
+  .reveal,
+  .scan-settle,
+  .grade-letter-settle,
+  .grade-letter-pulse,
+  .radar-sonar-pulse,
+  .radar-all-clear-ring,
+  .radar-hit-ping,
+  .radar-hit-ping.is-inner {
+    animation: none;
+  }
+  .radar-blip-dot,
+  .radar-blip-label {
+    animation-name: radar-fade-only;
+    animation-delay: 0ms;
+  }
+  .radar-quadrant-label,
+  .radar-beam-fade,
+  .radar-origin line,
+  .radar-origin circle {
+    transition: none;
+  }
   .reveal { opacity: 1; transform: none; }
+}
+@keyframes radar-fade-only {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .text-radar { color: var(--radar-400); }

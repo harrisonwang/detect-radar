@@ -80,7 +80,7 @@ config.yaml
 # Compiled server binary (Makefile: go build -o detect-radar)
 /server/detect-radar
 /docs/
-testdata/
+/testdata/
 server/scripts/
 
 # Swift / macOS

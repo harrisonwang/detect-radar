@@ -1,0 +1,80 @@
+{
+  "kind": "component",
+  "name": "worst-case-multi",
+  "description": "最坏情况多重命中：机房+VPN+黑名单+Tor+代理端口+欺诈+WebRTC/DNS/IPv6 泄露+时区/语言不一致+WebGL 不符+指纹 Hook+webdriver，四维全部扣到封顶，总分夹到 0，critical",
+  "intel": {
+    "ip": "45.9.148.200",
+    "country": "US",
+    "city": "New York",
+    "timezone": "America/New_York",
+    "latitude": 40.7128,
+    "longitude": -74.006,
+    "asn": "AS0000",
+    "org": "Bulletproof Hosting",
+    "is_vpn": true,
+    "is_hosting": true,
+    "fraud_score": 90,
+    "confidence": 100,
+    "source": "ipapiis"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "MacIntel",
+    "plugins_length": 0,
+    "webdriver": true,
+    "dnsbl": {
+      "zen.spamhaus.org": [
+        "127.0.0.2"
+      ]
+    },
+    "is_tor_exit": true,
+    "webrtc": {
+      "local_ips": [
+        "192.168.1.20"
+      ],
+      "public_ips": [
+        "203.0.113.9"
+      ]
+    },
+    "dns_leaked": true,
+    "ipv6": {
+      "leaked": true,
+      "ipv6_address": "2001:db8::1"
+    },
+    "canvas": {
+      "hash_sample_a": "abc",
+      "hash_sample_b": "abc",
+      "native_code": "function toDataURL() { return spoofed(); }"
+    },
+    "webgl": {
+      "unmasked_renderer": "ANGLE (NVIDIA GeForce RTX 3080 Direct3D11 vs_5_0 ps_5_0)"
+    }
+  },
+  "expect": {
+    "must_fire": [
+      "IP_DATACENTER",
+      "IP_PROXY",
+      "IP_FRAUD",
+      "IP_BLACKLIST",
+      "IP_TOR_EXIT",
+      "WEBRTC_LEAK",
+      "DNS_LEAK",
+      "IPV6_LEAK",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "WEBGL_MISMATCH",
+      "FP_HOOKED",
+      "AUTOMATION_DETECTED"
+    ],
+    "must_not_fire": [
+      "IP_GRAY",
+      "IP_BLACKLIST_CGNAT"
+    ],
+    "grade": "D"
+  }
+}

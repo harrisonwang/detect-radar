@@ -1,0 +1,38 @@
+{
+  "kind": "component",
+  "name": "datacenter-dmit-br",
+  "description": "巴西机房出口(DMIT 案例 191.222.212.x, IsHosting)：判定 datacenter_fail，IP_DATACENTER 命中",
+  "intel": {
+    "ip": "191.222.212.226",
+    "country": "BR",
+    "city": "Sao Paulo",
+    "timezone": "America/Sao_Paulo",
+    "asn": "AS906",
+    "org": "DMIT Cloud Services",
+    "is_hosting": true,
+    "confidence": 100,
+    "source": "ipapiis"
+  },
+  "component": {
+    "browser_timezone": "America/Sao_Paulo",
+    "browser_language": "pt-BR",
+    "browser_languages": [
+      "pt-BR",
+      "pt"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3
+  },
+  "expect": {
+    "must_fire": [
+      "IP_DATACENTER"
+    ],
+    "must_not_fire": [
+      "IP_PROXY",
+      "IP_GRAY",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH"
+    ],
+    "grade": "B"
+  }
+}

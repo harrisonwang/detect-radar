@@ -1,0 +1,41 @@
+{
+  "kind": "component",
+  "name": "zen-sbl-hit",
+  "description": "zen SBL 命中(127.0.0.2)：真实黑名单污点，IP_BLACKLIST 命中并触发 error 底线",
+  "intel": {
+    "ip": "116.230.7.7",
+    "country": "CN",
+    "city": "Shanghai",
+    "timezone": "Asia/Shanghai",
+    "usage_type_raw": "residential",
+    "confidence": 88,
+    "org": "China Telecom",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3,
+    "dnsbl": {
+      "zen.spamhaus.org": [
+        "127.0.0.2"
+      ]
+    }
+  },
+  "expect": {
+    "must_fire": [
+      "IP_BLACKLIST"
+    ],
+    "must_not_fire": [
+      "IP_GRAY",
+      "IP_PROXY",
+      "IP_DATACENTER"
+    ],
+    "grade": "C"
+  }
+}

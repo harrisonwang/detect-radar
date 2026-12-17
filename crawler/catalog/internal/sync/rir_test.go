@@ -118,3 +118,58 @@ func TestSyncRIRSourceAnd304(t *testing.T) {
 		t.Fatalf("unexpected row: rir=%s cc=%s end=%x", rir, cc, ipEnd)
 	}
 }
+
+func TestSyncRIRSourceFallbackMirror(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	defer db.Close()
+	if err := EnsureSchema(db); err != nil {
+		t.Fatalf("EnsureSchema: %v", err)
+	}
+
+	payload := "afrinic|ZA|ipv4|41.0.0.0|256|20200101|allocated|F1\nafrinic|ZA|asn|37100|1|20000101|allocated|F2\n"
+	primary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer primary.Close()
+
+	var fallbackSawIfNoneMatch string
+	fallback := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fallbackSawIfNoneMatch = r.Header.Get("If-None-Match")
+		w.Header().Set("ETag", `"mirror-etag"`)
+		_, _ = w.Write([]byte(payload))
+	}))
+	defer fallback.Close()
+
+	if err := SetSyncMeta(db, "rir:afrinic", `etag:"primary-etag"`, 0); err != nil {
+		t.Fatalf("SetSyncMeta: %v", err)
+	}
+
+	src := RIRSource{
+		Name:         "afrinic",
+		URL:          primary.URL,
+		FallbackURLs: []string{fallback.URL},
+	}
+	written, notMod, err := SyncRIRSource(db, src, false, "TestUA")
+	if err != nil || notMod || written != 2 {
+		t.Fatalf("fallback sync unexpected: written=%d notMod=%v err=%v", written, notMod, err)
+	}
+	if fallbackSawIfNoneMatch != "" {
+		t.Fatalf("fallback must not send primary If-None-Match, got %q", fallbackSawIfNoneMatch)
+	}
+	meta, err := GetSyncMeta(db, "rir:afrinic")
+	if err != nil {
+		t.Fatalf("GetSyncMeta: %v", err)
+	}
+	if meta.Cursor == `etag:"mirror-etag"` {
+		t.Fatalf("fallback cursor should store sha256 rather than mirror ETag, got %q", meta.Cursor)
+	}
+
+	// Second sync via fallback with identical content should be skipped via sha256 dedup
+	written2, notMod2, err := SyncRIRSource(db, src, false, "TestUA")
+	if err != nil || !notMod2 || written2 != 0 {
+		t.Fatalf("second fallback sync expected dedup: written=%d notMod=%v err=%v", written2, notMod2, err)
+	}
+}

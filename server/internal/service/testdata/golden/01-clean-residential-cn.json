@@ -1,0 +1,46 @@
+{
+  "kind": "component",
+  "name": "clean-residential-cn",
+  "description": "干净中国家宽：zh-CN 浏览器、时区/语言自洽、无泄露，应满分放行",
+  "intel": {
+    "ip": "116.230.1.1",
+    "country": "CN",
+    "city": "Shanghai",
+    "timezone": "Asia/Shanghai",
+    "usage_type_raw": "residential",
+    "confidence": 90,
+    "org": "China Telecom",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3
+  },
+  "expect": {
+    "must_fire": [],
+    "must_not_fire": [
+      "IP_DATACENTER",
+      "IP_GRAY",
+      "IP_PROXY",
+      "IP_FRAUD",
+      "IP_BLACKLIST",
+      "IP_TOR_EXIT",
+      "WEBRTC_LEAK",
+      "DNS_LEAK",
+      "IPV6_LEAK",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "WEBGL_MISMATCH",
+      "FP_HOOKED",
+      "AUTOMATION_DETECTED"
+    ],
+    "expect_success": true,
+    "grade": "S"
+  }
+}

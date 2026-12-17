@@ -1,0 +1,49 @@
+{
+  "kind": "component",
+  "name": "clean-residential-cn-ip2region",
+  "description": "ip2region-cn 权威地理层命中的中国电信家宽：中文省市(陕西省/西安市)、运营商电信判住宅、zh-CN 浏览器时区语言自洽，应满分放行。守 buildIdentity + 规则表吃中文 Region/CN 字段。",
+  "intel": {
+    "ip": "1.80.1.1",
+    "country": "CN",
+    "region": "陕西省",
+    "city": "西安市",
+    "isp": "电信",
+    "timezone": "Asia/Shanghai",
+    "usage_type_raw": "residential",
+    "confidence": 95,
+    "detect_method": "ip2region_cn_isp",
+    "source": "ip2region-cn",
+    "tier": "L1+L2+CN"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3
+  },
+  "expect": {
+    "must_fire": [],
+    "must_not_fire": [
+      "IP_DATACENTER",
+      "IP_GRAY",
+      "IP_PROXY",
+      "IP_FRAUD",
+      "IP_BLACKLIST",
+      "IP_TOR_EXIT",
+      "WEBRTC_LEAK",
+      "DNS_LEAK",
+      "IPV6_LEAK",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "WEBGL_MISMATCH",
+      "FP_HOOKED",
+      "AUTOMATION_DETECTED"
+    ],
+    "expect_success": true,
+    "grade": "S"
+  }
+}

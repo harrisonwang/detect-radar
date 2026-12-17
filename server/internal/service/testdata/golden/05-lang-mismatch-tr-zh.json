@@ -1,0 +1,36 @@
+{
+  "kind": "component",
+  "name": "lang-mismatch-tr-zh",
+  "description": "土耳其住宅 IP + 纯中文浏览器：TR 期望 tr，语言对不上，LANG_MISMATCH 命中",
+  "intel": {
+    "ip": "88.255.0.1",
+    "country": "TR",
+    "city": "Istanbul",
+    "timezone": "Europe/Istanbul",
+    "usage_type_raw": "residential",
+    "confidence": 85,
+    "org": "Turk Telekom",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Europe/Istanbul",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3
+  },
+  "expect": {
+    "must_fire": [
+      "LANG_MISMATCH"
+    ],
+    "must_not_fire": [
+      "TZ_MISMATCH",
+      "IP_PROXY",
+      "IP_DATACENTER"
+    ],
+    "grade": "B"
+  }
+}

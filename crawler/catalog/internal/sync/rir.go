@@ -18,16 +18,40 @@ import (
 )
 
 type RIRSource struct {
-	Name string
-	URL  string
+	Name         string
+	URL          string
+	FallbackURLs []string
 }
 
 var DefaultRIRSources = []RIRSource{
-	{Name: "arin", URL: "https://ftp.arin.net/pub/stats/arin/delegated-arin-extended-latest"},
-	{Name: "ripencc", URL: "https://ftp.ripe.net/pub/stats/ripencc/delegated-ripencc-extended-latest"},
-	{Name: "apnic", URL: "https://ftp.apnic.net/pub/stats/apnic/delegated-apnic-extended-latest"},
-	{Name: "lacnic", URL: "https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-extended-latest"},
-	{Name: "afrinic", URL: "https://ftp.afrinic.net/pub/stats/afrinic/delegated-afrinic-extended-latest"},
+	{
+		Name:         "arin",
+		URL:          "https://ftp.arin.net/pub/stats/arin/delegated-arin-extended-latest",
+		FallbackURLs: []string{"https://ftp.ripe.net/pub/stats/arin/delegated-arin-extended-latest"},
+	},
+	{
+		Name:         "ripencc",
+		URL:          "https://ftp.ripe.net/pub/stats/ripencc/delegated-ripencc-extended-latest",
+		FallbackURLs: []string{"https://ftp.apnic.net/stats/ripe-ncc/delegated-ripencc-extended-latest"},
+	},
+	{
+		Name:         "apnic",
+		URL:          "https://ftp.apnic.net/stats/apnic/delegated-apnic-extended-latest",
+		FallbackURLs: []string{"https://ftp.ripe.net/pub/stats/apnic/delegated-apnic-extended-latest"},
+	},
+	{
+		Name:         "lacnic",
+		URL:          "https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-extended-latest",
+		FallbackURLs: []string{"https://ftp.ripe.net/pub/stats/lacnic/delegated-lacnic-extended-latest"},
+	},
+	{
+		Name: "afrinic",
+		URL:  "https://ftp.afrinic.net/pub/stats/afrinic/delegated-afrinic-extended-latest",
+		FallbackURLs: []string{
+			"https://ftp.ripe.net/pub/stats/afrinic/delegated-afrinic-extended-latest",
+			"https://ftp.apnic.net/stats/afrinic/delegated-afrinic-extended-latest",
+		},
+	},
 }
 
 type RIRIPRangeRow struct {
@@ -255,22 +279,47 @@ func SyncRIRSource(db *sql.DB, src RIRSource, full bool, userAgent string) (int,
 		return 0, false, err
 	}
 
-	headers := map[string]string{}
-	if !full && meta.Cursor != "" {
-		switch {
-		case strings.HasPrefix(meta.Cursor, "etag:"):
-			headers["If-None-Match"] = strings.TrimPrefix(meta.Cursor, "etag:")
-		case strings.HasPrefix(meta.Cursor, "lm:"):
-			headers["If-Modified-Since"] = strings.TrimPrefix(meta.Cursor, "lm:")
+	candidates := make([]string, 0, 1+len(src.FallbackURLs))
+	if src.URL != "" {
+		candidates = append(candidates, src.URL)
+	}
+	candidates = append(candidates, src.FallbackURLs...)
+
+	var (
+		resp         *HTTPResponse
+		usedFallback bool
+		lastErr      error
+	)
+	for i, targetURL := range candidates {
+		headers := map[string]string{}
+		if i == 0 && !full && meta.Cursor != "" {
+			switch {
+			case strings.HasPrefix(meta.Cursor, "etag:"):
+				headers["If-None-Match"] = strings.TrimPrefix(meta.Cursor, "etag:")
+			case strings.HasPrefix(meta.Cursor, "lm:"):
+				headers["If-Modified-Since"] = strings.TrimPrefix(meta.Cursor, "lm:")
+			}
+		}
+		if userAgent != "" {
+			headers["User-Agent"] = userAgent
+		}
+
+		res, fetchErr := Fetch(targetURL, 90*time.Second, headers)
+		if fetchErr == nil {
+			resp = res
+			usedFallback = i > 0
+			if usedFallback {
+				log.Printf("[rir:%s] 主源失败，已回退至镜像 %s", src.Name, targetURL)
+			}
+			break
+		}
+		lastErr = fetchErr
+		if i < len(candidates)-1 {
+			log.Printf("[rir:%s] 源 %s 拉取失败（%v），尝试备用镜像...", src.Name, targetURL, fetchErr)
 		}
 	}
-	if userAgent != "" {
-		headers["User-Agent"] = userAgent
-	}
-
-	resp, err := Fetch(src.URL, 90*time.Second, headers)
-	if err != nil {
-		return 0, false, err
+	if resp == nil {
+		return 0, false, lastErr
 	}
 	if resp.StatusCode == http.StatusNotModified {
 		return 0, true, nil
@@ -279,10 +328,12 @@ func SyncRIRSource(db *sql.DB, src RIRSource, full bool, userAgent string) (int,
 	sum := sha256.Sum256(resp.Body)
 	bodyCursor := "sha256:" + hex.EncodeToString(sum[:])
 	nextCursor := bodyCursor
-	if etag := strings.TrimSpace(resp.Headers.Get("ETag")); etag != "" {
-		nextCursor = "etag:" + etag
-	} else if lm := strings.TrimSpace(resp.Headers.Get("Last-Modified")); lm != "" {
-		nextCursor = "lm:" + lm
+	if !usedFallback {
+		if etag := strings.TrimSpace(resp.Headers.Get("ETag")); etag != "" {
+			nextCursor = "etag:" + etag
+		} else if lm := strings.TrimSpace(resp.Headers.Get("Last-Modified")); lm != "" {
+			nextCursor = "lm:" + lm
+		}
 	}
 
 	if !full && meta.Cursor == nextCursor && meta.RowCount > 0 {

@@ -1,0 +1,39 @@
+{
+  "kind": "component",
+  "name": "automation-webdriver",
+  "description": "navigator.webdriver=true 的自动化浏览器(住宅代理上跑的 bot)：AUTOMATION_DETECTED 命中",
+  "intel": {
+    "ip": "116.230.5.5",
+    "country": "CN",
+    "city": "Shanghai",
+    "timezone": "Asia/Shanghai",
+    "usage_type_raw": "residential",
+    "confidence": 85,
+    "org": "China Telecom",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3,
+    "webdriver": true
+  },
+  "expect": {
+    "must_fire": [
+      "AUTOMATION_DETECTED"
+    ],
+    "must_not_fire": [
+      "IP_PROXY",
+      "IP_DATACENTER",
+      "WEBGL_MISMATCH",
+      "FP_HOOKED"
+    ],
+    "expect_success": true,
+    "grade": "C"
+  }
+}

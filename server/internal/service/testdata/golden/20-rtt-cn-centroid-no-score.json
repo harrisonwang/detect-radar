@@ -1,0 +1,62 @@
+{
+  "kind": "component",
+  "name": "rtt-cn-centroid-no-score",
+  "description": "RTT Phase 1 影子采集守卫（CN 省会质心路径）：一条本应满分放行的湖南电信家宽——ip2region 命中后 intel 无坐标（applyCNGeo 刻意清空），deriveRTT 改用长沙省会质心 + 800km 保守 slack 兜底算 geo 下限（geo_source=cn_province_centroid），server_tcp=167.827ms 高于阈值故不违背。此 fixture 专守：即便 geo 走质心兜底路径，score() 仍绝不读 a.RTT，分数必须与不带 RTT 时完全一致：100/safe。",
+  "intel": {
+    "ip": "202.103.1.1",
+    "country": "CN",
+    "region": "湖南省",
+    "city": "长沙市",
+    "isp": "电信",
+    "timezone": "Asia/Shanghai",
+    "usage_type_raw": "residential",
+    "confidence": 95,
+    "detect_method": "ip2region_cn_isp",
+    "source": "ip2region-cn",
+    "tier": "L1+L2+CN"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3,
+    "rtt": {
+      "samples": [
+        185.3,
+        190.1,
+        188.7
+      ],
+      "min_ms": 185.3,
+      "median_ms": 188.7,
+      "jitter_ms": 4.8,
+      "count": 3
+    },
+    "tcp_rtt_us": "167827",
+    "tcp_rttvar_us": "9000"
+  },
+  "expect": {
+    "must_fire": [],
+    "must_not_fire": [
+      "IP_DATACENTER",
+      "IP_GRAY",
+      "IP_PROXY",
+      "IP_FRAUD",
+      "IP_BLACKLIST",
+      "IP_TOR_EXIT",
+      "WEBRTC_LEAK",
+      "DNS_LEAK",
+      "IPV6_LEAK",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "WEBGL_MISMATCH",
+      "FP_HOOKED",
+      "AUTOMATION_DETECTED"
+    ],
+    "expect_success": true,
+    "grade": "S"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "kind": "component",
+  "name": "unmapped-country-language",
+  "description": "未收录国家(MN 蒙古) + mn/ru 浏览器：国家语言表无此项时判通过，LANG_MISMATCH 不得命中",
+  "intel": {
+    "ip": "202.179.0.1",
+    "country": "MN",
+    "city": "Ulaanbaatar",
+    "timezone": "",
+    "usage_type_raw": "residential",
+    "confidence": 80,
+    "org": "Mobicom",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Ulaanbaatar",
+    "browser_language": "mn",
+    "browser_languages": [
+      "mn",
+      "ru"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3
+  },
+  "expect": {
+    "must_fire": [],
+    "must_not_fire": [
+      "LANG_MISMATCH",
+      "TZ_MISMATCH"
+    ],
+    "expect_success": true,
+    "grade": "A"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "component",
+  "name": "rtt-shadow-no-score",
+  "description": "RTT Phase 1 影子采集守卫：一条本应满分放行的中国电信家宽，携带极端 RTT 数据——客户端抖动 705ms、nginx TCP RTT 仅 5ms 触发 geo violation（上海到 LA 物理下限约 104ms）。score() 绝不读 a.RTT，故分数必须与不带 RTT 时完全一致：100/safe。若哪天有人让 RTT 参与评分，此 fixture 立即回归。",
+  "intel": {
+    "ip": "101.80.1.1",
+    "country": "CN",
+    "region": "上海市",
+    "city": "上海市",
+    "isp": "电信",
+    "timezone": "Asia/Shanghai",
+    "latitude": 31.2304,
+    "longitude": 121.4737,
+    "usage_type_raw": "residential",
+    "confidence": 95,
+    "detect_method": "ip2region_cn_isp",
+    "source": "ip2region-cn",
+    "tier": "L1+L2+CN"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3,
+    "rtt": {
+      "samples": [
+        210.5,
+        480.2,
+        195.0,
+        900.1,
+        205.7
+      ],
+      "min_ms": 195.0,
+      "median_ms": 210.5,
+      "jitter_ms": 705.1,
+      "count": 5
+    },
+    "tcp_rtt_us": "5000",
+    "tcp_rttvar_us": "1200"
+  },
+  "expect": {
+    "must_fire": [],
+    "must_not_fire": [
+      "IP_DATACENTER",
+      "IP_GRAY",
+      "IP_PROXY",
+      "IP_FRAUD",
+      "IP_BLACKLIST",
+      "IP_TOR_EXIT",
+      "WEBRTC_LEAK",
+      "DNS_LEAK",
+      "IPV6_LEAK",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "WEBGL_MISMATCH",
+      "FP_HOOKED",
+      "AUTOMATION_DETECTED"
+    ],
+    "expect_success": true,
+    "grade": "S"
+  }
+}

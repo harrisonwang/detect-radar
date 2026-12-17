@@ -1,0 +1,65 @@
+{
+  "kind": "replay",
+  "name": "replay-clean",
+  "description": "影子回放：从 scans.jsonl 粘来的一条满分干净扫描 analysis，直接喂 score() 应仍判 safe/100",
+  "intel": {},
+  "analysis": {
+    "identity": {
+      "ip_type": "residential",
+      "verdict": "residential_pass",
+      "ip_type_confidence": 90,
+      "blacklist_hits": []
+    },
+    "consistency": {
+      "timezone": {
+        "passed": true,
+        "browser": "Asia/Shanghai",
+        "expected": "Asia/Shanghai"
+      },
+      "language": {
+        "passed": true,
+        "browser": "zh-CN",
+        "ip_country": "CN"
+      }
+    },
+    "privacy": {
+      "webrtc": {
+        "status": "safe"
+      },
+      "dns": {
+        "status": "safe"
+      },
+      "ipv6": {
+        "status": "safe"
+      },
+      "overall_status": "safe"
+    },
+    "fingerprint": {
+      "canvas": {
+        "status": "native"
+      },
+      "audio": {
+        "status": "native"
+      },
+      "webgl": {
+        "status": "match"
+      },
+      "overall_status": "native"
+    },
+    "automation": {
+      "webdriver_detected": false,
+      "overall_status": "safe"
+    }
+  },
+  "expect": {
+    "must_fire": [],
+    "must_not_fire": [
+      "IP_PROXY",
+      "IP_BLACKLIST",
+      "TZ_MISMATCH",
+      "AUTOMATION_DETECTED"
+    ],
+    "expect_success": true,
+    "grade": "S"
+  }
+}

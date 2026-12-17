@@ -1,0 +1,36 @@
+{
+  "kind": "component",
+  "name": "tz-mismatch-hidden-vpn",
+  "description": "住宅代理/VPN 出口 IP 层未标记(residential_pass)，靠浏览器时区(上海) vs IP 时区(纽约)不一致识破，TZ_MISMATCH 命中而 IP_PROXY 不命中",
+  "intel": {
+    "ip": "23.128.64.10",
+    "country": "US",
+    "city": "New York",
+    "timezone": "America/New_York",
+    "usage_type_raw": "residential",
+    "confidence": 82,
+    "org": "Residential ISP",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "en-US",
+    "browser_languages": [
+      "en-US",
+      "en"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3
+  },
+  "expect": {
+    "must_fire": [
+      "TZ_MISMATCH"
+    ],
+    "must_not_fire": [
+      "IP_PROXY",
+      "IP_DATACENTER",
+      "LANG_MISMATCH"
+    ],
+    "grade": "B"
+  }
+}

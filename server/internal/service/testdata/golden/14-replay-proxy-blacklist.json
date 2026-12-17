@@ -1,0 +1,57 @@
+{
+  "kind": "replay",
+  "name": "replay-proxy-blacklist",
+  "description": "影子回放：analysis 里出口命中黑名单，且 intel 标记 VPN。IP_PROXY 读的是 intel(而非 analysis)，故 replay 必须带最小 intel 才能复现该规则",
+  "intel": {
+    "is_vpn": true
+  },
+  "analysis": {
+    "identity": {
+      "ip_type": "residential",
+      "verdict": "residential_pass",
+      "ip_type_confidence": 80,
+      "blacklist_hits": [
+        "zen.spamhaus.org"
+      ]
+    },
+    "consistency": {
+      "timezone": {
+        "passed": true
+      },
+      "language": {
+        "passed": true
+      }
+    },
+    "privacy": {
+      "webrtc": {
+        "status": "safe"
+      },
+      "dns": {
+        "status": "safe"
+      },
+      "ipv6": {
+        "status": "safe"
+      }
+    },
+    "fingerprint": {
+      "webgl": {
+        "status": "match"
+      }
+    },
+    "automation": {
+      "webdriver_detected": false
+    }
+  },
+  "expect": {
+    "must_fire": [
+      "IP_PROXY",
+      "IP_BLACKLIST"
+    ],
+    "must_not_fire": [
+      "IP_DATACENTER",
+      "IP_TOR_EXIT",
+      "WEBRTC_LEAK"
+    ],
+    "grade": "D"
+  }
+}

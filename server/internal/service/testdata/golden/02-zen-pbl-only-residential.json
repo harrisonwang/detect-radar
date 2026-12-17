@@ -1,0 +1,38 @@
+{
+  "kind": "component",
+  "name": "zen-pbl-only-residential",
+  "description": "家宽仅命中 zen PBL(127.0.0.10)：住宅/动态 IP 政策名单不算黑名单，IP_BLACKLIST 不得命中",
+  "intel": {
+    "ip": "116.230.9.9",
+    "country": "CN",
+    "city": "Shanghai",
+    "timezone": "Asia/Shanghai",
+    "usage_type_raw": "residential",
+    "confidence": 88,
+    "org": "China Telecom",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3,
+    "dnsbl": {
+      "zen.spamhaus.org": [
+        "127.0.0.10"
+      ]
+    }
+  },
+  "expect": {
+    "must_fire": [],
+    "must_not_fire": [
+      "IP_BLACKLIST"
+    ],
+    "expect_success": true,
+    "grade": "S"
+  }
+}

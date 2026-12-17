@@ -1,0 +1,48 @@
+{
+  "kind": "component",
+  "name": "webrtc-real-leak",
+  "description": "VPN 出口 + WebRTC 泄露真实公网 IP(≠出口 IP)：WEBRTC_LEAK 命中；泄露判 danger 需代理/机房出口，故 IP_PROXY 必然同时命中。intel 仅带 is_vpn 而无 usage 分类 → 身份落 gray_unknown，IP_GRAY(5) 一并命中",
+  "intel": {
+    "ip": "198.51.100.10",
+    "country": "US",
+    "city": "New York",
+    "timezone": "America/New_York",
+    "is_vpn": true,
+    "confidence": 70,
+    "org": "VPN Provider",
+    "source": "ipapiis"
+  },
+  "component": {
+    "browser_timezone": "America/New_York",
+    "browser_language": "en-US",
+    "browser_languages": [
+      "en-US",
+      "en"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3,
+    "webrtc": {
+      "local_ips": [
+        "192.168.1.20"
+      ],
+      "public_ips": [
+        "203.0.113.55"
+      ]
+    }
+  },
+  "expect": {
+    "must_fire": [
+      "WEBRTC_LEAK",
+      "IP_PROXY",
+      "IP_GRAY"
+    ],
+    "must_not_fire": [
+      "IP_DATACENTER",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "DNS_LEAK",
+      "IPV6_LEAK"
+    ],
+    "grade": "D"
+  }
+}

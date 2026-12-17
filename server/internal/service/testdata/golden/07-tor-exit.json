@@ -1,0 +1,36 @@
+{
+  "kind": "component",
+  "name": "tor-exit",
+  "description": "Tor 出口节点(机房 VPS 上，信誉名单命中 is_tor_exit)：IP_TOR_EXIT 命中，来源是信誉名单而非 intel.IsTor",
+  "intel": {
+    "ip": "185.220.101.1",
+    "country": "DE",
+    "city": "Frankfurt",
+    "timezone": "Europe/Berlin",
+    "asn": "AS24940",
+    "org": "Hetzner",
+    "is_hosting": true,
+    "confidence": 100,
+    "source": "ipapiis"
+  },
+  "component": {
+    "browser_timezone": "Europe/Berlin",
+    "browser_language": "de",
+    "browser_languages": [
+      "de"
+    ],
+    "platform": "Win32",
+    "plugins_length": 3,
+    "is_tor_exit": true
+  },
+  "expect": {
+    "must_fire": [
+      "IP_TOR_EXIT",
+      "IP_DATACENTER"
+    ],
+    "must_not_fire": [
+      "IP_PROXY"
+    ],
+    "grade": "C"
+  }
+}

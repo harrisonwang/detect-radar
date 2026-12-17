@@ -1,0 +1,46 @@
+{
+  "kind": "component",
+  "name": "mobile-cgnat-gray",
+  "description": "移动 CGNAT 出口信息无法定类(usage=unknown)：只出 IP_GRAY 警告、无任何 error 码，风险不炸。注意 intel 不能带 is_mobile，否则会走 residential_pass 分支",
+  "intel": {
+    "ip": "10.64.0.1",
+    "country": "CN",
+    "city": "Beijing",
+    "timezone": "Asia/Shanghai",
+    "confidence": 40,
+    "org": "China Mobile CGNAT",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Linux armv8l",
+    "plugins_length": 0,
+    "mobile": true
+  },
+  "expect": {
+    "must_fire": [
+      "IP_GRAY"
+    ],
+    "must_not_fire": [
+      "IP_DATACENTER",
+      "IP_PROXY",
+      "IP_BLACKLIST",
+      "IP_BLACKLIST_CGNAT",
+      "IP_TOR_EXIT",
+      "WEBRTC_LEAK",
+      "DNS_LEAK",
+      "IPV6_LEAK",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "WEBGL_MISMATCH",
+      "FP_HOOKED",
+      "AUTOMATION_DETECTED"
+    ],
+    "grade": "A"
+  }
+}

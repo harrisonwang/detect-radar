@@ -1,0 +1,48 @@
+{
+  "kind": "component",
+  "name": "mobile-blacklist-cgnat",
+  "description": "移动出口命中 DNSBL(zen SBL 127.0.0.2)：CGNAT 共享池邻居行为，不按整段 IP 重罚——IP_BLACKLIST 不得命中(无 error 码)，降级为 IP_BLACKLIST_CGNAT(warning 10)，总分 90 safe",
+  "intel": {
+    "ip": "10.72.0.1",
+    "country": "CN",
+    "city": "Beijing",
+    "timezone": "Asia/Shanghai",
+    "is_mobile": true,
+    "confidence": 80,
+    "org": "China Mobile",
+    "source": "local"
+  },
+  "component": {
+    "browser_timezone": "Asia/Shanghai",
+    "browser_language": "zh-CN",
+    "browser_languages": [
+      "zh-CN",
+      "zh"
+    ],
+    "platform": "Linux armv8l",
+    "plugins_length": 0,
+    "mobile": true,
+    "dnsbl": {
+      "zen.spamhaus.org": [
+        "127.0.0.2"
+      ]
+    }
+  },
+  "expect": {
+    "must_fire": [
+      "IP_BLACKLIST_CGNAT"
+    ],
+    "must_not_fire": [
+      "IP_BLACKLIST",
+      "IP_DATACENTER",
+      "IP_PROXY",
+      "IP_GRAY",
+      "IP_TOR_EXIT",
+      "TZ_MISMATCH",
+      "LANG_MISMATCH",
+      "AUTOMATION_DETECTED"
+    ],
+    "expect_success": true,
+    "grade": "B"
+  }
+}

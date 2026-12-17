@@ -145,8 +145,8 @@ export class CompareController {
           trackEvent(
             'terminal-compare-completed',
             this.#opts.page === 'home'
-              ? { state: next.comparison.state }
-              : { page: this.#opts.page, state: next.comparison.state },
+              ? { state: next.comparison.state, os: this.cmdOS, mode: this.cmdMode }
+              : { page: this.#opts.page, state: next.comparison.state, os: this.cmdOS, mode: this.cmdMode },
           );
           return;
         }
@@ -207,7 +207,11 @@ export class CompareController {
       this.autoCopied = copiedViaItem;
       this.status = 'waiting';
       this.#opts.onStarted?.();
-      trackEvent('terminal-compare-start', { page: this.#opts.page });
+      trackEvent('terminal-compare-start', {
+        page: this.#opts.page,
+        os: this.cmdOS,
+        mode: this.cmdMode,
+      });
 
       this.#startCountdown(token, created.ttl_seconds);
       this.#schedulePoll(created.code, token);

@@ -86,3 +86,5 @@ server/scripts/
 # Swift / macOS
 .build/
 .swiftpm/
+
+.agents/

@@ -80,7 +80,7 @@
   async function run(mode: 'auto' | 'manual' | 'retest' = 'retest') {
     if (busy || !ready) return;
     if (mode === 'retest') trackEvent('scan-retest', { page: 'ipv6' });
-    else trackEvent('scan-start', { page: 'ipv6', trigger: mode });
+    else if (mode === 'manual') trackEvent('scan-start', { page: 'ipv6', trigger: mode });
     busy = true;
     liveProgress = null;
     try {
@@ -411,7 +411,7 @@
           <li>{m.ipv6.page.rules[0]}</li>
           <li>{m.ipv6.page.rules[1]}<strong>{statusMap.leaked.title}</strong></li>
           <li>
-            {m.ipv6.page.rules[2]}<strong>{statusMap.clear.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#ipv6', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-ipv6-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.ipv6.page.fixGuideLink}</a>
+            {m.ipv6.page.rules[2]}<strong>{statusMap.clear.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#ipv6', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-ipv6-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{m.ipv6.page.fixGuideLink}</a>
           </li>
         </ul>
       </aside>

@@ -113,7 +113,7 @@
   async function run(mode: 'auto' | 'manual' | 'retest' = 'retest') {
     if (busy || !ready) return;
     if (mode === 'retest') trackEvent('scan-retest', { page: 'dns' });
-    else trackEvent('scan-start', { page: 'dns', trigger: mode });
+    else if (mode === 'manual') trackEvent('scan-start', { page: 'dns', trigger: mode });
     busy = true;
     failure = null;
     pendingExit = null;
@@ -499,7 +499,7 @@
           <li>{m.dns.page.rules[0]}</li>
           <li>{m.dns.page.rules[1]}<strong>{statusMap.suspected.title}</strong></li>
           <li>
-            {m.dns.page.rules[2]}<strong>{statusMap.clear.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#dns', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-dns-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.dns.page.fixGuideLink}</a>
+            {m.dns.page.rules[2]}<strong>{statusMap.clear.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#dns', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-dns-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{m.dns.page.fixGuideLink}</a>
           </li>
         </ul>
       </aside>

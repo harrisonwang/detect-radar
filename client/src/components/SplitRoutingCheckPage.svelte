@@ -233,7 +233,7 @@
     const token = ++runToken;
     clearEarlyResolveTimer();
     if (mode === 'retest') trackEvent('scan-retest', { page: 'split' });
-    else trackEvent('scan-start', { page: 'split', trigger: mode });
+    else if (mode === 'manual') trackEvent('scan-start', { page: 'split', trigger: mode });
 
     if (currentSnap) {
       previousSnap = currentSnap;
@@ -570,7 +570,7 @@
       <li>{p.rules[0]}</li>
       <li>{p.rules[1]}</li>
       <li>
-        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.splitGuideLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.aiGuideLink}</a>{m.common.andJoin}<a href={localePath('/privacy/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.privacyLink}</a>
+        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{p.splitGuideLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'ai-terminal-exit-mismatch', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{p.aiGuideLink}</a>{m.common.andJoin}<a href={localePath('/privacy/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.privacyLink}</a>
       </li>
     </ul>
   </aside>

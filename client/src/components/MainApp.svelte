@@ -289,7 +289,7 @@
       return;
     }
     if (mode === 'retest') trackEvent('scan-retest', { page: 'home' });
-    else trackEvent('scan-start', { page: 'home', trigger: mode });
+    else if (mode === 'manual') trackEvent('scan-start', { page: 'home', trigger: mode });
     compare.reset();
     isScanning = true;
     scanError = null;
@@ -404,6 +404,31 @@
 
   function recordScanSnapshot(snap: ScanSnapshot) {
     if (import.meta.env.DEV && (devDemoId || snap.id.startsWith('dev-demo-'))) return;
+    const diff = computeScanDiff(snap, scanHistory, scenario);
+    if (diff && snap.ts > diff.prev.ts && snap.ts - diff.prev.ts <= 60 * 60 * 1000) {
+      const resolvedLeaks = diff.resolvedFindings.filter(
+        (id) => id === 'dns-leak' || id === 'webrtc-leak' || id === 'ipv6-leak',
+      );
+      const resolved_leak =
+        resolvedLeaks.length === 0
+          ? 'none'
+          : resolvedLeaks.length === 1
+            ? resolvedLeaks[0].replace('-leak', '')
+            : 'multi';
+      const still_leaked =
+        snap.leaks.dns === 'leak' || snap.leaks.webrtc === 'leak' || snap.leaks.ipv6 === 'leak';
+      const outcome = diff.gradeImproved
+        ? 'improved'
+        : diff.gradeWorsened
+          ? 'worsened'
+          : 'same';
+      trackEvent('scan-outcome-diff', {
+        ip_changed: diff.ipChanged,
+        outcome,
+        resolved_leak,
+        still_leaked,
+      });
+    }
     let nextBaseline = baselineId;
     if (baselineId) {
       const prevBase = scanHistory.find((item) => item.id === baselineId);

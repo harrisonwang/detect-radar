@@ -120,7 +120,7 @@
   async function run(mode: 'auto' | 'manual' | 'retest' = 'retest') {
     if (busy || !ready) return;
     if (mode === 'retest') trackEvent('scan-retest', { page: 'webrtc' });
-    else trackEvent('scan-start', { page: 'webrtc', trigger: mode });
+    else if (mode === 'manual') trackEvent('scan-start', { page: 'webrtc', trigger: mode });
     busy = true;
     pendingExit = null;
     liveProgress = null;
@@ -604,7 +604,7 @@
         <ul class="rule-note">
           <li>{m.webrtc.page.rules[0]}</li>
           <li>
-            {m.webrtc.page.rules[1]}<strong>{statusMap.leaked.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#webrtc', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-webrtc-leak/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.webrtc.page.fixGuideLink}</a>
+            {m.webrtc.page.rules[1]}<strong>{statusMap.leaked.title}</strong>{m.common.seeMethodologyJoin}<a href={localePath('/about/#webrtc', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{m.common.fixGuideJoin}<a href={localePath('/guides/fix-webrtc-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{m.webrtc.page.fixGuideLink}</a>
           </li>
           <li>
             {m.webrtc.page.rules[2]}<a

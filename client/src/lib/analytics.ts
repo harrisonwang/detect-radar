@@ -14,6 +14,63 @@ declare global {
   }
 }
 
+const MAX_PENDING_EVENTS = 16;
+const FLUSH_POLL_MS = 150;
+const FLUSH_TIMEOUT_MS = 5000;
+
+interface PendingEvent {
+  event: string;
+  payload: UmamiProps;
+}
+
+const pendingEvents: PendingEvent[] = [];
+let flushTimer: number | null = null;
+let flushDeadline = 0;
+let boundScript: HTMLScriptElement | null = null;
+
+function stopFlushWatcher(): void {
+  if (flushTimer !== null) {
+    window.clearInterval(flushTimer);
+    flushTimer = null;
+  }
+  if (boundScript) {
+    boundScript.removeEventListener('load', flushPendingEvents);
+    boundScript = null;
+  }
+}
+
+function flushPendingEvents(): void {
+  if (typeof window === 'undefined') return;
+  const track = window.umami?.track;
+  if (typeof track === 'function') {
+    stopFlushWatcher();
+    while (pendingEvents.length > 0) {
+      const next = pendingEvents.shift();
+      if (!next) continue;
+      try {
+        track(next.event, next.payload);
+      } catch {
+      }
+    }
+    return;
+  }
+  if (Date.now() >= flushDeadline) {
+    stopFlushWatcher();
+    pendingEvents.length = 0;
+  }
+}
+
+function ensureFlushWatcher(): void {
+  if (flushTimer !== null || typeof window === 'undefined') return;
+  flushDeadline = Date.now() + FLUSH_TIMEOUT_MS;
+  const scriptEl = document.querySelector<HTMLScriptElement>('script[data-website-id]');
+  if (scriptEl) {
+    boundScript = scriptEl;
+    scriptEl.addEventListener('load', flushPendingEvents, { once: true });
+  }
+  flushTimer = window.setInterval(flushPendingEvents, FLUSH_POLL_MS);
+}
+
 export function trackEvent(event: string, data?: UmamiProps): void {
   if (typeof window === 'undefined' || isAutomatedCrawler()) return;
   try {
@@ -21,7 +78,15 @@ export function trackEvent(event: string, data?: UmamiProps): void {
       locale: detectClientLocale(),
       ...data,
     };
-    window.umami?.track(event, payload);
+    if (typeof window.umami?.track === 'function') {
+      window.umami.track(event, payload);
+      return;
+    }
+    if (pendingEvents.length >= MAX_PENDING_EVENTS) {
+      pendingEvents.shift();
+    }
+    pendingEvents.push({ event, payload });
+    ensureFlushWatcher();
   } catch {
   }
 }

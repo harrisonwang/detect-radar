@@ -65,8 +65,8 @@
   "blocklist.hit_many": "{count} 件該当（{sources}）",
   "blocklist.sep": "・",
 
-  "scan.webgl.apple_d3d_nvidia": "Apple 環境で Direct3D や NVIDIA レンダラーは通常検出されません",
-  "scan.webgl.ios_angle": "iOS 環境でデスクトップ版 ANGLE レンダラーは通常検出されません",
+  "scan.webgl.apple_d3d_nvidia": "Apple 端末として認識されていますが、Windows 向けの GPU 情報が報告されています",
+  "scan.webgl.ios_angle": "iOS 端末として認識されていますが、デスクトップブラウザ向けの GPU 特徴が報告されています",
   "scan.automation.hooked": "ネイティブ API の改変を検出: {methods}",
 
   "dns.rec.unobserved": "DNS 結果なし",

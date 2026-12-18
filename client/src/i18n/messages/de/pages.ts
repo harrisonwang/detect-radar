@@ -210,7 +210,7 @@ export const dePages = {
       },
       {
         question: 'Was ist der Unterschied zwischen Rechenzentrum-IP und Privatanschluss-IP?',
-        answer: 'Privatanschluss-IPs gehören zu klassischen Internet- oder Mobilfunkanbietern, Rechenzentrum-IPs zu Cloud- oder Hosting-Anbietern. Da Rechenzentrum-Bereiche oft geteilt oder automatisiert genutzt werden, lösen strenge Websites dort häufiger Prüfungen aus. DetectRadar zeigt Netztyp, ASN, ISP, 30-Tage-ASN-Menschanteil und öffentliche Sperrlisten gesammelt an.',
+        answer: 'Privatanschluss-IPs gehören zu klassischen Internet- oder Mobilfunkanbietern, Rechenzentrum-IPs zu Cloud- oder Hosting-Anbietern und werden häufig von mehreren Nutzern oder automatisierten Diensten geteilt. DetectRadar zeigt Netztyp, ASN, ISP, 30-Tage-ASN-Menschanteil und öffentliche Sperrlisten gesammelt an.',
       },
       {
         question: 'Was sind WebRTC-Leaks und IPv6-Leaks?',

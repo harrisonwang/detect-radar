@@ -7,7 +7,7 @@ import {
   languageName,
   type Locale,
 } from '../i18n';
-import { dnsVerdictNote } from './dnsPresentation';
+import { browserExit, dnsVerdictNote } from './dnsPresentation';
 import { isIPv6Address } from './ip';
 import {
   dnsVerdictState,
@@ -61,11 +61,20 @@ export function buildFindings(
     }
   }
   if (dnsVerdictState(pv.dns) === 'suspected') {
+    const dnsExitType = intel
+      ? browserExit(intel).type
+      : id.flags.length > 0 || id.isICloudRelay
+        ? 'proxy'
+        : id.ipType === 'datacenter'
+          ? 'hosting'
+          : undefined;
+    const rawDnsFact = dnsVerdictNote(pv.dns.assessment, 'current', locale, dnsExitType);
+    const dnsFact = rawDnsFact.replace(/[。.]$/, '') || f.dnsLeak.factFallback;
     push({
       id: 'dns-leak',
       severity: 'leak',
       title: f.dnsLeak.title,
-      fact: dnsVerdictNote(pv.dns.assessment, 'current', locale),
+      fact: dnsFact,
     });
   }
   if (pv.ipv6.status === 'danger') {
@@ -92,7 +101,10 @@ export function buildFindings(
       fact: isMobile ? f.blacklist.factMobile(listText) : f.blacklist.fact(listText),
     });
   }
-  const proxyFlags = id.flags;
+  const torFlagLabel = getMessages(locale).common.privacyFlags.tor;
+  const proxyFlags = a.identity.is_tor_exit
+    ? id.flags.filter((flag) => flag !== torFlagLabel)
+    : id.flags;
   if (proxyFlags.length > 0) {
     const joinedFlags = proxyFlags.join(' / ');
     push({
@@ -221,15 +233,14 @@ export function buildFindings(
   }
   const hasNativeHook = (a.automation.hooked_methods?.length ?? 0) > 0;
   if (scenario === 'strict' && (fp.canvas.is_hooked || fp.audio.is_hooked || hasNativeHook)) {
-    const which =
-      [fp.canvas.is_hooked && 'Canvas', fp.audio.is_hooked && 'Audio']
-        .filter(Boolean)
-        .join(' / ') || f.fpHooked.nativeApis;
+    const fpWhich = [fp.canvas.is_hooked && 'Canvas', fp.audio.is_hooked && 'Audio']
+      .filter(Boolean)
+      .join(' / ');
     push({
       id: 'fp-hooked',
       severity: 'caution',
-      title: f.fpHooked.title(which),
-      fact: f.fpHooked.fact(which),
+      title: fpWhich ? f.fpHooked.title(fpWhich) : f.fpHooked.titleNative,
+      fact: fpWhich ? f.fpHooked.fact(fpWhich) : f.fpHooked.factNative,
     });
   }
 

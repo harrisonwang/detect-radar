@@ -23,8 +23,15 @@ export const enTools = {
     verdictNote: {
       crossRegion: (names?: string) =>
         `Observed local ISP DNS resolvers in a different region${names ? ` (${names})` : ''}.`,
-      proxyBypass: (names?: string) =>
-        `Exit IP belongs to a datacenter or proxy, yet DNS resolved via a local ISP${names ? ` (${names})` : ''}.`,
+      proxyBypass: (names?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? 'Using a proxy exit'
+            : exitType === 'hosting'
+              ? 'Using a datacenter exit'
+              : 'Using a remote exit';
+        return `${prefix}, yet DNS resolved via a local ISP${names ? ` (${names})` : ''}.`;
+      },
       ecsCrossRegion: (names?: string) =>
         `Even with public DNS, the query attached your local ISP subnet${names ? ` (${names})` : ''} from another region, exposing your real location to target DNS servers.`,
       ecsProxyBypass: (names?: string) =>
@@ -356,8 +363,15 @@ export const enTools = {
       v6Only: 'Only IPv6 connectivity detected; no IPv4 exit observed.',
       ispBypass: (r4: string, r6: string, carrier?: string) =>
         `IPv4 exits in ${r4}, while IPv6 connects directly through ${carrier ? `${carrier} (${r6})` : `a local ISP in ${r6}`}.`,
-      proxyBypass: (carrier?: string) =>
-        `IPv4 uses a datacenter/proxy exit, while IPv6 connects directly via your local ISP${carrier ? ` (${carrier})` : ''}.`,
+      proxyBypass: (carrier?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? 'IPv4 uses a proxy exit'
+            : exitType === 'hosting'
+              ? 'IPv4 uses a datacenter exit'
+              : 'IPv4 uses a remote exit';
+        return `${prefix}, while IPv6 connects directly via your local ISP${carrier ? ` (${carrier})` : ''}.`;
+      },
       domesticDual: 'Both IPv4 and IPv6 connect directly in the same region.',
       matchedDual: (region: string) => `Both IPv4 and IPv6 exit in ${region}; no leak detected.`,
       overseasSplit: (r4: string, r6: string) =>

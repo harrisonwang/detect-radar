@@ -23,5 +23,5 @@ export {
   getAlternates,
   detectClientLocale,
 } from './routing';
-export { countryName, languageName, formatTimezoneZone, joinList } from './format';
+export { countryName, languageName, formatTimezoneZone, joinList, joinConjunction } from './format';
 export { getMessages } from './catalog';

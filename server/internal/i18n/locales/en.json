@@ -65,8 +65,8 @@
   "blocklist.hit_many": "{count} hits ({sources})",
   "blocklist.sep": ", ",
 
-  "scan.webgl.apple_d3d_nvidia": "Apple platforms should not report a Direct3D or NVIDIA renderer",
-  "scan.webgl.ios_angle": "iOS should not report a desktop ANGLE renderer",
+  "scan.webgl.apple_d3d_nvidia": "Device identifies as Apple, but reports a Windows-style GPU renderer",
+  "scan.webgl.ios_angle": "Device identifies as iOS, but reports a desktop browser GPU renderer",
   "scan.automation.hooked": "Native methods appear overridden: {methods}",
 
   "dns.rec.unobserved": "No DNS result",

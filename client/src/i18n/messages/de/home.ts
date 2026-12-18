@@ -31,18 +31,50 @@ export const deHome = {
       },
       summary: {
         leakHeadline: 'Netzwerk-Leak erkannt',
-        leakSub: 'Exit-IP ist unauffällig, aber es wurde ein DNS-, WebRTC- oder IPv6-Leak festgestellt.',
-        leakSubDirty: 'Netzwerk-Leaks und Reputationshinweise bei der Exit-IP festgestellt.',
+        leakSub: (leaks: string, count: number) =>
+          count > 1
+            ? `Exit-IP ist unauffällig, aber es wurden Leaks bei ${leaks} festgestellt.`
+            : `Exit-IP ist unauffällig, aber es wurde ein ${leaks}-Leak festgestellt.`,
+        leakSubDirty: (leaks: string, count: number, repIssues: string) =>
+          count > 1
+            ? `Leaks bei ${leaks} erkannt; zudem zeigt die Exit-IP ${repIssues}.`
+            : `${leaks}-Leak erkannt; zudem zeigt die Exit-IP ${repIssues}.`,
         reputationHeadline: 'Exit-IP auffällig',
-        reputationSubResidential: 'ISP-Bereich, jedoch mit Sperrlisten- oder Proxy-Einträgen für diese IP.',
-        reputationSubDefault: 'Exit-IP zeigt Sperrlisteneinträge, hohen Betrugsscore oder Proxy-/Tor-Signale.',
+        reputationSubResidential: (exitLabel: string, repIssues: string) =>
+          `${exitLabel}, diese IP weist jedoch ${repIssues} auf.`,
+        reputationSubDefault: (repIssues: string) => `Die aktuelle Exit-IP weist ${repIssues} auf.`,
         reputationCautionHeadline: 'Reputationshinweise zur Exit-IP',
-        reputationCautionSub: 'Keine Netzwerk-Leaks, aber erhöhter Betrugsscore oder geteilter Sperrlisteneintrag.',
+        reputationCautionSub: (cautionIssues: string) =>
+          `Keine Netzwerk-Leaks, aber dieser Exit weist ${cautionIssues} auf.`,
         spoofHeadline: 'Auffällige Browser-Umgebung',
-        spoofSub: 'Exit-IP und Leak-Tests sind sauber, jedoch zeigen Automatisierung oder GPU Konflikte.',
+        spoofSubWebdriver:
+          'Exit-IP und Leak-Tests sind sauber, jedoch wurde ein Automatisierungs-Flag erkannt.',
+        spoofSubGpu:
+          'Exit-IP und Leak-Tests sind sauber, jedoch widerspricht die GPU-Angabe dem System.',
+        spoofSubBoth:
+          'Exit-IP und Leak-Tests sind sauber, jedoch wurden ein Automatisierungs-Flag und ein GPU-Konflikt erkannt.',
         mismatchHeadline: 'Umgebungsabweichung',
-        mismatchSub: 'Keine Leaks erkannt, aber Abweichungen bei IP-Typ, Region oder Browser.',
+        mismatchSub: (items: string) => `Keine Netzwerk-Leaks, aber auffällig: ${items}.`,
+        mismatchSubFallback: 'Keine Netzwerk-Leaks, aber es wurden Umgebungsabweichungen festgestellt.',
         cloudSub: 'Keine Sperrlisten oder Leaks, aber niedriger ASN-Menschanteil in diesem Cloud-Netz.',
+        parts: {
+          blocklist: 'Sperrlisteneinträge',
+          proxyFlag: 'Proxy-Signale',
+          torExit: 'ein Tor-Exit-Signal',
+          fraudScore: 'einen erhöhten Risikoscore',
+          cautionBlocklistMobile: 'einen geteilten Mobilfunk-Sperrlisteneintrag',
+          cautionBlocklistSingle: 'einen Sperrlisteneintrag',
+          cautionFraud: 'einen erhöhten Risikoscore',
+          cautionJoin: ' und ',
+          datacenter: 'Rechenzentrum-Exit',
+          icloudRelay: 'iCloud-Private-Relay-Exit',
+          lowHumanAsn: 'niedriger ASN-Menschanteil',
+          tzLangMismatch: 'abweichende Zeitzone & Sprache',
+          tzMismatch: 'abweichende Zeitzone',
+          langMismatch: 'abweichende Sprache',
+          fpModified: 'modifizierter Browser-Fingerprint',
+          apiModified: 'geänderte Browser-APIs',
+        },
       },
       regionReferenceOnly: 'Regionshinweis',
       proxyTorLabel: 'Proxy / Tor',
@@ -142,7 +174,7 @@ export const deHome = {
         reputation: 'Keine Sperrlisteneinträge, keine Proxy-/Tor-Flags',
         envStrict: 'Zeitzone & Sprache passen zur Exit-IP; Browser unauffällig',
         envStrictTzUnknown: 'Browser unauffällig; IP-Zeitzone nicht messbar',
-        envDaily: 'Keine Automatisierungs-Flags; GPU-Angaben unauffällig',
+        envDaily: 'Keine Automatisierungs-Flags; kein GPU-/OS-Konflikt',
         exitLabels: {
           residential: 'Privatanschluss-Exit',
           isp: 'ISP-Breitband-Exit',
@@ -311,7 +343,7 @@ export const deHome = {
             ? `Registriert in ${reg}${rir ? ` (${rir})` : ''}, Cloud-Standort ${geo}`
             : `Regionsübergreifende Cloud-Bereitstellung${rir ? ` (${rir})` : ''}`,
         tipBroadcastNote: 'Einige Dienste nutzen weiterhin das Ursprungsland',
-        tipAnycast: 'Globales Edge-Netz (Anycast), automatisch zum nächsten Knoten',
+        tipAnycast: 'Global geteilte Knoten, automatisch zum nächsten Standort geroutet',
         tipUnknown: 'Register- und Geodaten weichen ab; derzeit nicht bestimmbar',
       },
       operator: 'ISP / Org',
@@ -363,8 +395,8 @@ export const deHome = {
       rttTcpTooltip: 'Serverseitig gemessene TCP-RTT der Prüfverbindung',
       rttDeltaTooltip: 'Differenz zwischen HTTP-RTT und Server-TCP-RTT im selben Zeitfenster',
       rttMtuTooltip: (mss: number | null, _ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
-        if (!mss) return 'Geschätzte Pfad-MTU der aktuellen TCP-Verbindung';
-        const base = `Geschätzte Pfad-MTU aus TCP-MSS (${mss} B); Standardnetze liegen meist bei 1500`;
+        if (!mss) return 'Geschätzte Paketgröße (MTU) der aktuellen Verbindung';
+        const base = 'Aus der aktuellen Verbindung berechnete Paketgröße (MTU); Standardnetze liegen meist bei 1500';
         return clamped && serverMTU ? `${base}, begrenzt durch das Server-Interface (${serverMTU})` : base;
       },
       connChar: {
@@ -377,9 +409,9 @@ export const deHome = {
       connCharNote: {
         no_obvious_anomalies: 'Latenzdifferenz und Transportwerte sind unauffällig, keine klaren Proxy- oder VPN-Signale',
         no_obvious_anomalies_clamped: 'Latenzdifferenz ist unauffällig, keine klaren Proxy-Signale',
-        suspected_tunneling: 'Reduzierte Pfad-MTU deutet auf VPN- oder TUN-Kapselung hin',
+        suspected_tunneling: 'Reduzierte Paketgröße (MTU), typisch für VPN- oder virtuelle Tunnel-Schnittstellen',
         suspected_proxy_relay: 'HTTP-RTT liegt deutlich über der TCP-RTT — Hinweis auf ein Proxy-Relay',
-        suspected_both: 'Erhöhte Latenzdifferenz und reduzierte Pfad-MTU deuten auf Proxy-Relay und VPN-Tunnel hin',
+        suspected_both: 'Erhöhte Latenzdifferenz und reduzierte Paketgröße (MTU) deuten auf Proxy-Relay und VPN-Tunnel hin',
         inconclusive: 'Zu wenig Messwerte für eine sichere Einordnung',
       },
       terminalCompare: {
@@ -418,7 +450,7 @@ export const deHome = {
           ` (Pfad-MTU weicht ebenfalls ab: ${bMtu} vs. ${tMtu}.)`,
         verdict: {
           exact_match: 'Terminal nutzt denselben Exit wie der Browser',
-          same_ipv6_prefix: 'Gleiches IPv6-/64-Netz',
+          same_ipv6_prefix: 'Terminal und Browser im selben IPv6-Netz',
           dual_stack_same_network: 'Gleiches Netz (IPv4 / IPv6)',
           same_asn_different_ip: 'Gleiches Netz, andere Exit-IP',
           browser_proxy_terminal_direct: 'Getrennt: Browser über Proxy, Terminal direkt',
@@ -430,7 +462,7 @@ export const deHome = {
         },
         hint: {
           exact_match: 'Terminal und Browser teilen exakt dieselbe öffentliche Exit-IP.',
-          same_ipv6_prefix: 'Terminal und Browser teilen dasselbe IPv6-/64-Präfix.',
+          same_ipv6_prefix: 'Terminal und Browser teilen dasselbe IPv6-Subnetz ohne erkennbares Split-Routing.',
           dual_stack_same_network: 'Eine Seite nutzte IPv4, die andere IPv6 im selben Netz.',
           same_asn_different_ip: 'Gleiche Region und ASN, andere IP (typisch für rotierende Proxys oder CGNAT).',
           browser_proxy_terminal_direct: 'Browser nutzt Proxy, Terminal geht direkt (HTTPS_PROXY / ALL_PROXY oder TUN prüfen).',
@@ -501,9 +533,9 @@ export const deHome = {
           unknown: 'Unklar',
         },
         aiTipExplain: {
-          available: 'Dienst-Endpunkt antwortete normal für Desktop/CLI & APIs (Web-Apps können weiterhin Captchas zeigen).',
+          available: 'Dienst-Endpunkt antwortete normal für Desktop/CLI & APIs (Web-Apps können zusätzlich eine Anmeldung oder Prüfung verlangen).',
           geo_blocked: 'Dieser Dienst ist in der aktuellen Exit-Region nicht unterstützt. Andere Region testen.',
-          restricted: 'Zugriff von dieser Exit-IP eingeschränkt. Saubereren Node testen.',
+          restricted: 'Der Dienst gab für diesen Exit eine Zugriffsbeschränkung zurück (z. B. 403 oder Sicherheitsprüfung). Bitte andere Route testen.',
           tls_error: 'TLS-/Zertifikats-Handshake fehlgeschlagen. Proxy-HTTPS-Entschlüsselung prüfen.',
           timeout: 'Zeitüberschreitung beim Verbindungsaufbau. Proxy-Node oder Routing prüfen.',
           unreachable: 'Keine Netzwerkverbindung möglich. Prüfen, ob der Proxy aktiv ist.',
@@ -563,11 +595,11 @@ export const deHome = {
       dnsUnknown: 'Unklar',
       ipv6LeakCarrier: (carrier: string) => `Leak · Separater ${carrier}-Exit`,
       ipv6Leak: 'Leak · Separater IPv6-Exit',
-      ipv6None: 'Kein IPv6',
+      ipv6None: 'Kein Leak · Kein IPv6',
       ipv6Only: 'Kein Leak · Nur IPv6',
       ipv6Dual: 'Kein Leak · Dual-Stack',
       ipv6DualMatched: 'Kein Leak · Dual-Stack gleich',
-      ipv6DualSplit: 'Kein Leak · Dual-Stack-Split',
+      ipv6DualSplit: 'Kein Leak · Dual-Stack (gleicher Anbieter)',
       ipv6Unknown: 'Unklar',
       detailsExpand: 'Details',
       detailsCollapse: 'Kompakt',
@@ -608,6 +640,7 @@ export const deHome = {
       },
       dnsLeak: {
         title: 'DNS-Leak erkannt',
+        factFallback: 'DNS-Anfragen umgingen das aktuelle Exit-Netz',
       },
       ipv6Leak: {
         title: 'IPv6-Leak erkannt',
@@ -617,11 +650,11 @@ export const deHome = {
       blacklist: {
         title: 'Exit-IP auf Sperrlisten',
         fact: (list: string) => `Gelistet bei ${list}`,
-        factMobile: (list: string) => `Gelistet bei ${list} (häufig bei geteiltem Mobilfunk/CGNAT)`,
+        factMobile: (list: string) => `Gelistet bei ${list} (häufig bei geteilten Mobilfunk- oder Anbieter-Pools)`,
       },
       proxyFlag: {
         title: (flags: string) => `Exit-IP markiert (${flags})`,
-        fact: (flags: string) => `Diese IP ist als ${flags} markiert`,
+        fact: (flags: string) => `Diese IP ist in öffentlichen ${flags}-Listen verzeichnet`,
       },
       torExit: {
         title: 'Exit-IP ist ein Tor-Knoten',
@@ -637,7 +670,7 @@ export const deHome = {
       },
       fraudScore: {
         title: (score: number) => `Erhöhter IP-Risikoscore (${score}/100)`,
-        fact: (score: number) => `Risikoscore beträgt ${score}/100`,
+        fact: (score: number) => `Externe Reputationsdatenbank bewertet diese IP historisch mit ${score}/100`,
       },
       tzMismatch: {
         title: 'Browser-Zeitzone passt nicht zur IP-Region',
@@ -650,18 +683,19 @@ export const deHome = {
       },
       webdriver: {
         title: 'Automatisierungs-Flag erkannt',
-        fact: 'Browser meldet ein Automatisierungs-Flag (webdriver)',
+        fact: 'Dieser Browser meldet eine Automatisierungs-Schnittstelle, typisch für Skripttests oder automatisierte Umgebungen',
       },
       webglMismatch: {
         title: 'WebGL-Renderer widerspricht dem Betriebssystem',
-        appleD3dNvidia: 'Apple-Systeme melden normalerweise keine Direct3D-/NVIDIA-Renderer',
-        iosAngle: 'iOS meldet normalerweise keine Desktop-ANGLE-Renderer',
-        fallback: 'Gemeldeter GPU-Renderer widerspricht dem angegebenen Betriebssystem',
+        appleD3dNvidia: 'Gerät gibt sich als Apple-System aus, meldet aber eine Windows-typische GPU-Angabe',
+        iosAngle: 'Gerät gibt sich als iOS-Gerät aus, meldet aber ein Desktop-Browser-GPU-Merkmal',
+        fallback: 'Die gemeldeten GPU-Angaben widersprechen dem angegebenen Betriebssystem deutlich',
       },
       fpHooked: {
         title: (which: string) => `${which}-Fingerprint modifiziert`,
-        fact: (which: string) => `Native ${which}-API wirkt überschrieben (typisch für Anti-Fingerprinting-Erweiterungen)`,
-        nativeApis: 'Native Browser-APIs',
+        fact: (which: string) => `Die ${which}-Fingerprint-API wirkt überschrieben, häufig durch Datenschutz- oder Anti-Fingerprinting-Erweiterungen`,
+        titleNative: 'Browser-APIs modifiziert',
+        factNative: 'Einige integrierte Browser-APIs wirken überschrieben, häufig durch Datenschutz- oder Anti-Fingerprinting-Erweiterungen',
       },
     },
     feedback: {

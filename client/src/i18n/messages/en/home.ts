@@ -31,18 +31,48 @@ export const enHome = {
       },
       summary: {
         leakHeadline: 'Network leak detected',
-        leakSub: 'Exit IP is clean, but a DNS, WebRTC, or IPv6 leak was detected.',
-        leakSubDirty: 'Network leaks and exit IP reputation flags were detected.',
+        leakSub: (leaks: string, count: number) =>
+          count > 1
+            ? `Exit IP is clean, but ${leaks} leaks were detected.`
+            : `Exit IP is clean, but a ${leaks} leak was detected.`,
+        leakSubDirty: (leaks: string, count: number, repIssues: string) =>
+          count > 1
+            ? `${leaks} leaks were detected, and the exit IP carries ${repIssues}.`
+            : `A ${leaks} leak was detected, and the exit IP carries ${repIssues}.`,
         reputationHeadline: 'Exit IP reputation flagged',
-        reputationSubResidential: 'Consumer ISP range, but this IP carries blocklist or proxy flags.',
-        reputationSubDefault: 'Exit IP carries public blocklist records, a high fraud score, or proxy / Tor flags.',
+        reputationSubResidential: (exitLabel: string, repIssues: string) =>
+          `${exitLabel}, but this IP carries ${repIssues}.`,
+        reputationSubDefault: (repIssues: string) => `Exit IP carries ${repIssues}.`,
         reputationCautionHeadline: 'Exit IP has reputation advisories',
-        reputationCautionSub: 'No network leaks, but this exit carries an elevated fraud score or shared-pool blocklist record.',
+        reputationCautionSub: (cautionIssues: string) =>
+          `No network leaks, but this exit carries ${cautionIssues}.`,
         spoofHeadline: 'Browser environment anomaly',
-        spoofSub: 'Exit IP and leak checks are clean, but automation flags or GPU inconsistencies were detected.',
+        spoofSubWebdriver: 'Exit IP and leak checks are clean, but an automation flag was detected.',
+        spoofSubGpu: 'Exit IP and leak checks are clean, but a GPU/OS mismatch was detected.',
+        spoofSubBoth:
+          'Exit IP and leak checks are clean, but an automation flag and GPU/OS mismatch were detected.',
         mismatchHeadline: 'Environment mismatch',
-        mismatchSub: 'No leaks observed, but exit type, region, or browser differences were flagged.',
+        mismatchSub: (items: string) => `No network leaks, but flagged: ${items}.`,
+        mismatchSubFallback: 'No network leaks, but environment inconsistencies were flagged.',
         cloudSub: 'No blocklist records or leaks, though this cloud ASN has a low ASN human share.',
+        parts: {
+          blocklist: 'public blocklist records',
+          proxyFlag: 'proxy flags',
+          torExit: 'a Tor exit flag',
+          fraudScore: 'an elevated fraud score',
+          cautionBlocklistMobile: 'a shared mobile-pool blocklist record',
+          cautionBlocklistSingle: 'a public blocklist record',
+          cautionFraud: 'an elevated fraud score',
+          cautionJoin: ' and ',
+          datacenter: 'datacenter exit',
+          icloudRelay: 'iCloud Private Relay exit',
+          lowHumanAsn: 'low ASN human share',
+          tzLangMismatch: 'timezone & language mismatch',
+          tzMismatch: 'timezone mismatch',
+          langMismatch: 'language mismatch',
+          fpModified: 'modified browser fingerprint',
+          apiModified: 'modified browser APIs',
+        },
       },
       regionReferenceOnly: 'Locale ref',
       proxyTorLabel: 'Proxy / Tor',
@@ -142,7 +172,7 @@ export const enHome = {
         reputation: 'No public blocklist records, no proxy / Tor flags',
         envStrict: 'Timezone and language match exit; browser fingerprint normal',
         envStrictTzUnknown: 'Browser fingerprint normal; IP timezone unmeasured',
-        envDaily: 'No automation flags; GPU info normal',
+        envDaily: 'No automation flags; no GPU/OS conflicts',
         exitLabels: {
           residential: 'Residential exit',
           isp: 'ISP broadband exit',
@@ -313,7 +343,7 @@ export const enHome = {
             ? `Registered in ${reg}${rir ? ` (${rir})` : ''}, cloud-deployed in ${geo}`
             : `Cross-region cloud deployment${rir ? ` (${rir})` : ''}`,
         tipBroadcastNote: 'Some sites may still go by the registration country',
-        tipAnycast: 'Global shared edge network (Anycast), routed to nearest node',
+        tipAnycast: 'Global shared edge nodes routed to the nearest server',
         tipUnknown: 'Registry or geo sources disagree; origin unverified',
       },
       operator: 'ISP / Org',
@@ -365,8 +395,8 @@ export const enHome = {
       rttTcpTooltip: 'Server-side TCP RTT measured on the probe connection',
       rttDeltaTooltip: 'Difference between application RTT and server TCP RTT in the same window',
       rttMtuTooltip: (mss: number | null, _ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
-        if (!mss) return 'Estimated path MTU from the current TCP connection';
-        const base = `Estimated path MTU from TCP MSS (${mss} B); standard networks are typically 1500`;
+        if (!mss) return 'Estimated packet size limit (MTU) from the current connection';
+        const base = 'Estimated packet size limit (MTU) from the current connection; standard networks are typically 1500';
         return clamped && serverMTU ? `${base}, limited by probe server ceiling (${serverMTU})` : base;
       },
       connChar: {
@@ -379,9 +409,9 @@ export const enHome = {
       connCharNote: {
         no_obvious_anomalies: 'Response timing and transport traits look normal, with no obvious proxy or VPN signs',
         no_obvious_anomalies_clamped: 'Response timing looks normal, with no obvious proxy signs',
-        suspected_tunneling: 'Reduced path MTU suggests VPN or TUN tunnel encapsulation',
+        suspected_tunneling: 'Reduced packet size limit (MTU), common with VPN or virtual tunnel interfaces',
         suspected_proxy_relay: 'Application RTT is noticeably higher than TCP RTT, suggesting a proxy relay',
-        suspected_both: 'Elevated RTT delta and reduced path MTU suggest proxy relay and VPN tunnel traits',
+        suspected_both: 'Elevated RTT delta and reduced packet size limit (MTU) suggest proxy relay and VPN tunnel traits',
         inconclusive: 'Not enough connection signals captured to judge line traits',
       },
       terminalCompare: {
@@ -420,7 +450,7 @@ export const enHome = {
           ` (Path MTU also differs: ${bMtu} vs ${tMtu}.)`,
         verdict: {
           exact_match: 'Terminal matches browser exit',
-          same_ipv6_prefix: 'Same IPv6 /64 network',
+          same_ipv6_prefix: 'Terminal and browser share an IPv6 subnet',
           dual_stack_same_network: 'Same network (IPv4 / IPv6)',
           same_asn_different_ip: 'Same network, different exit IP',
           browser_proxy_terminal_direct: 'Terminal split: browser proxied, terminal direct',
@@ -432,7 +462,7 @@ export const enHome = {
         },
         hint: {
           exact_match: 'Terminal and browser share the exact same public exit IP.',
-          same_ipv6_prefix: 'Terminal and browser share the same IPv6 /64 prefix.',
+          same_ipv6_prefix: 'Terminal and browser share the same IPv6 subnet with no split routing observed.',
           dual_stack_same_network: 'One side used IPv4 and the other IPv6 on the same network.',
           same_asn_different_ip: 'Same region and ASN, different exit IP (typical of rotating proxy pools or CGNAT).',
           browser_proxy_terminal_direct: 'Browser is proxied while terminal went direct (check HTTPS_PROXY / ALL_PROXY or TUN mode).',
@@ -503,9 +533,9 @@ export const enHome = {
           unknown: 'Inconclusive',
         },
         aiTipExplain: {
-          available: 'Service endpoint responded normally for desktop/CLI apps and APIs (web apps may still show captchas or account checks).',
+          available: 'Service endpoint responded normally for desktop/CLI apps and APIs (web apps may still require separate sign-in or verification).',
           geo_blocked: 'This service is not supported in the current exit region. Try switching to a supported region.',
-          restricted: 'Access restricted from this exit IP (may be flagged or challenged). Try switching to a cleaner node.',
+          restricted: 'The service returned an access-restricted response (such as HTTP 403 or a security challenge) for this exit. Try switching to another route and re-testing.',
           tls_error: 'Secure TLS/certificate handshake failed. Check proxy HTTPS decryption or certificate settings.',
           timeout: 'Connection timed out before reaching the service. Check your proxy node or routing rules.',
           unreachable: 'Could not establish a network connection. Check if your proxy is running.',
@@ -565,11 +595,11 @@ export const enHome = {
       dnsUnknown: 'Inconclusive',
       ipv6LeakCarrier: (carrier: string) => `Leak · Separate ${carrier} exit`,
       ipv6Leak: 'Leak · Separate IPv6 exit',
-      ipv6None: 'IPv6 disabled',
+      ipv6None: 'Clear · IPv6 disabled',
       ipv6Only: 'Clear · IPv6-only exit',
       ipv6Dual: 'Clear · Dual-stack',
       ipv6DualMatched: 'Clear · Matched dual-stack',
-      ipv6DualSplit: 'Clear · Dual-stack split',
+      ipv6DualSplit: 'Clear · Same-provider dual-stack',
       ipv6Unknown: 'Inconclusive',
       detailsExpand: 'Details',
       detailsCollapse: 'Compact',
@@ -610,6 +640,7 @@ export const enHome = {
       },
       dnsLeak: {
         title: 'DNS leak detected',
+        factFallback: 'DNS queries bypassed your current exit network',
       },
       ipv6Leak: {
         title: 'IPv6 leak detected',
@@ -619,11 +650,11 @@ export const enHome = {
       blacklist: {
         title: 'Exit IP listed on blocklists',
         fact: (list: string) => `Listed on ${list}`,
-        factMobile: (list: string) => `Listed on ${list} (common on shared mobile/CGNAT pools)`,
+        factMobile: (list: string) => `Listed on ${list} (common on shared mobile or carrier pools)`,
       },
       proxyFlag: {
         title: (flags: string) => `Exit IP flagged (${flags})`,
-        fact: (flags: string) => `This IP is flagged as ${flags}`,
+        fact: (flags: string) => `This IP appears in public ${flags} intelligence lists`,
       },
       torExit: {
         title: 'Exit IP is a Tor node',
@@ -639,7 +670,7 @@ export const enHome = {
       },
       fraudScore: {
         title: (score: number) => `Elevated IP fraud score (${score}/100)`,
-        fact: (score: number) => `Risk score is ${score}/100`,
+        fact: (score: number) => `Third-party reputation database rates this IP at ${score}/100`,
       },
       tzMismatch: {
         title: 'Browser timezone does not match IP region',
@@ -652,18 +683,19 @@ export const enHome = {
       },
       webdriver: {
         title: 'Automation flag detected',
-        fact: 'Browser exposes an automation flag (webdriver)',
+        fact: 'This browser exposes an automation interface flag, typical of scripted tests or automated environments',
       },
       webglMismatch: {
         title: 'WebGL renderer conflicts with OS',
-        appleD3dNvidia: 'Apple platforms should not expose Direct3D/NVIDIA renderers',
-        iosAngle: 'iOS should not expose desktop ANGLE renderers',
-        fallback: 'Reported GPU renderer conflicts with declared OS / platform',
+        appleD3dNvidia: 'Device identifies as Apple, but reports a Windows-style GPU renderer',
+        iosAngle: 'Device identifies as iOS, but reports a desktop browser GPU renderer',
+        fallback: 'Reported GPU information clearly conflicts with the declared operating system',
       },
       fpHooked: {
         title: (which: string) => `${which} fingerprint modified`,
-        fact: (which: string) => `Native ${which} API appears overridden (typical of anti-fingerprinting extensions)`,
-        nativeApis: 'Native browser APIs',
+        fact: (which: string) => `${which} fingerprint API appears overridden, common with privacy or anti-fingerprinting extensions`,
+        titleNative: 'Browser APIs modified',
+        factNative: 'Some built-in browser APIs appear overridden, common with privacy or anti-fingerprinting extensions',
       },
     },
     feedback: {

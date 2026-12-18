@@ -1,3 +1,7 @@
+const sp = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ` ${s}` : s);
+const spBoth = (s: string) =>
+  `${/^[A-Za-z0-9]/.test(s) ? ' ' : ''}${s}${/[A-Za-z0-9]$/.test(s) ? ' ' : ''}`;
+
 export const zhHome = {
   home: {
     titlePrefix: 'IP 纯净度与网络环境检测',
@@ -23,18 +27,41 @@ export const zhHome = {
       },
       summary: {
         leakHeadline: '检测到网络泄露',
-        leakSub: '出口 IP 本身无不良记录，但存在 DNS、WebRTC 或 IPv6 泄露。',
-        leakSubDirty: '存在网络泄露，且当前出口 IP 有黑名单或风险标记。',
+        leakSub: (leaks: string, _count: number) => `出口 IP 本身无不良记录，但存在 ${leaks} 泄露。`,
+        leakSubDirty: (leaks: string, _count: number, repIssues: string) =>
+          `存在 ${leaks} 泄露，且当前出口 IP 有${sp(repIssues)}。`,
         reputationHeadline: '出口 IP 信誉异常',
-        reputationSubResidential: '属于住宅或宽带网段，但当前 IP 有黑名单或代理记录。',
-        reputationSubDefault: '当前出口 IP 存在黑名单记录、高欺诈分或代理 / Tor 标记。',
+        reputationSubResidential: (exitLabel: string, repIssues: string) =>
+          `属于${sp(exitLabel)}，但当前 IP 有${sp(repIssues)}。`,
+        reputationSubDefault: (repIssues: string) => `当前出口 IP 存在${sp(repIssues)}。`,
         reputationCautionHeadline: '出口 IP 存在信誉风险提示',
-        reputationCautionSub: '无网络泄露，但该出口命中欺诈评分偏高或共享网段黑名单记录。',
+        reputationCautionSub: (cautionIssues: string) => `无网络泄露，但该出口${cautionIssues}。`,
         spoofHeadline: '浏览器环境异常',
-        spoofSub: '出口与泄露检测正常，但检测到自动化控制标记或显卡信息异常。',
+        spoofSubWebdriver: '出口与泄露检测正常，但检测到自动化控制标记。',
+        spoofSubGpu: '出口与泄露检测正常，但检测到显卡信息与系统不符。',
+        spoofSubBoth: '出口与泄露检测正常，但检测到自动化控制标记与显卡信息异常。',
         mismatchHeadline: '环境特征与出口不一致',
-        mismatchSub: '无网络泄露，但存在出口类型、地区或浏览器特征偏差。',
+        mismatchSub: (items: string) => `无网络泄露，但检测到${sp(items)}。`,
+        mismatchSubFallback: '无网络泄露，但存在环境特征与出口不一致。',
         cloudSub: '无黑名单记录且无泄露，但所属云网段自动化流量偏高。',
+        parts: {
+          blocklist: '黑名单记录',
+          proxyFlag: '代理标记',
+          torExit: 'Tor 出口标记',
+          fraudScore: '高欺诈评分',
+          cautionBlocklistMobile: '命中共享移动网段黑名单',
+          cautionBlocklistSingle: '命中公开黑名单',
+          cautionFraud: '欺诈评分偏高',
+          cautionJoin: '，且',
+          datacenter: '数据中心出口',
+          icloudRelay: 'iCloud 专用代理出口',
+          lowHumanAsn: '低真人占比网段',
+          tzLangMismatch: '时区与语言不一致',
+          tzMismatch: '时区不一致',
+          langMismatch: '语言不一致',
+          fpModified: '浏览器指纹被修改',
+          apiModified: '浏览器接口被修改',
+        },
       },
       regionReferenceOnly: '地区仅参考',
       proxyTorLabel: '代理 / Tor',
@@ -134,7 +161,7 @@ export const zhHome = {
         reputation: '无公开黑名单记录，无代理 / Tor 标记',
         envStrict: '时区与语言匹配出口，浏览器指纹正常',
         envStrictTzUnknown: '浏览器指纹正常，IP 时区暂未测出',
-        envDaily: '无自动化控制标记，显卡信息正常',
+        envDaily: '无自动化控制标记，未见显卡信息冲突',
         exitLabels: {
           residential: '住宅出口',
           isp: '运营商宽带出口',
@@ -142,7 +169,7 @@ export const zhHome = {
           datacenter: '数据中心出口',
           business: '企业专线出口',
           education: '教育网出口',
-          government: '政务网络出口',
+          government: '政府网络出口',
           satellite: '卫星宽带出口',
           relay: 'iCloud 专用代理出口',
           unknown: '当前出口',
@@ -303,7 +330,7 @@ export const zhHome = {
             ? `注册于${reg}${rir ? `（${rir}）` : ''}，云厂商部署于${geo}`
             : `云厂商跨区部署${rir ? `（${rir}）` : ''}`,
         tipBroadcastNote: '部分网站可能按注册地识别',
-        tipAnycast: '全球共享边缘网络（Anycast），就近接入',
+        tipAnycast: '全球共享节点，按就近线路接入',
         tipUnknown: '注册记录或定位库存在差异，暂无法确认',
       },
       operator: '运营商',
@@ -355,8 +382,8 @@ export const zhHome = {
       rttTcpTooltip: '本站从探测窗口内 TCP 连接读取的往返时间',
       rttDeltaTooltip: '同窗口内应用延迟与服务器 TCP 延迟之差，可辅助参考代理中转额外耗时',
       rttMtuTooltip: (mss: number | null, _ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
-        if (!mss) return '由当前 TCP 连接估算的路径 MTU';
-        const base = `根据 TCP MSS（${mss} B）换算的路径 MTU，标准网络通常为 1500`;
+        if (!mss) return '由当前连接估算的数据包上限（MTU）';
+        const base = '由当前连接换算的数据包上限（MTU，标准通常为 1500）';
         return clamped && serverMTU ? `${base}，受当前节点上限（${serverMTU}）限制` : base;
       },
       connChar: {
@@ -369,9 +396,9 @@ export const zhHome = {
       connCharNote: {
         no_obvious_anomalies: '响应速度与传输特征正常，未见明显代理或 VPN 痕迹',
         no_obvious_anomalies_clamped: '响应速度正常，未见明显代理痕迹',
-        suspected_tunneling: '路径 MTU 偏小，存在 VPN 或 TUN 隧道封装特征',
+        suspected_tunneling: '数据包上限（MTU）偏小，常见于 VPN 或虚拟网卡隧道',
         suspected_proxy_relay: '应用延迟明显高于 TCP 延迟，流量可能经过代理中转',
-        suspected_both: '延迟差偏高且路径 MTU 偏小，存在代理中转与 VPN 隧道特征',
+        suspected_both: '延迟差偏高且数据包上限（MTU）偏小，存在代理中转与 VPN 隧道特征',
         inconclusive: '本次采样信息不完整，暂无法判断线路特征',
       },
       terminalCompare: {
@@ -410,7 +437,7 @@ export const zhHome = {
           `；同时双端估算 MTU 不一致（${bMtu} vs ${tMtu}）`,
         verdict: {
           exact_match: '终端与浏览器同出口',
-          same_ipv6_prefix: '终端同属一个 IPv6 /64 网段',
+          same_ipv6_prefix: '终端与浏览器同属一个 IPv6 网段',
           dual_stack_same_network: '终端同属一个网络（IPv4 / IPv6）',
           same_asn_different_ip: '终端同网不同出口 IP',
           browser_proxy_terminal_direct: '终端分流：浏览器走代理，终端走直连',
@@ -422,7 +449,7 @@ export const zhHome = {
         },
         hint: {
           exact_match: '终端与浏览器经由完全相同的公网出口出网',
-          same_ipv6_prefix: '终端与浏览器位于同一 IPv6 /64 网段，未见明显分流',
+          same_ipv6_prefix: '终端与浏览器位于同一 IPv6 网段，未见明显分流',
           dual_stack_same_network: '一端走 IPv4、另一端走 IPv6，但归属同一网络与地区',
           same_asn_different_ip: '双端归属同一地区与运营商，但出口 IP 不同（常见于动态代理池或共享出口）',
           browser_proxy_terminal_direct: '浏览器走了代理，终端仍直连（常见于未配置终端代理变量或未开启 TUN 模式）',
@@ -493,9 +520,9 @@ export const zhHome = {
           unknown: '无法判断',
         },
         aiTipExplain: {
-          available: '服务接口已正常响应，桌面端 / CLI 与 API 可直连（网页版仍可能受人机验证或账号风控影响）',
+          available: '服务接口已正常响应，桌面端 / CLI 与 API 可连通（网页端可能另有登录或验证要求）',
           geo_blocked: '服务商拒绝了当前出口地区的访问，建议切换至支持的国家或地区节点',
-          restricted: '当前出口 IP 访问受限，可能触发了边缘风控或安全验证，建议更换更干净的节点',
+          restricted: '服务端对当前出口返回了访问受限响应（如 403 或安全验证），建议更换线路后重测',
           tls_error: '安全连接（TLS / 证书）异常，请检查代理工具的抓包或解密证书设置',
           timeout: '连接超时，未能连上该服务，请检查代理节点状态或分流规则',
           unreachable: '无法建立网络连接，请检查代理是否正常运行',
@@ -552,11 +579,11 @@ export const zhHome = {
       dnsUnknown: '无法判断',
       ipv6LeakCarrier: (carrier: string) => `泄露 · 另一出口（${carrier}）`,
       ipv6Leak: '泄露 · 与主出口不一致',
-      ipv6None: '未开启 IPv6',
+      ipv6None: '未泄露 · 未开启 IPv6',
       ipv6Only: '未泄露 · 纯 IPv6 出口',
       ipv6Dual: '未泄露 · 双栈连通',
       ipv6DualMatched: '未泄露 · 双栈同区',
-      ipv6DualSplit: '未泄露 · 双栈同服务商分流',
+      ipv6DualSplit: '未泄露 · 双栈同服务商',
       ipv6Unknown: '无法判断',
       detailsExpand: '明细',
       detailsCollapse: '收起',
@@ -597,6 +624,7 @@ export const zhHome = {
       },
       dnsLeak: {
         title: '存在 DNS 泄露',
+        factFallback: '检测到域名解析绕过了当前出口',
       },
       ipv6Leak: {
         title: '存在 IPv6 泄露',
@@ -606,11 +634,11 @@ export const zhHome = {
       blacklist: {
         title: '出口 IP 有黑名单记录',
         fact: (list: string) => `被 ${list} 收录`,
-        factMobile: (list: string) => `被 ${list} 收录（移动/CGNAT 共享池常见）`,
+        factMobile: (list: string) => `被 ${list} 收录（手机网络或多人共享出口池常见）`,
       },
       proxyFlag: {
-        title: (flags: string) => `IP 被标记为 ${flags}`,
-        fact: (flags: string) => `该 IP 被标记为 ${flags}`,
+        title: (flags: string) => `IP 被标记为${sp(flags)}`,
+        fact: (flags: string) => `该地址已出现在公开${spBoth(flags)}特征列表中`,
       },
       torExit: {
         title: '出口为 Tor 节点',
@@ -626,7 +654,7 @@ export const zhHome = {
       },
       fraudScore: {
         title: (score: number) => `IP 欺诈评分偏高（${score}/100）`,
-        fact: (score: number) => `风险评分为 ${score}/100`,
+        fact: (score: number) => `第三方信誉库对该 IP 的历史风险评分为 ${score}/100`,
       },
       tzMismatch: {
         title: '浏览器时区与出口地区不一致',
@@ -635,22 +663,23 @@ export const zhHome = {
       langMismatch: {
         title: '浏览器语言与出口国家不一致',
         fact: (browser: string, country: string, expected: string) =>
-          `浏览器为 ${browser}，出口国家（${country}）常用 ${expected}`,
+          `浏览器为${browser}，出口国家（${country}）常用${expected}`,
       },
       webdriver: {
         title: '检测到自动化控制标记',
-        fact: '浏览器暴露了自动化控制标记（webdriver）',
+        fact: '当前浏览器带有自动化控制接口标记，常见于脚本测试或自动化运行环境',
       },
       webglMismatch: {
         title: '显卡信息与系统不符',
-        appleD3dNvidia: 'Apple 平台不应出现 Direct3D/NVIDIA 渲染器',
-        iosAngle: 'iOS 不应出现桌面 ANGLE 渲染器',
-        fallback: '显卡信息与操作系统 / 硬件声明物理上不可能共存',
+        appleD3dNvidia: '识别为苹果设备，但上报了 Windows 常见显卡信息',
+        iosAngle: '识别为 iOS 设备，但上报了桌面浏览器显卡特征',
+        fallback: '浏览器上报的显卡信息与当前系统明显矛盾',
       },
       fpHooked: {
-        title: (which: string) => `${which} 指纹被篡改`,
-        fact: (which: string) => `${which} 原生接口被改写，常见于反指纹插件`,
-        nativeApis: '原生指纹接口',
+        title: (which: string) => `${which} 指纹被修改`,
+        fact: (which: string) => `检测到 ${which} 指纹接口被改写，常见于隐私或反指纹插件`,
+        titleNative: '浏览器部分接口被修改',
+        factNative: '检测到浏览器部分内置接口被改写，常见于隐私或反指纹插件',
       },
     },
     feedback: {

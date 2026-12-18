@@ -729,12 +729,12 @@ func webglMatchesPlatform(renderer, platform string) (bool, string, string) {
 
 	if isMac || isIOS {
 		if strings.Contains(r, "direct3d") || strings.Contains(r, "d3d") || strings.Contains(r, "nvidia") {
-			return false, "apple_d3d_nvidia", "Apple 平台不应出现 Direct3D/NVIDIA 渲染器"
+			return false, "apple_d3d_nvidia", "识别为苹果设备，但上报了 Windows 常见显卡信息"
 		}
 	}
 
 	if isIOS && strings.Contains(r, "angle") {
-		return false, "ios_angle", "iOS 不应出现桌面 ANGLE 渲染器"
+		return false, "ios_angle", "识别为 iOS 设备，但上报了桌面浏览器显卡特征"
 	}
 
 	return true, "", ""

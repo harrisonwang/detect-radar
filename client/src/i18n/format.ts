@@ -99,3 +99,24 @@ export function formatTimezoneZone(tz: string, locale: Locale = DEFAULT_LOCALE):
 export function joinList(items: string[], locale: Locale = DEFAULT_LOCALE): string {
   return items.filter(Boolean).join(getLocaleConfig(locale).listSeparator);
 }
+
+export function joinConjunction(items: string[], locale: Locale = DEFAULT_LOCALE): string {
+  const list = items.filter(Boolean);
+  if (list.length <= 1) return list[0] ?? '';
+  if (isChineseLocale(locale)) {
+    const last = list[list.length - 1];
+    const head = list.slice(0, -1).join('、');
+    const leadSpace = /[A-Za-z0-9]$/.test(head) ? ' ' : '';
+    const trailSpace = /^[A-Za-z0-9]/.test(last) ? ' ' : '';
+    return `${head}${leadSpace}与${trailSpace}${last}`;
+  }
+  if (locale === 'ja') return list.join('・');
+  if (locale === 'de') {
+    return list.length === 2
+      ? `${list[0]} und ${list[1]}`
+      : `${list.slice(0, -1).join(', ')} und ${list[list.length - 1]}`;
+  }
+  return list.length === 2
+    ? `${list[0]} and ${list[1]}`
+    : `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}`;
+}

@@ -68,7 +68,12 @@
   let note = $derived(
     publicDNSAbroad
       ? m.dns.publicDNSAbroadNote
-      : dnsVerdictNote(current?.verdict, busy || error ? 'previous' : 'current', locale),
+      : dnsVerdictNote(
+          current?.verdict,
+          busy || error ? 'previous' : 'current',
+          locale,
+          current?.exit?.type,
+        ),
   );
   let flowProviders = $derived(
     providers.map((p) => ({

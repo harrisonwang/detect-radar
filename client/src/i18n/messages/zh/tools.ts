@@ -20,15 +20,22 @@ export const zhTools = {
     publicDNSAbroadNote: '公共 DNS 和出口 IP 的归属地可以不同。',
     verdictNote: {
       crossRegion: (names?: string) =>
-        `测到了跨地区接入网运营商${names ? `（${names}）` : ''}的 DNS。`,
-      proxyBypass: (names?: string) =>
-        `当前使用机房或代理出口，但测到了本机宽带/移动运营商${names ? `（${names}）` : ''}的 DNS。`,
+        `测到了跨地区本地宽带/移动运营商${names ? `（${names}）` : ''}的 DNS。`,
+      proxyBypass: (names?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? '当前使用代理出口'
+            : exitType === 'hosting'
+              ? '当前使用机房出口'
+              : '当前使用非本地宽带出口';
+        return `${prefix}，但测到了本机宽带/移动运营商${names ? `（${names}）` : ''}的 DNS。`;
+      },
       ecsCrossRegion: (names?: string) =>
-        `虽然用的是公共 DNS，但查询时附带了你的跨地区接入网宽带网段${names ? `（${names}）` : ''}，目标服务器仍可据此判断你的真实地区。`,
+        `虽然用的是公共 DNS，但查询时附带了你的跨地区本地宽带/移动运营商网段${names ? `（${names}）` : ''}，目标服务器仍可据此判断你的真实地区。`,
       ecsProxyBypass: (names?: string) =>
         `虽然用的是公共 DNS，但查询时附带了你的本地宽带网段${names ? `（${names}）` : ''}，目标服务器仍可据此判断你的真实网络。`,
-      sameIspCurrent: '出口与 DNS 均属同地区接入网，本次未见异常。',
-      sameIspPrevious: '出口与 DNS 均属同地区接入网，未见异常。',
+      sameIspCurrent: '出口与 DNS 均属同地区宽带/移动运营商，本次未见异常。',
+      sameIspPrevious: '出口与 DNS 均属同地区宽带/移动运营商，未见异常。',
       publicHostingCurrent: '本次仅测到公共 DNS 或机房解析服务，未见泄露。',
       publicHostingPrevious: '仅测到公共 DNS 或机房解析服务，未见泄露。',
       noLeakedCurrent: '本次未测到绕过出口的运营商 DNS。',
@@ -350,13 +357,20 @@ export const zhTools = {
       v4Only: '当前网络仅连通 IPv4，不存在 IPv6 泄露。',
       v6Only: '当前仅连通 IPv6 出口，未测得 IPv4 地址。',
       ispBypass: (r4: string, r6: string, carrier?: string) =>
-        `IPv4 出口位于${r4}，但 IPv6 经${r6}${carrier ? `（${carrier}）` : '接入网运营商'}直连，存在 IPv6 泄露。`,
-      proxyBypass: (carrier?: string) =>
-        `IPv4 走机房或代理出口，但 IPv6 经本机运营商${carrier ? `（${carrier}）` : ''}直连，存在 IPv6 泄露。`,
+        `IPv4 出口位于${r4}，但 IPv6 经${r6}${carrier ? `（${carrier}）` : '本地宽带/移动运营商'}直连，存在 IPv6 泄露。`,
+      proxyBypass: (carrier?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? 'IPv4 走代理出口'
+            : exitType === 'hosting'
+              ? 'IPv4 走机房出口'
+              : 'IPv4 走非本地宽带出口';
+        return `${prefix}，但 IPv6 经本机宽带/移动运营商${carrier ? `（${carrier}）` : ''}直连，存在 IPv6 泄露。`;
+      },
       domesticDual: 'IPv4 与 IPv6 均在同地区直连，未见异常。',
       matchedDual: (region: string) => `IPv4 与 IPv6 出口均位于${region}，未见泄露。`,
       overseasSplit: (r4: string, r6: string) =>
-        `未测到接入网运营商 IPv6 直连泄露（IPv4 位于${r4}，IPv6 位于${r6}，常见于分流节点或 WARP）。`,
+        `未测到本机宽带/移动运营商 IPv6 直连泄露（IPv4 位于${r4}，IPv6 位于${r6}，常见于分流节点或 WARP）。`,
       unclassifiedDual: (r4: string, r6: string) =>
         `IPv4 出口位于${r4}，IPv6 出口位于${r6}，但当前未能确认 IPv6 的网络归属类型，无法判断是否泄露。`,
       missingGeo: '未获取完整的 IPv4 或 IPv6 归属地区信息，无法判断是否泄露。',

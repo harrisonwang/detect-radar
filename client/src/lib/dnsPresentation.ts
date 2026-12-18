@@ -90,6 +90,7 @@ export function dnsVerdictNote(
   verdict: DNSVerdict | undefined,
   tense: 'current' | 'previous' = 'current',
   locale: Locale = 'zh-CN',
+  exitType?: DNSExit['type'],
 ): string {
   if (!verdict) return '';
   const cur = tense === 'current';
@@ -102,7 +103,7 @@ export function dnsVerdictNote(
     }
     case 'proxy-isp-bypass': {
       const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
-      return n.proxyBypass(names.length ? joinList(names, locale) : undefined);
+      return n.proxyBypass(names.length ? joinList(names, locale) : undefined, exitType);
     }
     case 'ecs-cross-region-isp': {
       const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];

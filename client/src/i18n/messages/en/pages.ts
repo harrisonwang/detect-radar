@@ -210,7 +210,7 @@ export const enPages = {
       },
       {
         question: 'What is the difference between a datacenter IP and a residential IP?',
-        answer: 'Residential IPs belong to consumer broadband or mobile ISPs, while datacenter IPs belong to cloud or hosting providers. Because datacenter ranges are often shared or automated, strict sites may trigger extra challenges. On the DetectRadar home page, the Network Identity card displays exit type labels (Datacenter, Residential, ISP, Mobile, Business, Education, etc.), ASN, ISP/organization, Cloudflare Radar 30-day ASN human share, and public blocklists.',
+        answer: 'Residential IPs belong to consumer broadband or mobile ISPs, while datacenter IPs belong to cloud or hosting providers and are commonly shared by multiple users or automated services. On the DetectRadar home page, the Network Identity card displays exit type labels (Datacenter, Residential, ISP, Mobile, Business, Education, etc.), ASN, ISP/organization, Cloudflare Radar 30-day ASN human share, and public blocklists.',
       },
       {
         question: 'What are WebRTC leaks and IPv6 leaks?',

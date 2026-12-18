@@ -239,7 +239,13 @@ export function ipv6VerdictNote(
         : v6?.network
           ? dnsProvider(v6.network)
           : '';
-      return n.proxyBypass(carrier || undefined);
+      const v4ExitType: DNSExit['type'] =
+        v4?.type === 'proxy'
+          ? 'proxy'
+          : v4?.type === 'hosting' || v4?.isHosting || v4?.usageType === 'hosting'
+            ? 'hosting'
+            : undefined;
+      return n.proxyBypass(carrier || undefined, v4ExitType);
     }
     case 'domestic-dual':
       return n.domesticDual;

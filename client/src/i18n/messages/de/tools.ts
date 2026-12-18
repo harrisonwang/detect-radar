@@ -23,8 +23,15 @@ export const deTools = {
     verdictNote: {
       crossRegion: (names?: string) =>
         `Lokale ISP-DNS-Resolver in einer anderen Region erkannt${names ? ` (${names})` : ''}.`,
-      proxyBypass: (names?: string) =>
-        `Exit-IP gehört zu einem Rechenzentrum/Proxy, aber DNS lief über einen lokalen ISP${names ? ` (${names})` : ''}.`,
+      proxyBypass: (names?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? 'Exit-IP nutzt einen Proxy, aber DNS lief'
+            : exitType === 'hosting'
+              ? 'Exit-IP gehört zu einem Rechenzentrum, aber DNS lief'
+              : 'DNS lief am aktuellen Exit vorbei';
+        return `${prefix} über einen lokalen ISP${names ? ` (${names})` : ''}.`;
+      },
       ecsCrossRegion: (names?: string) =>
         `Trotz öffentlichem DNS enthielt die Anfrage dein lokales ISP-Subnetz${names ? ` (${names})` : ''} aus einer anderen Region.`,
       ecsProxyBypass: (names?: string) =>
@@ -356,8 +363,15 @@ export const deTools = {
       v6Only: 'Nur IPv6 erreichbar; kein IPv4-Exit beobachtet.',
       ispBypass: (r4: string, r6: string, carrier?: string) =>
         `IPv4 nutzt ${r4}, während IPv6 direkt über ${carrier ? `${carrier} (${r6})` : `einen lokalen ISP in ${r6}`} läuft.`,
-      proxyBypass: (carrier?: string) =>
-        `IPv4 nutzt ein Rechenzentrum/Proxy, während IPv6 direkt über deinen lokalen ISP läuft${carrier ? ` (${carrier})` : ''}.`,
+      proxyBypass: (carrier?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? 'IPv4 nutzt einen Proxy'
+            : exitType === 'hosting'
+              ? 'IPv4 nutzt ein Rechenzentrum'
+              : 'IPv4 nutzt eine separate Route';
+        return `${prefix}, während IPv6 direkt über deinen lokalen ISP läuft${carrier ? ` (${carrier})` : ''}.`;
+      },
       domesticDual: 'IPv4 und IPv6 verbinden sich direkt in derselben Region.',
       matchedDual: (region: string) => `IPv4 und IPv6 enden beide in ${region}; kein Leak erkannt.`,
       overseasSplit: (r4: string, r6: string) =>

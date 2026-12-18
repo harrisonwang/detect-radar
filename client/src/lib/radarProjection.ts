@@ -1,4 +1,4 @@
-import { getMessages, type Locale } from '../i18n';
+import { getMessages, joinConjunction, joinList, type Locale } from '../i18n';
 import { DNS_POLICY_VERSION } from './dnsPresentation';
 import type { RadarBlip, RadarQuadrantId } from './radarSolver';
 import type {
@@ -122,7 +122,8 @@ export function projectRadar(opts: {
   locale: Locale;
 }): RadarProjection {
   const { analysis: a, intel, identity, scenario, locale } = opts;
-  const m = getMessages(locale).home;
+  const fullMessages = getMessages(locale);
+  const m = fullMessages.home;
   const ch = m.channels;
   const gr = m.grade;
   const bl = gr.blips;
@@ -414,22 +415,66 @@ export function projectRadar(opts: {
   else if (unknownChannelCount >= 2) verdictState = 'unknown';
 
   const sm = ch.summary;
+  const sp = sm.parts;
   let headline = m.verdict.coherent.headline;
   let sub = isDaily ? m.verdict.coherent.subDaily : m.verdict.coherent.subStrict;
+
+  const leakedItems: string[] = [];
+  if (pv.webrtc.status === 'danger') leakedItems.push(bl.webrtc);
+  if (dnsIsSuspected(pv.dns)) leakedItems.push(bl.dns);
+  if (pv.ipv6.status === 'danger') leakedItems.push(bl.ipv6);
+  const leaksText = joinConjunction(leakedItems, locale);
+
+  const torFlagLabel = fullMessages.common.privacyFlags.tor;
+  const hasTorFlag = Boolean(
+    intel?.is_tor ||
+      a.identity.is_tor ||
+      a.identity.is_tor_exit ||
+      identity.flags.includes(torFlagLabel),
+  );
+  const hasNonTorProxyFlag = Boolean(
+    intel?.is_vpn ||
+      intel?.is_proxy ||
+      intel?.is_residential_proxy ||
+      (!isICloudRelay && (intel?.is_relay || intel?.is_anonymous)) ||
+      a.identity.is_vpn ||
+      a.identity.is_proxy ||
+      identity.flags.some((flag) => flag !== torFlagLabel),
+  );
+
+  const repIssueItems: string[] = [];
+  if (blIsRed || blIsYellow) repIssueItems.push(sp.blocklist);
+  if (hasNonTorProxyFlag) repIssueItems.push(sp.proxyFlag);
+  if (hasTorFlag) repIssueItems.push(sp.torExit);
+  if (fraudWarn) repIssueItems.push(sp.fraudScore);
+  const repIssuesText = joinConjunction(repIssueItems, locale);
 
   if (grade === '?') {
     headline = m.verdict.unknown.headline;
     sub = m.verdict.unknown.sub;
   } else if (leakCount > 0) {
     headline = sm.leakHeadline;
-    sub = d2State === 'leak' ? sm.leakSubDirty : sm.leakSub;
+    const hasRepFlags = d2State === 'leak' || blIsYellow || fraudWarn;
+    sub =
+      hasRepFlags && repIssuesText
+        ? sm.leakSubDirty(leaksText, leakedItems.length, repIssuesText)
+        : sm.leakSub(leaksText, leakedItems.length);
   } else if (d2State === 'leak') {
     headline = sm.reputationHeadline;
-    const isRes = a.identity.verdict === 'residential_pass';
-    sub = isRes ? sm.reputationSubResidential : sm.reputationSubDefault;
+    const isRes = a.identity.verdict === 'residential_pass' && identity.ipType !== 'unknown';
+    const exitLabel =
+      m.diagnosis.cleanChecks.exitLabels[identity.ipType] ?? m.diagnosis.cleanChecks.exitLabels.unknown;
+    sub = isRes
+      ? sm.reputationSubResidential(exitLabel, repIssuesText)
+      : sm.reputationSubDefault(repIssuesText);
   } else if (hardSpoof) {
     headline = sm.spoofHeadline;
-    sub = sm.spoofSub;
+    sub =
+      auto.webdriver_detected && gpuMismatch
+        ? sm.spoofSubBoth
+        : auto.webdriver_detected
+          ? sm.spoofSubWebdriver
+          : sm.spoofSubGpu;
   } else if (verdictState === 'contradiction') {
     if (
       (blIsYellow || fraudWarn) &&
@@ -437,10 +482,32 @@ export function projectRadar(opts: {
       d4State !== 'contradiction'
     ) {
       headline = sm.reputationCautionHeadline;
-      sub = sm.reputationCautionSub;
+      const cautionItems: string[] = [];
+      if (blIsYellow) {
+        cautionItems.push(isMobile ? sp.cautionBlocklistMobile : sp.cautionBlocklistSingle);
+      }
+      if (fraudWarn) cautionItems.push(sp.cautionFraud);
+      sub = sm.reputationCautionSub(cautionItems.join(sp.cautionJoin));
     } else {
       headline = sm.mismatchHeadline;
-      sub = sm.mismatchSub;
+      const mismatchItems: string[] = [];
+      if (d1State === 'contradiction') {
+        if (isRelayExit) mismatchItems.push(sp.icloudRelay);
+        else if (isDc) mismatchItems.push(sp.datacenter);
+      }
+      if (d2State === 'contradiction') {
+        if (blIsYellow) mismatchItems.push(sp.blocklist);
+        if (fraudWarn) mismatchItems.push(sp.fraudScore);
+        if (highAutoCloud && !isDaily) mismatchItems.push(sp.lowHumanAsn);
+      }
+      if (d4State === 'contradiction') {
+        if (tzFail && langFail) mismatchItems.push(sp.tzLangMismatch);
+        else if (tzFail) mismatchItems.push(sp.tzMismatch);
+        else if (langFail) mismatchItems.push(sp.langMismatch);
+        if (softHook) mismatchItems.push(sp.fpModified);
+        else if (autoSuspicious) mismatchItems.push(sp.apiModified);
+      }
+      sub = mismatchItems.length > 0 ? sm.mismatchSub(joinList(mismatchItems, locale)) : sm.mismatchSubFallback;
     }
   } else if (verdictState === 'unknown') {
     headline = m.verdict.unknown.headline;

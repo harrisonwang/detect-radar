@@ -283,6 +283,9 @@ async function checkSvelteSource() {
     if (isConditionalReportChild && /<style\b/i.test(src)) {
       fail(`${rel}: conditional child inside client:load island must place styles in client/src/styles/global.css`);
     }
+    if (file.endsWith('.svelte') && /reveal(?:Exit|ed)\s*\?\s*(?!compactIPv6\()[^:?\n]*:\s*maskIP(?:sInText)?\s*\(/.test(src)) {
+      fail(`${rel}: raw revealed-IP ternary bypasses displayIP/displayIPsInText (see DESIGN.md)`);
+    }
     for (const btnMatch of src.matchAll(/<button\b[^>]*>/gi)) {
       const tag = btnMatch[0];
       const stripped = tag.replace(/\{[^}]*\}/g, '={expr}');
@@ -290,6 +293,28 @@ async function checkSvelteSource() {
         fail(`${rel}: hardcoded disabled button placeholder found (${tag.slice(0, 80)}); hide unsupported buttons instead`);
       }
     }
+  }
+
+  // Enforce DESIGN.md symbol & status-dot contracts on Home report cards
+  const readoutSrc = await readFile(path.join(CLIENT_DIR, 'src', 'components', 'report', 'ReadoutCard.svelte'), 'utf8');
+  if (/\bclass="[^"]*\bdot\b/.test(readoutSrc)) {
+    fail('ReadoutCard.svelte: must not render .dot traffic-light indicators (see DESIGN.md)');
+  }
+  if (/arrow-right/.test(readoutSrc)) {
+    fail('ReadoutCard.svelte: specialist-linked rows must use chevron-right, never arrow-right (see DESIGN.md)');
+  }
+
+  const identitySrc = await readFile(path.join(CLIENT_DIR, 'src', 'components', 'report', 'IdentityCard.svelte'), 'utf8');
+  if (/\bclass="[^"]*\bdot\b/.test(identitySrc)) {
+    fail('IdentityCard.svelte: must not render .dot traffic-light indicators (see DESIGN.md)');
+  }
+
+  const diagnosisSrc = await readFile(path.join(CLIENT_DIR, 'src', 'components', 'report', 'DiagnosisCard.svelte'), 'utf8');
+  const findingSnippet = diagnosisSrc.match(/\{#snippet findingItem[\s\S]*?\{\/snippet\}/)?.[0] ?? '';
+  if (!findingSnippet) {
+    fail('DiagnosisCard.svelte: expected findingItem snippet for contract verification');
+  } else if (/arrow-right/.test(findingSnippet)) {
+    fail('DiagnosisCard.svelte: findingItem must not use arrow-right (reserved for state transitions; see DESIGN.md)');
   }
 
   // Zero Shodan / open-port probing and zero legacy 0-100 scoring across client & server
@@ -397,6 +422,27 @@ async function checkTerminologyAndClaims() {
         }
         fail(`${rel}: contains forbidden ${rule.label}: ${m[0]}`);
       }
+    }
+  }
+
+  // Enforce PRODUCT.md homepage plain-language rule: no raw ICE/kernel/RFC jargon in home copy
+  const homeCopyFiles = await walk(path.join(CLIENT_DIR, 'src', 'i18n', 'messages'), (p) => p.endsWith('/home.ts'));
+  const bannedHomeJargon = /\b(?:srflx|prflx|rmnet|VpnService|AAAA|RFC\s*\d+)\b|\((?:host|relay)\)/i;
+  for (const f of homeCopyFiles) {
+    const txt = await readFile(f, 'utf8');
+    const m = txt.match(bannedHomeJargon);
+    if (m) {
+      fail(`${path.relative(ROOT, f)}: raw protocol/kernel jargon in homepage copy (${m[0]}); see PRODUCT.md`);
+    }
+  }
+
+  // Verify PRODUCT.md and DESIGN.md governance docs exist at repo root
+  for (const rel of ['PRODUCT.md', 'DESIGN.md']) {
+    try {
+      const txt = await readFile(path.join(ROOT, rel), 'utf8');
+      if (txt.trim().length < 200) fail(`${rel}: governance doc unexpectedly short`);
+    } catch {
+      fail(`${rel}: missing root governance doc`);
     }
   }
 
@@ -1170,6 +1216,70 @@ async function checkReportAndGeoContract() {
     if (!dailyIds.has('webrtc-leak') || dailyIds.has('tz-mismatch') || dailyIds.has('datacenter')) {
       fail(`reportGeo[dirty-daily-${loc}]: unexpected daily findings ${JSON.stringify([...dailyIds])}`);
     }
+  }
+
+  // Exact-fact copy contracts (zh-CN) across all 4 quadrants:
+  // 1) DNS-only leak subtitle names DNS only (never vague "DNS、WebRTC 或 IPv6"), and proxyBypass splits hosting vs proxy.
+  const dnsDcResp = mkResp();
+  dnsDcResp.server_data.ip_intel.usage_type = 'hosting';
+  dnsDcResp.server_data.ip_intel.is_hosting = true;
+  dnsDcResp.analysis.identity.ip_type = 'datacenter';
+  dnsDcResp.analysis.identity.verdict = 'datacenter_fail';
+  dnsDcResp.analysis.privacy.dns = {
+    status: 'danger',
+    assessment: { policy_version: 3, state: 'suspected', reason: 'proxy-isp-bypass', networks: ['中国电信'] },
+  };
+  const dnsDcReport = reportMod.buildReport(dnsDcResp, emptyCollectors, 'zh-CN');
+  if (!dnsDcReport.verdict.sub.includes('存在 DNS 泄露') || dnsDcReport.verdict.sub.includes('或')) {
+    fail(`reportGeo[dns-exact-sub]: unexpected subtitle "${dnsDcReport.verdict.sub}"`);
+  }
+  const dnsFinding = dnsDcReport.findings.find((f) => f.id === 'dns-leak');
+  if (!dnsFinding || !dnsFinding.fact.includes('当前使用机房出口') || dnsFinding.fact.includes('机房或代理')) {
+    fail(`reportGeo[dns-hosting-fact]: unexpected DNS finding fact "${dnsFinding?.fact}"`);
+  }
+  const ipv6Row = dnsDcReport.leaks.find((r) => r.key === 'ipv6');
+  expectEq('ipv6-none-uniform', ipv6Row?.value, '未泄露 · 未开启 IPv6');
+
+  // 2) DNS leak + blacklist dirty subtitle states exact leak + exact reputation flag (no "或")
+  const dnsBlResp = mkResp();
+  dnsBlResp.analysis.privacy.dns = {
+    status: 'danger',
+    assessment: { policy_version: 3, state: 'suspected', reason: 'cross-region-isp', networks: ['中国联通'] },
+  };
+  dnsBlResp.analysis.identity.blacklist_hits = ['Spamhaus'];
+  const dnsBlReport = reportMod.buildReport(dnsBlResp, emptyCollectors, 'zh-CN');
+  if (!dnsBlReport.verdict.sub.includes('存在 DNS 泄露') || !dnsBlReport.verdict.sub.includes('黑名单') || dnsBlReport.verdict.sub.includes('或')) {
+    fail(`reportGeo[dns-bl-sub]: unexpected subtitle "${dnsBlReport.verdict.sub}"`);
+  }
+
+  // 3) is_tor_exit reflects in IdentityCard flags without duplicating proxy-flag + tor-exit findings
+  const torResp = mkResp();
+  torResp.analysis.identity.is_tor_exit = true;
+  const torReport = reportMod.buildReport(torResp, emptyCollectors, 'zh-CN');
+  if (!torReport.identity.flags.includes('Tor')) {
+    fail(`reportGeo[tor-exit-card]: expected Tor in identity.flags, got ${JSON.stringify(torReport.identity.flags)}`);
+  }
+  const torFindingIds = torReport.findings.map((f) => f.id);
+  if (!torFindingIds.includes('tor-exit') || torFindingIds.includes('proxy-flag')) {
+    fail(`reportGeo[tor-exit-dedupe]: unexpected finding IDs ${JSON.stringify(torFindingIds)}`);
+  }
+
+  // 4) Native hooked_methods without Canvas/Audio hook uses dedicated wording (no duplicate "原生指纹接口 指纹")
+  const hookResp = mkResp();
+  hookResp.analysis.automation = { webdriver_detected: false, overall_status: 'suspicious', hooked_methods: ['Function.prototype.toString'] };
+  const hookReport = reportMod.buildReport(hookResp, emptyCollectors, 'zh-CN');
+  const hookFinding = hookReport.findings.find((f) => f.id === 'fp-hooked');
+  expectEq('hook-native-title', hookFinding?.title, '浏览器部分接口被修改');
+  if (!hookFinding || hookFinding.fact.includes('原生指纹接口')) {
+    fail(`reportGeo[hook-native-fact]: unexpected fact "${hookFinding?.fact}"`);
+  }
+
+  // 5) Hard spoof subtitle states exact signal (webdriver only vs GPU only)
+  const wdResp = mkResp();
+  wdResp.analysis.automation = { webdriver_detected: true, overall_status: 'detected', hooked_methods: [] };
+  const wdReport = reportMod.buildReport(wdResp, emptyCollectors, 'zh-CN');
+  if (!wdReport.verdict.sub.includes('自动化控制标记') || wdReport.verdict.sub.includes('或')) {
+    fail(`reportGeo[spoof-wd-sub]: unexpected subtitle "${wdReport.verdict.sub}"`);
   }
 }
 

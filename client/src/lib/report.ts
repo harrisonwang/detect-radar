@@ -83,7 +83,7 @@ function buildIdentity(
   if (intel?.is_vpn || a.is_vpn) flags.push(m.common.privacyFlags.vpn);
   if (intel?.is_residential_proxy) flags.push(m.common.privacyFlags.residentialProxy);
   else if (intel?.is_proxy || a.is_proxy) flags.push(m.common.privacyFlags.proxy);
-  if (intel?.is_tor || a.is_tor) flags.push(m.common.privacyFlags.tor);
+  if (intel?.is_tor || a.is_tor || a.is_tor_exit) flags.push(m.common.privacyFlags.tor);
   if (intel?.is_relay && !isICloudRelay) flags.push(m.common.privacyFlags.relay);
   if (intel?.is_anonymous && !isICloudRelay) flags.push(m.common.privacyFlags.anonymous);
 

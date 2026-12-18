@@ -65,8 +65,8 @@
   "blocklist.hit_many": "{count} Treffer ({sources})",
   "blocklist.sep": ", ",
 
-  "scan.webgl.apple_d3d_nvidia": "Apple-Plattformen sollten keinen Direct3D- oder NVIDIA-Renderer melden",
-  "scan.webgl.ios_angle": "iOS sollte keinen Desktop-ANGLE-Renderer melden",
+  "scan.webgl.apple_d3d_nvidia": "Gerät gibt sich als Apple-System aus, meldet aber eine Windows-typische GPU-Angabe",
+  "scan.webgl.ios_angle": "Gerät gibt sich als iOS-Gerät aus, meldet aber ein Desktop-Browser-GPU-Merkmal",
   "scan.automation.hooked": "Native Methoden wirken überschrieben: {methods}",
 
   "dns.rec.unobserved": "Kein DNS-Ergebnis",

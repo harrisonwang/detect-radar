@@ -65,8 +65,8 @@
   "blocklist.hit_many": "命中 {count}（{sources}）",
   "blocklist.sep": " · ",
 
-  "scan.webgl.apple_d3d_nvidia": "Apple 平台不应出现 Direct3D/NVIDIA 渲染器",
-  "scan.webgl.ios_angle": "iOS 不应出现桌面 ANGLE 渲染器",
+  "scan.webgl.apple_d3d_nvidia": "识别为苹果设备，但上报了 Windows 常见显卡信息",
+  "scan.webgl.ios_angle": "识别为 iOS 设备，但上报了桌面浏览器显卡特征",
   "scan.automation.hooked": "检测到原生方法被 Hook: {methods}",
 
   "dns.rec.unobserved": "无 DNS 结果",

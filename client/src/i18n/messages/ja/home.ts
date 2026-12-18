@@ -31,18 +31,42 @@ export const jaHome = {
       },
       summary: {
         leakHeadline: 'ネットワークリークを検出',
-        leakSub: '出口 IP は正常ですが、DNS・WebRTC・IPv6 のいずれかでリークが見つかりました。',
-        leakSubDirty: 'ネットワークリークと出口 IP のレピュテーション警告を検出しました。',
+        leakSub: (leaks: string, _count: number) => `出口 IP は正常ですが、${leaks} リークを検出しました。`,
+        leakSubDirty: (leaks: string, _count: number, repIssues: string) =>
+          `${leaks} リークに加え、出口 IP に${repIssues}があります。`,
         reputationHeadline: '出口 IP にレピュテーション警告',
-        reputationSubResidential: 'ISP 回線帯域ですが、ブラックリストまたはプロキシ判定が付いています。',
-        reputationSubDefault: '公開ブラックリスト登録、高い不正スコア、またはプロキシ/Tor 判定があります。',
+        reputationSubResidential: (exitLabel: string, repIssues: string) =>
+          `${exitLabel}ですが、この IP には${repIssues}があります。`,
+        reputationSubDefault: (repIssues: string) => `現在の出口 IP に${repIssues}があります。`,
         reputationCautionHeadline: '出口 IP に注意項目あり',
-        reputationCautionSub: 'リークはありませんが、不正スコアの上昇または共有帯域でのリスト登録があります。',
+        reputationCautionSub: (cautionIssues: string) =>
+          `ネットワークリークはありませんが、この出口には${cautionIssues}があります。`,
         spoofHeadline: 'ブラウザ環境に異常を検出',
-        spoofSub: '出口 IP とリーク検査は正常ですが、自動化フラグや GPU の矛盾を検出しました。',
+        spoofSubWebdriver: '出口 IP とリーク検査は正常ですが、自動化フラグを検出しました。',
+        spoofSubGpu: '出口 IP とリーク検査は正常ですが、GPU と OS の矛盾を検出しました。',
+        spoofSubBoth: '出口 IP とリーク検査は正常ですが、自動化フラグと GPU の矛盾を検出しました。',
         mismatchHeadline: '環境の一貫性に差異あり',
-        mismatchSub: 'リークはありませんが、回線種別・地域・ブラウザ設定に不一致があります。',
+        mismatchSub: (items: string) => `リークはありませんが、${items}を検出しました。`,
+        mismatchSubFallback: 'リークはありませんが、環境の一貫性に差異があります。',
         cloudSub: 'ブラックリスト登録やリークはありませんが、このクラウド ASN の人間比率が低水準です。',
+        parts: {
+          blocklist: '公開ブラックリスト登録',
+          proxyFlag: 'プロキシ判定',
+          torExit: 'Tor 出口判定',
+          fraudScore: '高めの不正スコア',
+          cautionBlocklistMobile: '共有モバイル帯域のブラックリスト登録',
+          cautionBlocklistSingle: '公開ブラックリスト登録',
+          cautionFraud: '高めの不正スコア',
+          cautionJoin: '・',
+          datacenter: 'データセンター出口',
+          icloudRelay: 'iCloud プライベートリレー出口',
+          lowHumanAsn: '低い ASN 人間比率',
+          tzLangMismatch: 'タイムゾーン・言語の不一致',
+          tzMismatch: 'タイムゾーン不一致',
+          langMismatch: '言語不一致',
+          fpModified: 'ブラウザ指紋の改変',
+          apiModified: 'ブラウザ API の改変',
+        },
       },
       regionReferenceOnly: '地域参考',
       proxyTorLabel: 'プロキシ / Tor',
@@ -142,7 +166,7 @@ export const jaHome = {
         reputation: '公開ブラックリスト登録なし、プロキシ/Tor 判定なし',
         envStrict: 'タイムゾーン・言語は出口と一致、ブラウザ指紋も正常',
         envStrictTzUnknown: 'ブラウザ指紋は正常（IP タイムゾーン未測定）',
-        envDaily: '自動化フラグなし、GPU 情報も正常',
+        envDaily: '自動化フラグなし、GPU と OS の矛盾なし',
         exitLabels: {
           residential: '住宅回線出口',
           isp: 'ISP ブロードバンド出口',
@@ -309,7 +333,7 @@ export const jaHome = {
             ? `${reg}${rir ? `（${rir}）` : ''}登録、クラウド事業者が${geo}に展開`
             : `クラウド事業者による他地域展開${rir ? `（${rir}）` : ''}`,
         tipBroadcastNote: '一部サイトは元の登録国として扱う場合があります',
-        tipAnycast: 'グローバル共有エッジ（Anycast）、最寄り拠点へ接続',
+        tipAnycast: 'グローバル共有ノード（最寄り拠点へ自動接続）',
         tipUnknown: '登録情報または位置 DB に差異があり判定不可',
       },
       operator: 'ISP / 組織',
@@ -361,8 +385,8 @@ export const jaHome = {
       rttTcpTooltip: 'サーバー側で観測された TCP 往復遅延',
       rttDeltaTooltip: '同一ウィンドウ内の HTTP RTT とサーバー TCP RTT の差',
       rttMtuTooltip: (mss: number | null, _ipVersion: number | null, clamped?: boolean, serverMTU?: number | null) => {
-        if (!mss) return '現在の TCP 接続から推定した経路 MTU';
-        const base = `TCP MSS（${mss} B）から推定した経路 MTU（通常回線は 1500 前後）`;
+        if (!mss) return '現在の接続から推定したパケット上限（MTU）';
+        const base = '現在の接続から換算したパケット上限（MTU、通常回線は 1500 前後）';
         return clamped && serverMTU ? `${base}（測定サーバー上限 ${serverMTU} により制限）` : base;
       },
       connChar: {
@@ -375,9 +399,9 @@ export const jaHome = {
       connCharNote: {
         no_obvious_anomalies: '遅延差・経路 MTU ともに正常範囲で、明確なプロキシ/VPN 特徴は見られません',
         no_obvious_anomalies_clamped: '遅延差は正常範囲で、明確なプロキシ中継特徴は見られません',
-        suspected_tunneling: '経路 MTU が小さく、VPN や TUN トンネルの特徴が見られます',
+        suspected_tunneling: 'パケット上限（MTU）が小さく、VPN や仮想トンネル回線によく見られる特徴です',
         suspected_proxy_relay: 'HTTP RTT が TCP RTT より高く、プロキシ中継の可能性があります',
-        suspected_both: '遅延差が大きく経路 MTU も小さいため、プロキシ中継と VPN トンネル双方の特徴が見られます',
+        suspected_both: '遅延差が大きくパケット上限（MTU）も小さいため、プロキシ中継と VPN トンネル双方の特徴が見られます',
         inconclusive: '今回の接続信号が不足しているため判定できません',
       },
       terminalCompare: {
@@ -416,7 +440,7 @@ export const jaHome = {
           `（経路 MTU も異なります：${bMtu} vs ${tMtu}）`,
         verdict: {
           exact_match: 'ターミナルとブラウザの出口が一致',
-          same_ipv6_prefix: '同一 IPv6 /64 ネットワーク',
+          same_ipv6_prefix: 'ターミナルとブラウザが同一 IPv6 ネットワーク',
           dual_stack_same_network: '同一ネットワーク（IPv4 / IPv6）',
           same_asn_different_ip: '同一ネットワーク・別 IP',
           browser_proxy_terminal_direct: '不一致：ブラウザはプロキシ、ターミナルは直結',
@@ -428,7 +452,7 @@ export const jaHome = {
         },
         hint: {
           exact_match: 'ターミナルとブラウザは完全に同一のグローバル IP を使用しています。',
-          same_ipv6_prefix: 'ターミナルとブラウザは同一の IPv6 /64 プレフィックスを共有しています。',
+          same_ipv6_prefix: 'ターミナルとブラウザは同一の IPv6 ネットワーク内にあり、分流は見られません。',
           dual_stack_same_network: '一方が IPv4、もう一方が同一回線の IPv6 を使用しています。',
           same_asn_different_ip: '同一地域・同一 ASN で IP のみ異なります（共有プールや CGNAT で一般的）。',
           browser_proxy_terminal_direct: 'ブラウザのみプロキシ経由です（HTTPS_PROXY / ALL_PROXY や TUN 設定を確認）。',
@@ -499,9 +523,9 @@ export const jaHome = {
           unknown: '判定不可',
         },
         aiTipExplain: {
-          available: 'デスクトップ/CLI・API 向けエンドポイントが正常応答しました（Web 認証やアカウント制限は別途発生し得ます）。',
+          available: 'デスクトップ/CLI・API 向けエンドポイントが正常応答しました（Web 版では別途ログインや確認が求められる場合があります）。',
           geo_blocked: '現在の出口地域ではこのサービスはサポートされていません。対応地域へ切り替えてください。',
-          restricted: 'この出口 IP からのアクセスが制限されています。別ノードをお試しください。',
+          restricted: 'この出口からのアクセスに対して制限応答（403 やセキュリティ確認など）が返されました。別経路に切り替えて再測定してください。',
           tls_error: 'TLS/証明書ハンドシェイクに失敗しました。HTTPS 復号や証明書設定を確認してください。',
           timeout: '接続がタイムアウトしました。ノード状態やルーティングを確認してください。',
           unreachable: '接続を確立できませんでした。プロキシの稼働状態を確認してください。',
@@ -559,11 +583,11 @@ export const jaHome = {
       dnsUnknown: '判定不可',
       ipv6LeakCarrier: (carrier: string) => `リーク · 別 ${carrier} 出口`,
       ipv6Leak: 'リーク · 別 IPv6 出口',
-      ipv6None: 'IPv6 無効',
+      ipv6None: 'リークなし · IPv6 無効',
       ipv6Only: 'リークなし · IPv6 専用',
       ipv6Dual: 'リークなし · デュアルスタック',
       ipv6DualMatched: 'リークなし · 同一地域デュアル',
-      ipv6DualSplit: 'リークなし · 分流デュアル',
+      ipv6DualSplit: 'リークなし · 同一事業者デュアル',
       ipv6Unknown: '判定不可',
       detailsExpand: '詳細',
       detailsCollapse: '簡易',
@@ -604,6 +628,7 @@ export const jaHome = {
       },
       dnsLeak: {
         title: 'DNS リークを検出',
+        factFallback: 'DNS 名前解決が現在の出口を迂回しています',
       },
       ipv6Leak: {
         title: 'IPv6 リークを検出',
@@ -613,11 +638,11 @@ export const jaHome = {
       blacklist: {
         title: '出口 IP がブラックリストに登録済み',
         fact: (list: string) => `${list} に登録あり`,
-        factMobile: (list: string) => `${list} に登録あり（モバイル/CGNAT 共有帯域で一般的）`,
+        factMobile: (list: string) => `${list} に登録あり（モバイル回線や共有出口帯域で一般的）`,
       },
       proxyFlag: {
         title: (flags: string) => `出口 IP にフラグあり（${flags}）`,
-        fact: (flags: string) => `この IP は ${flags} としてマークされています`,
+        fact: (flags: string) => `この IP は公開の ${flags} 特徴リストに含まれています`,
       },
       torExit: {
         title: '出口 IP が Tor ノード',
@@ -633,7 +658,7 @@ export const jaHome = {
       },
       fraudScore: {
         title: (score: number) => `IP 不正スコアが高め（${score}/100）`,
-        fact: (score: number) => `リスクスコアは ${score}/100 です`,
+        fact: (score: number) => `外部レピュテーション DB によるこの IP の履歴リスクスコアは ${score}/100 です`,
       },
       tzMismatch: {
         title: 'ブラウザのタイムゾーンが IP 地域と不一致',
@@ -646,18 +671,19 @@ export const jaHome = {
       },
       webdriver: {
         title: '自動化フラグを検出',
-        fact: 'ブラウザが自動化フラグ（webdriver）を公開しています',
+        fact: 'ブラウザに自動操作インターフェースのフラグが有効です（テストや自動化環境で一般的）',
       },
       webglMismatch: {
         title: 'WebGL GPU と OS に矛盾あり',
-        appleD3dNvidia: 'Apple 環境では通常 Direct3D/NVIDIA レンダラーは表示されません',
-        iosAngle: 'iOS では通常デスクトップ ANGLE レンダラーは表示されません',
-        fallback: '報告された GPU レンダラーが宣言 OS と矛盾しています',
+        appleD3dNvidia: 'Apple 端末として認識されていますが、Windows 向けの GPU 情報が報告されています',
+        iosAngle: 'iOS 端末として認識されていますが、デスクトップブラウザ向けの GPU 特徴が報告されています',
+        fallback: '報告された GPU 情報が現在の OS と明確に矛盾しています',
       },
       fpHooked: {
         title: (which: string) => `${which} 指紋が改変されています`,
-        fact: (which: string) => `標準の ${which} API が上書きされています（指紋防止拡張などで発生）`,
-        nativeApis: '標準ブラウザ API',
+        fact: (which: string) => `${which} 指紋 API の上書きを検出しました（プライバシー保護拡張などで発生）`,
+        titleNative: 'ブラウザ API の一部が改変されています',
+        factNative: 'ブラウザ標準 API の一部が上書きされています（プライバシー保護拡張などで発生）',
       },
     },
     feedback: {

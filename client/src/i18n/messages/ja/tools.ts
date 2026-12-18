@@ -23,8 +23,15 @@ export const jaTools = {
     verdictNote: {
       crossRegion: (names?: string) =>
         `出口と異なる地域のローカル ISP DNS を検出しました${names ? `（${names}）` : ''}。`,
-      proxyBypass: (names?: string) =>
-        `出口はデータセンター/プロキシですが、ローカル ISP DNS${names ? `（${names}）` : ''}で名前解決されています。`,
+      proxyBypass: (names?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? '出口はプロキシですが'
+            : exitType === 'hosting'
+              ? '出口はデータセンターですが'
+              : '現在の出口を迂回し';
+        return `${prefix}、ローカル ISP DNS${names ? `（${names}）` : ''}で名前解決されています。`;
+      },
       ecsCrossRegion: (names?: string) =>
         `パブリック DNS を利用していますが、照会に別地域のローカル ISP サブネット${names ? `（${names}）` : ''}が付与され、実際の地域が伝わる状態です。`,
       ecsProxyBypass: (names?: string) =>
@@ -352,8 +359,15 @@ export const jaTools = {
       v6Only: 'IPv6 のみ接続可能でした（IPv4 出口は未観測）。',
       ispBypass: (r4: string, r6: string, carrier?: string) =>
         `IPv4 は ${r4} 経由ですが、IPv6 は ${carrier ? `${carrier}（${r6}）` : `${r6} のローカル ISP`} へ直結しています。`,
-      proxyBypass: (carrier?: string) =>
-        `IPv4 はプロキシ/DC 経由ですが、IPv6 がローカル ISP${carrier ? `（${carrier}）` : ''}から直結しています。`,
+      proxyBypass: (carrier?: string, exitType?: string) => {
+        const prefix =
+          exitType === 'proxy'
+            ? 'IPv4 はプロキシ経由ですが'
+            : exitType === 'hosting'
+              ? 'IPv4 はデータセンター経由ですが'
+              : 'IPv4 と別経路で';
+        return `${prefix}、IPv6 がローカル ISP${carrier ? `（${carrier}）` : ''}から直結しています。`;
+      },
       domesticDual: 'IPv4・IPv6 ともに同一地域へ直接接続しています。',
       matchedDual: (region: string) => `IPv4・IPv6 ともに ${region} 出口であり、リークはありません。`,
       overseasSplit: (r4: string, r6: string) =>

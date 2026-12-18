@@ -11,7 +11,7 @@
     truncateSvgText,
     type Pt,
   } from '../../lib/flowStage';
-  import { maskIP } from '../../lib/ipDisplay';
+  import { displayIP } from '../../lib/ipDisplay';
   import type { DNSExit } from '../../lib/types';
   import FlowStageShell from './FlowStageShell.svelte';
 
@@ -356,7 +356,7 @@
         : fl.exitFetching,
   );
   let exitDisplayIP = $derived(
-    activeExit?.ip ? (revealExit ? activeExit.ip : maskIP(activeExit.ip)) : isIdle ? m.common.idle : '…',
+    activeExit?.ip ? displayIP(activeExit.ip, revealExit) : isIdle ? m.common.idle : '…',
   );
 
   let providerSummaryText = $derived.by(() => {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getLocaleConfig, getMessages, type Locale } from '../../i18n';
-  import { maskIP } from '../../lib/ipDisplay';
+  import { displayIP } from '../../lib/ipDisplay';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -14,8 +14,9 @@
 
   let { locale = 'zh-CN', ip, revealed, leaked = false, onToggleReveal, onCopyFeedback }: Props = $props();
   let c = $derived(getMessages(locale).common);
-  let address = $derived(revealed ? ip || '—' : maskIP(ip));
+  let address = $derived(displayIP(ip, revealed));
   let action = $derived(revealed ? c.ipMask : c.ipReveal);
+  let titleText = $derived(revealed && ip && address !== ip ? `${ip} · ${action}` : action);
 
   async function copyIP() {
     try {
@@ -35,7 +36,7 @@
     class:text-base={revealed && ip.includes(':')}
     class:text-2xl={!revealed || !ip.includes(':')}
     onclick={onToggleReveal}
-    title={action}
+    title={titleText}
     aria-label={`${action}${getLocaleConfig(locale).commaSeparator}${address}`}
     data-ip-display
   >{address}</button>

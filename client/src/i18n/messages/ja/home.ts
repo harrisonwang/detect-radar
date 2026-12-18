@@ -180,7 +180,9 @@ export const jaHome = {
         unmeasuredRest: 'その他の完了項目はすべて正常です',
       },
       findingsLabel: '検出項目',
+      specialistAction: '詳細テスト',
       fixGuideAction: '対処ガイド（英語）',
+      learnMoreAction: '詳細（英語）',
       showMoreFindings: (n: number) => `残り ${n} 件を表示`,
       showLessFindings: (n: number) => `${n} 件を折りたたむ`,
       idleDesc: '出口 IP（住宅/DC判定・ブラックリスト・ASN人間比率）、接続特徴、タイムゾーン・言語一致、DNS/WebRTC/IPv6 リーク、ブラウザ指紋を一括確認します。',
@@ -540,6 +542,8 @@ export const jaHome = {
       webrtcSamePrefix: 'リークなし · 同一サブネット',
       webrtcSameNetwork: 'リークなし · 同一回線',
       webrtcLeak: 'リーク · 別公開 IP 露出',
+      webrtcLeakLocal: 'リーク · 端末 IP を直接取得',
+      webrtcLeakBypass: 'リーク · 出口を迂回',
       webrtcReverseSplit: 'リーク · WebRTC のみプロキシ',
       webrtcLocalOnly: 'リークなし · LAN IP のみ',
       webrtcUnknown: '判定不可 · 未検証',
@@ -585,6 +589,14 @@ export const jaHome = {
       webrtcLeak: {
         title: 'WebRTC リークを検出',
         fact: (ip?: string) => `ブラウザが別の公開 IP${ip ? `（${ip}）` : ''}を露出しています`,
+        factLocalIPv6: (ip?: string) =>
+          `ブラウザが端末の IPv6 アドレス${ip ? `（${ip}）` : ''}を直接読み取りました。ノード切替直後によく起きるため、数秒待って再読み込みしても残る場合は IPv6 設定を確認してください`,
+        factLocal: (ip?: string) =>
+          `ブラウザが端末上の別公開 IP${ip ? `（${ip}）` : ''}を直接読み取りました。ノード切替直後によく起きるため、数秒待って再読み込みし再計測してください`,
+        factBypass: (ip?: string) =>
+          `WebRTC 通信が現在の出口を迂回しました${ip ? `（${ip}）` : ''}。プロキシの TUN モードや UDP 転送設定を確認してください`,
+        factBoth: (ip?: string) =>
+          `端末アドレスの直接読み取りと出口迂回の両方を検出しました${ip ? `（${ip}）` : ''}。プロキシ接管と IPv6 設定を確認してください`,
       },
       webrtcReverseSplit: {
         title: '本ページは直結、WebRTC のみプロキシ経由',

@@ -3,11 +3,10 @@
   import { countryName, getMessages, type Locale } from '../../i18n';
   import { buildCompareCommand } from '../../lib/compareCommand';
   import { formatCompareLocation, formatCompareOperator } from '../../lib/comparePresentation';
-  import { maskIP } from '../../lib/ipDisplay';
-  import type { IdentityReadout, RTTReadout, SignalState } from '../../lib/report';
+  import { compactIPv6, displayIP, maskIP } from '../../lib/ipDisplay';
+  import type { IdentityReadout, RTTReadout } from '../../lib/report';
   import type { ChannelState, CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
   import type { IconName } from '../../lib/icons';
-  import { stateVar, stateSoft } from '../../lib/report';
   import ExitIPAddress from './ExitIPAddress.svelte';
   import TerminalCompareAnchor from './TerminalCompareAnchor.svelte';
   import Icon from '../Icon.svelte';
@@ -351,15 +350,6 @@
         ? 'var(--warn)'
         : 'var(--slate-400)',
   );
-  let overallDotState = $derived<SignalState>(
-    reputationState === 'leak'
-      ? 'leak'
-      : classState === 'contradiction' || reputationState === 'contradiction'
-        ? 'contradiction'
-        : reputationState === 'unknown' && (classState === 'unknown' || classState === 'exempt')
-          ? 'unknown'
-          : 'coherent',
-  );
   const pct = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
 
   let rawChars = $derived(rtt?.characteristics ?? []);
@@ -420,7 +410,7 @@
   });
   let reputationColsClass = $derived(
     identity.fraudScoreAvailable
-      ? 'sm:grid-cols-2'
+      ? 'sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4'
       : 'sm:grid-cols-[minmax(0,0.85fr)_minmax(0,0.85fr)_minmax(0,1.3fr)]',
   );
 </script>
@@ -473,7 +463,6 @@
           onChangeOS={(os) => onChangeCompareOS?.(os)}
         />
       {/if}
-      <span class="dot" style="background:{stateVar(overallDotState)}; --_soft:{stateSoft(overallDotState)}"></span>
     </div>
   </header>
 
@@ -545,8 +534,9 @@
           </div>
           <ExitIPAddress {locale} ip={identity.ip} {revealed} leaked={identity.primaryLeaked} {onToggleReveal} {onCopyFeedback} />
           {#if identity.secondaryIp && identity.secondaryFamily}
-            {@const secAddr = revealed ? identity.secondaryIp : (identity.secondaryMasked ?? maskIP(identity.secondaryIp))}
+            {@const secAddr = revealed ? compactIPv6(identity.secondaryIp) : (identity.secondaryMasked ?? maskIP(identity.secondaryIp))}
             {@const secAction = revealed ? m.common.ipMask : m.common.ipReveal}
+            {@const secTitle = revealed && secAddr !== identity.secondaryIp ? `${identity.secondaryIp} · ${secAction}` : secAction}
             <div class="mt-2 flex min-w-0 items-center gap-2">
               <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-white/10 bg-slate-900/70 text-(--slate-400) shrink-0">
                 {identity.secondaryFamily}
@@ -556,7 +546,7 @@
                 class="min-w-0 break-all text-left font-mono text-xs font-medium hover:text-(--radar-400) transition-colors cursor-pointer"
                 style="color:{identity.secondaryLeaked ? 'var(--leak)' : 'var(--slate-300)'}"
                 onclick={onToggleReveal}
-                title={secAction}
+                title={secTitle}
                 aria-label={`${identity.secondaryFamily}: ${secAddr}`}
               >{secAddr}</button>
               {#if onCopyFeedback}
@@ -678,7 +668,7 @@
               class="font-mono font-medium break-all"
               style="color:{isCompareSplit ? 'var(--leak)' : 'var(--slate-100)'}"
             >
-              {#if flag(completedTerminal.country)}<span class="mr-1 emoji">{flag(completedTerminal.country)}</span>{/if}{revealed ? completedTerminal.ip : maskIP(completedTerminal.ip)}
+              {#if flag(completedTerminal.country)}<span class="mr-1 emoji">{flag(completedTerminal.country)}</span>{/if}{displayIP(completedTerminal.ip, revealed)}
             </span>
             <span class="text-(--slate-600) hidden sm:inline" aria-hidden="true">·</span>
             <span class="text-(--slate-400) truncate">{formatPlaceOp(completedTerminal)}</span>
@@ -721,9 +711,8 @@
               <div class="text-xs text-(--slate-500) mb-1">{idCopy.blacklist}</div>
               {#if identity.blacklist.length > 0}
                 {@const blColor = reputationState === 'contradiction' ? 'var(--warn)' : 'var(--leak)'}
-                <div class="text-sm font-medium flex items-center gap-1.5 whitespace-nowrap" style="color:{blColor}">
-                  <span class="dot" style="background:{blColor}; --_soft:transparent"></span>
-                  <span>{idCopy.blacklistHit(identity.blacklist.length)}</span>
+                <div class="text-sm font-medium whitespace-nowrap" style="color:{blColor}">
+                  {idCopy.blacklistHit(identity.blacklist.length)}
                 </div>
                 <div class="text-[11px] text-(--slate-400) truncate mt-0.5">{identity.blacklist.join(' · ')}</div>
               {:else}

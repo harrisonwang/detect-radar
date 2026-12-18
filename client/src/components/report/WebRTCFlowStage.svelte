@@ -10,7 +10,7 @@
     truncateSvgText,
     type Pt,
   } from '../../lib/flowStage';
-  import { maskIP } from '../../lib/ipDisplay';
+  import { displayIP } from '../../lib/ipDisplay';
   import type { DNSExit } from '../../lib/types';
   import type { WebRTCProgress, WebRTCVerdictReason, WebRTCVerdictState } from '../../lib/webrtcCheck';
   import FlowStageShell from './FlowStageShell.svelte';
@@ -343,7 +343,7 @@
   }
 
   function formatCandidateIP(ip: string): string {
-    return revealExit ? ip : maskIP(ip);
+    return displayIP(ip, revealExit);
   }
 
   let isIdle = $derived(!busy && !hasResult);
@@ -356,7 +356,7 @@
         : dnsFl.exitFetching,
   );
   let exitDisplayIP = $derived(
-    activeExit?.ip ? (revealExit ? activeExit.ip : maskIP(activeExit.ip)) : isIdle ? m.common.idle : '…',
+    activeExit?.ip ? displayIP(activeExit.ip, revealExit) : isIdle ? m.common.idle : '…',
   );
 
   let stunTitle = $derived.by(() => {

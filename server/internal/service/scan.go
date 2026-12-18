@@ -402,9 +402,19 @@ func buildPrivacy(req *model.ScanRequest, exitIP string, intel *model.IPIntel) m
 			}
 			switch {
 			case len(extra) > 0 && exitHasProxyRisk:
-				pa.WebRTC = model.PrivacyWebRTC{Status: "danger", LeakedIPs: extra, MatchesExitIP: false}
+				pa.WebRTC = model.PrivacyWebRTC{
+					Status:        "danger",
+					LeakedIPs:     extra,
+					MatchesExitIP: false,
+					LeakedTypes:   extractWebRTCLeakedTypes(w, extra),
+				}
 			case len(extra) > 0:
-				pa.WebRTC = model.PrivacyWebRTC{Status: "warning", LeakedIPs: extra, MatchesExitIP: true}
+				pa.WebRTC = model.PrivacyWebRTC{
+					Status:        "warning",
+					LeakedIPs:     extra,
+					MatchesExitIP: true,
+					LeakedTypes:   extractWebRTCLeakedTypes(w, extra),
+				}
 			default:
 				pa.WebRTC = model.PrivacyWebRTC{Status: "safe", LeakedIPs: []string{}, MatchesExitIP: true}
 			}
@@ -440,6 +450,54 @@ func isMainlandCN(intel *model.IPIntel) bool {
 	return geoBucket(intel) == "CN"
 }
 
+func extractWebRTCLeakedTypes(
+	wReq *model.CollectorResult[model.WebRTCLeakData],
+	leakedIPs []string,
+) []string {
+	if wReq == nil || wReq.Data == nil || len(wReq.Data.PublicCandidates) == 0 || len(leakedIPs) == 0 {
+		return nil
+	}
+	leakedSet := make(map[string]struct{}, len(leakedIPs))
+	for _, rawIP := range leakedIPs {
+		if ip := util.CanonicalIP(rawIP); ip != "" {
+			leakedSet[ip] = struct{}{}
+		}
+	}
+	if len(leakedSet) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, 4)
+	for _, cand := range wReq.Data.PublicCandidates {
+		ip := util.CanonicalIP(cand.IP)
+		if ip == "" {
+			continue
+		}
+		if _, ok := leakedSet[ip]; !ok {
+			continue
+		}
+		switch strings.ToLower(strings.TrimSpace(cand.Type)) {
+		case "host":
+			seen["host"] = true
+		case "srflx":
+			seen["srflx"] = true
+		case "relay":
+			seen["relay"] = true
+		case "prflx":
+			seen["prflx"] = true
+		}
+	}
+	if len(seen) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(seen))
+	for _, typ := range []string{"host", "srflx", "relay", "prflx"} {
+		if seen[typ] {
+			out = append(out, typ)
+		}
+	}
+	return out
+}
+
 func (s *ScanService) refineWebRTCPrivacy(
 	ctx context.Context,
 	pa *model.PrivacyAnalysis,
@@ -455,7 +513,13 @@ func (s *ScanService) refineWebRTCPrivacy(
 	case "clear":
 		pa.WebRTC = model.PrivacyWebRTC{Status: "safe", LeakedIPs: []string{}, MatchesExitIP: true, Reason: res.Verdict.Reason}
 	case "leaked":
-		pa.WebRTC = model.PrivacyWebRTC{Status: "danger", LeakedIPs: res.Verdict.SuspectIPs, MatchesExitIP: false, Reason: res.Verdict.Reason}
+		pa.WebRTC = model.PrivacyWebRTC{
+			Status:        "danger",
+			LeakedIPs:     res.Verdict.SuspectIPs,
+			MatchesExitIP: false,
+			Reason:        res.Verdict.Reason,
+			LeakedTypes:   extractWebRTCLeakedTypes(wReq, res.Verdict.SuspectIPs),
+		}
 	default:
 		return
 	}

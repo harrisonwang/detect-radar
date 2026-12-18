@@ -1,10 +1,7 @@
 <script lang="ts">
   import { getMessages, type Locale } from '../../i18n';
   import type { ReadoutRow } from '../../lib/report';
-  import { stateVar, stateSoft } from '../../lib/report';
-  import { maskIPsInText } from '../../lib/ipDisplay';
-  import { channelStateSoft, channelStateVar } from '../../lib/radarProjection';
-  import type { ChannelState } from '../../lib/types';
+  import { displayIPsInText } from '../../lib/ipDisplay';
   import { specialistToolFromHref, trackEvent } from '../../lib/analytics';
   import type { IconName } from '../../lib/icons';
   import Icon from '../Icon.svelte';
@@ -16,7 +13,6 @@
     rows: ReadoutRow[];
     secondaryRows?: ReadoutRow[];
     summaryRows?: ReadoutRow[];
-    state: ChannelState;
     headerNote?: string;
     isScanning?: boolean;
     revealed?: boolean;
@@ -31,7 +27,6 @@
     rows,
     secondaryRows = [],
     summaryRows = [],
-    state: cardState,
     headerNote,
     isScanning = false,
     revealed = true,
@@ -46,20 +41,10 @@
 </script>
 
 {#snippet rowItem(r: ReadoutRow)}
-  {@const displayValue = revealed ? r.value : maskIPsInText(r.value)}
-  {@const showDot =
-    r.state === 'leak' ||
-    r.state === 'contradiction' ||
-    (r.state === 'unknown' && r.key !== 'hardware')}
+  {@const displayValue = displayIPsInText(r.value, revealed)}
   <div class="flex items-center gap-2.5">
     <span class="text-sm text-(--slate-400) shrink-0">{r.label}</span>
     <div class="text-right flex-1 min-w-0 wrap-anywhere flex items-center justify-end gap-2">
-      {#if showDot}
-        <span
-          class="dot shrink-0"
-          style="background:{stateVar(r.state)}; --_soft:{r.state === 'unknown' ? 'transparent' : stateSoft(r.state)}"
-        ></span>
-      {/if}
       {#if r.compare}
         <span
           class="text-sm"
@@ -83,16 +68,12 @@
             const to = specialistToolFromHref(r.href);
             if (to) trackEvent('tool-open', { from: 'home', to, source: 'readout' });
           }}
-          class="group inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors {r.state === 'leak'
-            ? 'font-medium underline decoration-red-400/50 underline-offset-4 hover:text-(--radar-400)'
-            : r.state === 'unknown'
-              ? 'underline decoration-dashed decoration-slate-600 underline-offset-4 hover:text-(--radar-400)'
-              : 'hover:text-(--radar-400)'}"
+          class="group inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors hover:text-(--radar-400) {r.state === 'leak' ? 'font-medium' : ''}"
           style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'unknown' ? 'var(--slate-400)' : 'var(--slate-200)'}"
         >
           <span>{displayValue}</span>
           <Icon
-            name={r.state === 'leak' ? 'arrow-right' : 'chevron-right'}
+            name="chevron-right"
             class="text-[10px] shrink-0 transition-transform group-hover:translate-x-0.5 {r.state === 'leak'
               ? 'opacity-80'
               : 'text-(--slate-500) group-hover:text-(--radar-400)'}"
@@ -130,7 +111,6 @@
           <Icon name="chevron-down" class="text-[9px] transition-transform {detailsOpen ? 'rotate-180' : ''}" />
         </button>
       {/if}
-      <span class="dot" style="background:{channelStateVar(cardState)}; --_soft:{channelStateSoft(cardState)}"></span>
     </div>
   </header>
 

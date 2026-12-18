@@ -134,6 +134,7 @@ export interface PrivacyAnalysis {
     status: 'safe' | 'warning' | 'danger' | 'blocked';
     reason?: string;
     leaked_ips: string[];
+    leaked_types?: string[];
     matches_exit_ip: boolean;
   };
   dns: { status: 'safe' | 'danger' | 'unknown' | 'blocked'; matches_exit_ip: boolean; country?: string; isp?: string; assessment?: DNSVerdict };

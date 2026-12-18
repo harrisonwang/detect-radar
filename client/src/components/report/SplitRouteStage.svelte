@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { countryName, getLocaleConfig, getMessages, type Locale } from '../../i18n';
-  import { maskIP, maskIPsInText } from '../../lib/ipDisplay';
+  import { displayIP, displayIPsInText } from '../../lib/ipDisplay';
   import {
     CATEGORY_ORDER,
     countryFlag,
@@ -135,7 +135,7 @@
 
   function formatDisplayIP(ip: string): string {
     if (!ip) return '';
-    return revealed ? ip : maskIP(ip);
+    return displayIP(ip, revealed);
   }
 
   function formatDriftTag(d: SplitDrift): string {
@@ -1254,7 +1254,7 @@
       {/if}
       {#if activeFocus.meta}
         <div class="text-(--slate-300) whitespace-pre-line" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
-          {revealed ? activeFocus.meta : maskIPsInText(activeFocus.meta)}
+          {displayIPsInText(activeFocus.meta, revealed)}
         </div>
       {/if}
       {#if activeFocus.explain}
@@ -1269,7 +1269,7 @@
       {/if}
       {#if activeFocus.driftNote}
         <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 text-xs" style="color: var(--warn)">
-          {revealed ? activeFocus.driftNote : maskIPsInText(activeFocus.driftNote)}
+          {displayIPsInText(activeFocus.driftNote, revealed)}
         </div>
       {/if}
     </div>

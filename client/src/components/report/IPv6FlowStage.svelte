@@ -10,7 +10,7 @@
     truncateSvgText,
     type Pt,
   } from '../../lib/flowStage';
-  import { maskIP } from '../../lib/ipDisplay';
+  import { displayIP } from '../../lib/ipDisplay';
   import {
     stackRegionLabel,
     type IPv6Progress,
@@ -282,7 +282,7 @@
   }
 
   function formatDisplayIP(ip: string): string {
-    return revealExit ? ip : maskIP(ip);
+    return displayIP(ip, revealExit);
   }
 
   let isIdle = $derived(!busy && !hasResult);

@@ -180,7 +180,9 @@ export const deHome = {
         unmeasuredRest: 'Alle übrigen abgeschlossenen Prüfungen sind unauffällig',
       },
       findingsLabel: 'BEFUNDE',
+      specialistAction: 'Detailtest',
       fixGuideAction: 'Anleitung (EN)',
+      learnMoreAction: 'Erklärung (EN)',
       showMoreFindings: (n: number) => `${n} weitere anzeigen`,
       showLessFindings: (n: number) => `${n} ausblenden`,
       idleDesc: 'Prüft Exit-IP (Privat vs. Rechenzentrum, Sperrlisten, ASN-Menschanteil), Verbindungsmerkmale, Zeitzone & Sprache, DNS-/WebRTC-/IPv6-Leaks und Browser.',
@@ -544,6 +546,8 @@ export const deHome = {
       webrtcSamePrefix: 'Kein Leak · Gleiches Subnetz',
       webrtcSameNetwork: 'Kein Leak · Gleiches Netz',
       webrtcLeak: 'Leak · Zusätzliche öffentl. IP',
+      webrtcLeakLocal: 'Leak · Geräte-IP ausgelesen',
+      webrtcLeakBypass: 'Leak · Exit umgangen',
       webrtcReverseSplit: 'Leak · WebRTC über Proxy',
       webrtcLocalOnly: 'Kein Leak · Nur LAN-IP',
       webrtcUnknown: 'Unklar · Nicht geprüft',
@@ -589,6 +593,14 @@ export const deHome = {
       webrtcLeak: {
         title: 'WebRTC-Leak erkannt',
         fact: (ip?: string) => `Browser legte eine abweichende öffentliche IP offen${ip ? ` (${ip})` : ''}`,
+        factLocalIPv6: (ip?: string) =>
+          `Der Browser las die lokale IPv6 Ihres Geräts direkt aus${ip ? ` (${ip})` : ''} – häufig direkt nach dem Knotenwechsel; kurz warten und neu laden, sonst IPv6-Einstellungen im Proxy prüfen`,
+        factLocal: (ip?: string) =>
+          `Der Browser las eine weitere öffentliche IP direkt vom Gerät aus${ip ? ` (${ip})` : ''} – häufig direkt nach dem Knotenwechsel; kurz warten und zum Prüfen neu laden`,
+        factBypass: (ip?: string) =>
+          `WebRTC umging den aktuellen Exit${ip ? ` (${ip})` : ''} – prüfen Sie TUN-Modus oder UDP-Weiterleitung in Ihrem Proxy-Client`,
+        factBoth: (ip?: string) =>
+          `WebRTC las eine Geräteadresse aus und umging zugleich den aktuellen Exit${ip ? ` (${ip})` : ''} – prüfen Sie Proxy-Übernahme und IPv6-Einstellungen`,
       },
       webrtcReverseSplit: {
         title: 'WebRTC über Proxy, Seite jedoch direkt',

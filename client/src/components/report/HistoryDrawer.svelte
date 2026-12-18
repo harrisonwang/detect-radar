@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { getLocaleConfig, getMessages, joinList, type Locale } from '../../i18n';
-  import { maskIP } from '../../lib/ipDisplay';
+  import { displayIP, maskIP } from '../../lib/ipDisplay';
   import { GRADE_RGB, gradeHex } from '../../lib/radarProjection';
   import {
     gradeRank,
@@ -192,11 +192,11 @@
     if (s.label) return s.label;
     const place = shortPlace(s.geo);
     if (place) return place;
-    return revealed ? s.ip : maskIP(s.ip);
+    return displayIP(s.ip, revealed);
   }
 
   function ipText(s: ScanSnapshot): string {
-    return revealed ? s.ip : maskIP(s.ip);
+    return displayIP(s.ip, revealed);
   }
 
   function rowPlaceOrg(s: ScanSnapshot): string {

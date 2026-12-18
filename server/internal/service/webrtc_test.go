@@ -313,11 +313,17 @@ func TestAssessWebRTC(t *testing.T) {
 		}
 		wReq := &model.CollectorResult[model.WebRTCLeakData]{
 			Status: "success",
-			Data:   &model.WebRTCLeakData{PublicIPs: []string{ctV6, ctV4A}},
+			Data: &model.WebRTCLeakData{
+				PublicIPs: []string{ctV6, ctV4A},
+				PublicCandidates: []model.WebRTCPublicCandidate{
+					{IP: ctV6, Type: "host"},
+					{IP: ctV4A, Type: "srflx"},
+				},
+			},
 		}
 		scanSvc.refineWebRTCPrivacy(ctx, &pa, wReq, ctV6, exitIntel)
-		if pa.WebRTC.Status != "safe" || !pa.WebRTC.MatchesExitIP || len(pa.WebRTC.LeakedIPs) != 0 {
-			t.Fatalf("got homepage webrtc = %+v, want safe with empty leaked_ips", pa.WebRTC)
+		if pa.WebRTC.Status != "safe" || !pa.WebRTC.MatchesExitIP || len(pa.WebRTC.LeakedIPs) != 0 || len(pa.WebRTC.LeakedTypes) != 0 {
+			t.Fatalf("got homepage webrtc = %+v, want safe with empty leaked_ips/leaked_types", pa.WebRTC)
 		}
 		if pa.OverallStatus != "safe" {
 			t.Fatalf("got overall_status = %q, want safe", pa.OverallStatus)
@@ -333,11 +339,40 @@ func TestAssessWebRTC(t *testing.T) {
 		}
 		wReq := &model.CollectorResult[model.WebRTCLeakData]{
 			Status: "success",
-			Data:   &model.WebRTCLeakData{PublicIPs: []string{ctV6}},
+			Data: &model.WebRTCLeakData{
+				PublicIPs: []string{ctV6, usVPNv4},
+				PublicCandidates: []model.WebRTCPublicCandidate{
+					{IP: usVPNv4, Type: "srflx"},
+					{IP: ctV6, Type: "host"},
+					{IP: ctV6, Type: "invalid"},
+				},
+			},
 		}
 		scanSvc.refineWebRTCPrivacy(ctx, &pa, wReq, usVPNv4, exitIntel)
 		if pa.WebRTC.Status != "danger" || pa.WebRTC.MatchesExitIP || len(pa.WebRTC.LeakedIPs) != 1 || pa.WebRTC.LeakedIPs[0] != ctV6 || pa.WebRTC.Reason != "public-leak" {
 			t.Fatalf("got homepage webrtc = %+v, want danger/public-leak with %q", pa.WebRTC, ctV6)
+		}
+		if len(pa.WebRTC.LeakedTypes) != 1 || pa.WebRTC.LeakedTypes[0] != "host" {
+			t.Fatalf("got leaked_types = %+v, want [host]", pa.WebRTC.LeakedTypes)
+		}
+	})
+
+	t.Run("extract_webrtc_leaked_types_dedupes_and_orders", func(t *testing.T) {
+		wReq := &model.CollectorResult[model.WebRTCLeakData]{
+			Status: "success",
+			Data: &model.WebRTCLeakData{
+				PublicIPs: []string{ctV6},
+				PublicCandidates: []model.WebRTCPublicCandidate{
+					{IP: "240e:0469:e692:1dbe:b0f0:bafe:4e4c:0329", Type: "SRFLX"},
+					{IP: ctV6, Type: "host"},
+					{IP: ctV6, Type: "srflx"},
+					{IP: ctV6, Type: "unknown"},
+				},
+			},
+		}
+		got := extractWebRTCLeakedTypes(wReq, []string{ctV6})
+		if len(got) != 2 || got[0] != "host" || got[1] != "srflx" {
+			t.Fatalf("got leaked_types = %+v, want [host srflx]", got)
 		}
 	})
 

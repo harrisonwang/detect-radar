@@ -1,5 +1,10 @@
 
-import type { CollectorResult, WebRTCLeakData } from '../types';
+import type {
+  CollectorResult,
+  WebRTCCandidateType,
+  WebRTCLeakData,
+  WebRTCPublicCandidate,
+} from '../types';
 
 const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
 
@@ -38,9 +43,9 @@ export function defaultSTUNServers(hostnameOverride?: string): string[] {
   return [...FALLBACK_STUN_SERVERS];
 }
 
-const GATHER_TIMEOUT_MS = 2500;
+const GATHER_TIMEOUT_MS = 3500;
 
-export type RTCCandidateType = 'host' | 'srflx' | 'relay' | 'prflx' | 'unknown';
+export type RTCCandidateType = WebRTCCandidateType;
 export type RTCLocalScope = 'lan' | 'cgnat' | 'fakeip' | 'link-local' | 'ula' | 'loopback';
 
 export interface RTCCandidateDetail {
@@ -270,11 +275,21 @@ export function toWebRTCLeakResult(g: RTCGatherResult): CollectorResult<WebRTCLe
   if (!g.apiSupported) {
     return { status: 'unsupported', error: 'RTCPeerConnection unavailable' };
   }
+  const seenPublic = new Set<string>();
+  const publicCandidates: WebRTCPublicCandidate[] = [];
+  for (const cand of g.candidates) {
+    if (cand.kind !== 'public') continue;
+    const key = `${cand.address}|${cand.type}`;
+    if (seenPublic.has(key)) continue;
+    seenPublic.add(key);
+    publicCandidates.push({ ip: cand.address, type: cand.type });
+  }
   return {
     status: 'success',
     data: {
       local_ips: g.localIPs,
       public_ips: g.publicIPs,
+      ...(publicCandidates.length > 0 ? { public_candidates: publicCandidates } : {}),
     },
   };
 }

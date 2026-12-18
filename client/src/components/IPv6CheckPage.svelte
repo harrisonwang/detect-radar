@@ -25,7 +25,7 @@
   import { emptyHistory } from '../lib/recentHistory';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { maskIPsInText } from '../lib/ipDisplay';
+  import { displayIPsInText } from '../lib/ipDisplay';
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { createShareController } from '../lib/shareController.svelte';
   import { formatIPv6ShareText } from '../lib/shareSummary';
@@ -404,11 +404,11 @@
             <dl class="change-list">
               <div>
                 <dt>{m.ipv6.page.v4Label}</dt>
-                <dd>{revealExit ? comparison.v4Change : maskIPsInText(comparison.v4Change)}</dd>
+                <dd>{displayIPsInText(comparison.v4Change, revealExit)}</dd>
               </div>
               <div>
                 <dt>{m.ipv6.page.v6Label}</dt>
-                <dd>{revealExit ? comparison.v6Change : maskIPsInText(comparison.v6Change)}</dd>
+                <dd>{displayIPsInText(comparison.v6Change, revealExit)}</dd>
               </div>
             </dl>
           {/if}

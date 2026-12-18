@@ -2,7 +2,7 @@
   import { countryName, getLocaleConfig, getMessages, joinList, localePath, type Locale } from '../../i18n';
   import type { Finding, ReportModel, Severity } from '../../lib/report';
   import { stateVar, stateSoft } from '../../lib/report';
-  import { maskIPsInText } from '../../lib/ipDisplay';
+  import { displayIPsInText } from '../../lib/ipDisplay';
   import { gradeHex } from '../../lib/radarProjection';
   import type { ScanDiff } from '../../lib/scanHistory';
   import type { RadarGrade } from '../../lib/types';
@@ -23,27 +23,27 @@
     onStart?: () => void;
   }
 
-  const FINDING_LINKS: Record<string, string> = {
+  const SPECIALIST_TOOL_LINKS: Record<string, string> = {
     'dns-leak': '/dns-leak-test/',
     'webrtc-leak': '/webrtc-leak-test/',
     'ipv6-leak': '/ipv6-leak-test/',
-    'tz-mismatch': '/guides/timezone-language-mismatch/',
-    'lang-mismatch': '/guides/timezone-language-mismatch/',
-    'datacenter': '/guides/datacenter-vs-residential-ip/',
-    'high-auto-cloud': '/guides/datacenter-vs-residential-ip/',
-    'blacklist': '/guides/datacenter-vs-residential-ip/#blacklist',
-    'proxy-flag': '/guides/datacenter-vs-residential-ip/',
-    'tor-exit': '/guides/datacenter-vs-residential-ip/',
-    'fraud-score': '/guides/understanding-score-and-modes/',
-    'fp-hooked': '/guides/understanding-score-and-modes/',
-    'webgl-mismatch': '/guides/understanding-score-and-modes/',
-    'webdriver': '/guides/understanding-score-and-modes/',
   };
 
-  const LEAK_GUIDE_LINKS: Record<string, string> = {
-    'dns-leak': '/guides/fix-dns-leak/',
-    'webrtc-leak': '/guides/fix-webrtc-leak/',
-    'ipv6-leak': '/guides/fix-ipv6-leak/',
+  const GUIDE_LINKS: Record<string, { path: string; kind: 'fix' | 'explain' }> = {
+    'dns-leak': { path: '/guides/fix-dns-leak/', kind: 'fix' },
+    'webrtc-leak': { path: '/guides/fix-webrtc-leak/', kind: 'fix' },
+    'ipv6-leak': { path: '/guides/fix-ipv6-leak/', kind: 'fix' },
+    'tz-mismatch': { path: '/guides/timezone-language-mismatch/', kind: 'fix' },
+    'lang-mismatch': { path: '/guides/timezone-language-mismatch/', kind: 'fix' },
+    'datacenter': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
+    'high-auto-cloud': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
+    'blacklist': { path: '/guides/datacenter-vs-residential-ip/#blacklist', kind: 'explain' },
+    'proxy-flag': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
+    'tor-exit': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
+    'fraud-score': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
+    'fp-hooked': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
+    'webgl-mismatch': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
+    'webdriver': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
   };
 
   let {
@@ -355,52 +355,55 @@
 
 {#snippet findingItem(f: Finding)}
   {@const m = sevMap[f.severity]}
-  {@const baseHref = FINDING_LINKS[f.id]}
-  {@const href = baseHref ? localePath(baseHref, locale) : undefined}
-  {@const guideBaseHref = LEAK_GUIDE_LINKS[f.id]}
-  {@const guideHref = guideBaseHref ? localePath(guideBaseHref, locale) : undefined}
+  {@const toolBase = SPECIALIST_TOOL_LINKS[f.id]}
+  {@const toolHref = toolBase ? localePath(toolBase, locale) : undefined}
+  {@const guideEntry = GUIDE_LINKS[f.id]}
+  {@const guideHref = guideEntry ? localePath(guideEntry.path, locale) : undefined}
+  {@const guideLabel = guideEntry?.kind === 'fix' ? d.fixGuideAction : d.learnMoreAction}
   <li class="flex items-start gap-2.5 min-w-0">
     <span class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1" style="color:{m.color}; background:{m.soft}">
       <Icon name={m.icon} />{m.label}
     </span>
     <div class="min-w-0 flex-1">
-      {#if href}
-        <a
-          {href}
-          onclick={() => {
-            const to = specialistToolFromHref(href);
-            if (to) {
-              trackEvent('tool-open', { from: 'home', to, source: 'finding' });
-              return;
-            }
-            const guide = guideSlugFromHref(href);
-            if (guide) {
-              trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
-            }
-          }}
-          class="text-sm text-(--slate-200) leading-snug hover:text-(--radar-400) underline decoration-slate-600 underline-offset-4 wrap-anywhere"
-        >
-          {f.title}<Icon name="arrow-right" class="ml-1.5 text-[10px]" />
-        </a>
-      {:else}
-        <span class="text-sm text-(--slate-200) leading-snug wrap-anywhere">{f.title}</span>
-      {/if}
+      <span class="text-sm text-(--slate-200) leading-snug wrap-anywhere block">{f.title}</span>
       {#if f.fact}
-        <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">{revealed ? f.fact : maskIPsInText(f.fact)}</span>
+        <span class="text-xs text-(--slate-400) block mt-0.5 leading-relaxed wrap-anywhere">
+          {displayIPsInText(f.fact, revealed)}
+        </span>
       {/if}
-      {#if guideHref}
-        <a
-          href={guideHref}
-          onclick={() => {
-            const guide = guideSlugFromHref(guideHref);
-            if (guide) {
-              trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
-            }
-          }}
-          class="mt-1 inline-flex items-center gap-1 text-xs text-(--radar-400)/90 hover:text-(--radar-400) underline decoration-emerald-400/35 underline-offset-4 transition-colors"
-        >
-          <span>{d.fixGuideAction}</span><Icon name="arrow-right" class="text-[10px]" />
-        </a>
+      {#if toolHref || guideHref}
+        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          {#if toolHref}
+            <a
+              href={toolHref}
+              onclick={() => {
+                const to = specialistToolFromHref(toolHref);
+                if (to) {
+                  trackEvent('tool-open', { from: 'home', to, source: 'finding' });
+                }
+              }}
+              class="group inline-flex items-center gap-1 text-(--slate-300) hover:text-(--radar-400) transition-colors"
+            >
+              <span>{d.specialistAction}</span>
+              <Icon name="chevron-right" class="text-[9px] text-(--slate-500) group-hover:text-(--radar-400) transition-transform group-hover:translate-x-0.5" />
+            </a>
+          {/if}
+          {#if toolHref && guideHref}
+            <span class="text-(--slate-700)" aria-hidden="true">·</span>
+          {/if}
+          {#if guideHref}
+            <a
+              href={guideHref}
+              onclick={() => {
+                const guide = guideSlugFromHref(guideHref);
+                if (guide) {
+                  trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
+                }
+              }}
+              class="text-(--radar-400)/90 hover:text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+            >{guideLabel}</a>
+          {/if}
+        </div>
       {/if}
     </div>
   </li>

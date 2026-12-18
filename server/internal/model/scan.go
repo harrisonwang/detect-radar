@@ -67,9 +67,15 @@ type ScanLeaks struct {
 	IPv6   *CollectorResult[IPv6LeakData]   `json:"ipv6,omitempty"`
 }
 
+type WebRTCPublicCandidate struct {
+	IP   string `json:"ip"`
+	Type string `json:"type"`
+}
+
 type WebRTCLeakData struct {
-	LocalIPs  []string `json:"local_ips"`
-	PublicIPs []string `json:"public_ips"`
+	LocalIPs         []string                `json:"local_ips"`
+	PublicIPs        []string                `json:"public_ips"`
+	PublicCandidates []WebRTCPublicCandidate `json:"public_candidates,omitempty"`
 }
 
 type IPv6LeakData struct {
@@ -210,6 +216,7 @@ type PrivacyWebRTC struct {
 	LeakedIPs     []string `json:"leaked_ips"`
 	MatchesExitIP bool     `json:"matches_exit_ip"`
 	Reason        string   `json:"reason,omitempty"`
+	LeakedTypes   []string `json:"leaked_types,omitempty"`
 }
 
 type PrivacyDNS struct {

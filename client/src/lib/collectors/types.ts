@@ -54,9 +54,17 @@ export interface EnvironmentResults {
   timezone?: CollectorResult<TimezoneData>;
 }
 
+export type WebRTCCandidateType = 'host' | 'srflx' | 'relay' | 'prflx' | 'unknown';
+
+export interface WebRTCPublicCandidate {
+  ip: string;
+  type: WebRTCCandidateType;
+}
+
 export interface WebRTCLeakData {
   local_ips: string[];
   public_ips: string[];
+  public_candidates?: WebRTCPublicCandidate[];
 }
 
 export interface DNSLeakData {

@@ -182,7 +182,9 @@ export const enHome = {
         unmeasuredRest: 'All other completed checks are normal',
       },
       findingsLabel: 'FINDINGS',
+      specialistAction: 'Specialist test',
       fixGuideAction: 'Fix guide',
+      learnMoreAction: 'Learn more',
       showMoreFindings: (n: number) => `Show ${n} more`,
       showLessFindings: (n: number) => `Hide ${n} more`,
       idleDesc: 'Check your exit IP quality (residential vs. datacenter, blocklists, 30-day ASN human share), connection traits, timezone & language match, DNS / WebRTC / IPv6 leaks, and browser fingerprint.',
@@ -546,6 +548,8 @@ export const enHome = {
       webrtcSamePrefix: 'Clear · Same subnet',
       webrtcSameNetwork: 'Clear · Same network',
       webrtcLeak: 'Leak · Extra public IP',
+      webrtcLeakLocal: 'Leak · Device IP read locally',
+      webrtcLeakBypass: 'Leak · Bypassed current exit',
       webrtcReverseSplit: 'Leak · WebRTC proxied',
       webrtcLocalOnly: 'Clear · LAN IP only',
       webrtcUnknown: 'Inconclusive · Unverified',
@@ -591,6 +595,14 @@ export const enHome = {
       webrtcLeak: {
         title: 'WebRTC leak detected',
         fact: (ip?: string) => `Browser exposed an extra public IP${ip ? ` (${ip})` : ''}`,
+        factLocalIPv6: (ip?: string) =>
+          `Browser read your device's local IPv6 directly${ip ? ` (${ip})` : ''}; common right after switching nodes — wait a few seconds and refresh, or check proxy IPv6 settings`,
+        factLocal: (ip?: string) =>
+          `Browser read another public IP directly from your device${ip ? ` (${ip})` : ''}; common right after switching nodes — wait a few seconds and refresh to recheck`,
+        factBypass: (ip?: string) =>
+          `WebRTC bypassed your current exit${ip ? ` (${ip})` : ''}; check your proxy app's TUN mode or UDP relay settings`,
+        factBoth: (ip?: string) =>
+          `WebRTC both read a local device address and bypassed your current exit${ip ? ` (${ip})` : ''}; check proxy takeover and IPv6 settings`,
       },
       webrtcReverseSplit: {
         title: 'WebRTC is proxied while this page went direct',

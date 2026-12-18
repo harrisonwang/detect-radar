@@ -11,7 +11,7 @@
   import { compareDNS, DNSCheckError, dnsNetworks, dnsProviderGroups, measureDNS, withDNSAssessment, type DNSProgress } from '../lib/dnsCheck';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { maskIP, maskIPsInText } from '../lib/ipDisplay';
+  import { compactIPv6, displayIP, displayIPsInText } from '../lib/ipDisplay';
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../lib/dnsHistory';
   import { dnsProvider, dnsRegion, dnsVerdictNote, exitUsageLabel, getDnsStatus } from '../lib/dnsPresentation';
@@ -323,7 +323,7 @@
                           <span class="ecs-arrow" aria-hidden="true">↳</span>
                           <span class="ecs-label">{m.dns.page.ecsSubnetLabel}</span>
                           {#if ecsPlace}<span class="ecs-place">{ecsPlace}</span>{/if}
-                          <span class="ecs-cidr font-mono">{revealExit ? ecs.subnet : maskIPsInText(ecs.subnet)}</span>
+                          <span class="ecs-cidr font-mono">{displayIPsInText(ecs.subnet, revealExit)}</span>
                           {#if ecs.suspect}
                             <span class="badge ecs-leak">{m.dns.page.ecsMismatchTag}</span>
                           {/if}
@@ -363,9 +363,9 @@
                                 {#if current.verdict?.suspect_ips?.includes(resolver.ip) || resolver.ecs?.suspect}
                                   <span class="suspect-dot" aria-hidden="true"></span><span class="sr-only">{statusMap.suspected.title}</span>
                                 {/if}
-                                <span class="ip-address">{revealExit ? resolver.ip : maskIP(resolver.ip)}</span>
+                                <span class="ip-address" title={revealExit && compactIPv6(resolver.ip) !== resolver.ip ? resolver.ip : undefined}>{displayIP(resolver.ip, revealExit)}</span>
                                 {#if resolver.ecs?.subnet}
-                                  <span class="badge" class:ecs-leak={resolver.ecs.suspect}>{m.dns.page.ecsDetailTag(revealExit ? resolver.ecs.subnet : maskIPsInText(resolver.ecs.subnet))}</span>
+                                  <span class="badge" class:ecs-leak={resolver.ecs.suspect}>{m.dns.page.ecsDetailTag(displayIPsInText(resolver.ecs.subnet, revealExit))}</span>
                                 {/if}
                                 {#if !error && comparison?.addedIPs.has(resolver.ip)}<span class="badge new">{m.common.added}</span>{/if}
                               </li>
@@ -382,7 +382,7 @@
                   <p class="region">{busy ? m.common.noLongerSeenPrevious : m.common.noLongerSeenCurrent}</p>
                   <ul class="resolver-addresses mt-2">
                     {#each comparison.removedIPs as ip (ip)}
-                      <li class="resolver-address"><span class="ip-address">{revealExit ? ip : maskIP(ip)}</span></li>
+                      <li class="resolver-address"><span class="ip-address" title={revealExit && compactIPv6(ip) !== ip ? ip : undefined}>{displayIP(ip, revealExit)}</span></li>
                     {/each}
                   </ul>
                 </div>

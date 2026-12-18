@@ -8,8 +8,10 @@ import {
   type Locale,
 } from '../i18n';
 import { dnsVerdictNote } from './dnsPresentation';
+import { isIPv6Address } from './ip';
 import {
   dnsVerdictState,
+  webrtcLeakKind,
   type Finding,
   type IdentityReadout,
   type Severity,
@@ -29,13 +31,34 @@ export function buildFindings(
 
   const pv = a.privacy;
   if (pv.webrtc.status === 'danger') {
-    const webrtcCopy = pv.webrtc.reason === 'reverse-split' ? f.webrtcReverseSplit : f.webrtcLeak;
-    push({
-      id: 'webrtc-leak',
-      severity: 'leak',
-      title: webrtcCopy.title,
-      fact: webrtcCopy.fact(pv.webrtc.leaked_ips[0]),
-    });
+    const leakedIP = pv.webrtc.leaked_ips[0];
+    if (pv.webrtc.reason === 'reverse-split') {
+      push({
+        id: 'webrtc-leak',
+        severity: 'leak',
+        title: f.webrtcReverseSplit.title,
+        fact: f.webrtcReverseSplit.fact(leakedIP),
+      });
+    } else {
+      const leakKind = webrtcLeakKind(pv.webrtc.leaked_types);
+      const isV6 = Boolean(leakedIP && isIPv6Address(leakedIP));
+      const fact =
+        leakKind === 'local'
+          ? isV6
+            ? f.webrtcLeak.factLocalIPv6(leakedIP)
+            : f.webrtcLeak.factLocal(leakedIP)
+          : leakKind === 'bypass'
+            ? f.webrtcLeak.factBypass(leakedIP)
+            : leakKind === 'both'
+              ? f.webrtcLeak.factBoth(leakedIP)
+              : f.webrtcLeak.fact(leakedIP);
+      push({
+        id: 'webrtc-leak',
+        severity: 'leak',
+        title: f.webrtcLeak.title,
+        fact,
+      });
+    }
   }
   if (dnsVerdictState(pv.dns) === 'suspected') {
     push({

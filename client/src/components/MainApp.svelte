@@ -717,7 +717,6 @@
           title={m.home.channels.labels.leak}
           icon="shield-halved"
           rows={report?.leaks ?? []}
-          state={channelStateOf('leak')}
           isScanning={isScanning}
           revealed={ipRevealed}
           settled={revealedKeys.includes('leak')}
@@ -731,7 +730,6 @@
           summaryRows={report?.browserSummary ?? []}
           rows={report?.consistency ?? []}
           secondaryRows={report?.environment ?? []}
-          state={channelStateOf('browser')}
           headerNote={scenario === 'daily' && !report?.radarSummary.hardSpoof ? m.home.channels.regionReferenceOnly : undefined}
           isScanning={isScanning}
           revealed={ipRevealed}

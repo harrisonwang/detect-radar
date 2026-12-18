@@ -9,7 +9,7 @@ import type { AllCollectorResults } from './collectors/types';
 import { dnsProvider } from './dnsPresentation';
 import { isIPv6Address, sameIP } from './ip';
 import type { IPv6VerdictReason } from './ipv6Check';
-import { dnsVerdictState, type ReadoutRow, type SignalState } from './reportTypes';
+import { dnsVerdictState, webrtcLeakKind, type ReadoutRow, type SignalState } from './reportTypes';
 import type { DNSExit, ScanAnalysis, ScanScenario } from './types';
 
 function compactCarrier(names: string[], locale: Locale): string {
@@ -101,7 +101,11 @@ export function leakRows(
   const rtcData = collectors.leaks.webrtc?.data;
   const webrtcValue = (() => {
     if (pv.webrtc.status === 'danger') {
-      return pv.webrtc.reason === 'reverse-split' ? r.webrtcReverseSplit : r.webrtcLeak;
+      if (pv.webrtc.reason === 'reverse-split') return r.webrtcReverseSplit;
+      const leakKind = webrtcLeakKind(pv.webrtc.leaked_types);
+      if (leakKind === 'local') return r.webrtcLeakLocal;
+      if (leakKind === 'bypass' || leakKind === 'both') return r.webrtcLeakBypass;
+      return r.webrtcLeak;
     }
     if (pv.webrtc.status === 'blocked') return r.webrtcNoPublic;
     if (pv.webrtc.status === 'safe') {

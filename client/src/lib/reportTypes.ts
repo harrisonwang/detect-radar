@@ -125,6 +125,16 @@ export function dnsVerdictState(dns: ScanAnalysis['privacy']['dns']): DNSVerdict
   return dns.status === 'blocked' ? 'unobserved' : 'unknown';
 }
 
+export function webrtcLeakKind(types?: string[]): 'local' | 'bypass' | 'both' | null {
+  if (!types?.length) return null;
+  const hasLocal = types.includes('host');
+  const hasBypass = types.some((t) => t === 'srflx' || t === 'relay' || t === 'prflx');
+  if (hasLocal && hasBypass) return 'both';
+  if (hasLocal) return 'local';
+  if (hasBypass) return 'bypass';
+  return null;
+}
+
 export function stateVar(state: SignalState): string {
   switch (state) {
     case 'coherent':

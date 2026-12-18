@@ -622,6 +622,22 @@ func TestLookup_CacheHitPopulatesExitTraits(t *testing.T) {
 	if cached == nil || !cached.IsCDN {
 		t.Fatalf("expected upgraded IsCDN to be persisted back to cache, got %+v", cached)
 	}
+
+	// Pre-populate cache with a legacy HK record carrying a stale overseas timezone
+	_ = fakeCache.SetBasic(context.Background(), "47.75.1.1", &model.IPIntel{
+		IP: "47.75.1.1", Country: "HK", Timezone: "Asia/Tokyo", Source: "ip2region-cn",
+	})
+	hkRes, err := svc.Lookup(context.Background(), "47.75.1.1", LookupOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hkRes.Timezone != "Asia/Hong_Kong" {
+		t.Fatalf("expected cache-hit lookup to heal stale HK timezone to Asia/Hong_Kong, got %q", hkRes.Timezone)
+	}
+	hkCached, _ := fakeCache.GetBasic(context.Background(), "47.75.1.1")
+	if hkCached == nil || hkCached.Timezone != "Asia/Hong_Kong" {
+		t.Fatalf("expected healed HK timezone to be persisted back to cache, got %+v", hkCached)
+	}
 }
 
 func TestLookup_SecondL3ConfirmationHonorsHostingAndPreservesISPClass(t *testing.T) {

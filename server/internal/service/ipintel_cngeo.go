@@ -35,6 +35,33 @@ func detectGreaterChinaGeo(cn *adapter.CNGeoResult) (code, zhCountry, enCountry,
 	}
 }
 
+func defaultGreaterChinaTimezone(code string) (string, bool) {
+	switch code {
+	case "CN":
+		return "Asia/Shanghai", true
+	case "HK":
+		return "Asia/Hong_Kong", true
+	case "MO":
+		return "Asia/Macau", true
+	case "TW":
+		return "Asia/Taipei", true
+	default:
+		return "", false
+	}
+}
+
+func healGreaterChinaTimezone(intel *model.IPIntel) bool {
+	if intel == nil {
+		return false
+	}
+	defaultTZ, ok := defaultGreaterChinaTimezone(intel.Country)
+	if !ok || isValidGreaterChinaTimezone(intel.Country, intel.Timezone) {
+		return false
+	}
+	intel.Timezone = defaultTZ
+	return true
+}
+
 func isValidGreaterChinaTimezone(code, tz string) bool {
 	tz = strings.TrimSpace(tz)
 	if tz == "" {

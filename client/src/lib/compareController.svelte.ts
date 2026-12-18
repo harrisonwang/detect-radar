@@ -69,6 +69,7 @@ export class CompareController {
   }
 
   stopTimers(): void {
+    this.#polling = false;
     if (this.#pollTimer !== null) {
       window.clearTimeout(this.#pollTimer);
       this.#pollTimer = null;
@@ -81,7 +82,6 @@ export class CompareController {
 
   reset(): void {
     this.#token++;
-    this.#polling = false;
     this.stopTimers();
     this.status = 'idle';
     this.session = null;
@@ -95,7 +95,6 @@ export class CompareController {
 
   destroy(): void {
     this.#token++;
-    this.#polling = false;
     this.stopTimers();
   }
 
@@ -238,6 +237,7 @@ export class CompareController {
 
   async hydrate(code: string): Promise<void> {
     const token = ++this.#token;
+    this.stopTimers();
     try {
       const sess = await api.getCompareSession(code, this.#opts.getLocale());
       if (token !== this.#token) return;

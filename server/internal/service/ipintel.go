@@ -168,6 +168,9 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 					dirty = true
 				}
 			}
+			if healGreaterChinaTimezone(cp) {
+				dirty = true
+			}
 			prevRelay, prevHosting, prevRaw := cp.IsRelay, cp.IsHosting, cp.UsageTypeRaw
 			prevWARP, prevCDN, prevISPClass := cp.IsWARP, cp.IsCDN, cp.ISPClass
 			prevASNType, prevCompanyType := cp.ASNType, cp.CompanyType

@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { AUTOMATED_CRAWLER_UA_RE } from '../lib/crawler';
 import type { FAQItem } from '../lib/seoContent';
 import {
 	LOCALE_CONFIGS,
@@ -267,6 +268,7 @@ const analyticsSrc = import.meta.env.PUBLIC_UMAMI_SRC;
 const analyticsId = import.meta.env.PUBLIC_UMAMI_ID;
 const menuOpenLabel = m.nav.openMenu;
 const menuCloseLabel = m.nav.closeMenu;
+const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
 
 const LOCALE_HINT_COPY: Record<Locale, { prompt: string; action: string; dismiss: string }> = {
 	'zh-CN': { prompt: '当前页面提供简体中文版', action: '切换到简体中文', dismiss: '关闭语言提示' },
@@ -341,12 +343,21 @@ for (const code of SUPPORTED_LOCALES) {
 	</head>
 	<body class="min-h-screen selection:bg-(--radar-500) selection:text-(--space-950)">
 		<slot />
-		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel, pageLocale: locale, localeHintTargets }}>
+		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel, pageLocale: locale, localeHintTargets, crawlerUaPattern }}>
 			(() => {
 				try {
 					const ua = navigator.userAgent || '';
-					const dismissed = sessionStorage.getItem('detectradar:locale_hint_dismissed') === '1';
-					if (!dismissed && !navigator.webdriver && !/bot|crawl|spider|headless/i.test(ua)) {
+					const dismissed = (() => {
+						try {
+							return sessionStorage.getItem('detectradar:locale_hint_dismissed') === '1';
+						} catch {
+							return false;
+						}
+					})();
+					const isCrawler =
+						/bot|crawl|spider|headless/i.test(ua) ||
+						(crawlerUaPattern ? new RegExp(crawlerUaPattern, 'i').test(ua) : false);
+					if (!dismissed && !navigator.webdriver && !isCrawler) {
 						const primary = String(navigator.language || '').toLowerCase();
 						const langs = Array.isArray(navigator.languages)
 							? navigator.languages.map((l) => String(l || '').toLowerCase())
@@ -413,7 +424,8 @@ for (const code of SUPPORTED_LOCALES) {
 							});
 							inner.append(text, link, close);
 							bar.append(inner);
-							hdr.insertAdjacentElement('afterend', bar);
+							const island = hdr.closest('astro-island');
+							(island || hdr).insertAdjacentElement('beforebegin', bar);
 						}
 					}
 				} catch {

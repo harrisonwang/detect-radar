@@ -8,6 +8,7 @@ import {
 	getLocaleConfig,
 	getMessages,
 	isPathAvailableInLocale,
+	switchLocalePath,
 	type Locale,
 } from '../i18n';
 
@@ -266,6 +267,24 @@ const analyticsSrc = import.meta.env.PUBLIC_UMAMI_SRC;
 const analyticsId = import.meta.env.PUBLIC_UMAMI_ID;
 const menuOpenLabel = m.nav.openMenu;
 const menuCloseLabel = m.nav.closeMenu;
+
+const LOCALE_HINT_COPY: Record<Locale, { prompt: string; action: string; dismiss: string }> = {
+	'zh-CN': { prompt: '当前页面提供简体中文版', action: '切换到简体中文', dismiss: '关闭语言提示' },
+	en: { prompt: 'This page is available in English', action: 'Switch to English', dismiss: 'Dismiss language suggestion' },
+	ja: { prompt: 'このページは日本語版もあります', action: '日本語で見る', dismiss: '閉じる' },
+	de: { prompt: 'Diese Seite ist auch auf Deutsch verfügbar', action: 'Auf Deutsch öffnen', dismiss: 'Schließen' },
+};
+
+const localeHintTargets: Partial<Record<Locale, { href: string; prompt: string; action: string; dismiss: string }>> = {};
+const canonicalPathname = canonicalURL.pathname;
+for (const code of SUPPORTED_LOCALES) {
+	if (code === locale) continue;
+	if (!isPathAvailableInLocale(canonicalPathname, code)) continue;
+	localeHintTargets[code] = {
+		href: switchLocalePath(canonicalPathname, code),
+		...LOCALE_HINT_COPY[code],
+	};
+}
 ---
 
 <!doctype html>
@@ -322,7 +341,84 @@ const menuCloseLabel = m.nav.closeMenu;
 	</head>
 	<body class="min-h-screen selection:bg-(--radar-500) selection:text-(--space-950)">
 		<slot />
-		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel }}>
+		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel, pageLocale: locale, localeHintTargets }}>
+			(() => {
+				try {
+					const ua = navigator.userAgent || '';
+					const dismissed = sessionStorage.getItem('detectradar:locale_hint_dismissed') === '1';
+					if (!dismissed && !navigator.webdriver && !/bot|crawl|spider|headless/i.test(ua)) {
+						const primary = String(navigator.language || '').toLowerCase();
+						const langs = Array.isArray(navigator.languages)
+							? navigator.languages.map((l) => String(l || '').toLowerCase())
+							: [primary];
+						const tz = (() => {
+							try {
+								return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+							} catch {
+								return '';
+							}
+						})();
+						const cnTz = new Set([
+							'Asia/Shanghai',
+							'Asia/Chongqing',
+							'Asia/Harbin',
+							'Asia/Urumqi',
+							'Asia/Hong_Kong',
+							'Asia/Taipei',
+							'Asia/Macau',
+						]);
+						let target = '';
+						if (pageLocale === 'zh-CN') {
+							if (primary.startsWith('ja')) target = 'ja';
+							else if (primary.startsWith('de')) target = 'de';
+							else if (primary.startsWith('en') && !langs.some((l) => l.startsWith('zh')) && !cnTz.has(tz)) target = 'en';
+						} else if (primary.startsWith('zh')) {
+							target = 'zh-CN';
+						} else if (pageLocale === 'en') {
+							if (primary.startsWith('ja')) target = 'ja';
+							else if (primary.startsWith('de')) target = 'de';
+						}
+						const info = target && localeHintTargets ? localeHintTargets[target] : null;
+						const hdr = document.querySelector('header');
+						if (info && hdr) {
+							const bar = document.createElement('div');
+							bar.setAttribute('role', 'region');
+							bar.setAttribute('data-nosnippet', '');
+							bar.className = 'relative z-40 border-b border-slate-800/70 bg-slate-900/80 backdrop-blur-sm';
+							const inner = document.createElement('div');
+							inner.className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-(--slate-300)';
+							const text = document.createElement('span');
+							text.textContent = info.prompt;
+							const link = document.createElement('a');
+							link.href = info.href;
+							link.className = 'font-medium text-(--radar-400) hover:text-emerald-300 underline decoration-emerald-400/35 underline-offset-4 transition-colors whitespace-nowrap';
+							link.textContent = info.action;
+							link.addEventListener('click', () => {
+								try {
+									window.umami?.track?.('locale-hint-switch', { from: pageLocale, to: target });
+								} catch {
+								}
+							});
+							const close = document.createElement('button');
+							close.type = 'button';
+							close.setAttribute('aria-label', info.dismiss);
+							close.className = 'text-(--slate-500) hover:text-(--slate-200) transition-colors cursor-pointer leading-none px-1';
+							close.textContent = '✕';
+							close.addEventListener('click', () => {
+								try {
+									sessionStorage.setItem('detectradar:locale_hint_dismissed', '1');
+								} catch {
+								}
+								bar.remove();
+							});
+							inner.append(text, link, close);
+							bar.append(inner);
+							hdr.insertAdjacentElement('afterend', bar);
+						}
+					}
+				} catch {
+				}
+			})();
 			(() => {
 				const btn = document.querySelector('[data-nav-toggle="static"]');
 				const nav = document.getElementById('site-nav');

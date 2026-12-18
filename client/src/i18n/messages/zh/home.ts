@@ -189,10 +189,10 @@ export const zhHome = {
           `${exit}，为跨区广播 IP 且存在${hint}${/[A-Za-z0-9]$/.test(hint) ? ' ' : ''}连接特征`,
         exitConnUnknown: (exit: string) => `${exit}，连接特征暂未测出`,
         exitPlain: (exit: string) => `${exit}，连接特征正常`,
-        exitUnknown: '出口类型暂未识别',
+        exitUnknown: '出口类型暂未识别（严格模式最高评 A，日常模式免评）',
         exitUnknownConnHint: (hint: string) =>
-          `出口类型暂未识别，存在${hint}${/[A-Za-z0-9]$/.test(hint) ? ' ' : ''}连接特征`,
-        exitUnknownBroadcast: '出口类型暂未识别，当前为跨区广播 IP',
+          `出口类型暂未识别（严格模式最高评 A），存在${hint}${/[A-Za-z0-9]$/.test(hint) ? ' ' : ''}连接特征`,
+        exitUnknownBroadcast: '出口类型暂未识别（严格模式最高评 A），当前为跨区广播 IP',
         exitDaily: (exit: string) => `${exit}`,
         exitDailyDatacenter: '数据中心出口（日常模式仅作提示）',
         exitDailyRelay: 'iCloud 专用代理出口（日常模式仅作提示）',
@@ -684,6 +684,11 @@ export const zhHome = {
         titleNative: '浏览器部分接口被修改',
         factNative: '检测到浏览器部分内置接口被改写，常见于隐私或反指纹插件',
       },
+    },
+    macosRepeatHint: {
+      lead: '常测当前线路？试试 macOS 菜单栏常驻监控',
+      action: '了解 DetectRadarBar',
+      dismiss: '不再提示',
     },
     feedback: {
       trigger: '结果有误？提交反馈',

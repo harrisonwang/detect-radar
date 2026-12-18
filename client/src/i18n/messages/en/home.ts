@@ -200,10 +200,10 @@ export const enHome = {
           `${exit}, broadcast IP with ${/suspected/i.test(hint) ? hint.toLowerCase() : `suspected ${hint.toLowerCase()}`} traits (advisory)`,
         exitConnUnknown: (exit: string) => `${exit}, connection traits unmeasured`,
         exitPlain: (exit: string) => `${exit}, connection traits normal`,
-        exitUnknown: 'Exit type unidentified',
+        exitUnknown: 'Exit type unidentified (caps Strict mode at Grade A; exempt in Daily mode)',
         exitUnknownConnHint: (hint: string) =>
-          `Exit type unidentified, ${/suspected/i.test(hint) ? hint.toLowerCase() : `suspected ${hint.toLowerCase()}`} traits (advisory)`,
-        exitUnknownBroadcast: 'Exit type unidentified; cross-region broadcast IP',
+          `Exit type unidentified (caps Strict mode at Grade A); ${/suspected/i.test(hint) ? hint.toLowerCase() : `suspected ${hint.toLowerCase()}`} traits (advisory)`,
+        exitUnknownBroadcast: 'Exit type unidentified (caps Strict mode at Grade A); cross-region broadcast IP',
         exitDaily: (exit: string) => `${exit}`,
         exitDailyDatacenter: 'Datacenter exit (advisory in Daily mode)',
         exitDailyRelay: 'iCloud Private Relay exit (advisory in Daily mode)',
@@ -700,6 +700,11 @@ export const enHome = {
         titleNative: 'Browser APIs modified',
         factNative: 'Some built-in browser APIs appear overridden, common with privacy or anti-fingerprinting extensions',
       },
+    },
+    macosRepeatHint: {
+      lead: 'Checking this exit often? Monitor it from your macOS menu bar',
+      action: 'Get DetectRadarBar',
+      dismiss: 'Dismiss',
     },
     feedback: {
       trigger: 'Something look wrong? Send feedback',

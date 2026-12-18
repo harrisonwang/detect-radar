@@ -13,7 +13,7 @@
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
 
-  import { getMessages, isChineseLocale, type Locale } from '../i18n';
+  import { getMessages, isChineseLocale, localePath, type Locale } from '../i18n';
   import { collectDNSLeak } from '../lib/collectors/leaks';
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
@@ -63,6 +63,8 @@
   let emptyIdentity = $derived(createEmptyIdentity(locale));
 
   const SCENARIO_KEY = 'detectradar:scenario';
+  const SCAN_COUNT_KEY = 'detectradar:home_scan_count';
+  const MACOS_HINT_DISMISSED_KEY = 'detectradar:macos_hint_dismissed';
 
   let report = $state<ReportModel | null>(null);
   let scenario = $state<ScanScenario>('strict');
@@ -70,6 +72,10 @@
   let scanError = $state<string | null>(null);
   let dnsPending = $state(true);
   let ipRevealed = $derived(ipPrivacy.revealed);
+  let isMacDesktop = $state(false);
+  let homeScanCount = $state(0);
+  let macosHintDismissed = $state(true);
+  let showMacosRepeatHint = $derived(isMacDesktop && !macosHintDismissed && homeScanCount >= 3);
   let scanStage = $state<ScanStage>('identity');
   let completedStages = $state<ScanStage[]>([]);
   let revealedKeys = $state<DimensionKey[]>([]);
@@ -401,6 +407,14 @@
     ipPrivacy.toggle();
   }
 
+  function dismissMacosHint() {
+    macosHintDismissed = true;
+    try {
+      window.localStorage.setItem(MACOS_HINT_DISMISSED_KEY, '1');
+    } catch {
+    }
+  }
+
   let distinctHistoryCount = $derived(new Set(effectiveHistory.map((s) => s.ip)).size);
 
   function recordScanSnapshot(snap: ScanSnapshot) {
@@ -440,6 +454,11 @@
       }
     }
     scanHistory = upsertScanSnapshot(scanHistory, snap, nextBaseline);
+    homeScanCount += 1;
+    try {
+      window.localStorage.setItem(SCAN_COUNT_KEY, String(homeScanCount));
+    } catch {
+    }
   }
 
   function handleRemoveHistory(id: string) {
@@ -503,6 +522,14 @@
       if (window.localStorage.getItem(SCENARIO_KEY) === 'daily') {
         scenario = 'daily';
       }
+      const ua = navigator.userAgent || '';
+      isMacDesktop =
+        /Macintosh|Mac OS X/i.test(ua) &&
+        !/iPhone|iPad|iPod/i.test(ua) &&
+        (navigator.maxTouchPoints ?? 0) <= 1;
+      const savedCount = Number.parseInt(window.localStorage.getItem(SCAN_COUNT_KEY) || '0', 10);
+      homeScanCount = Number.isFinite(savedCount) && savedCount > 0 ? savedCount : 0;
+      macosHintDismissed = window.localStorage.getItem(MACOS_HINT_DISMISSED_KEY) === '1';
     } catch {
     }
     if (isAutomatedCrawler()) {
@@ -747,6 +774,25 @@
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
           />
+          {#if showMacosRepeatHint}
+            <div class="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 rounded-lg border border-white/10 bg-slate-900/65 px-3.5 py-2 text-xs text-(--slate-300) max-w-full">
+              <span class="inline-flex items-center gap-1.5 min-w-0">
+                <Icon name="apple" class="text-[13px] text-(--slate-200) shrink-0" />
+                <span>{m.home.macosRepeatHint.lead}</span>
+              </span>
+              <a
+                href={localePath('/macos/', locale)}
+                onclick={() => trackEvent('macos-open', { from: 'repeat-hint', target: 'app', locale })}
+                class="font-medium text-(--radar-400) hover:text-emerald-300 underline decoration-emerald-400/35 underline-offset-4 transition-colors whitespace-nowrap"
+              >{m.home.macosRepeatHint.action}</a>
+              <button
+                type="button"
+                onclick={dismissMacosHint}
+                aria-label={m.home.macosRepeatHint.dismiss}
+                class="ml-0.5 text-(--slate-500) hover:text-(--slate-200) transition-colors cursor-pointer leading-none"
+              >✕</button>
+            </div>
+          {/if}
           <FeedbackCard {locale} scanId={report.meta.scanId} />
         </div>
       {/if}

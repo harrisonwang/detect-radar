@@ -335,7 +335,9 @@ func TestCompareHandler_PostDiagnosticsAndProbeScripts(t *testing.T) {
 	}
 	defer nfResp.Body.Close()
 	nfBytes, _ := io.ReadAll(nfResp.Body)
-	if nfResp.StatusCode != fiber.StatusNotFound || !strings.Contains(string(nfBytes), "Pairing code not found") {
+	if nfResp.StatusCode != fiber.StatusNotFound ||
+		!strings.Contains(string(nfBytes), "Pairing code not found") ||
+		!strings.Contains(string(nfBytes), "curl https://detectradar.com/api/v1/ip") {
 		t.Fatalf("lang=en-US not-found response = %d %q", nfResp.StatusCode, string(nfBytes))
 	}
 

@@ -27,7 +27,7 @@
   "err.lookup_failed": "Lookup failed. Please try again later.",
   "err.compare_failed": "Compare session failed. Please try again later.",
   "err.compare_not_found": "Pairing code not found or expired",
-  "err.compare_not_found_cli": "Pairing code not found or expired (valid for 5 minutes). Generate a new one in your browser.",
+  "err.compare_not_found_cli": "Pairing code not found or expired (valid for 5 minutes). Generate a new one in your browser, or check your terminal exit IP directly anytime with: curl https://detectradar.com/api/v1/ip",
   "err.compare_limit_detail": "Generate a new pairing code in your browser",
   "err.compare_limit_cli": "This pairing code reached its retry limit. Generate a new code in your browser.",
   "err.compare_diag_too_large": "Diagnostics payload too large",

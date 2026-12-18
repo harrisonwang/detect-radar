@@ -215,6 +215,7 @@ export const enHome = {
       specialistAction: 'Specialist test',
       fixGuideAction: 'Fix guide',
       learnMoreAction: 'Learn more',
+      webrtcIpv6LinkHint: 'Both WebRTC and IPv6 leaked—proxy or disable IPv6 first, then retest WebRTC (they often share the same dual-stack bypass).',
       showMoreFindings: (n: number) => `Show ${n} more`,
       showLessFindings: (n: number) => `Hide ${n} more`,
       idleDesc: 'Check your exit IP quality (residential vs. datacenter, blocklists, 30-day ASN human share), connection traits, timezone & language match, DNS / WebRTC / IPv6 leaks, and browser fingerprint.',
@@ -255,6 +256,8 @@ export const enHome = {
       daysAgo: (n: number) => `${n}d ago`,
       noChange: 'No change',
       exitSwitched: 'Exit changed',
+      persistedLeakAfterSwitch: (leaks: string) =>
+        `${leaks} persisted after switching exits—this is usually a local proxy or browser setting, not the exit node.`,
       remainingMore: (first: string, count: number) => `${first} +${count - 1}`,
       added: (items: string) => `+ ${items}`,
       gradeLabel: (g: string) => `Grade ${g}`,

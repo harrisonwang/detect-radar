@@ -187,6 +187,12 @@ func TestEvaluateDNSObservations(t *testing.T) {
 		{"global access ISP identified solely by ASN (DE Telekom)", usHosting, []Resolver{{IP: "198.51.100.9", Country: "DE", ASN: "3320"}}, 3, "suspected", "cross-region-isp"},
 		{"public DNS on carrier infrastructure", usHosting, []Resolver{{IP: "192.0.2.10", Country: "CN", ISP: "DNSPod", ASN: "AS4134"}}, 3, "clear", "public-or-hosting-only"},
 		{"mainland cloud is distinct from an access carrier", usHosting, []Resolver{{IP: "192.0.2.10", Country: "CN", ISP: "Tencent Cloud", NetworkType: "hosting"}}, 3, "clear", "public-or-hosting-only"},
+		{"carrier-branded cloud stays hosting even on carrier ASN", usHosting, []Resolver{{IP: "192.0.2.11", Country: "CN", ISP: "天翼云", ASN: "AS4134", NetworkType: "hosting"}}, 3, "clear", "public-or-hosting-only"},
+		{"CN Telecom IDC recursive IPv4 marked hosting still leaks on US exit", usResidential, []Resolver{{IP: "220.181.94.225", Country: "CN", ISP: "China Telecom", ASN: "AS23724", NetworkType: "hosting"}, cloudflare}, 3, "suspected", "cross-region-isp"},
+		{"CN Telecom IDC recursive IPv6 marked hosting still leaks on US exit", usResidential, []Resolver{{IP: "240e:83:205:2bc0:e4bd:5067:e4bd:5068", Country: "CN", ISP: "China Telecom", ASN: "AS23724", NetworkType: "hosting"}}, 3, "suspected", "cross-region-isp"},
+		{"CN Unicom IDC recursive resolver marked hosting still leaks on US exit", usHosting, []Resolver{{IP: "112.91.94.84", Country: "CN", ISP: "China Unicom", ASN: "AS134543", NetworkType: "hosting"}}, 3, "suspected", "cross-region-isp"},
+		{"access carrier ASN without ISP marked hosting still leaks on US exit", usHosting, []Resolver{{IP: "220.181.94.224", Country: "CN", ASN: "AS4134", NetworkType: "hosting"}}, 3, "suspected", "cross-region-isp"},
+		{"CN Telecom IDC resolver on CN direct exit remains clear", cnTelecomExit, []Resolver{{IP: "220.181.94.225", Country: "CN", ISP: "China Telecom", ASN: "AS23724", NetworkType: "hosting"}, cloudflare}, 3, "clear", "same-isp-exit"},
 		{"no samples", usHosting, nil, 0, "unobserved", "no-samples"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

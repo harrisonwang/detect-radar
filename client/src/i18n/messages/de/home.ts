@@ -215,6 +215,7 @@ export const deHome = {
       specialistAction: 'Detailtest',
       fixGuideAction: 'Anleitung (EN)',
       learnMoreAction: 'Erklärung (EN)',
+      webrtcIpv6LinkHint: 'WebRTC- und IPv6-Leak treten gleichzeitig auf—leiten oder deaktivieren Sie zuerst IPv6 im Proxy und testen Sie WebRTC danach erneut (oft dieselbe Ursache).',
       showMoreFindings: (n: number) => `${n} weitere anzeigen`,
       showLessFindings: (n: number) => `${n} ausblenden`,
       idleDesc: 'Prüft Exit-IP (Privat vs. Rechenzentrum, Sperrlisten, ASN-Menschanteil), Verbindungsmerkmale, Zeitzone & Sprache, DNS-/WebRTC-/IPv6-Leaks und Browser.',
@@ -255,6 +256,8 @@ export const deHome = {
       daysAgo: (n: number) => `vor ${n} T.`,
       noChange: 'Unverändert',
       exitSwitched: 'Exit gewechselt',
+      persistedLeakAfterSwitch: (leaks: string) =>
+        `${leaks} besteht auch nach dem Exit-Wechsel fort—meist liegt die Ursache in lokalen Proxy- oder Browsereinstellungen, nicht am Knoten.`,
       remainingMore: (first: string, count: number) => `${first} +${count - 1}`,
       added: (items: string) => `+ ${items}`,
       gradeLabel: (g: string) => `Stufe ${g}`,

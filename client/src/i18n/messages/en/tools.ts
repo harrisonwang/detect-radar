@@ -258,6 +258,7 @@ export const enTools = {
         'Same-ISP IPv4/IPv6, same /64 IPv6 prefix, and shared CGNAT exits are not leaks; to test IPv6 independently, use the ',
       ],
       ipv6ToolLink: 'IPv6 Leak Test',
+      ipv6LeakCrossHint: 'Leaked IP includes IPv6 — also check',
       fixGuideLink: 'WebRTC fix guide',
       fixGuideCta: 'How to fix WebRTC leaks',
     },

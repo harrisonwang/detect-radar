@@ -27,7 +27,7 @@
   "err.lookup_failed": "查询失败，请稍后重试",
   "err.compare_failed": "对比会话处理失败，请稍后重试",
   "err.compare_not_found": "配对码不存在或已过期",
-  "err.compare_not_found_cli": "配对码不存在或已过期（有效期 5 分钟），请在网页端重新生成。",
+  "err.compare_not_found_cli": "配对码不存在或已过期（有效期 5 分钟），请在网页端重新生成；如需直接查终端出口 IP，可随时运行：curl https://detectradar.com/api/v1/ip",
   "err.compare_limit_detail": "请在网页端重新生成配对码",
   "err.compare_limit_cli": "该配对码已达复测次数上限，请在网页端重新生成配对码。",
   "err.compare_diag_too_large": "诊断数据过大",

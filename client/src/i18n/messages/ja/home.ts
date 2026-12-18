@@ -207,6 +207,7 @@ export const jaHome = {
       specialistAction: '詳細テスト',
       fixGuideAction: '対処ガイド（英語）',
       learnMoreAction: '詳細（英語）',
+      webrtcIpv6LinkHint: 'WebRTC と IPv6 の両方でリークしています。先にプロキシ側で IPv6 を経由または無効化してから WebRTC を再テストすると同時に解消することがあります。',
       showMoreFindings: (n: number) => `残り ${n} 件を表示`,
       showLessFindings: (n: number) => `${n} 件を折りたたむ`,
       idleDesc: '出口 IP（住宅/DC判定・ブラックリスト・ASN人間比率）、接続特徴、タイムゾーン・言語一致、DNS/WebRTC/IPv6 リーク、ブラウザ指紋を一括確認します。',
@@ -247,6 +248,8 @@ export const jaHome = {
       daysAgo: (n: number) => `${n}日前`,
       noChange: '変化なし',
       exitSwitched: '出口変更',
+      persistedLeakAfterSwitch: (leaks: string) =>
+        `出口を変更しても ${leaks} が残っています。通常は端末のクライアントやブラウザ設定が原因で、ノード切替だけでは解消しません。`,
       remainingMore: (first: string, count: number) => `${first} ほか${count - 1}件`,
       added: (items: string) => `+ ${items}`,
       gradeLabel: (g: string) => `${g} ランク`,

@@ -239,6 +239,18 @@
   let hiddenFindingsCount = $derived(
     report ? Math.max(0, report.findings.length - DEFAULT_FINDINGS_COUNT) : 0,
   );
+  let hasWebRTCAndIPv6Leak = $derived(
+    Boolean(
+      report &&
+        report.findings.some((f) => f.id === 'webrtc-leak') &&
+        report.findings.some((f) => f.id === 'ipv6-leak'),
+    ),
+  );
+  let persistedLeakHint = $derived.by(() => {
+    if (!scanDiff?.ipChanged || scanDiff.persistedLeakFindings.length === 0) return '';
+    const labels = prioritizeFindings(scanDiff.persistedLeakFindings).map(shortFindingName);
+    return h.persistedLeakAfterSwitch(joinList(labels, locale));
+  });
 
   interface CleanCheckRow {
     icon: IconName;
@@ -465,6 +477,12 @@
                 {@render findingItem(f)}
               {/each}
             </ul>
+            {#if hasWebRTCAndIPv6Leak}
+              <p class="mt-3 flex items-start gap-2 text-xs text-(--slate-400) leading-relaxed">
+                <Icon name="circle-info" class="text-[12px] mt-0.5 shrink-0" style="color:var(--info)" />
+                <span>{d.webrtcIpv6LinkHint}</span>
+              </p>
+            {/if}
           </div>
 
           {#if hiddenFindingsCount > 0}
@@ -528,6 +546,13 @@
               <Icon name="clock-rotate-left" class="text-[10px]" />
               <span>{h.openBoard(historyCount)}</span>
             </button>
+          {/if}
+
+          {#if persistedLeakHint}
+            <p class="basis-full flex items-start gap-1.5 pt-1 text-xs text-(--slate-400) leading-relaxed">
+              <Icon name="circle-info" class="text-[11px] mt-0.5 shrink-0" style="color:var(--warn)" />
+              <span>{persistedLeakHint}</span>
+            </p>
           {/if}
         </div>
       {/if}

@@ -253,6 +253,7 @@ export const zhTools = {
         '同一运营商下的 IPv4 / IPv6 同时在线、同网段 IPv6 或共享出口不判泄露；如需单独排查 IPv6，请使用',
       ],
       ipv6ToolLink: 'IPv6 泄露检测',
+      ipv6LeakCrossHint: '检出的地址含 IPv6，建议同步排查',
       fixGuideLink: 'WebRTC 修复指南',
       fixGuideCta: '查看 WebRTC 泄露修复指南',
     },

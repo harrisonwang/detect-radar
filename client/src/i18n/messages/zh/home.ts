@@ -204,6 +204,7 @@ export const zhHome = {
       specialistAction: '专项复测',
       fixGuideAction: '修复指南',
       learnMoreAction: '查看说明',
+      webrtcIpv6LinkHint: '同时存在 WebRTC 与 IPv6 泄露时，可先在代理中接管或关闭 IPv6 再复测 WebRTC（常见同源双栈旁路）。',
       showMoreFindings: (n: number) => `展开其余 ${n} 项`,
       showLessFindings: (n: number) => `收起其余 ${n} 项`,
       idleDesc: '一键检测出口 IP 纯净度（住宅/数据中心、公开黑名单、网段真人占比）、连接特征、时区语言一致性，以及 DNS / WebRTC / IPv6 泄露与浏览器指纹。',
@@ -244,6 +245,8 @@ export const zhHome = {
       daysAgo: (n: number) => `${n} 天前`,
       noChange: '无变化',
       exitSwitched: '出口已换',
+      persistedLeakAfterSwitch: (leaks: string) =>
+        `更换出口后仍存在 ${leaks}，通常源于本地代理或浏览器设置，继续换节点难以消除`,
       remainingMore: (first: string, count: number) => `${first} 等 ${count} 项`,
       added: (items: string) => `新增 ${items}`,
       gradeLabel: (g: string) => `${g} 级`,

@@ -320,16 +320,30 @@
             <p class="diagnosis-note">{verdictNote}</p>
           {/if}
           {#if !busy && verdict?.state === 'leaked'}
-            <p class="mt-2.5">
+            {@const leakedHasIPv6 = verdict.suspectIPs.some((ip) => isIPv6Address(ip))}
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
               <a
                 href={localePath('/guides/fix-webrtc-leak/', locale)}
                 onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'verdict' })}
-                class="inline-flex items-center gap-1.5 text-xs font-medium text-(--radar-400) underline decoration-emerald-400/40 underline-offset-4 hover:text-emerald-300 transition-colors"
+                class="inline-flex items-center gap-1.5 font-medium text-(--radar-400) underline decoration-emerald-400/40 underline-offset-4 hover:text-emerald-300 transition-colors"
               >
                 <span>{m.webrtc.page.fixGuideCta}</span>
                 <Icon name="arrow-right" class="text-[10px]" />
               </a>
-            </p>
+              {#if leakedHasIPv6}
+                <span class="inline-flex flex-wrap items-center gap-1.5 text-(--slate-400)">
+                  <span>{m.webrtc.page.ipv6LeakCrossHint}</span>
+                  <a
+                    href={localePath('/ipv6-leak-test/', locale)}
+                    onclick={() => trackEvent('tool-open', { from: 'webrtc', to: 'ipv6', source: 'verdict' })}
+                    class="inline-flex items-center gap-0.5 font-medium text-(--radar-400) hover:text-emerald-300 transition-colors"
+                  >
+                    <span>{m.webrtc.page.ipv6ToolLink}</span>
+                    <Icon name="chevron-right" class="text-[10px]" />
+                  </a>
+                </span>
+              {/if}
+            </div>
           {/if}
         </header>
 

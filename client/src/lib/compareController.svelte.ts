@@ -46,6 +46,7 @@ export class CompareController {
   #expiresAtMs = 0;
   #pollTimer: number | null = null;
   #tickTimer: number | null = null;
+  #polling = false;
   #token = 0;
   #opts: CompareControllerOptions;
 
@@ -80,6 +81,7 @@ export class CompareController {
 
   reset(): void {
     this.#token++;
+    this.#polling = false;
     this.stopTimers();
     this.status = 'idle';
     this.session = null;
@@ -93,12 +95,13 @@ export class CompareController {
 
   destroy(): void {
     this.#token++;
+    this.#polling = false;
     this.stopTimers();
   }
 
   onVisibilityChange(): void {
-    if (!document.hidden && this.status === 'waiting' && this.session?.code) {
-      this.#schedulePoll(this.session.code, this.#token);
+    if (!document.hidden && this.status === 'waiting' && this.session?.code && !this.#polling) {
+      this.#schedulePoll(this.session.code, this.#token, 0);
     }
   }
 
@@ -120,10 +123,11 @@ export class CompareController {
     }, 1000);
   }
 
-  #schedulePoll(code: string, token: number): void {
+  #schedulePoll(code: string, token: number, delayMs = 2500): void {
     if (this.#pollTimer !== null) window.clearTimeout(this.#pollTimer);
     this.#pollTimer = window.setTimeout(async () => {
-      if (token !== this.#token || this.status !== 'waiting') return;
+      this.#pollTimer = null;
+      if (token !== this.#token || this.status !== 'waiting' || this.#polling) return;
       if (this.#expiresAtMs > 0 && Date.now() >= this.#expiresAtMs) {
         this.stopTimers();
         this.status = 'expired';
@@ -134,6 +138,7 @@ export class CompareController {
         this.#schedulePoll(code, token);
         return;
       }
+      this.#polling = true;
       try {
         const next = await api.getCompareSession(code, this.#opts.getLocale());
         if (token !== this.#token) return;
@@ -160,8 +165,12 @@ export class CompareController {
           return;
         }
         this.#schedulePoll(code, token);
+      } finally {
+        if (token === this.#token) {
+          this.#polling = false;
+        }
       }
-    }, 2500);
+    }, delayMs);
   }
 
   async start(scanId?: string): Promise<void> {

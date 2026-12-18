@@ -254,6 +254,7 @@ export const jaTools = {
         '同一 ISP の IPv4/IPv6 や /64、CGNAT はリーク扱いしません。IPv6 単体の検査は ',
       ],
       ipv6ToolLink: 'IPv6 リークテスト',
+      ipv6LeakCrossHint: 'リーク先に IPv6 を含むため併用確認：',
       fixGuideLink: 'WebRTC 対処ガイド',
       fixGuideCta: 'WebRTC リークの対処ガイドを見る（英語）',
     },

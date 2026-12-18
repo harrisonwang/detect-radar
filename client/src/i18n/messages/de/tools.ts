@@ -258,6 +258,7 @@ export const deTools = {
         'Gleicher ISP (IPv4/IPv6), gleiches /64-Präfix und CGNAT sind keine Leaks; für reines IPv6 nutze den ',
       ],
       ipv6ToolLink: 'IPv6-Leak-Test',
+      ipv6LeakCrossHint: 'Leck enthält IPv6 — zusätzlich prüfen:',
       fixGuideLink: 'WebRTC-Anleitung',
       fixGuideCta: 'Anleitung: WebRTC-Leck beheben (EN)',
     },

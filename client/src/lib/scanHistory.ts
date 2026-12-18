@@ -43,6 +43,7 @@ export interface ScanDiff {
   gradeWorsened: boolean;
   resolvedFindings: string[];
   newFindings: string[];
+  persistedLeakFindings: string[];
   hasMeaningfulChange: boolean;
 }
 
@@ -348,6 +349,9 @@ export function computeScanDiff(
   const prevSet = new Set(prevFindings);
   const resolvedFindings = prevFindings.filter((id) => !curSet.has(id));
   const newFindings = curFindings.filter((id) => !prevSet.has(id));
+  const persistedLeakFindings = curFindings.filter(
+    (id) => (id === 'dns-leak' || id === 'webrtc-leak' || id === 'ipv6-leak') && prevSet.has(id),
+  );
   const ipChanged = current.ip !== prev.ip;
   const curGrade = snapshotGrade(current, mode);
   const prevGrade = snapshotGrade(prev, mode);
@@ -366,6 +370,7 @@ export function computeScanDiff(
     gradeWorsened,
     resolvedFindings,
     newFindings,
+    persistedLeakFindings,
     hasMeaningfulChange:
       ipChanged || resolvedFindings.length > 0 || newFindings.length > 0 || gradeChanged,
   };

@@ -27,7 +27,7 @@
   "err.lookup_failed": "Abfrage fehlgeschlagen. Bitte später erneut versuchen.",
   "err.compare_failed": "Vergleichssitzung fehlgeschlagen. Bitte später erneut versuchen.",
   "err.compare_not_found": "Kopplungscode nicht gefunden oder abgelaufen",
-  "err.compare_not_found_cli": "Kopplungscode nicht gefunden oder abgelaufen (5 Minuten gültig). Bitte im Browser einen neuen Code erzeugen.",
+  "err.compare_not_found_cli": "Kopplungscode nicht gefunden oder abgelaufen (5 Minuten gültig). Erzeugen Sie im Browser einen neuen Code oder prüfen Sie Ihre Terminal-Exit-IP direkt mit: curl https://detectradar.com/api/v1/ip",
   "err.compare_limit_detail": "Bitte im Browser einen neuen Kopplungscode erzeugen",
   "err.compare_limit_cli": "Dieser Kopplungscode hat das Versuchslimit erreicht. Bitte im Browser einen neuen Code erzeugen.",
   "err.compare_diag_too_large": "Diagnosedaten zu groß",

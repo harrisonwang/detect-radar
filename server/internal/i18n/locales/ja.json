@@ -27,7 +27,7 @@
   "err.lookup_failed": "照会に失敗しました。しばらくしてから再試行してください。",
   "err.compare_failed": "比較セッションの作成に失敗しました。しばらくしてから再試行してください。",
   "err.compare_not_found": "ペアリングコードが見つからないか期限切れです",
-  "err.compare_not_found_cli": "ペアリングコードが見つからないか期限切れです（有効期限 5 分）。ブラウザで新しく発行してください。",
+  "err.compare_not_found_cli": "ペアリングコードが見つからないか期限切れです（有効期限 5 分）。ブラウザで新しく発行するか、端末の出口 IP のみ確認する場合は curl https://detectradar.com/api/v1/ip を直接実行してください。",
   "err.compare_limit_detail": "ブラウザで新しいペアリングコードを発行してください",
   "err.compare_limit_cli": "このペアリングコードは再試行上限に達しました。ブラウザで新しいコードを発行してください。",
   "err.compare_diag_too_large": "診断データが大きすぎます",

@@ -236,11 +236,18 @@ export function buildFindings(
     const fpWhich = [fp.canvas.is_hooked && 'Canvas', fp.audio.is_hooked && 'Audio']
       .filter(Boolean)
       .join(' / ');
+    const hookedMethods = Array.from(
+      new Set(
+        (a.automation.hooked_methods ?? [])
+          .map((item) => item.trim())
+          .filter((item) => item && item !== 'anonymous'),
+      ),
+    ).join(', ');
     push({
       id: 'fp-hooked',
       severity: 'caution',
       title: fpWhich ? f.fpHooked.title(fpWhich) : f.fpHooked.titleNative,
-      fact: fpWhich ? f.fpHooked.fact(fpWhich) : f.fpHooked.factNative,
+      fact: fpWhich ? f.fpHooked.fact(fpWhich) : f.fpHooked.factNative(hookedMethods || undefined),
     });
   }
 

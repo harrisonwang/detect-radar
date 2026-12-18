@@ -796,3 +796,33 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 		t.Fatalf("strict grade with conn hint = %q, want %q", g, GradeS)
 	}
 }
+
+func TestDeriveRTT_AnycastExemptFromGeoViolation(t *testing.T) {
+	serverCoords := rttServerCoords{Lat: 22.3193, Lon: 114.1694} // HK
+	for _, tc := range []struct {
+		name  string
+		intel *model.IPIntel
+	}{
+		{
+			name: "warp_anycast",
+			intel: &model.IPIntel{
+				Country: "FR", Latitude: 48.8566, Longitude: 2.3522,
+				IsHosting: true, IsWARP: true,
+			},
+		},
+		{
+			name: "cdn_anycast",
+			intel: &model.IPIntel{
+				Country: "DE", Latitude: 50.1109, Longitude: 8.6821,
+				IsHosting: true, IsCDN: true,
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := deriveRTT(nil, "54000", "", tc.intel, serverCoords)
+			if out.GeoViolation != nil || out.GeoDistanceKM != nil || out.GeoMinMS != nil {
+				t.Fatalf("Anycast exit must skip geo violation check, got %+v", out)
+			}
+		})
+	}
+}

@@ -113,7 +113,7 @@ func deriveRTTWithMeta(client *model.RTTData, tcpRTT, tcpRTTVar string, serverTC
 		}
 	}
 
-	if haveServer && (coords.Lat != 0 || coords.Lon != 0) {
+	if haveServer && (coords.Lat != 0 || coords.Lon != 0) && intel != nil && !intel.IsWARP && !intel.IsCDN {
 		var lat, lon, slackKM float64
 		var geoSource string
 		haveGeo := false

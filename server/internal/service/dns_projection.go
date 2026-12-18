@@ -391,7 +391,7 @@ func (s *DNSService) getGeoInfoWithContext(ctx context.Context, ip string) (geoI
 	geo := geoInfo{Country: "Unknown", ISP: "Unknown", CatalogVer: catVer, CachedAt: time.Now()}
 	lookupOK := s.ipIntel == nil
 	if s.ipIntel != nil {
-		intel, err := s.ipIntel.Lookup(ctx, ip, LookupOptions{LocalOnly: true, RadarMode: RadarSkip})
+		intel, err := s.ipIntel.Lookup(ctx, ip, LookupOptions{LocalOnly: true, SkipNetworkDNS: true, RadarMode: RadarSkip})
 		if err == nil && intel != nil {
 			lookupOK = true
 			if bucket := geoBucket(intel); bucket != "" {

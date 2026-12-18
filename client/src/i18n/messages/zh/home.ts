@@ -682,7 +682,10 @@ export const zhHome = {
         title: (which: string) => `${which} 指纹被修改`,
         fact: (which: string) => `检测到 ${which} 指纹接口被改写，常见于隐私或反指纹插件`,
         titleNative: '浏览器部分接口被修改',
-        factNative: '检测到浏览器部分内置接口被改写，常见于隐私或反指纹插件',
+        factNative: (methods?: string) =>
+          methods
+            ? `检测到浏览器内置接口被改写（${methods}），常见于隐私或反指纹插件`
+            : '检测到浏览器部分内置接口被改写，常见于隐私或反指纹插件',
       },
     },
     macosRepeatHint: {

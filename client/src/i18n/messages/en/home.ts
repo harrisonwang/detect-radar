@@ -698,7 +698,10 @@ export const enHome = {
         title: (which: string) => `${which} fingerprint modified`,
         fact: (which: string) => `${which} fingerprint API appears overridden, common with privacy or anti-fingerprinting extensions`,
         titleNative: 'Browser APIs modified',
-        factNative: 'Some built-in browser APIs appear overridden, common with privacy or anti-fingerprinting extensions',
+        factNative: (methods?: string) =>
+          methods
+            ? `Built-in browser APIs appear overridden (${methods}), common with privacy or anti-fingerprinting extensions`
+            : 'Some built-in browser APIs appear overridden, common with privacy or anti-fingerprinting extensions',
       },
     },
     macosRepeatHint: {

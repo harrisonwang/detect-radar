@@ -35,6 +35,26 @@ func detectGreaterChinaGeo(cn *adapter.CNGeoResult) (code, zhCountry, enCountry,
 	}
 }
 
+func isValidGreaterChinaTimezone(code, tz string) bool {
+	tz = strings.TrimSpace(tz)
+	if tz == "" {
+		return false
+	}
+	if tz == "+08:00" || tz == "+0800" {
+		return true
+	}
+	switch code {
+	case "HK":
+		return tz == "Asia/Hong_Kong"
+	case "MO":
+		return tz == "Asia/Macau" || tz == "Asia/Macao"
+	case "TW":
+		return tz == "Asia/Taipei"
+	default:
+		return tz == "Asia/Shanghai" || tz == "Asia/Chongqing" || tz == "Asia/Harbin" || tz == "Asia/Urumqi"
+	}
+}
+
 func applyCNGeo(intel *model.IPIntel, cn *adapter.CNGeoResult) {
 	prevEN := intel.GeoEN
 	code, zhCountry, enCountry, defaultTZ := detectGreaterChinaGeo(cn)
@@ -69,7 +89,7 @@ func applyCNGeo(intel *model.IPIntel, cn *adapter.CNGeoResult) {
 	}
 	intel.GeoZH = zhGeo
 	intel.GeoEN = enGeo
-	if intel.Timezone == "" {
+	if !isValidGreaterChinaTimezone(code, intel.Timezone) {
 		intel.Timezone = defaultTZ
 	}
 	intel.Postal = ""
@@ -287,7 +307,7 @@ func applyCNCalibration(intel *model.IPIntel, cal *adapter.CNGeoCalibration, l1R
 		}
 	}
 
-	if intel.Timezone == "" {
+	if !isValidGreaterChinaTimezone("CN", intel.Timezone) {
 		intel.Timezone = "Asia/Shanghai"
 	}
 	if intel.Confidence < 95 {

@@ -82,4 +82,8 @@ func TestCheckLanguage(t *testing.T) {
 	if got := s.checkLanguage("zh-CN", nil, "TR"); got.Passed {
 		t.Error("zh-CN should not match TR")
 	}
+	// 澳门与香港一致，允许英文浏览器语言
+	if got := s.checkLanguage("en-GB", nil, "MO"); !got.Passed {
+		t.Error("en-GB should match MO")
+	}
 }

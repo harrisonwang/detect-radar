@@ -686,7 +686,10 @@ export const jaHome = {
         title: (which: string) => `${which} 指紋が改変されています`,
         fact: (which: string) => `${which} 指紋 API の上書きを検出しました（プライバシー保護拡張などで発生）`,
         titleNative: 'ブラウザ API の一部が改変されています',
-        factNative: 'ブラウザ標準 API の一部が上書きされています（プライバシー保護拡張などで発生）',
+        factNative: (methods?: string) =>
+          methods
+            ? `ブラウザ標準 API の上書きを検出しました（${methods}、プライバシー保護拡張などで発生）`
+            : 'ブラウザ標準 API の一部が上書きされています（プライバシー保護拡張などで発生）',
       },
     },
     macosRepeatHint: {

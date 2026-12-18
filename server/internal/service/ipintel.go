@@ -125,11 +125,12 @@ const (
 )
 
 type LookupOptions struct {
-	DeepScan     bool
-	LocalOnly    bool
-	PreferSource string
-	RadarMode    RadarMode
-	RadarWait    time.Duration
+	DeepScan       bool
+	LocalOnly      bool
+	SkipNetworkDNS bool
+	PreferSource   string
+	RadarMode      RadarMode
+	RadarWait      time.Duration
 }
 
 func (s *IPIntelService) lookupRadar(ctx context.Context, asn string, opts LookupOptions) *float64 {
@@ -245,6 +246,8 @@ func (s *IPIntelService) lookupCoalesced(ctx context.Context, ip string, opts Lo
 	key := "basic:" + mode + ":" + ip
 	if opts.DeepScan {
 		key = "deep:" + mode + ":" + ip
+	} else if opts.LocalOnly && opts.SkipNetworkDNS {
+		key = "localfast:" + mode + ":" + ip
 	} else if opts.LocalOnly {
 		key = "local:" + mode + ":" + ip
 	}
@@ -307,7 +310,15 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	var asnStale bool
 	var cloudProvider string
 	if s.hostingDetector != nil {
-		result, err := s.hostingDetector.Detect(ip)
+		var (
+			result *HostingResult
+			err    error
+		)
+		if opts.SkipNetworkDNS {
+			result, err = s.hostingDetector.DetectLocal(ip)
+		} else {
+			result, err = s.hostingDetector.Detect(ip)
+		}
 		if err == nil {
 			localASN := intel.ASN
 			cloudProvider = result.CloudProvider
@@ -396,16 +407,29 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		}
 		if secondIntel != nil {
 			remoteSucceeded = true
-			if secondIntel.IsHosting {
+			if intel.ASNType == "" && secondIntel.ASNType != "" {
+				intel.ASNType = secondIntel.ASNType
+			}
+			if intel.CompanyType == "" && secondIntel.CompanyType != "" {
+				intel.CompanyType = secondIntel.CompanyType
+			}
+			if intel.ISPClass == "" && secondIntel.ISPClass != "" {
+				intel.ISPClass = secondIntel.ISPClass
+			}
+			secondUsage := secondIntel.InferUsageType()
+			if secondIntel.IsHosting || secondUsage == "hosting" {
 				intel.IsHosting = true
 				intel.UsageType = "hosting"
 				intel.UsageTypeRaw = "hosting"
 				intel.DetectMethod = intel.DetectMethod + "+confirmed"
 				log.Printf("[IPIntel] Unknown confirmed as hosting by %s for %s", secondIntel.Source, ip)
-			} else if secondIntel.UsageTypeRaw != "" || secondIntel.UsageType == "isp" {
+			} else if secondUsage == "isp" {
 				intel.UsageType = "isp"
 				if secondIntel.UsageTypeRaw != "" {
 					intel.UsageTypeRaw = secondIntel.UsageTypeRaw
+				}
+				if secondIntel.IsMobile {
+					intel.IsMobile = true
 				}
 				intel.DetectMethod = intel.DetectMethod + "+confirmed"
 				log.Printf("[IPIntel] Unknown confirmed as isp by %s for %s", secondIntel.Source, ip)
@@ -446,7 +470,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 
 	PopulateExitTraits(intel)
 
-	if s.cache != nil {
+	if s.cache != nil && !opts.SkipNetworkDNS {
 		writeDeep := shouldDeepScan && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
 		s.setCache(ctx, ip, intel, writeDeep)
 	}
@@ -637,6 +661,9 @@ func (s *IPIntelService) lookupRemoteExcluding(ctx context.Context, ip, excludeS
 }
 
 func (s *IPIntelService) getCache(ctx context.Context, ip string, opts LookupOptions) (*model.IPIntel, bool) {
+	if ctx != nil && ctx.Err() != nil {
+		return nil, false
+	}
 	if opts.DeepScan {
 		intel, err := s.cache.GetDeep(ctx, ip)
 		if err != nil {

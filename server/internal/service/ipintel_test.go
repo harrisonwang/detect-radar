@@ -623,3 +623,111 @@ func TestLookup_CacheHitPopulatesExitTraits(t *testing.T) {
 		t.Fatalf("expected upgraded IsCDN to be persisted back to cache, got %+v", cached)
 	}
 }
+
+func TestLookup_SecondL3ConfirmationHonorsHostingAndPreservesISPClass(t *testing.T) {
+	t.Run("usage_type_raw_hosting_without_is_hosting_stays_hosting", func(t *testing.T) {
+		const ip = "203.0.113.42"
+		local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+			IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK", Source: "local", Tier: "L1",
+		}}
+		remote1 := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+			IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK", Source: "ip2location", Tier: "L3",
+		}}
+		remote2 := &fakeAdapter{name: "ipapi.is", tier: "L3", intel: model.IPIntel{
+			IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK",
+			IsHosting: false, UsageType: model.UsageTypeHosting, UsageTypeRaw: "hosting",
+			ASNType: "hosting", CompanyType: "hosting", Source: "ipapi.is", Tier: "L3",
+		}}
+		reg := adapter.NewRegistry()
+		reg.SetLocal(local)
+		reg.AddRemote(remote1)
+		reg.AddRemote(remote2)
+
+		det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 134972, ASOrg: "iKuuu Network Ltd"}, nil, nil)
+		svc := NewIPIntelService(reg, nil, det, nil, nil)
+
+		res, err := svc.Lookup(context.Background(), ip, LookupOptions{DeepScan: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !res.IsHosting || res.UsageType != model.UsageTypeHosting || res.UsageTypeRaw != "hosting" {
+			t.Fatalf("expected hosting from secondary L3, got IsHosting=%v UsageType=%q UsageTypeRaw=%q", res.IsHosting, res.UsageType, res.UsageTypeRaw)
+		}
+		if res.ASNType != "hosting" || res.CompanyType != "hosting" || res.ISPClass != "" {
+			t.Fatalf("unexpected entity traits on hosting secondary L3: asn=%q company=%q isp_class=%q", res.ASNType, res.CompanyType, res.ISPClass)
+		}
+	})
+
+	t.Run("isp_confirmation_preserves_asn_company_types_for_dual_isp", func(t *testing.T) {
+		const ip = "203.0.113.43"
+		local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+			IP: ip, ASN: "AS7018", Org: "AT&T", Country: "US", Source: "local", Tier: "L1",
+		}}
+		remote1 := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+			IP: ip, ASN: "AS7018", Org: "AT&T", Country: "US", Source: "ip2location", Tier: "L3",
+		}}
+		remote2 := &fakeAdapter{name: "ipapi.is", tier: "L3", intel: model.IPIntel{
+			IP: ip, ASN: "AS7018", Org: "AT&T", Country: "US",
+			UsageType: model.UsageTypeISP, UsageTypeRaw: "isp",
+			ASNType: "isp", CompanyType: "isp", Source: "ipapi.is", Tier: "L3",
+		}}
+		reg := adapter.NewRegistry()
+		reg.SetLocal(local)
+		reg.AddRemote(remote1)
+		reg.AddRemote(remote2)
+
+		det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 7018, ASOrg: "AT&T"}, nil, nil)
+		svc := NewIPIntelService(reg, nil, det, nil, nil)
+
+		res, err := svc.Lookup(context.Background(), ip, LookupOptions{DeepScan: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.IsHosting || res.UsageType != model.UsageTypeISP || res.ISPClass != ISPClassDual {
+			t.Fatalf("expected dual_isp from secondary L3, got IsHosting=%v UsageType=%q ASNType=%q CompanyType=%q ISPClass=%q",
+				res.IsHosting, res.UsageType, res.ASNType, res.CompanyType, res.ISPClass)
+		}
+	})
+}
+
+func TestLookup_SkipNetworkDNSSkipsCymruRDNSAndCacheWrite(t *testing.T) {
+	const ip = "198.51.100.77"
+	local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+		IP: ip, ASN: "AS64512", Org: "Test Local ISP", Country: "TW", Source: "local", Tier: "L1",
+	}}
+	reg := adapter.NewRegistry()
+	reg.SetLocal(local)
+
+	cymruCalls := 0
+	rdnsCalls := 0
+	det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 64512, ASOrg: "Test Local ISP"}, nil, nil)
+	det.lookupCymru = func(string) ([]CymruASNInfo, error) {
+		cymruCalls++
+		return nil, nil
+	}
+	det.lookupRDNS = func(string) (string, bool) {
+		rdnsCalls++
+		return "dyn.example.net", true
+	}
+	fakeCache := newFakeIntelCache()
+	svc := NewIPIntelService(reg, nil, det, nil, nil)
+	svc.cache = fakeCache
+
+	res, err := svc.Lookup(context.Background(), ip, LookupOptions{
+		LocalOnly:      true,
+		SkipNetworkDNS: true,
+		RadarMode:      RadarSkip,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Country != "TW" || res.ASN != "AS64512" {
+		t.Fatalf("unexpected localfast lookup result: %+v", res)
+	}
+	if cymruCalls != 0 || rdnsCalls != 0 {
+		t.Fatalf("SkipNetworkDNS must not invoke network DNS: cymru=%d rdns=%d", cymruCalls, rdnsCalls)
+	}
+	if cached, _ := fakeCache.GetBasic(context.Background(), ip); cached != nil {
+		t.Fatalf("SkipNetworkDNS lookup must not pollute BasicCache, got %+v", cached)
+	}
+}

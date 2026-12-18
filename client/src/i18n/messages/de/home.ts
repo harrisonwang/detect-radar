@@ -698,7 +698,10 @@ export const deHome = {
         title: (which: string) => `${which}-Fingerprint modifiziert`,
         fact: (which: string) => `Die ${which}-Fingerprint-API wirkt überschrieben, häufig durch Datenschutz- oder Anti-Fingerprinting-Erweiterungen`,
         titleNative: 'Browser-APIs modifiziert',
-        factNative: 'Einige integrierte Browser-APIs wirken überschrieben, häufig durch Datenschutz- oder Anti-Fingerprinting-Erweiterungen',
+        factNative: (methods?: string) =>
+          methods
+            ? `Integrierte Browser-APIs wirken überschrieben (${methods}), häufig durch Datenschutz- oder Anti-Fingerprinting-Erweiterungen`
+            : 'Einige integrierte Browser-APIs wirken überschrieben, häufig durch Datenschutz- oder Anti-Fingerprinting-Erweiterungen',
       },
     },
     macosRepeatHint: {

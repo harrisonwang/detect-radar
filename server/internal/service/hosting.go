@@ -224,6 +224,14 @@ func (d *HostingDetector) Close() error {
 }
 
 func (d *HostingDetector) Detect(ipStr string) (*HostingResult, error) {
+	return d.detect(ipStr, true)
+}
+
+func (d *HostingDetector) DetectLocal(ipStr string) (*HostingResult, error) {
+	return d.detect(ipStr, false)
+}
+
+func (d *HostingDetector) detect(ipStr string, allowNetwork bool) (*HostingResult, error) {
 	ip := net.ParseIP(ipStr)
 	if ip == nil {
 		return nil, fmt.Errorf("无效的 IP 地址: %s", ipStr)
@@ -268,8 +276,14 @@ func (d *HostingDetector) Detect(ipStr string) (*HostingResult, error) {
 	}
 	result.Org = record.ASOrg
 
-	cymruASNs, cymruErr := d.cachedLookupCymru(ipStr)
-	if cymruErr == nil && len(cymruASNs) > 0 {
+	var (
+		cymruASNs []CymruASNInfo
+		cymruErr  error
+	)
+	if allowNetwork {
+		cymruASNs, cymruErr = d.cachedLookupCymru(ipStr)
+	}
+	if allowNetwork && cymruErr == nil && len(cymruASNs) > 0 {
 		result.ASNStale = !containsASN(cymruASNs, record.ASNumber)
 
 		if cymruASNs[0].ASN != record.ASNumber {
@@ -336,20 +350,22 @@ func (d *HostingDetector) Detect(ipStr string) (*HostingResult, error) {
 		}
 	}
 
-	rdns, isResidential := d.cachedLookupRDNS(ipStr)
-	result.RDNS = rdns
+	if allowNetwork {
+		rdns, isResidential := d.cachedLookupRDNS(ipStr)
+		result.RDNS = rdns
 
-	if isResidential {
-		result.IsHosting = false
-		result.IsResidential = true
-		if d.catalog != nil && result.ASN > 0 {
-			if access, ok := d.catalog.LookupAccessASN(result.ASN); ok && access.NetworkKind == "mobile" {
-				result.IsMobile = true
+		if isResidential {
+			result.IsHosting = false
+			result.IsResidential = true
+			if d.catalog != nil && result.ASN > 0 {
+				if access, ok := d.catalog.LookupAccessASN(result.ASN); ok && access.NetworkKind == "mobile" {
+					result.IsMobile = true
+				}
 			}
+			result.Confidence = 90
+			result.Method = "rdns_residential"
+			return result, nil
 		}
-		result.Confidence = 90
-		result.Method = "rdns_residential"
-		return result, nil
 	}
 
 	if result.ASNStale {

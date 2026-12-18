@@ -104,7 +104,7 @@ func countryLanguages(country string) []string {
 		"GB": {"en-GB", "en", "cy"}, "DE": {"de"}, "FR": {"fr"}, "ES": {"es", "ca", "eu", "gl"},
 		"IT": {"it"}, "RU": {"ru"}, "KR": {"ko"}, "BR": {"pt-BR", "pt"},
 		"IN": {"en", "hi"}, "CA": {"en", "fr"}, "AU": {"en-AU", "en"},
-		"SG": {"en", "zh", "ms", "ta"}, "HK": {"zh-HK", "zh", "en"}, "MO": {"zh-MO", "zh", "pt"}, "TW": {"zh-TW", "zh"},
+		"SG": {"en", "zh", "ms", "ta"}, "HK": {"zh-HK", "zh", "en"}, "MO": {"zh-MO", "zh", "pt", "en"}, "TW": {"zh-TW", "zh"},
 		"NL": {"nl", "en"}, "VN": {"vi"}, "TH": {"th"}, "ID": {"id"},
 		"TR": {"tr"}, "PL": {"pl"}, "MX": {"es"}, "AR": {"es"}, "CL": {"es"},
 		"CO": {"es"}, "PE": {"es"}, "PT": {"pt"}, "GR": {"el"}, "CZ": {"cs"},

@@ -252,3 +252,35 @@ func TestApplyCNCalibration_BroadbandOverridesMobileAndHandlesIDCAndBusiness(t *
 		t.Fatalf("CN business IPv6 must classify as business/isp, got %+v", leasedLine)
 	}
 }
+
+func TestApplyCNGeo_ReplacesStaleOverseasTimezoneAndPreservesValidCNTimezone(t *testing.T) {
+	hk := &model.IPIntel{
+		IP:       "47.75.1.1",
+		Country:  "JP",
+		Timezone: "Asia/Tokyo",
+	}
+	applyCNGeo(hk, &adapter.CNGeoResult{Country: "中国", Province: "香港特别行政区"})
+	if hk.Country != "HK" || hk.Timezone != "Asia/Hong_Kong" {
+		t.Fatalf("HK stale Asia/Tokyo timezone must reset to Asia/Hong_Kong, got country=%q tz=%q", hk.Country, hk.Timezone)
+	}
+
+	tw := &model.IPIntel{
+		IP:       "61.220.1.1",
+		Country:  "US",
+		Timezone: "-06:00",
+	}
+	applyCNGeo(tw, &adapter.CNGeoResult{Country: "中国", Province: "台湾省", ISP: "中华电信"})
+	if tw.Country != "TW" || tw.Timezone != "Asia/Taipei" {
+		t.Fatalf("TW stale -06:00 timezone must reset to Asia/Taipei, got country=%q tz=%q", tw.Country, tw.Timezone)
+	}
+
+	cnUrumqi := &model.IPIntel{
+		IP:       "116.230.1.1",
+		Country:  "CN",
+		Timezone: "Asia/Urumqi",
+	}
+	applyCNGeo(cnUrumqi, &adapter.CNGeoResult{Country: "中国", Province: "新疆维吾尔自治区", ISP: "电信"})
+	if cnUrumqi.Timezone != "Asia/Urumqi" {
+		t.Fatalf("valid CN timezone Asia/Urumqi should be preserved, got %q", cnUrumqi.Timezone)
+	}
+}

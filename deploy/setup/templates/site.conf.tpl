@@ -68,6 +68,14 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
 ${ROBOTS_NOINDEX_HEADER}
 
+    location = /robots.txt {
+        default_type text/plain;
+        if ($host ~* "^(4|6)\.") {
+            return 200 "User-agent: *\nDisallow: /\n";
+        }
+        try_files /robots.txt =404;
+    }
+
     location = /health {
         proxy_pass http://detectradar_api/api/v1/health;
         add_header Strict-Transport-Security "max-age=63072000" always;

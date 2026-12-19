@@ -360,7 +360,7 @@ func AssessWebRTCWithLang(ctx context.Context, ipIntel *IPIntelService, exitIP s
 	switch {
 	case len(res.Verdict.SuspectIPs) > 0:
 		res.Verdict.State = "leaked"
-		if exitIntel != nil && !isHostingOrProxyIntel(exitIntel) && allSuspectsProxyOrHosting {
+		if isAccessIntel(exitIntel) && allSuspectsProxyOrHosting {
 			res.Verdict.Reason = "reverse-split"
 		} else {
 			res.Verdict.Reason = "public-leak"

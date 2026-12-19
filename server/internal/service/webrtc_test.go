@@ -92,6 +92,7 @@ func TestAssessWebRTC(t *testing.T) {
 		usHomeV4B  = "73.15.20.99"
 		usTmoV4A   = "172.58.10.1"
 		usTmoV4B   = "172.58.10.88"
+		hkUnkV4    = "103.151.172.93"
 	)
 
 	fakeCache := newFakeIntelCache()
@@ -127,6 +128,10 @@ func TestAssessWebRTC(t *testing.T) {
 	seed(usVPNv4Alt, &model.IPIntel{
 		IP: usVPNv4Alt, Country: "US", ASN: "AS9009", Org: "M247 Europe SRL",
 		IsHosting: true, IsVPN: true, UsageType: "hosting",
+	})
+	seed(hkUnkV4, &model.IPIntel{
+		IP: hkUnkV4, Country: "HK", ASN: "AS134972", Org: "iKuuu Network Ltd",
+		UsageType: "unknown",
 	})
 	seed(usVPNv6, &model.IPIntel{
 		IP: usVPNv6, Country: "US", ASN: "AS9009", Org: "M247 Europe SRL",
@@ -283,6 +288,14 @@ func TestAssessWebRTC(t *testing.T) {
 			wantState:   "leaked",
 			wantReason:  "public-leak",
 			wantSuspect: 2,
+		},
+		{
+			name:        "unknown_airport_exit_with_overseas_hosting_webrtc_stays_public_leak_not_reverse_split",
+			exitIP:      hkUnkV4,
+			publicIPs:   []string{usVPNv4},
+			wantState:   "leaked",
+			wantReason:  "public-leak",
+			wantSuspect: 1,
 		},
 	}
 

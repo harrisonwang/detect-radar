@@ -94,6 +94,7 @@ const related = data.relatedSlugs
           data-umami-event="guide-tool-cta"
           data-umami-event-guide={data.guideSlug}
           data-umami-event-locale={data.locale}
+          data-umami-event-source="card"
           class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
         >
           <span>{data.toolLabel}</span>
@@ -123,6 +124,31 @@ const related = data.relatedSlugs
         </section>
       )}
     </main>
+
+    <script is:inline define:vars={{ guideSlug: data.guideSlug, guideLocale: data.locale }}>
+      (() => {
+        const article = document.querySelector('article.guide-prose');
+        if (!article) return;
+        const toolPathRe = /^(?:\/(?:en|de|ja))?\/(?:(?:dns|webrtc|ipv6)-leak-test\/|split-routing-test\/)?$/;
+        article.addEventListener('click', (ev) => {
+          const target = ev.target;
+          const anchor = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
+          if (!anchor) return;
+          try {
+            const url = new URL(anchor.getAttribute('href') || '', window.location.origin);
+            if (url.origin !== window.location.origin) return;
+            if (!toolPathRe.test(url.pathname)) return;
+            window.umami?.track?.('guide-tool-cta', {
+              guide: guideSlug,
+              locale: guideLocale,
+              source: 'inline',
+              to: url.pathname,
+            });
+          } catch {
+          }
+        });
+      })();
+    </script>
 
     <SiteFooter locale={data.locale} />
   </div>

@@ -487,7 +487,7 @@
           {/if}
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="{compare.status === 'idle' ? 'hidden sm:flex' : 'flex'} flex-wrap items-center gap-2 shrink-0">
           <TerminalCompareAnchor
             {locale}
             status={compare.status === 'completed' && !completedTerminal ? 'idle' : compare.status}

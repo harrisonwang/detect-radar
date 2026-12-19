@@ -447,7 +447,7 @@
       <p class="text-sm font-semibold text-white tracking-wide">{idCopy.title}</p>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0" data-nosnippet>
+    <div class="{compareStatus === 'idle' ? 'hidden sm:flex' : 'flex'} items-center gap-2 shrink-0" data-nosnippet>
       {#if showCompareTrigger}
         <TerminalCompareAnchor
           {locale}

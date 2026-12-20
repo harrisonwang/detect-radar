@@ -130,6 +130,7 @@ export const deHome = {
         limitedExit: 'Unvollständig · Exit-IP nicht abrufbar',
         scanning: 'Prüft 4 Quadranten…',
         idle: 'Prüfung starten',
+        dnsPending: 'prüft DNS',
         parts: {
           incompletePrefix: 'Unvollständig · ',
           incompleteSuffix: ' fehlen',
@@ -139,6 +140,13 @@ export const deHome = {
           hintUnit: (h: number) => (h === 1 ? ' Hinweis' : ' Hinweise'),
           unmeasuredPart: (u: number) => ` · ${u} nicht messbar`,
         },
+      },
+      tip: {
+        hint: 'Hinweis, beeinflusst die Note nicht',
+        unknown: 'Diesmal nicht messbar, noch keine Bewertung möglich',
+        anomaly: 'Auffälligkeit, Details im Bericht',
+        locate: 'Im Bericht ansehen',
+        locateSection: (label: string) => `${label} im Bericht ansehen`,
       },
       shareCount: {
         anomalies: (n: number) => (n === 1 ? '1 Auffälligkeit' : `${n} Auffälligkeiten`),

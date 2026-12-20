@@ -231,16 +231,20 @@ export function buildReport(
   const findings = buildFindings(a, identity, resp.server_data.ip_intel, scenario, locale);
   const otherFindings = buildFindings(a, identity, resp.server_data.ip_intel, otherScenario, locale);
   const nonInfoIds = (list: Finding[]) => list.filter((f) => f.severity !== 'info').map((f) => f.id);
+  const stripBlips = (list: typeof projection.summary.grade.blips) =>
+    list.map(({ id, quadrant, ring }) => ({ id, quadrant, ring }));
   const modes = {
     [scenario]: {
       grade: projection.summary.grade.grade,
       verdictState: projection.summary.verdictState,
       findingIds: nonInfoIds(findings),
+      blips: stripBlips(projection.summary.grade.blips),
     },
     [otherScenario]: {
       grade: otherProjection.summary.grade.grade,
       verdictState: otherProjection.summary.verdictState,
       findingIds: nonInfoIds(otherFindings),
+      blips: stripBlips(otherProjection.summary.grade.blips),
     },
   } as ReportModel['modes'];
   const verdict = {

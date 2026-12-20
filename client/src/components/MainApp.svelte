@@ -22,6 +22,13 @@
   import { createCompareController } from '../lib/compareController.svelte';
   import { buildReport, type ReportModel } from '../lib/report';
   import {
+    BLIP_FINDINGS,
+    QUADRANT_SECTION_ID,
+    blipIdsForFinding,
+    scrollToAndFlash,
+  } from '../lib/radarLinks';
+  import type { RadarQuadrantId } from '../lib/radarSolver';
+  import {
     ALL_DIMENSIONS,
     buildScanRequest,
     collectScanSignals,
@@ -41,6 +48,8 @@
     loadScanHistory,
     removeScanSnapshot,
     saveBaselineId,
+    snapshotBlips,
+    snapshotGrade,
     updateScanLabel,
     upsertScanSnapshot,
     type ScanSnapshot,
@@ -108,9 +117,13 @@
   type DevDemoModule = typeof import('../lib/devDemo');
   let devDemoMod = $state.raw<DevDemoModule | null>(null);
   let devDemoId = $state<string | null>(null);
+  let prevDevDemoId = $state<string | null>(null);
   let devDockOpen = $state(false);
   let devComparePreview = $state(false);
   let devDemoTimers: number[] = [];
+  let lastScanTrigger = $state<'auto' | 'manual' | 'retest'>('auto');
+  let scanStartedAt = $state(Date.now());
+  const RECENT_RETEST_WINDOW_MS = 60 * 60 * 1000;
 
   function clearDevDemoTimers() {
     devDemoTimers.forEach((t) => window.clearTimeout(t));
@@ -143,6 +156,9 @@
 
     const mod = devDemoMod ?? (await import('../lib/devDemo'));
     devDemoMod = mod;
+    if (devDemoId && devDemoId !== id) {
+      prevDevDemoId = devDemoId;
+    }
     devDemoId = id;
     syncDevDemoUrl(id);
     compare.reset();
@@ -184,7 +200,7 @@
       revealedKeys = ['identity', 'consistency', 'environment'];
       scanStage = 'leak';
     });
-    sched(1450, () => {
+    sched(3400, () => {
       dnsPending = false;
       completedStages = [...STAGE_ORDER];
       revealedKeys = ['identity', 'consistency', 'environment', 'leak'];
@@ -210,25 +226,40 @@
   }
 
   let currentSnapshot = $derived(report && !isScanning ? buildSnapshot(report) : null);
+  let devPrevSnap = $derived.by((): ScanSnapshot | null => {
+    if (!import.meta.env.DEV || !devComparePreview || !devDemoMod || !report) return null;
+    const activeCount = report.findings.filter((f) => f.severity !== 'info').length;
+    const fallbackPrevId = activeCount === 0 ? 'd-worst' : 'ss-clean';
+    const prevPresetId =
+      prevDevDemoId && prevDevDemoId !== devDemoId ? prevDevDemoId : fallbackPrevId;
+    const prevReport = buildReport(
+      devDemoMod.buildDevDemoScan(prevPresetId, scenario, locale),
+      devDemoMod.buildDevDemoCollectors(prevPresetId),
+      locale,
+    );
+    const prevSnap = buildSnapshot(prevReport);
+    return prevSnap ? { ...prevSnap, id: `${prevSnap.id}-prev`, ts: Date.now() - 180_000 } : null;
+  });
   let effectiveHistory = $derived.by((): ScanSnapshot[] => {
-    if (import.meta.env.DEV && devComparePreview && devDemoMod && currentSnapshot) {
-      const prevPresetId = currentSnapshot.findingCount === 0 ? 'd-worst' : 'ss-clean';
-      const prevReport = buildReport(
-        devDemoMod.buildDevDemoScan(prevPresetId, scenario, locale),
-        devDemoMod.buildDevDemoCollectors(prevPresetId),
-        locale,
-      );
-      const prevSnap = buildSnapshot(prevReport);
-      if (prevSnap) {
-        return [
-          currentSnapshot,
-          { ...prevSnap, id: `${prevSnap.id}-prev`, ts: Date.now() - 180_000 },
-        ];
-      }
+    if (devPrevSnap && currentSnapshot) {
+      return [currentSnapshot, devPrevSnap];
     }
     return scanHistory;
   });
   let scanDiff = $derived(computeScanDiff(currentSnapshot, effectiveHistory, scenario));
+  let radarGhostSnap = $derived.by((): ScanSnapshot | null => {
+    if (import.meta.env.DEV && devDemoId) {
+      return devPrevSnap;
+    }
+    const prev = isScanning ? (scanHistory[0] ?? null) : (scanDiff?.prev ?? null);
+    if (!prev) return null;
+    if (lastScanTrigger !== 'auto') return prev;
+    return scanStartedAt - prev.ts <= RECENT_RETEST_WINDOW_MS ? prev : null;
+  });
+  let radarPrevBlips = $derived(radarGhostSnap ? snapshotBlips(radarGhostSnap, scenario) : []);
+  let radarHasPrevScan = $derived(
+    Boolean(radarGhostSnap && snapshotGrade(radarGhostSnap, scenario) !== '?'),
+  );
 
   let scanStageLabel = $derived(m.home.stages[scanStage] ?? m.home.stages.complete);
   let displayStageLabel = $derived(
@@ -254,6 +285,36 @@
 
   function channelStateOf(key: RadarChannelKey) {
     return report?.channels.find((c) => c.key === key)?.state ?? 'unknown';
+  }
+
+  // Radar <-> report linking
+  let radarFocusBlip = $state<string | null>(null);
+  let hoveredFindingId = $state<string | null>(null);
+  let locateRequest = $state<{ findingId: string; nonce: number } | null>(null);
+  let locateNonce = 0;
+  let linkedFindingIds = $derived(radarFocusBlip ? (BLIP_FINDINGS[radarFocusBlip] ?? []) : []);
+  let findingFocusBlip = $derived.by(() => {
+    if (!hoveredFindingId || !report || isScanning) return null;
+    const present = new Set(report.radarSummary.grade.blips.map((b) => b.id));
+    return blipIdsForFinding(hoveredFindingId).find((id) => present.has(id)) ?? null;
+  });
+
+  function locateFromRadar(target: { blipId?: string; quadrant: RadarQuadrantId }) {
+    const ids = target.blipId ? (BLIP_FINDINGS[target.blipId] ?? []) : [];
+    const finding = report?.findings.find((f) => ids.includes(f.id));
+    trackEvent('radar-locate', {
+      page: 'home',
+      source: target.blipId ? 'blip' : 'quadrant',
+      target: target.blipId ?? target.quadrant,
+      dest: finding ? 'finding' : 'section',
+    });
+    if (finding) {
+      locateRequest = { findingId: finding.id, nonce: ++locateNonce };
+      return;
+    }
+    const section = document.getElementById(QUADRANT_SECTION_ID[target.quadrant]);
+    const card = section?.querySelector<HTMLElement>('.glass-card') ?? section;
+    scrollToAndFlash(section, card ?? null);
   }
 
   function resetScanProgress() {
@@ -297,6 +358,8 @@
     }
     if (mode === 'retest') trackEvent('scan-retest', { page: 'home' });
     else if (mode === 'manual') trackEvent('scan-start', { page: 'home', trigger: mode });
+    lastScanTrigger = mode;
+    scanStartedAt = Date.now();
     compare.reset();
     isScanning = true;
     scanError = null;
@@ -680,7 +743,16 @@
           summary={report?.radarSummary ?? null}
           scanId={report?.meta.scanId ?? ''}
           isScanning={isScanning}
+          liveReady={revealedKeys.includes('identity')}
+          {dnsPending}
           scanStageLabel={displayStageLabel}
+          findings={report?.findings ?? []}
+          revealed={ipRevealed}
+          prevBlips={radarPrevBlips}
+          hasPrevScan={radarHasPrevScan}
+          externalFocusId={findingFocusBlip}
+          onBlipFocus={(id) => (radarFocusBlip = id)}
+          onLocate={locateFromRadar}
         />
       </div>
       <div class="lg:col-span-8">
@@ -695,6 +767,9 @@
           onOpenHistory={() => (historyOpen = true)}
           onCopyPromo={handleCopyPromo}
           onStart={() => runScan('manual')}
+          highlightFindingIds={linkedFindingIds}
+          onFindingHover={(id) => (hoveredFindingId = id)}
+          {locateRequest}
         />
       </div>
     </div>
@@ -711,7 +786,7 @@
         >{m.common.rescan}</button>
       </div>
     {:else}
-      <div class="mb-6">
+      <div class="mb-6 scroll-mt-20" id="report-identity">
         <IdentityCard
           {locale}
           identity={report?.identity ?? emptyIdentity}
@@ -739,6 +814,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div id="report-leaks" class="scroll-mt-20 h-full">
         <ReadoutCard
           {locale}
           title={m.home.channels.labels.leak}
@@ -750,6 +826,8 @@
           active={activeDimension === 'leak'}
           skeletonRows={3}
         />
+        </div>
+        <div id="report-environment" class="scroll-mt-20 h-full">
         <ReadoutCard
           {locale}
           title={m.home.channels.labels.browser}
@@ -764,6 +842,7 @@
           active={activeDimension === 'consistency' || activeDimension === 'environment'}
           skeletonRows={3}
         />
+        </div>
       </div>
 
       {#if report && !isScanning}

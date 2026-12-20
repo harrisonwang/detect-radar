@@ -31,6 +31,7 @@ export interface RadarGradeInfo {
   outerUnknownCount: number;
   connClean: boolean;
   emojiBar: string;
+  cleanQuadrants: RadarQuadrantId[];
 }
 
 export interface RadarSummary {
@@ -401,6 +402,13 @@ export function projectRadar(opts: {
     })
     .join('');
 
+  // Quadrants with zero blips and fully measured inputs (exit core present; Strict BL also needs RTT traits)
+  const cleanQuadrants = quadrantOrder.filter((qid) => {
+    if (coreExitFailed && (qid === 'BL' || qid === 'TR')) return false;
+    if (qid === 'BL' && !isDaily && !connClean) return false;
+    return !blips.some((b) => b.quadrant === qid);
+  });
+
   // ---------------------------------------------------------------------------
   // Summary & Editorial Headlines (DiagnosisCard)
   // ---------------------------------------------------------------------------
@@ -547,6 +555,7 @@ export function projectRadar(opts: {
         outerUnknownCount,
         connClean,
         emojiBar,
+        cleanQuadrants,
       },
       headline,
       sub,

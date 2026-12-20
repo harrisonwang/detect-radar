@@ -709,7 +709,7 @@ async function checkScanHistoryContract() {
     mainFields: ['module', 'main'],
   });
   const modUrl = `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`;
-  const { loadScanHistory, sortSnapshots, computeScanDiff, upsertScanSnapshot } = await import(modUrl);
+  const { loadScanHistory, sortSnapshots, computeScanDiff, upsertScanSnapshot, snapshotBlips } = await import(modUrl);
 
   const mkSnap = (id, ip, overrides = {}) => ({
     id,
@@ -843,6 +843,31 @@ async function checkScanHistoryContract() {
   const sameIpDiff = computeScanDiff(hist[0], hist, 'strict');
   if (!sameIpDiff || sameIpDiff.ipChanged || !sameIpDiff.resolvedFindings.includes('webrtc-leak')) {
     fail(`scanHistory[same-ip-diff]: immediate predecessor diff lost after same-IP rescan: ${JSON.stringify(sameIpDiff)}`);
+  }
+
+  // Legacy snapshotBlips fallback + explicit blipsByMode per-scenario fidelity
+  const legacyBlips = snapshotBlips(
+    mkSnap('legacy-1', '1.1.1.1', {
+      findingIds: ['dns-leak', 'tz-mismatch', 'lang-mismatch'],
+      findingsByMode: { strict: ['dns-leak', 'tz-mismatch', 'lang-mismatch'], daily: ['dns-leak'] },
+    }),
+    'strict',
+  );
+  const legacyIds = legacyBlips.map((b) => b.id).join(',');
+  if (legacyIds !== 'dns,tz_lang') {
+    fail(`scanHistory[snapshotBlips-legacy]: expected dns,tz_lang, got ${legacyIds}`);
+  }
+  const explicitSnap = mkSnap('explicit-1', '1.1.1.2', {
+    blipsByMode: {
+      strict: [
+        { id: 'conn_vpn', quadrant: 'BL', ring: 'outer_hint' },
+        { id: 'dns', quadrant: 'TL', ring: 'inner' },
+      ],
+      daily: [{ id: 'dns', quadrant: 'TL', ring: 'inner' }],
+    },
+  });
+  if (snapshotBlips(explicitSnap, 'strict').length !== 2 || snapshotBlips(explicitSnap, 'daily').length !== 1) {
+    fail(`scanHistory[snapshotBlips-explicit]: per-mode blips mismatch`);
   }
 }
 

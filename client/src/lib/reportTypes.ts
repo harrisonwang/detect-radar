@@ -10,6 +10,7 @@ import type {
   ScanScenario,
 } from './types';
 import type { RadarChannel, RadarSummary } from './radarProjection';
+import type { RadarQuadrantId, RadarRing } from './radarSolver';
 
 export type SignalState = 'coherent' | 'contradiction' | 'leak' | 'unknown';
 export type Severity = 'leak' | 'contradiction' | 'caution' | 'info';
@@ -98,6 +99,7 @@ export interface ReportModel {
       grade: RadarGrade;
       verdictState: SignalState;
       findingIds: string[];
+      blips: Array<{ id: string; quadrant: RadarQuadrantId; ring: RadarRing }>;
     }
   >;
   identity: IdentityReadout;

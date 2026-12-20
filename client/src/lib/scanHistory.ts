@@ -1,5 +1,12 @@
+import type { RadarQuadrantId, RadarRing } from './radarSolver';
 import type { IdentityReadout, ReportModel, SignalState } from './report';
 import type { RadarGrade, ScanScenario } from './types';
+
+export interface SnapshotBlip {
+  id: string;
+  quadrant: RadarQuadrantId;
+  ring: RadarRing;
+}
 
 export interface ScanSnapshot {
   id: string;
@@ -21,6 +28,7 @@ export interface ScanSnapshot {
   humanRatio?: number;
   findingIds: string[];
   findingsByMode?: Record<ScanScenario, string[]>;
+  blipsByMode?: Record<ScanScenario, SnapshotBlip[]>;
   findingCount: number;
   leaks: {
     dns: SignalState;
@@ -55,6 +63,21 @@ export const MAX_SNAPSHOTS = 12;
 const MAX_LABEL_LEN = 24;
 
 const VALID_SIGNAL_STATES = new Set<string>(['coherent', 'contradiction', 'leak', 'unknown']);
+const VALID_QUADRANTS = new Set<string>(['TL', 'TR', 'BL', 'BR']);
+const VALID_RINGS = new Set<string>(['inner', 'middle', 'outer_hint', 'outer_unknown']);
+
+function isValidSnapshotBlip(v: unknown): v is SnapshotBlip {
+  if (!v || typeof v !== 'object') return false;
+  const b = v as Record<string, unknown>;
+  return (
+    typeof b.id === 'string' &&
+    b.id.length > 0 &&
+    typeof b.quadrant === 'string' &&
+    VALID_QUADRANTS.has(b.quadrant) &&
+    typeof b.ring === 'string' &&
+    VALID_RINGS.has(b.ring)
+  );
+}
 
 export const GRADE_RANK: Readonly<Record<RadarGrade, number>> = {
   SS: 0,
@@ -82,6 +105,50 @@ export function snapshotGrade(s: ScanSnapshot, scenario?: ScanScenario): RadarGr
 export function snapshotFindings(s: ScanSnapshot, scenario?: ScanScenario): string[] {
   const list = scenario ? s.findingsByMode?.[scenario] : undefined;
   return Array.isArray(list) ? list : s.findingIds;
+}
+
+export function snapshotBlips(s: ScanSnapshot, scenario?: ScanScenario): SnapshotBlip[] {
+  const mode: ScanScenario = scenario ?? s.scenario;
+  const stored = s.blipsByMode?.[mode];
+  if (Array.isArray(stored)) {
+    return stored.filter(isValidSnapshotBlip);
+  }
+  const fset = new Set(snapshotFindings(s, mode));
+  const out: SnapshotBlip[] = [];
+  const push = (id: string, quadrant: RadarQuadrantId, ring: RadarRing) =>
+    out.push({ id, quadrant, ring });
+
+  if (mode === 'daily') {
+    if (s.ipType === 'relay') push('icloud_relay', 'BL', 'outer_hint');
+    else if (s.ipType === 'datacenter') push('datacenter', 'BL', 'outer_hint');
+  } else {
+    if (fset.has('icloud-relay')) push('icloud_relay', 'BL', 'middle');
+    else if (fset.has('datacenter')) push('datacenter', 'BL', 'middle');
+  }
+  if (fset.has('blacklist')) {
+    const yellow = s.ipType === 'mobile' || (mode === 'daily' && s.blacklistCount === 1);
+    push('blacklist', 'TR', yellow ? 'middle' : 'inner');
+  }
+  if (fset.has('proxy-flag') || fset.has('tor-exit')) push('proxy_flag', 'TR', 'inner');
+  if (fset.has('fraud-score')) push('fraud_score', 'TR', 'middle');
+  if (mode === 'strict' && fset.has('high-auto-cloud')) push('bot_traffic', 'TR', 'middle');
+  if (fset.has('webrtc-leak')) push('webrtc', 'TL', 'inner');
+  else if (s.leaks.webrtc === 'unknown') push('webrtc', 'TL', 'outer_unknown');
+  if (fset.has('dns-leak')) push('dns', 'TL', 'inner');
+  else if (s.leaks.dns === 'unknown') push('dns', 'TL', 'outer_unknown');
+  if (fset.has('ipv6-leak')) push('ipv6', 'TL', 'inner');
+  else if (s.leaks.ipv6 === 'unknown') push('ipv6', 'TL', 'outer_unknown');
+  if (mode === 'strict') {
+    const tz = fset.has('tz-mismatch');
+    const lang = fset.has('lang-mismatch');
+    if (tz && lang) push('tz_lang', 'BR', 'middle');
+    else if (tz) push('timezone', 'BR', 'middle');
+    else if (lang) push('language', 'BR', 'middle');
+  }
+  if (fset.has('webgl-mismatch')) push('gpu', 'BR', 'inner');
+  if (mode === 'strict' && fset.has('fp-hooked')) push('fingerprint', 'BR', 'middle');
+  if (fset.has('webdriver')) push('automation', 'BR', 'inner');
+  return out;
 }
 
 export function hasMeasuredFraudScore(s: ScanSnapshot): boolean {
@@ -144,6 +211,10 @@ export function buildSnapshot(report: ReportModel): ScanSnapshot | null {
     findingsByMode: {
       strict: report.modes.strict.findingIds,
       daily: report.modes.daily.findingIds,
+    },
+    blipsByMode: {
+      strict: report.modes.strict.blips,
+      daily: report.modes.daily.blips,
     },
     findingCount: activeFindings.length,
     leaks: {

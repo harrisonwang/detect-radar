@@ -9,6 +9,8 @@
   import { guideSlugFromHref, specialistToolFromHref, trackEvent } from '../../lib/analytics';
   import type { IconName } from '../../lib/icons';
   import Icon from '../Icon.svelte';
+  import { tick } from 'svelte';
+  import { findingAnchorId, scrollToAndFlash } from '../../lib/radarLinks';
 
   interface Props {
     locale?: Locale;
@@ -21,6 +23,9 @@
     onOpenHistory?: () => void;
     onCopyPromo?: (code: string) => void;
     onStart?: () => void;
+    highlightFindingIds?: readonly string[];
+    onFindingHover?: (findingId: string | null) => void;
+    locateRequest?: { findingId: string; nonce: number } | null;
   }
 
   const SPECIALIST_TOOL_LINKS: Record<string, string> = {
@@ -57,6 +62,9 @@
     onOpenHistory,
     onCopyPromo,
     onStart,
+    highlightFindingIds = [],
+    onFindingHover,
+    locateRequest = null,
   }: Props = $props();
 
   let msg = $derived(getMessages(locale));
@@ -239,6 +247,19 @@
   let hiddenFindingsCount = $derived(
     report ? Math.max(0, report.findings.length - DEFAULT_FINDINGS_COUNT) : 0,
   );
+  let handledLocateNonce = 0;
+  $effect(() => {
+    const req = locateRequest;
+    if (!req || !report || req.nonce === handledLocateNonce) return;
+    handledLocateNonce = req.nonce;
+    const idx = report.findings.findIndex((f) => f.id === req.findingId);
+    if (idx < 0) return;
+    if (idx >= DEFAULT_FINDINGS_COUNT) findingsExpanded = true;
+    void tick().then(() => {
+      const el = document.getElementById(findingAnchorId(req.findingId));
+      scrollToAndFlash(el);
+    });
+  });
   let hasWebRTCAndIPv6Leak = $derived(
     Boolean(
       report &&
@@ -372,7 +393,17 @@
   {@const guideEntry = GUIDE_LINKS[f.id]}
   {@const guideHref = guideEntry ? localePath(guideEntry.path, locale) : undefined}
   {@const guideLabel = guideEntry?.kind === 'fix' ? d.fixGuideAction : d.learnMoreAction}
-  <li class="flex items-start gap-2.5 min-w-0">
+  <li
+    id={findingAnchorId(f.id)}
+    class="finding-item flex items-start gap-2.5 min-w-0"
+    class:is-linked={highlightFindingIds.includes(f.id)}
+    onpointerenter={(e) => {
+      if (e.pointerType === 'mouse') onFindingHover?.(f.id);
+    }}
+    onpointerleave={(e) => {
+      if (e.pointerType === 'mouse') onFindingHover?.(null);
+    }}
+  >
     <span class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1" style="color:{m.color}; background:{m.soft}">
       <Icon name={m.icon} />{m.label}
     </span>

@@ -128,6 +128,7 @@ export const enHome = {
         limitedExit: 'Incomplete · exit IP unavailable',
         scanning: 'Scanning 4 quadrants…',
         idle: 'Start a scan to inspect',
+        dnsPending: 'checking DNS',
         parts: {
           incompletePrefix: 'Incomplete · ',
           incompleteSuffix: ' unmeasured',
@@ -137,6 +138,13 @@ export const enHome = {
           hintUnit: (h: number) => (h === 1 ? ' hint' : ' hints'),
           unmeasuredPart: (u: number) => ` · ${u} unmeasured`,
         },
+      },
+      tip: {
+        hint: 'Informational, does not affect the grade',
+        unknown: 'Not measured this time, cannot be judged yet',
+        anomaly: 'Anomaly, see the report for details',
+        locate: 'View in report',
+        locateSection: (label: string) => `View ${label} in report`,
       },
       shareCount: {
         anomalies: (n: number) => (n === 1 ? '1 anomaly' : `${n} anomalies`),

@@ -7,6 +7,7 @@ import {
   RADAR_COLORS,
   RADAR_GEO,
   solveAllRadarBlips,
+  type RadarQuadrantId,
   type RadarRing,
 } from '../radarSolver';
 import type { ReportModel } from '../report';
@@ -251,6 +252,7 @@ function drawRadarScanner(
   targetW: number,
 ) {
   const gr = report.radarSummary.grade;
+  const cleanSet = new Set<RadarQuadrantId>(gr.cleanQuadrants);
   const cornerLabels = getMessages(locale).home.grade.quadrants;
   const solved = solveAllRadarBlips(gr.blips, cornerLabels);
   const s = targetW / RADAR_GEO.W;
@@ -266,12 +268,12 @@ function drawRadarScanner(
   for (const q of QUADRANT_META) {
     drawText(ctx, cornerLabels[q.id], q.labelX, q.labelY - 3, {
       font: font(11.5, 500, SANS),
-      color: '#64748b',
+      color: cleanSet.has(q.id) ? '#8bb8a2' : '#64748b',
       align: q.anchor === 'start' ? 'left' : 'right',
     });
   }
 
-  // 2. Outer Ring (R=108)
+  // 2. Outer Ring (R=108) + 12 × 30° Rim Ticks + Clean-Quadrant 90° Rim-Arc Locks
   ctx.fillStyle = 'rgba(11, 18, 32, 0.62)';
   ctx.strokeStyle = '#1e2d42';
   ctx.lineWidth = 1.2;
@@ -279,6 +281,48 @@ function drawRadarScanner(
   ctx.arc(cx, cy, R_outer, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+
+  for (let idx = 0; idx < 12; idx++) {
+    const deg = idx * 30;
+    const rad = (deg * Math.PI) / 180;
+    const cardinal = deg % 90 === 0;
+    const innerR = cardinal ? R_outer - 5 : R_outer - 3.2;
+    const tickQuad: RadarQuadrantId | null = cardinal
+      ? null
+      : deg < 90
+        ? 'BR'
+        : deg < 180
+          ? 'BL'
+          : deg < 270
+            ? 'TL'
+            : 'TR';
+    ctx.strokeStyle =
+      tickQuad && cleanSet.has(tickQuad)
+        ? 'rgba(74, 222, 128, 0.44)'
+        : cardinal
+          ? '#2b3f5a'
+          : '#1d2c40';
+    ctx.lineWidth = cardinal ? 1.15 : 0.95;
+    ctx.beginPath();
+    ctx.moveTo(cx + innerR * Math.cos(rad), cy + innerR * Math.sin(rad));
+    ctx.lineTo(cx + R_outer * Math.cos(rad), cy + R_outer * Math.sin(rad));
+    ctx.stroke();
+  }
+
+  const arcPad = (2.4 * Math.PI) / 180;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(74, 222, 128, 0.56)';
+  ctx.lineWidth = 1.55;
+  ctx.lineCap = 'round';
+  for (const q of QUADRANT_META) {
+    if (!cleanSet.has(q.id)) continue;
+    const a0 = (q.qBase * Math.PI) / 180 + arcPad;
+    const a1 = ((q.qBase + 90) * Math.PI) / 180 - arcPad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R_outer, a0, a1);
+    ctx.stroke();
+  }
+  ctx.restore();
 
   // 3. Middle Dashed Ring (R=74)
   ctx.save();

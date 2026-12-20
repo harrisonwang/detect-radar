@@ -117,6 +117,7 @@ export const zhHome = {
         limitedExit: '检测未完成 · 核心出口获取失败',
         scanning: '正在扫描四象限信号…',
         idle: '点击右侧开始扫描',
+        dnsPending: '正在检查 DNS',
         parts: {
           incompletePrefix: '检测未完成 · ',
           incompleteSuffix: ' 项未测出',
@@ -126,6 +127,13 @@ export const zhHome = {
           hintUnit: (_h: number) => ' 项提示',
           unmeasuredPart: (u: number) => ` · ${u} 项未测出`,
         },
+      },
+      tip: {
+        hint: '提示项，不影响等级',
+        unknown: '本次未测出，暂时无法判定',
+        anomaly: '异常项，详情见检测报告',
+        locate: '在报告中查看',
+        locateSection: (label: string) => `在报告中查看${label}`,
       },
       shareCount: {
         anomalies: (n: number) => `${n} 个异常点`,

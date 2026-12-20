@@ -122,6 +122,7 @@ export const jaHome = {
         limitedExit: '情報不足 · 出口 IP 取得不可',
         scanning: '4領域をスキャン中…',
         idle: '診断を開始してください',
+        dnsPending: 'DNS を確認中',
         parts: {
           incompletePrefix: '情報不足 · ',
           incompleteSuffix: ' 件未測定',
@@ -131,6 +132,13 @@ export const jaHome = {
           hintUnit: (_h: number) => ' 件参考',
           unmeasuredPart: (u: number) => ` · 未測定 ${u} 件`,
         },
+      },
+      tip: {
+        hint: '参考情報（評価には影響しません）',
+        unknown: '今回は未測定のため判定できません',
+        anomaly: '異常項目（詳細はレポートを参照）',
+        locate: 'レポートで見る',
+        locateSection: (label: string) => `レポートで${label}を見る`,
       },
       shareCount: {
         anomalies: (n: number) => `異常 ${n} 件`,

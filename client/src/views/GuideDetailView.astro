@@ -69,6 +69,24 @@ const related = data.relatedSlugs
 
         <Content />
 
+        <section data-nosnippet class="not-prose mt-8 rounded-xl border border-slate-800/90 bg-slate-900/55 px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-white">{g.verifyHeading}</p>
+            <p class="mt-0.5 text-xs text-(--slate-400)">{g.verifySub}</p>
+          </div>
+          <a
+            href={data.toolHref}
+            data-umami-event="guide-tool-cta"
+            data-umami-event-guide={data.guideSlug}
+            data-umami-event-locale={data.locale}
+            data-umami-event-source="card"
+            class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
+          >
+            <span>{data.toolLabel}</span>
+            <Icon name="arrow-right" class="text-[10px]" />
+          </a>
+        </section>
+
         {data.faqs && data.faqs.length > 0 && (
           <>
             <h2 id="faq">{g.faqHeading}</h2>
@@ -83,24 +101,6 @@ const related = data.relatedSlugs
           </>
         )}
       </article>
-
-      <section data-nosnippet class="mt-10 rounded-xl border border-slate-800/90 bg-slate-900/55 px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="min-w-0">
-          <p class="text-sm font-semibold text-white">{g.verifyHeading}</p>
-          <p class="mt-0.5 text-xs text-(--slate-400)">{g.verifySub}</p>
-        </div>
-        <a
-          href={data.toolHref}
-          data-umami-event="guide-tool-cta"
-          data-umami-event-guide={data.guideSlug}
-          data-umami-event-locale={data.locale}
-          data-umami-event-source="card"
-          class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
-        >
-          <span>{data.toolLabel}</span>
-          <Icon name="arrow-right" class="text-[10px]" />
-        </a>
-      </section>
 
       {related.length > 0 && (
         <section class="mt-8 pt-6 border-t border-slate-800/80">
@@ -133,7 +133,7 @@ const related = data.relatedSlugs
         article.addEventListener('click', (ev) => {
           const target = ev.target;
           const anchor = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
-          if (!anchor) return;
+          if (!anchor || anchor.hasAttribute('data-umami-event')) return;
           try {
             const url = new URL(anchor.getAttribute('href') || '', window.location.origin);
             if (url.origin !== window.location.origin) return;

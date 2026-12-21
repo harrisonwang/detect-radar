@@ -55,11 +55,15 @@ func (r *HostingProviderRepository) FindByASN(asn uint64) (*HostingProvider, err
 
 func (r *HostingProviderRepository) FindByNormalizedName(name string) (*HostingProvider, error) {
 	normalized := NormalizeName(name)
+	if normalized == "" {
+		return nil, nil
+	}
 
 	query := `
 		SELECT id, asn, name, normalized_name, category, confidence
 		FROM hosting_providers
 		WHERE normalized_name = ?
+		  AND normalized_name != ''
 		  AND asn NOT IN (SELECT asn FROM hosting_provider_exclusions)
 		LIMIT 1
 	`

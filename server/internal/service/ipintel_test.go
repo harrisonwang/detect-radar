@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -704,6 +705,127 @@ func TestLookup_SecondL3ConfirmationHonorsHostingAndPreservesISPClass(t *testing
 				res.IsHosting, res.UsageType, res.ASNType, res.CompanyType, res.ISPClass)
 		}
 	})
+}
+
+type stubCNGeo struct {
+	records map[string]*adapter.CNGeoResult
+}
+
+func (s *stubCNGeo) Lookup(ip string) (*adapter.CNGeoResult, bool) {
+	if s == nil {
+		return nil, false
+	}
+	rec, ok := s.records[ip]
+	return rec, ok && rec != nil
+}
+
+func TestLookup_SecondL3SkipsFirstRemoteAfterCNGeoOverwriteAndMergesSecurityFlags(t *testing.T) {
+	const ip = "203.0.113.142"
+	local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+		IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK", Source: "local", Tier: "L1",
+	}}
+	remote1 := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK",
+		UsageTypeRaw: "", Source: "ip2location", Tier: "L3", Confidence: 0,
+	}}
+	remote2 := &fakeAdapter{name: "ipapi.is", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK",
+		IsHosting: true, IsProxy: true, UsageType: model.UsageTypeHosting, UsageTypeRaw: "hosting",
+		ASNType: "hosting", CompanyType: "hosting", Source: "ipapi.is", Tier: "L3", Confidence: 90,
+	}}
+	reg := adapter.NewRegistry()
+	reg.SetLocal(local)
+	reg.AddRemote(remote1)
+	reg.AddRemote(remote2)
+
+	det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 134972, ASOrg: "iKuuu Network Ltd"}, nil, nil)
+	svc := NewIPIntelService(reg, nil, det, nil, nil)
+	svc.cnGeo = &stubCNGeo{records: map[string]*adapter.CNGeoResult{
+		ip: {Country: "中国", Province: "香港", City: "香港", ISP: "iKuuu", ISO: "HK"},
+	}}
+
+	res, err := svc.Lookup(context.Background(), ip, LookupOptions{DeepScan: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if remote1.calls.Load() != 1 {
+		t.Fatalf("expected ip2location to be called once, got %d", remote1.calls.Load())
+	}
+	if remote2.calls.Load() != 1 {
+		t.Fatalf("expected ipapi.is to be called once after CN geo overwrite, got %d", remote2.calls.Load())
+	}
+	if !res.IsHosting || res.UsageType != model.UsageTypeHosting || !res.IsProxy || !res.IsAnonymous {
+		t.Fatalf("expected hosting+proxy+anonymous from secondary L3, got hosting=%v usage=%q proxy=%v anon=%v",
+			res.IsHosting, res.UsageType, res.IsProxy, res.IsAnonymous)
+	}
+	if strings.Count(res.Tier, "L3") != 1 {
+		t.Fatalf("expected single L3 in Tier, got %q", res.Tier)
+	}
+	if res.Timezone != "Asia/Hong_Kong" {
+		t.Fatalf("expected HK timezone preserved, got %q", res.Timezone)
+	}
+}
+
+func TestLookup_CNGeoDoesNotInflateConfidenceForUnknown(t *testing.T) {
+	const ip = "203.0.113.143"
+	local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+		IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK", Source: "local", Tier: "L1",
+	}}
+	remote1 := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK", Source: "ip2location", Tier: "L3",
+	}}
+	remote2 := &fakeAdapter{name: "ipapi.is", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK", Source: "ipapi.is", Tier: "L3",
+	}}
+	reg := adapter.NewRegistry()
+	reg.SetLocal(local)
+	reg.AddRemote(remote1)
+	reg.AddRemote(remote2)
+
+	det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 134972, ASOrg: "iKuuu Network Ltd"}, nil, nil)
+	svc := NewIPIntelService(reg, nil, det, nil, nil)
+	svc.cnGeo = &stubCNGeo{records: map[string]*adapter.CNGeoResult{
+		ip: {Country: "中国", Province: "香港", City: "香港", ISP: "iKuuu", ISO: "HK"},
+	}}
+
+	res, err := svc.Lookup(context.Background(), ip, LookupOptions{DeepScan: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.UsageType != model.UsageTypeUnknown {
+		t.Fatalf("expected unknown usage type, got %q", res.UsageType)
+	}
+	if res.Confidence >= 95 {
+		t.Fatalf("CN geo-only enrichment must not inflate unknown Confidence to >=95, got %d", res.Confidence)
+	}
+}
+
+func TestLookup_FirstL3AllFailedDoesNotRetrySecondPass(t *testing.T) {
+	const ip = "203.0.113.144"
+	local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+		IP: ip, ASN: "AS134972", Org: "iKuuu Network Ltd", Country: "HK", Source: "local", Tier: "L1",
+	}}
+	remote1 := &fakeAdapter{name: "ip2location", tier: "L3", err: errors.New("upstream timeout")}
+	remote2 := &fakeAdapter{name: "ipapi.is", tier: "L3", err: errors.New("upstream timeout")}
+	reg := adapter.NewRegistry()
+	reg.SetLocal(local)
+	reg.AddRemote(remote1)
+	reg.AddRemote(remote2)
+
+	det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 134972, ASOrg: "iKuuu Network Ltd"}, nil, nil)
+	svc := NewIPIntelService(reg, nil, det, nil, nil)
+
+	res, err := svc.Lookup(context.Background(), ip, LookupOptions{DeepScan: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.UsageType != model.UsageTypeUnknown {
+		t.Fatalf("expected unknown on all-remote failure, got %q", res.UsageType)
+	}
+	if remote1.calls.Load() != 1 || remote2.calls.Load() != 1 {
+		t.Fatalf("expected each remote called once without second-pass retry, got remote1=%d remote2=%d",
+			remote1.calls.Load(), remote2.calls.Load())
+	}
 }
 
 func TestLookup_SkipNetworkDNSSkipsCymruRDNSAndCacheWrite(t *testing.T) {

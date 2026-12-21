@@ -122,9 +122,6 @@ func applyCNGeo(intel *model.IPIntel, cn *adapter.CNGeoResult) {
 	intel.Postal = ""
 	intel.Latitude = 0
 	intel.Longitude = 0
-	if intel.Confidence < 95 {
-		intel.Confidence = 95
-	}
 	intel.Source = "ip2region-cn"
 	if !strings.Contains(intel.Tier, "CN") {
 		intel.Tier = appendTier(intel.Tier, "CN")
@@ -136,11 +133,17 @@ func applyCNGeo(intel *model.IPIntel, cn *adapter.CNGeoResult) {
 			intel.UsageTypeRaw = "hosting"
 			intel.DetectMethod = "ip2region_cn_cloud"
 		}
+		if intel.Confidence < 95 {
+			intel.Confidence = 95
+		}
 		intel.NeedsDeepScan = false
 		return
 	}
 
 	if intel.IsHosting {
+		if intel.Confidence < 95 {
+			intel.Confidence = 95
+		}
 		return
 	}
 
@@ -154,7 +157,15 @@ func applyCNGeo(intel *model.IPIntel, cn *adapter.CNGeoResult) {
 		if intel.DetectMethod == "" || intel.NeedsDeepScan {
 			intel.DetectMethod = "ip2region_cn_isp"
 		}
+		if intel.Confidence < 95 {
+			intel.Confidence = 95
+		}
 		intel.NeedsDeepScan = false
+		return
+	}
+
+	if intel.InferUsageType() != model.UsageTypeUnknown && intel.Confidence < 95 {
+		intel.Confidence = 95
 	}
 }
 
@@ -337,7 +348,7 @@ func applyCNCalibration(intel *model.IPIntel, cal *adapter.CNGeoCalibration, l1R
 	if !isValidGreaterChinaTimezone("CN", intel.Timezone) {
 		intel.Timezone = "Asia/Shanghai"
 	}
-	if intel.Confidence < 95 {
+	if (cal.NetworkType != "" || intel.IsHosting || intel.InferUsageType() != model.UsageTypeUnknown) && intel.Confidence < 95 {
 		intel.Confidence = 95
 	}
 	if !strings.Contains(intel.Tier, "CN") {

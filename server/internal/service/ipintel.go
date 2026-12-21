@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -44,12 +45,16 @@ type cnGeoCalibrator interface {
 	Lookup(ip string) (*adapter.CNGeoCalibration, bool)
 }
 
+type cnGeoLookup interface {
+	Lookup(ip string) (*adapter.CNGeoResult, bool)
+}
+
 type IPIntelService struct {
 	registry        *adapter.Registry
 	cache           ipIntelCache
 	hostingDetector *HostingDetector
 	radarService    *RadarService
-	cnGeo           *adapter.IP2RegionCN
+	cnGeo           cnGeoLookup
 	cnCal           cnGeoCalibrator
 	rirRepo         rirLookup
 
@@ -74,12 +79,16 @@ func NewIPIntelService(registry *adapter.Registry, redisCache *cache.RedisCache,
 	if redisCache != nil {
 		intelCache = redisCache
 	}
+	var cnLookup cnGeoLookup
+	if cnGeo != nil {
+		cnLookup = cnGeo
+	}
 	return &IPIntelService{
 		registry:        registry,
 		cache:           intelCache,
 		hostingDetector: hostingDetector,
 		radarService:    radarService,
-		cnGeo:           cnGeo,
+		cnGeo:           cnLookup,
 		inflight:        make(map[string]*inflightLookup),
 		remoteHealth:    make(map[string]*remoteSourceState),
 		remoteTimeout:   defaultRemoteTimeout,
@@ -382,13 +391,16 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		}
 	}
 	var remoteGeoCountry string
-	if allowL3 && shouldDeepScan {
+	attemptedFirstL3 := allowL3 && shouldDeepScan
+	firstRemoteSource := ""
+	if attemptedFirstL3 {
 		remoteIntel, blocked := s.lookupRemote(ctx, ip, opts.PreferSource)
 		if blocked {
 			l3QuotaBlocked = true
 		}
 		if remoteIntel != nil {
 			remoteSucceeded = true
+			firstRemoteSource = remoteIntel.Source
 			remoteGeoCountry = NormalizeOriginCountry(remoteIntel.Country, remoteIntel.Region, remoteIntel.City)
 			intel = s.merge(intel, remoteIntel)
 			if cnGeo != nil {
@@ -403,13 +415,19 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	intel.FetchedAt = s.now()
 	intel.UsageType = intel.InferUsageType()
 
-	if allowL3 && !l3QuotaBlocked && intel.UsageType == "unknown" && !intel.IsICloudPrivateRelay() && s.registry.RemoteCount() > 1 {
-		secondIntel, blocked := s.lookupRemoteExcluding(ctx, ip, intel.Source)
+	if allowL3 && !l3QuotaBlocked && intel.UsageType == "unknown" && !intel.IsICloudPrivateRelay() && s.registry.RemoteCount() > 1 && (!attemptedFirstL3 || firstRemoteSource != "") {
+		secondIntel, blocked := s.lookupRemoteExcluding(ctx, ip, firstRemoteSource)
 		if blocked {
 			l3QuotaBlocked = true
 		}
 		if secondIntel != nil {
 			remoteSucceeded = true
+			if intel.ASN == "" && secondIntel.ASN != "" {
+				intel.ASN = secondIntel.ASN
+			}
+			if intel.Org == "" && secondIntel.Org != "" {
+				intel.Org = secondIntel.Org
+			}
 			if intel.ASNType == "" && secondIntel.ASNType != "" {
 				intel.ASNType = secondIntel.ASNType
 			}
@@ -418,6 +436,22 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 			}
 			if intel.ISPClass == "" && secondIntel.ISPClass != "" {
 				intel.ISPClass = secondIntel.ISPClass
+			}
+			if secondIntel.IsVPN {
+				intel.IsVPN = true
+			}
+			if secondIntel.IsProxy {
+				intel.IsProxy = true
+			}
+			if secondIntel.IsTor {
+				intel.IsTor = true
+			}
+			if secondIntel.IsResidentialProxy {
+				intel.IsResidentialProxy = true
+				intel.IsProxy = true
+			}
+			if intel.IsVPN || intel.IsProxy || intel.IsTor {
+				intel.IsAnonymous = true
 			}
 			secondUsage := secondIntel.InferUsageType()
 			if secondIntel.IsHosting || secondUsage == "hosting" {
@@ -439,7 +473,9 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 			}
 			if intel.UsageType != "unknown" {
 				intel.Confidence = 90
-				intel.Tier = appendTier(intel.Tier, "L3")
+				if !strings.Contains(intel.Tier, "L3") {
+					intel.Tier = appendTier(intel.Tier, "L3")
+				}
 			}
 		}
 	}

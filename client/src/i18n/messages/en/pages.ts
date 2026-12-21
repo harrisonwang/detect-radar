@@ -92,8 +92,8 @@ export const enPages = {
       ],
     },
     ipv6: {
-      title: 'IPv6 Leak Test: Check VPN & Proxy IPv6 Bypass',
-      description: 'Free IPv6 leak test for VPN & proxy setups. Probes real IPv4 and IPv6 exits in parallel — works even with WebRTC off — with local before/after diff.',
+      title: 'IPv6 Leak Test: Free VPN & Dual-Stack IP Check',
+      description: 'Run an instant free IPv6 leak test to see if your real IPv6 address bypasses your VPN or proxy. Probes pure IPv4 & IPv6 exits in parallel — even with WebRTC off.',
       appName: 'DetectRadar IPv6 Leak Test',
       noscript: 'Please enable JavaScript to run the IPv6 leak test.',
       features: [

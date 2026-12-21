@@ -25,6 +25,8 @@ faqs:
     answer: "No. Modern Chrome, Edge, Firefox, and Safari replace private LAN IPv4 addresses with random mDNS hostnames ending in .local so websites cannot read your internal network address. DetectRadar treats mDNS-masked candidates as No leak."
   - question: "Why does WebRTC still expose my real IP when my browser proxy is active?"
     answer: "Standard HTTP/HTTPS browser proxies handle web requests over TCP, while WebRTC probes STUN servers over UDP. Unless the browser blocks non-proxied UDP or a system-level VPN or TUN client captures UDP traffic, those STUN packets go straight through your local ISP."
+  - question: "Why does another WebRTC test show my local ISP IP under split-tunnel routing while DetectRadar reports No leak?"
+    answer: "The two tests query different STUN servers. DetectRadar uses its own same-domain STUN server (stun:detectradar.com:3478) to verify whether WebRTC UDP escapes your proxy when visiting global services. Some third-party testers embed domestic/regional STUN servers alongside global ones, so split-tunnel rules that route local destinations directly will intentionally send those STUN packets over your local ISP. That does not mean your global UDP proxy is broken; if you want to prevent any webpage from probing a direct-routed regional STUN server, switch to full-tunnel routing or set your browser WebRTC policy to disable non-proxied UDP."
 ---
 
 ## How WebRTC Leaks and Reverse Split-Tunneling Happen

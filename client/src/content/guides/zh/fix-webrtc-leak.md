@@ -25,6 +25,8 @@ faqs:
     answer: "不算。现代 Chrome、Edge、Firefox 与 Safari 会用随机的 mDNS 名称（*.local）替代真实局域网内网 IP，网站无法据此读出本机内网地址，DetectRadar 会将其判为未泄露。"
   - question: "已经开了浏览器代理，为什么 WebRTC 还是会暴露真实公网 IP？"
     answer: "普通 HTTP/HTTPS 系统代理只接管 TCP 网页流量，而 WebRTC 默认走 UDP 向 STUN 服务器探测地址。只要浏览器未禁止非代理 UDP，且没有系统级 VPN 或 TUN 接管 UDP，探测包就会直接走本地宽带出去。"
+  - question: "为什么规则分流下，其他 WebRTC 检测站测出了我的本地宽带 IP，DetectRadar 却显示未泄露？"
+    answer: "两边使用的 STUN 服务器不同。DetectRadar 只连接自建同域海外 STUN（stun:detectradar.com:3478），测的是访问常规海外服务时代理本身有没有漏放 WebRTC UDP；部分其他检测站会在页面里同时塞入国内公共 STUN，在「国内直连 + 海外代理」分流模式下，客户端或软路由会按规则放行国内 STUN 直连从而返回宽带 IP。这属于规则分流正常行为，不代表海外 UDP 代理故障；若需防范网页主动借道国内 STUN 探出直连 IP，请改用全局代理或在浏览器侧禁用非代理 UDP。"
 ---
 
 ## 什么是 WebRTC 泄露与反向分流？

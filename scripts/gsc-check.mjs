@@ -200,7 +200,7 @@ function daysAgo(n) {
 }
 
 async function queryAnalytics(token, siteUrl, body) {
-  const endpoint = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`;
+  const endpoint = `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`;
   const data = await apiFetch(endpoint, token, {
     method: 'POST',
     body: JSON.stringify(body),
@@ -251,16 +251,68 @@ async function runReport(token, siteUrl, days) {
   const rangeCurr = { startDate: fmtDate(startCurr), endDate: fmtDate(endCurr) };
   const rangePrev = { startDate: fmtDate(startPrev), endDate: fmtDate(endPrev) };
 
-  const [currDaily, prevDaily, queries, pages, queryPages] = await Promise.all([
+  const querySafe = (body) =>
+    queryAnalytics(token, siteUrl, body).catch((e) => ({ __error: e instanceof Error ? e.message : String(e) }));
+
+  const [
+    currDaily,
+    prevDaily,
+    queries,
+    pages,
+    queryPages,
+    aiCurrRows,
+    aiPrevRows,
+    aiPages,
+    aiCountries,
+    aiDevices,
+  ] = await Promise.all([
     queryAnalytics(token, siteUrl, { ...rangeCurr, dimensions: ['date'], rowLimit: 100 }),
     queryAnalytics(token, siteUrl, { ...rangePrev, dimensions: ['date'], rowLimit: 100 }),
     queryAnalytics(token, siteUrl, { ...rangeCurr, dimensions: ['query'], rowLimit: 100 }),
     queryAnalytics(token, siteUrl, { ...rangeCurr, dimensions: ['page'], rowLimit: 100 }),
     queryAnalytics(token, siteUrl, { ...rangeCurr, dimensions: ['query', 'page'], rowLimit: 250 }),
+    querySafe({ ...rangeCurr, type: 'web', scope: 'GENERATIVE_AI' }),
+    querySafe({ ...rangePrev, type: 'web', scope: 'GENERATIVE_AI' }),
+    querySafe({ ...rangeCurr, type: 'web', scope: 'GENERATIVE_AI', dimensions: ['page'], rowLimit: 50 }),
+    querySafe({ ...rangeCurr, type: 'web', scope: 'GENERATIVE_AI', dimensions: ['country'], rowLimit: 15 }),
+    querySafe({ ...rangeCurr, type: 'web', scope: 'GENERATIVE_AI', dimensions: ['device'], rowLimit: 10 }),
   ]);
 
   const currSummary = sumRows(currDaily);
   const prevSummary = sumRows(prevDaily);
+
+  let generativeAi;
+  if (aiCurrRows?.__error) {
+    generativeAi = { status: 'unavailable', error: aiCurrRows.__error };
+  } else {
+    const aiCurr = sumRows(Array.isArray(aiCurrRows) ? aiCurrRows : []);
+    const aiPrev = sumRows(Array.isArray(aiPrevRows) ? aiPrevRows : []);
+    generativeAi = {
+      status: 'ok',
+      currSummary: {
+        clicks: aiCurr.clicks,
+        impressions: aiCurr.impressions,
+        ctr: aiCurr.ctr,
+        clickShare: currSummary.clicks > 0 ? aiCurr.clicks / currSummary.clicks : 0,
+        impressionShare: currSummary.impressions > 0 ? aiCurr.impressions / currSummary.impressions : 0,
+      },
+      prevSummary: {
+        clicks: aiPrev.clicks,
+        impressions: aiPrev.impressions,
+        ctr: aiPrev.ctr,
+        clickShare: prevSummary.clicks > 0 ? aiPrev.clicks / prevSummary.clicks : 0,
+        impressionShare: prevSummary.impressions > 0 ? aiPrev.impressions / prevSummary.impressions : 0,
+      },
+      pages: (Array.isArray(aiPages) ? [...aiPages] : [])
+        .sort((a, b) => (b.clicks || 0) - (a.clicks || 0) || (b.impressions || 0) - (a.impressions || 0))
+        .slice(0, 25),
+      countries: (Array.isArray(aiCountries) ? [...aiCountries] : [])
+        .sort((a, b) => (b.clicks || 0) - (a.clicks || 0) || (b.impressions || 0) - (a.impressions || 0))
+        .slice(0, 10),
+      devices: (Array.isArray(aiDevices) ? [...aiDevices] : [])
+        .sort((a, b) => (b.clicks || 0) - (a.clicks || 0) || (b.impressions || 0) - (a.impressions || 0)),
+    };
+  }
 
   const striking = queryPages
     .filter((r) => r.position >= 5.5 && r.position <= 20.5 && r.impressions >= 2)
@@ -278,6 +330,7 @@ async function runReport(token, siteUrl, days) {
     rangePrev,
     currSummary,
     prevSummary,
+    generativeAi,
     queries: queries.sort((a, b) => b.impressions - a.impressions).slice(0, 40),
     pages: pages.sort((a, b) => b.impressions - a.impressions).slice(0, 40),
     striking,
@@ -309,7 +362,37 @@ function formatReportMd(rep) {
   lines.push(`| Avg Position | ${rep.currSummary.position.toFixed(1)} | ${rep.prevSummary.position.toFixed(1)} | ${fmtDelta(rep.currSummary.position, rep.prevSummary.position, false, true)} |`);
 
   lines.push('');
-  lines.push('## 2. Striking Distance Opportunities (Pos 5.5–20.5, Impr >= 2)');
+  lines.push('## 2. Generative AI (AI Overviews & AI Mode)');
+  if (!rep.generativeAi || rep.generativeAi.status !== 'ok') {
+    lines.push(`_Unavailable (${rep.generativeAi?.error || 'no data'})._`);
+  } else {
+    const ai = rep.generativeAi;
+    lines.push('_Subset of overall Web search (`scope=GENERATIVE_AI`, query/position dimensions unavailable in API); do not add on top of Section 1 totals._');
+    lines.push('');
+    lines.push('| Metric | Current | Previous | Delta | Share of Overall |');
+    lines.push('| --- | ---: | ---: | ---: | ---: |');
+    lines.push(`| AI Clicks | ${ai.currSummary.clicks} | ${ai.prevSummary.clicks} | ${fmtDelta(ai.currSummary.clicks, ai.prevSummary.clicks)} | ${fmtPct(ai.currSummary.clickShare)} |`);
+    lines.push(`| AI Impressions | ${ai.currSummary.impressions} | ${ai.prevSummary.impressions} | ${fmtDelta(ai.currSummary.impressions, ai.prevSummary.impressions)} | ${fmtPct(ai.currSummary.impressionShare)} |`);
+    lines.push(`| AI CTR | ${fmtPct(ai.currSummary.ctr)} | ${fmtPct(ai.prevSummary.ctr)} | ${fmtDelta(ai.currSummary.ctr, ai.prevSummary.ctr, true)} | — |`);
+    if (ai.countries.length || ai.devices.length) {
+      const cText = ai.countries.slice(0, 6).map((r) => `${r.keys[0]} ${r.clicks}/${r.impressions}`).join(', ');
+      const dText = ai.devices.map((r) => `${r.keys[0]} ${r.clicks}/${r.impressions}`).join(', ');
+      lines.push('');
+      if (cText) lines.push(`- **Top Countries (clicks/impr)**: ${cText}`);
+      if (dText) lines.push(`- **By Device (clicks/impr)**: ${dText}`);
+    }
+    if (ai.pages.length) {
+      lines.push('');
+      lines.push('| Page | Impr | Clicks | CTR |');
+      lines.push('| --- | ---: | ---: | ---: |');
+      for (const r of ai.pages.slice(0, 15)) {
+        lines.push(`| \`${shortPath(r.keys[0])}\` | ${r.impressions} | ${r.clicks} | ${fmtPct(r.ctr)} |`);
+      }
+    }
+  }
+
+  lines.push('');
+  lines.push('## 3. Striking Distance Opportunities (Pos 5.5–20.5, Impr >= 2)');
   if (!rep.striking.length) {
     lines.push('_None yet in this window._');
   } else {
@@ -321,7 +404,7 @@ function formatReportMd(rep) {
   }
 
   lines.push('');
-  lines.push('## 3. Low-CTR Pages (Pos <= 12, Impr >= 10, CTR < 3%)');
+  lines.push('## 4. Low-CTR Pages (Pos <= 12, Impr >= 10, CTR < 3%)');
   if (!rep.lowCtrPages.length) {
     lines.push('_None in this window._');
   } else {
@@ -333,7 +416,7 @@ function formatReportMd(rep) {
   }
 
   lines.push('');
-  lines.push('## 4. Top Queries (by Impressions)');
+  lines.push('## 5. Top Queries (by Impressions)');
   if (!rep.queries.length) {
     lines.push('_No queries recorded._');
   } else {
@@ -345,7 +428,7 @@ function formatReportMd(rep) {
   }
 
   lines.push('');
-  lines.push('## 5. Top Pages (by Impressions)');
+  lines.push('## 6. Top Pages (by Impressions)');
   if (!rep.pages.length) {
     lines.push('_No pages recorded._');
   } else {

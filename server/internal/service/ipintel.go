@@ -160,7 +160,7 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 	ip = util.CanonicalIP(ip)
 
 	if s.cache != nil {
-		if cached, fromDeep := s.getCache(ctx, ip, opts); cached != nil {
+		if cached, fromDeep := s.getCache(ctx, ip, opts); cached != nil && (fromDeep || !s.shouldBypassBasicCache(cached, opts)) {
 			cp := cloneIntel(cached)
 			dirty := false
 			if cp.HumanRatio == nil && opts.RadarMode != RadarSkip && s.radarService != nil && s.radarService.IsEnabled() && cp.ASN != "" {
@@ -510,7 +510,7 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 	PopulateExitTraits(intel)
 
 	if s.cache != nil && !opts.SkipNetworkDNS {
-		writeDeep := shouldDeepScan && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
+		writeDeep := (shouldDeepScan || remoteSucceeded) && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
 		s.setCache(ctx, ip, intel, writeDeep)
 	}
 
@@ -697,6 +697,16 @@ func (s *IPIntelService) lookupRemoteExcluding(ctx context.Context, ip, excludeS
 	}
 
 	return nil, false
+}
+
+func (s *IPIntelService) shouldBypassBasicCache(cached *model.IPIntel, opts LookupOptions) bool {
+	if cached == nil || opts.LocalOnly || s.registry == nil || s.registry.RemoteCount() == 0 {
+		return false
+	}
+	if cached.IsICloudPrivateRelay() {
+		return false
+	}
+	return cached.NeedsDeepScan || cached.InferUsageType() == model.UsageTypeUnknown
 }
 
 func (s *IPIntelService) getCache(ctx context.Context, ip string, opts LookupOptions) (*model.IPIntel, bool) {

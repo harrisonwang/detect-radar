@@ -869,3 +869,139 @@ func TestLookup_SkipNetworkDNSSkipsCymruRDNSAndCacheWrite(t *testing.T) {
 		t.Fatalf("SkipNetworkDNS lookup must not pollute BasicCache, got %+v", cached)
 	}
 }
+
+func TestLookup_LocalOnlyUnknownBasicCacheUpgradesToL3OnScan(t *testing.T) {
+	const ip = "203.0.113.201"
+	local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+		IP: ip, ASN: "AS152320", Org: "GoalNow Network Technology Co. Limited", Country: "HK", Source: "local", Tier: "L1",
+	}}
+	remote1 := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS152320", Org: "GoalNow Network Technology Co. Limited", Country: "HK", Source: "ip2location", Tier: "L3",
+	}}
+	remote2 := &fakeAdapter{name: "ipapi.is", tier: "L3", intel: model.IPIntel{
+		IP: ip, ASN: "AS152320", Org: "GoalNow Network Technology Co. Limited", Country: "HK",
+		IsHosting: true, UsageType: model.UsageTypeHosting, UsageTypeRaw: "hosting",
+		Source: "ipapi.is", Tier: "L3", Confidence: 90,
+	}}
+	reg := adapter.NewRegistry()
+	reg.SetLocal(local)
+	reg.AddRemote(remote1)
+	reg.AddRemote(remote2)
+
+	det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 152320, ASOrg: "GoalNow Network Technology Co. Limited"}, nil, nil)
+	fakeCache := newFakeIntelCache()
+	svc := NewIPIntelService(reg, nil, det, nil, nil)
+	svc.cache = fakeCache
+	svc.cnGeo = &stubCNGeo{records: map[string]*adapter.CNGeoResult{
+		ip: {Country: "中国", Province: "香港", City: "香港", ISP: "GoalNow", ISO: "HK"},
+	}}
+
+	// 1. Pre-scan LocalOnly probe (e.g., 4.detectradar.com/api/v1/ip) populates basic cache with unknown.
+	localRes, err := svc.Lookup(context.Background(), ip, LookupOptions{LocalOnly: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if localRes.UsageType != model.UsageTypeUnknown || !localRes.NeedsDeepScan {
+		t.Fatalf("expected unknown+NeedsDeepScan from LocalOnly, got usage=%q needsDeep=%v", localRes.UsageType, localRes.NeedsDeepScan)
+	}
+	if remote1.calls.Load() != 0 || remote2.calls.Load() != 0 {
+		t.Fatalf("LocalOnly must not invoke L3, got r1=%d r2=%d", remote1.calls.Load(), remote2.calls.Load())
+	}
+
+	// 2. Repeated LocalOnly still hits basic cache without extra L1 or L3 work.
+	if _, err := svc.Lookup(context.Background(), ip, LookupOptions{LocalOnly: true}); err != nil {
+		t.Fatal(err)
+	}
+	if local.calls.Load() != 1 || remote1.calls.Load() != 0 || remote2.calls.Load() != 0 {
+		t.Fatalf("expected repeated LocalOnly to hit basic cache, got local=%d r1=%d r2=%d",
+			local.calls.Load(), remote1.calls.Load(), remote2.calls.Load())
+	}
+
+	// 3. Homepage scan (LocalOnly=false, DeepScan=false) must bypass unresolved basic cache and upgrade via L3.
+	scanRes, err := svc.Lookup(context.Background(), ip, LookupOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !scanRes.IsHosting || scanRes.UsageType != model.UsageTypeHosting {
+		t.Fatalf("expected homepage scan to upgrade unknown basic cache to hosting, got hosting=%v usage=%q",
+			scanRes.IsHosting, scanRes.UsageType)
+	}
+	if remote1.calls.Load() != 1 || remote2.calls.Load() != 1 {
+		t.Fatalf("expected L3 primary+secondary each called once, got r1=%d r2=%d", remote1.calls.Load(), remote2.calls.Load())
+	}
+	if deepCached, _ := fakeCache.GetDeep(context.Background(), ip); deepCached == nil || !deepCached.IsHosting {
+		t.Fatalf("expected upgraded result persisted in deep cache, got %+v", deepCached)
+	}
+
+	// 4. Subsequent scan hits deep cache with zero extra L3 calls.
+	if _, err := svc.Lookup(context.Background(), ip, LookupOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if remote1.calls.Load() != 1 || remote2.calls.Load() != 1 {
+		t.Fatalf("expected second scan to hit deep cache, got r1=%d r2=%d", remote1.calls.Load(), remote2.calls.Load())
+	}
+}
+
+func TestLookup_BasicCacheStillServesResolvedIPAndDeepCacheStopsRepeatUnknownL3(t *testing.T) {
+	t.Run("resolved_basic_cache_skips_L3", func(t *testing.T) {
+		const ip = "203.0.113.202"
+		local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+			IP: ip, ASN: "AS16509", Org: "Amazon.com, Inc.", Country: "US", Source: "local", Tier: "L1",
+		}}
+		remote := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+			IP: ip, IsHosting: true, UsageTypeRaw: "hosting", Source: "ip2location", Tier: "L3",
+		}}
+		reg := adapter.NewRegistry()
+		reg.SetLocal(local)
+		reg.AddRemote(remote)
+
+		fakeCache := newFakeIntelCache()
+		_ = fakeCache.SetBasic(context.Background(), ip, &model.IPIntel{
+			IP: ip, ASN: "AS16509", Country: "US", IsHosting: true, UsageType: model.UsageTypeHosting, Source: "local", Tier: "L1+L2",
+		})
+		svc := NewIPIntelService(reg, nil, nil, nil, nil)
+		svc.cache = fakeCache
+
+		res, err := svc.Lookup(context.Background(), ip, LookupOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !res.IsHosting || remote.calls.Load() != 0 || local.calls.Load() != 0 {
+			t.Fatalf("expected resolved basic cache hit without L1/L3, got hosting=%v local=%d remote=%d",
+				res.IsHosting, local.calls.Load(), remote.calls.Load())
+		}
+	})
+
+	t.Run("deep_cached_unknown_does_not_repeat_L3", func(t *testing.T) {
+		const ip = "203.0.113.203"
+		local := &fakeAdapter{name: "local", tier: "L1", intel: model.IPIntel{
+			IP: ip, ASN: "AS64599", Org: "Mystery Net", Country: "US", Source: "local", Tier: "L1",
+		}}
+		remote1 := &fakeAdapter{name: "ip2location", tier: "L3", intel: model.IPIntel{
+			IP: ip, ASN: "AS64599", Org: "Mystery Net", Country: "US", Source: "ip2location", Tier: "L3",
+		}}
+		remote2 := &fakeAdapter{name: "ipapi.is", tier: "L3", intel: model.IPIntel{
+			IP: ip, ASN: "AS64599", Org: "Mystery Net", Country: "US", Source: "ipapi.is", Tier: "L3",
+		}}
+		reg := adapter.NewRegistry()
+		reg.SetLocal(local)
+		reg.AddRemote(remote1)
+		reg.AddRemote(remote2)
+
+		det, _ := newTestDetector(t, nil, ASNRecord{ASNumber: 64599, ASOrg: "Mystery Net"}, nil, nil)
+		fakeCache := newFakeIntelCache()
+		svc := NewIPIntelService(reg, nil, det, nil, nil)
+		svc.cache = fakeCache
+
+		if _, err := svc.Lookup(context.Background(), ip, LookupOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.Lookup(context.Background(), ip, LookupOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		if remote1.calls.Load() != 1 || remote2.calls.Load() != 1 {
+			t.Fatalf("expected deep-cached unknown to prevent repeat L3 calls, got r1=%d r2=%d",
+				remote1.calls.Load(), remote2.calls.Load())
+		}
+	})
+}

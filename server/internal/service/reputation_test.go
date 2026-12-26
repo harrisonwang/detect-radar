@@ -53,8 +53,8 @@ func TestReputation_CheckDNSBLConcurrentAndOrdered(t *testing.T) {
 
 	svc.lookupHostFunc = func(ctx context.Context, host string) ([]string, error) {
 		time.Sleep(60 * time.Millisecond)
-		if strings.HasSuffix(host, ".zen.spamhaus.org") {
-			return []string{"127.0.0.10", "127.0.0.2"}, nil
+		if strings.HasSuffix(host, ".bl.spamcop.net") {
+			return []string{"127.0.0.2"}, nil
 		}
 		if strings.HasSuffix(host, ".dnsbl.dronebl.org") {
 			return []string{"127.0.0.10"}, nil
@@ -69,8 +69,8 @@ func TestReputation_CheckDNSBLConcurrentAndOrdered(t *testing.T) {
 	if elapsed >= 180*time.Millisecond {
 		t.Fatalf("expected concurrent DNSBL lookups (<180ms), took %v", elapsed)
 	}
-	if len(sources) != 2 || sources[0] != "zen.spamhaus.org" || sources[1] != "dnsbl.dronebl.org" {
-		t.Fatalf("sources = %v, want [zen.spamhaus.org dnsbl.dronebl.org]", sources)
+	if len(sources) != 2 || sources[0] != "bl.spamcop.net" || sources[1] != "dnsbl.dronebl.org" {
+		t.Fatalf("sources = %v, want [bl.spamcop.net dnsbl.dronebl.org]", sources)
 	}
 }
 
@@ -150,7 +150,7 @@ func TestReputation_TimeoutDoesNotPoisonCache(t *testing.T) {
 		if dnsFail.Load() {
 			return nil, &net.DNSError{Err: "i/o timeout", IsTimeout: true}
 		}
-		if strings.HasSuffix(host, ".zen.spamhaus.org") {
+		if strings.HasSuffix(host, ".bl.spamcop.net") {
 			return []string{"127.0.0.2"}, nil
 		}
 		return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
@@ -180,7 +180,7 @@ func TestReputation_SingleflightAndEarlyCallerTimeout(t *testing.T) {
 
 	var dnsblHits atomic.Int32
 	svc.lookupHostFunc = func(ctx context.Context, host string) ([]string, error) {
-		if strings.HasSuffix(host, ".zen.spamhaus.org") {
+		if strings.HasSuffix(host, ".bl.spamcop.net") {
 			dnsblHits.Add(1)
 			time.Sleep(220 * time.Millisecond)
 			return []string{"127.0.0.2"}, nil

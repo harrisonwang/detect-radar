@@ -159,12 +159,17 @@ func (a *IPAPIISAdapter) transform(resp *ipapisResponse) *model.IPIntel {
 		intel.CompanyType = resp.Company.Type
 		if intel.Org == "" {
 			intel.Org = resp.Company.Name
-			if intel.UsageTypeRaw == "" {
-				intel.UsageTypeRaw = resp.Company.Type
-			}
-			if intel.UsageType == "" {
-				intel.UsageType = a.mapUsageType(resp.Company.Type)
-			}
+		}
+		if intel.UsageTypeRaw == "" {
+			intel.UsageTypeRaw = resp.Company.Type
+		}
+		if intel.UsageType == "" || intel.UsageType == model.UsageTypeUnknown {
+			intel.UsageType = a.mapUsageType(resp.Company.Type)
+		}
+		if a.mapUsageType(resp.Company.Type) == model.UsageTypeHosting {
+			intel.IsHosting = true
+			intel.UsageTypeRaw = resp.Company.Type
+			intel.UsageType = model.UsageTypeHosting
 		}
 	}
 
@@ -183,7 +188,7 @@ func (a *IPAPIISAdapter) transform(resp *ipapisResponse) *model.IPIntel {
 }
 
 func (a *IPAPIISAdapter) mapUsageType(t string) model.UsageType {
-	switch t {
+	switch strings.ToLower(strings.TrimSpace(t)) {
 	case "isp", "business", "education", "government":
 		return model.UsageTypeISP
 	case "hosting", "datacenter":

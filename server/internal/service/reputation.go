@@ -60,7 +60,6 @@ type cachedReputation struct {
 }
 
 var dnsblZones = []string{
-	"zen.spamhaus.org",
 	"bl.spamcop.net",
 	"b.barracudacentral.org",
 	"dnsbl.dronebl.org",

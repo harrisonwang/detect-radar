@@ -78,3 +78,56 @@ func TestIPAPIISAdapter_FlexibleCompanyDecode(t *testing.T) {
 		})
 	}
 }
+
+func TestIPAPIISAdapter_CompanyHostingOverridesISPASN(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"ip":"203.0.113.10",
+			"is_datacenter":false,
+			"is_hosting":false,
+			"asn":{"asn":4134,"org":"ISP Backbone","type":"isp"},
+			"company":{"name":"Leased Cloud Host","type":"hosting"}
+		}`))
+	}))
+	defer srv.Close()
+
+	a := &IPAPIISAdapter{RemoteBase: NewRemoteBase("ipapi.is", srv.URL, "")}
+	got, err := a.Lookup(context.Background(), "203.0.113.10")
+	if err != nil {
+		t.Fatalf("Lookup failed: %v", err)
+	}
+	if !got.IsHosting {
+		t.Fatalf("IsHosting = false, want true when company.type is hosting")
+	}
+	if got.UsageType != "hosting" || got.UsageTypeRaw != "hosting" {
+		t.Fatalf("UsageType=%q UsageTypeRaw=%q, want hosting/hosting", got.UsageType, got.UsageTypeRaw)
+	}
+	if got.ASNType != "isp" || got.CompanyType != "hosting" {
+		t.Fatalf("ASNType=%q CompanyType=%q, want isp/hosting", got.ASNType, got.CompanyType)
+	}
+}
+
+func TestIPAPIISAdapter_CompanyTypeFillsWhenASNTypeEmpty(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"ip":"203.0.113.11",
+			"asn":{"asn":64512,"org":"Fiber ASN"},
+			"company":{"name":"Fiber Retail","type":"isp"}
+		}`))
+	}))
+	defer srv.Close()
+
+	a := &IPAPIISAdapter{RemoteBase: NewRemoteBase("ipapi.is", srv.URL, "")}
+	got, err := a.Lookup(context.Background(), "203.0.113.11")
+	if err != nil {
+		t.Fatalf("Lookup failed: %v", err)
+	}
+	if got.Org != "Fiber ASN" {
+		t.Fatalf("Org = %q, want Fiber ASN", got.Org)
+	}
+	if got.UsageType != "isp" || got.UsageTypeRaw != "isp" {
+		t.Fatalf("UsageType=%q UsageTypeRaw=%q, want isp/isp", got.UsageType, got.UsageTypeRaw)
+	}
+}

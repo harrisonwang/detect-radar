@@ -3,6 +3,7 @@ package adapter
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"detect-radar/internal/model"
@@ -132,6 +133,10 @@ func (a *IPRegistryAdapter) transform(resp *iprResponse) *model.IPIntel {
 	if connType == "" {
 		connType = resp.Company.Type
 	}
+	if a.mapUsageType(resp.Company.Type) == model.UsageTypeHosting {
+		intel.IsHosting = true
+		connType = resp.Company.Type
+	}
 	intel.UsageTypeRaw = connType
 	intel.UsageType = a.mapUsageType(connType)
 
@@ -156,7 +161,7 @@ func (a *IPRegistryAdapter) transform(resp *iprResponse) *model.IPIntel {
 }
 
 func (a *IPRegistryAdapter) mapUsageType(t string) model.UsageType {
-	switch t {
+	switch strings.ToLower(strings.TrimSpace(t)) {
 	case "isp", "business", "education", "government":
 		return model.UsageTypeISP
 	case "hosting", "datacenter":

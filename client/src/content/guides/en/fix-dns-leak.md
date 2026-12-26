@@ -60,9 +60,9 @@ The fix is the same: route non-domestic DNS lookups through your proxy tunnel (v
 ## Still Seeing a Leak After Changing Settings?
 
 1. **Browser Secure DNS bypassing TUN**: On Windows, Chrome or Edge can still hit a local ISP DoH endpoint even with TUN enabled unless browser Secure DNS is disabled or routed through the tunnel.
-2. **Intermittent flapping between runs**: If retests alternate between *No leak* and *Suspected leak*, Windows SMHNR is likely racing queries over your physical adapter, or a local ISP DNS server is still listed in `nameserver` / `fallback`.
-3. **Mobile in-app browsers & Private DNS**: In-app WebViews (such as X or Telegram) follow the OS VPN stack. Confirm the host app is not excluded in per-app split-tunnel rules and that Android Private DNS is not overriding your tunnel DNS.
-4. **Stale DNS cache**: After editing rules, reconnect the proxy tunnel, flush the OS DNS cache (`ipconfig /flushdns` on Windows), and open a fresh tab before retesting.
+2. **Intermittent flapping from rule fallback, smart DNS, or Windows SMHNR**: If retests alternate between *No leak* and *Suspected leak*, check whether router smart-DNS / proxy split rules are sending unlisted random probe subdomains to your local ISP resolver, whether a local ISP server remains in `nameserver` / `fallback`, or whether Windows SMHNR is racing queries over your physical adapter. Prefer Fake-IP or route unmatched domains through remote proxy DNS.
+3. **Mobile in-app browsers (WebView) & Private DNS**: In-app WebViews (such as X, WeChat, or Telegram) follow the OS VPN stack and often keep stale connections or DNS cache after you change settings. Open the test in system Chrome or Safari via the top-right menu to re-verify, confirm the host app is not excluded in per-app bypass lists, and check that Android Private DNS is not overriding your tunnel DNS.
+4. **Stale DNS cache & connections**: After editing rules, reconnect the proxy tunnel. On desktop, flush the OS DNS cache (`ipconfig /flushdns` on Windows) and test in a fresh tab; on mobile, toggle Airplane Mode once or force-quit and reopen the app before retesting.
 
 ## Verify Your Changes
 

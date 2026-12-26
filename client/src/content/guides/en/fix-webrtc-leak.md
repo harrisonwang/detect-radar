@@ -84,6 +84,7 @@ Brave has a built-in setting for this:
 
 - **Safari (macOS / iOS)**: Restricts ICE candidates heavily until camera or microphone permission is granted. When iOS still leaks a public WebRTC IP, the cause is usually UDP routing or split-tunnel rules in the VPN or proxy app.
 - **Android (Chrome / Firefox)**: Mobile Chrome does not expose a native WebRTC toggle, so fix leaks at the VPN or TUN client layer below.
+- **In-app browsers / WebViews (X, WeChat, Telegram)**: In-app WebViews cannot install extensions or change browser WebRTC flags, so desktop browser fixes do not apply inside them. Open the page in system Chrome or Safari from the top-right menu to retest, or fix UDP at the VPN/TUN client layer below, then toggle Airplane Mode once or force-quit and reopen the app so stale connections clear.
 
 ## VPN & Proxy Client Fixes (Keep Calls Working)
 
@@ -102,7 +103,7 @@ Capturing UDP on the same tunnel fixes WebRTC leaks across every browser and app
 
 1. **Node missing UDP support**: Even with TUN enabled, if your proxy node lacks `udp: true` / `udp-relay` or drops UDP upstream, STUN traffic can fall back outside the tunnel.
 2. **Browser background processes still running**: On Windows and macOS, `--force-webrtc-ip-handling-policy` only takes effect after closing every background Chrome/Edge process and relaunching cleanly.
-3. **Mobile split-tunnel rules bypassing UDP 3478**: Check Shadowrocket/Stash (iOS) or v2rayNG/FlClash (Android) routing rules and per-app bypass lists so browser and WebView UDP stays inside the tunnel.
+3. **Mobile in-app WebViews or split-tunnel rules bypassing UDP 3478**: Check Shadowrocket/Stash (iOS) or v2rayNG/FlClash (Android) routing rules and per-app bypass lists so browser and host-app UDP stays inside the tunnel. If an in-app WebView still reports a leak after changing settings, open the test in system Chrome or Safari and toggle Airplane Mode once (or restart the app) to drop cached sockets.
 4. **Exposed candidate is an IPv6 address**: If the leaked public candidate is your native IPv6 address, also check dual-stack routing in the [IPv6 Leak Fix Guide](/en/guides/fix-ipv6-leak/).
 
 ## Verify Your Fix

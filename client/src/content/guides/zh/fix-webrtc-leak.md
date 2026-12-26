@@ -84,6 +84,7 @@ Brave 自带这个选项，不需要装扩展：
 
 - **Safari（macOS / iOS）**：在未授权摄像头或麦克风时会大幅限制 ICE 候选。iOS 上仍检出 WebRTC 泄露时，问题通常出在 VPN 或代理客户端的 UDP 转发与分流规则上。
 - **Android（Chrome / Firefox）**：移动端 Chrome 无原生 WebRTC 开关，建议直接在下方客户端层开启 TUN 与 UDP 转发。
+- **X / 微信 / Telegram 等 App 内置浏览器（WebView）**：内置 WebView 无法安装扩展，也不能修改浏览器 WebRTC 启动参数，仅靠浏览器端教程无法生效。建议点右上角用系统 Chrome / Safari 打开复测，或在下方代理客户端开启 TUN 与节点 UDP 转发，修改后开关一次飞行模式或彻底重启 App 再测。
 
 ## VPN 与代理客户端修复（保留音视频通话）
 
@@ -102,7 +103,7 @@ Brave 自带这个选项，不需要装扩展：
 
 1. **节点不支持或未开启 UDP 转发**：即使客户端开了 TUN，只要节点配置缺少 `udp: true` / `udp-relay` 或服务端未放行 UDP，STUN 探测仍可能回退本机网络。
 2. **浏览器未彻底重启所有后台进程**：在 Windows / macOS 给 Chrome 或 Edge 添加 `--force-webrtc-ip-handling-policy` 启动参数后，必须彻底退出托盘与后台进程再重新打开，否则沿用旧进程不会生效。
-3. **移动端分应用代理或规则把 UDP 3478 放进直连**：检查 Shadowrocket / Stash（iOS）或 v2rayNG / FlClash（Android）的分流规则与绕过应用列表，避免浏览器或内置 WebView 的 UDP 走直连。
+3. **移动端内置 WebView、分应用代理或规则把 UDP 3478 放进直连**：检查 Shadowrocket / Stash（iOS）或 v2rayNG / FlClash（Android）的分流规则与绕过应用列表，避免浏览器或 X 等宿主应用的 UDP 走直连；若在 App 内置 WebView 中反复复测仍漏，建议切到系统 Chrome / Safari 打开，并在改完配置后开关一次飞行模式或重启 App 清掉旧连接。
 4. **公网候选中露出的是本机 IPv6 地址**：若 WebRTC 暴露的额外公网地址为 IPv6，请同时按 [IPv6 泄露修复指南](/guides/fix-ipv6-leak/) 排查双栈路由。
 
 ## 复测验证

@@ -68,7 +68,7 @@ Caveats & grading boundary: when a probe server's own interface MTU is below `15
 <h2 id="sources">Data Sources & Open Source</h2>
 
 - **Geolocation & ASN**: Combines offline IP2Location / DB-IP databases, ip2region (Mainland China), the five official RIR delegated registries (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC), Apple's official iCloud Private Relay egress ranges, Cloudflare's official WARP egress ranges, PeeringDB global ISP ASNs, Team Cymru live BGP lookups, and rDNS heuristics.
-- **Public Reputation**: Checks SpamCop, Barracuda, and DroneBL public DNSBLs and the official Tor exit list (DetectRadar never actively scans user ports).
+- **Public Reputation**: Checks Spamhaus, SpamCop, Barracuda, and DroneBL public DNSBLs and the official Tor exit list (DetectRadar never actively scans user ports).
 - **ASN Human Share**: Powered by Cloudflare Radar 30-day ASN HTTP human traffic statistics (cached for 24 hours in Redis), reflecting overall ASN composition rather than an individual IP; datacenter ASNs below `10%` trigger a middle-ring amber item (`Low-Human ASN`) in Strict mode.
 - **Live DNS, STUN & Dual-Stack Probes**: Operated on self-hosted CoreDNS + DNSTap authoritative nameservers, a same-domain RFC 5389 UDP STUN server (`3478/udp`), and dedicated single-stack endpoints (`4.detectradar.com` / `6.detectradar.com`).
 - **Open Source**: DetectRadar is an independent, free, zero-signup project published under the MIT license on <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>.

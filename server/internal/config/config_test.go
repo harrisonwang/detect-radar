@@ -30,6 +30,9 @@ dns:
   dnstap_addr: ":7000"
 stun:
   addr: ":13478"
+reputation:
+  dnsbl_zones: ["bl.spamcop.net", "dnsbl.dronebl.org"]
+  dnsbl_resolver: "127.0.0.1:5353"
 rtt:
   server_lat: 51.5074
   server_lon: -0.1278
@@ -58,6 +61,7 @@ rtt:
 		{"rate_limit.expiration", cfg.RateLimit.Expiration, 5 * time.Second},
 		{"dns.dnstap_addr", cfg.DNS.DNSTapAddr, ":7000"},
 		{"stun.addr", cfg.STUN.Addr, ":13478"},
+		{"reputation.dnsbl_resolver", cfg.Reputation.DNSBLResolver, "127.0.0.1:5353"},
 		{"rtt.server_lat", cfg.RTT.ServerLat, 51.5074},
 		{"rtt.server_lon", cfg.RTT.ServerLon, -0.1278},
 	}
@@ -75,6 +79,9 @@ rtt:
 	}
 	if len(cfg.CORS.AllowHeaders) != 1 || cfg.CORS.AllowHeaders[0] != "X-Custom" {
 		t.Errorf("cors.allow_headers: 配置未生效，got %v", cfg.CORS.AllowHeaders)
+	}
+	if len(cfg.Reputation.DNSBLZones) != 2 || cfg.Reputation.DNSBLZones[0] != "bl.spamcop.net" || cfg.Reputation.DNSBLZones[1] != "dnsbl.dronebl.org" {
+		t.Errorf("reputation.dnsbl_zones: 配置未生效，got %v", cfg.Reputation.DNSBLZones)
 	}
 }
 

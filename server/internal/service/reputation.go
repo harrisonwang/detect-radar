@@ -42,6 +42,8 @@ type ReputationService struct {
 	cacheCount      atomic.Int64
 	cacheTTL        time.Duration
 	maxCacheEntries int
+	dnsblZones      []string
+	dnsblResolver   *net.Resolver
 	lookupHostFunc  func(ctx context.Context, host string) ([]string, error)
 	nowFunc         func() time.Time
 
@@ -60,9 +62,44 @@ type cachedReputation struct {
 }
 
 var dnsblZones = []string{
+	"zen.spamhaus.org",
 	"bl.spamcop.net",
 	"b.barracudacentral.org",
 	"dnsbl.dronebl.org",
+}
+
+func resolveDNSBLZones(configured []string) []string {
+	if len(configured) == 0 {
+		return append([]string{}, dnsblZones...)
+	}
+	out := make([]string, 0, len(configured))
+	for _, z := range configured {
+		clean := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(z), "."), ".")
+		if clean != "" {
+			out = append(out, clean)
+		}
+	}
+	if len(out) == 0 {
+		return append([]string{}, dnsblZones...)
+	}
+	return out
+}
+
+func newDNSBLResolver(addr string) *net.Resolver {
+	target := strings.TrimSpace(addr)
+	if target == "" {
+		return nil
+	}
+	if _, _, err := net.SplitHostPort(target); err != nil {
+		target = net.JoinHostPort(target, "53")
+	}
+	dialer := &net.Dialer{Timeout: 2 * time.Second}
+	return &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return dialer.DialContext(ctx, network, target)
+		},
+	}
 }
 
 func NewReputationService(cfg config.ReputationConfig) *ReputationService {
@@ -73,6 +110,8 @@ func NewReputationService(cfg config.ReputationConfig) *ReputationService {
 		torExits:        map[string]struct{}{},
 		cacheTTL:        defaultReputationCacheTTL,
 		maxCacheEntries: defaultReputationMaxCacheSize,
+		dnsblZones:      resolveDNSBLZones(cfg.DNSBLZones),
+		dnsblResolver:   newDNSBLResolver(cfg.DNSBLResolver),
 		inflight:        make(map[string]*reputationInflight),
 		stop:            make(chan struct{}),
 		stopCtx:         stopCtx,
@@ -324,6 +363,13 @@ func (s *ReputationService) checkDNSBL(ctx context.Context, ip string) []string 
 	return sources
 }
 
+func (s *ReputationService) effectiveDNSBLZones() []string {
+	if len(s.dnsblZones) > 0 {
+		return s.dnsblZones
+	}
+	return dnsblZones
+}
+
 func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string) (sources []string, complete bool) {
 	rev, ok := reverseIPv4(ip)
 	if !ok {
@@ -331,12 +377,17 @@ func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string)
 	}
 	lookup := s.lookupHostFunc
 	if lookup == nil {
-		lookup = net.DefaultResolver.LookupHost
+		if s.dnsblResolver != nil {
+			lookup = s.dnsblResolver.LookupHost
+		} else {
+			lookup = net.DefaultResolver.LookupHost
+		}
 	}
-	hits := make([]bool, len(dnsblZones))
-	incomplete := make([]bool, len(dnsblZones))
+	zones := s.effectiveDNSBLZones()
+	hits := make([]bool, len(zones))
+	incomplete := make([]bool, len(zones))
 	var wg sync.WaitGroup
-	for i, zone := range dnsblZones {
+	for i, zone := range zones {
 		if ctx.Err() != nil {
 			incomplete[i] = true
 			continue
@@ -358,12 +409,12 @@ func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string)
 	}
 	wg.Wait()
 	complete = true
-	for i, zone := range dnsblZones {
+	for i, zone := range zones {
 		if incomplete[i] {
 			complete = false
 		}
 		if hits[i] {
-			sources = append(sources, zone)
+			sources = append(sources, publicDNSBLSource(zone))
 		}
 	}
 	return sources, complete
@@ -454,12 +505,25 @@ var zenPBLCodes = map[string]struct{}{
 	"127.0.0.11": {},
 }
 
+func isSpamhausZenZone(zone string) bool {
+	z := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(zone), "."))
+	return z == "zen.spamhaus.org" || strings.HasSuffix(z, ".zen.dq.spamhaus.net")
+}
+
+func publicDNSBLSource(zone string) string {
+	z := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(zone), "."))
+	if strings.HasSuffix(z, ".zen.dq.spamhaus.net") {
+		return "zen.spamhaus.org"
+	}
+	return z
+}
+
 func dnsblHit(zone string, addrs []string) bool {
 	for _, a := range addrs {
 		if !strings.HasPrefix(a, "127.0.0.") {
 			continue
 		}
-		if zone == "zen.spamhaus.org" {
+		if isSpamhausZenZone(zone) {
 			if _, isPBL := zenPBLCodes[a]; isPBL {
 				continue
 			}

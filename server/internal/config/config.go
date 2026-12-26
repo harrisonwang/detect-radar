@@ -57,8 +57,10 @@ type RTTConfig struct {
 }
 
 type ReputationConfig struct {
-	Enabled    bool   `mapstructure:"enabled"`
-	TorListURL string `mapstructure:"tor_list_url"`
+	Enabled       bool     `mapstructure:"enabled"`
+	TorListURL    string   `mapstructure:"tor_list_url"`
+	DNSBLZones    []string `mapstructure:"dnsbl_zones"`
+	DNSBLResolver string   `mapstructure:"dnsbl_resolver"`
 }
 
 type RedisConfig struct {
@@ -206,6 +208,8 @@ func setDefaults() {
 
 	viper.SetDefault("reputation.enabled", true)
 	viper.SetDefault("reputation.tor_list_url", "https://check.torproject.org/torbulkexitlist")
+	viper.SetDefault("reputation.dnsbl_zones", []string{})
+	viper.SetDefault("reputation.dnsbl_resolver", "")
 
 	viper.SetDefault("rtt.server_lat", 34.0522)
 	viper.SetDefault("rtt.server_lon", -118.2437)

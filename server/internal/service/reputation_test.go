@@ -32,6 +32,8 @@ func TestDnsblHit(t *testing.T) {
 		{"zen XBL(7) 命中", zen, []string{"127.0.0.7"}, true},
 		{"zen SBL DROP(9) 命中", zen, []string{"127.0.0.9"}, true},
 		{"zen 混合 PBL+SBL 命中", zen, []string{"127.0.0.10", "127.0.0.2"}, true},
+		{"zen DQS 仅 PBL(10) 不算命中", "dqskey.zen.dq.spamhaus.net", []string{"127.0.0.10"}, false},
+		{"zen DQS SBL 命中", "dqskey.zen.dq.spamhaus.net", []string{"127.0.0.2"}, true},
 		{"zen 查询被拒 127.255.255.x 不算命中", zen, []string{"127.255.255.254"}, false},
 		{"zen 空返回不算命中", zen, nil, false},
 		{"spamcop 127.0.0.2 命中", "bl.spamcop.net", []string{"127.0.0.2"}, true},
@@ -53,8 +55,8 @@ func TestReputation_CheckDNSBLConcurrentAndOrdered(t *testing.T) {
 
 	svc.lookupHostFunc = func(ctx context.Context, host string) ([]string, error) {
 		time.Sleep(60 * time.Millisecond)
-		if strings.HasSuffix(host, ".bl.spamcop.net") {
-			return []string{"127.0.0.2"}, nil
+		if strings.HasSuffix(host, ".zen.spamhaus.org") {
+			return []string{"127.0.0.10", "127.0.0.2"}, nil
 		}
 		if strings.HasSuffix(host, ".dnsbl.dronebl.org") {
 			return []string{"127.0.0.10"}, nil
@@ -69,8 +71,8 @@ func TestReputation_CheckDNSBLConcurrentAndOrdered(t *testing.T) {
 	if elapsed >= 180*time.Millisecond {
 		t.Fatalf("expected concurrent DNSBL lookups (<180ms), took %v", elapsed)
 	}
-	if len(sources) != 2 || sources[0] != "bl.spamcop.net" || sources[1] != "dnsbl.dronebl.org" {
-		t.Fatalf("sources = %v, want [bl.spamcop.net dnsbl.dronebl.org]", sources)
+	if len(sources) != 2 || sources[0] != "zen.spamhaus.org" || sources[1] != "dnsbl.dronebl.org" {
+		t.Fatalf("sources = %v, want [zen.spamhaus.org dnsbl.dronebl.org]", sources)
 	}
 }
 
@@ -150,7 +152,7 @@ func TestReputation_TimeoutDoesNotPoisonCache(t *testing.T) {
 		if dnsFail.Load() {
 			return nil, &net.DNSError{Err: "i/o timeout", IsTimeout: true}
 		}
-		if strings.HasSuffix(host, ".bl.spamcop.net") {
+		if strings.HasSuffix(host, ".zen.spamhaus.org") {
 			return []string{"127.0.0.2"}, nil
 		}
 		return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
@@ -180,7 +182,7 @@ func TestReputation_SingleflightAndEarlyCallerTimeout(t *testing.T) {
 
 	var dnsblHits atomic.Int32
 	svc.lookupHostFunc = func(ctx context.Context, host string) ([]string, error) {
-		if strings.HasSuffix(host, ".bl.spamcop.net") {
+		if strings.HasSuffix(host, ".zen.spamhaus.org") {
 			dnsblHits.Add(1)
 			time.Sleep(220 * time.Millisecond)
 			return []string{"127.0.0.2"}, nil
@@ -218,5 +220,100 @@ func TestReputation_SingleflightAndEarlyCallerTimeout(t *testing.T) {
 	}
 	if dnsblHits.Load() != 1 {
 		t.Fatalf("dnsblHits = %d, want 1 via singleflight", dnsblHits.Load())
+	}
+}
+
+func TestReputation_CustomDNSBLZonesAndDQSKeyMasked(t *testing.T) {
+	svc := NewReputationService(config.ReputationConfig{
+		Enabled:    true,
+		DNSBLZones: []string{"secretkey123.zen.dq.spamhaus.net", "bl.spamcop.net"},
+	})
+	defer svc.Close()
+
+	var queried []string
+	var mu sync.Mutex
+	svc.lookupHostFunc = func(ctx context.Context, host string) ([]string, error) {
+		mu.Lock()
+		queried = append(queried, host)
+		mu.Unlock()
+		if strings.HasSuffix(host, ".secretkey123.zen.dq.spamhaus.net") {
+			return []string{"127.0.0.2"}, nil
+		}
+		return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+	}
+
+	sources, complete := svc.checkDNSBLWithStatus(context.Background(), "203.0.113.99")
+	if !complete {
+		t.Fatal("expected complete DNSBL check")
+	}
+	if len(queried) != 2 {
+		t.Fatalf("queried %d zones (%v), want 2", len(queried), queried)
+	}
+	if len(sources) != 1 || sources[0] != "zen.spamhaus.org" {
+		t.Fatalf("sources = %v, want [zen.spamhaus.org] (DQS key must be masked)", sources)
+	}
+}
+
+func TestReputation_CustomDNSBLResolver(t *testing.T) {
+	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen udp: %v", err)
+	}
+	defer pc.Close()
+
+	var reqCount atomic.Int32
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		buf := make([]byte, 512)
+		for {
+			_ = pc.SetReadDeadline(time.Now().Add(2 * time.Second))
+			n, addr, err := pc.ReadFrom(buf)
+			if err != nil || n < 12 {
+				return
+			}
+			reqCount.Add(1)
+			qEnd := 12
+			for qEnd < n && buf[qEnd] != 0 {
+				qEnd += int(buf[qEnd]) + 1
+			}
+			qEnd += 5
+			if qEnd > n {
+				return
+			}
+			qType := uint16(buf[qEnd-4])<<8 | uint16(buf[qEnd-3])
+			resp := make([]byte, 0, qEnd+16)
+			resp = append(resp, buf[0], buf[1], 0x81, 0x80, 0x00, 0x01)
+			if qType == 1 {
+				resp = append(resp, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00)
+				resp = append(resp, buf[12:qEnd]...)
+				resp = append(resp, 0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x04, 127, 0, 0, 2)
+			} else {
+				resp = append(resp, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00)
+				resp = append(resp, buf[12:qEnd]...)
+			}
+			_, _ = pc.WriteTo(resp, addr)
+		}
+	}()
+
+	svc := NewReputationService(config.ReputationConfig{
+		Enabled:       true,
+		DNSBLZones:    []string{"zen.spamhaus.org"},
+		DNSBLResolver: pc.LocalAddr().String(),
+	})
+	defer svc.Close()
+
+	sources, complete := svc.checkDNSBLWithStatus(context.Background(), "203.0.113.5")
+	_ = pc.Close()
+	<-done
+
+	if !complete {
+		t.Fatal("expected complete custom resolver lookup")
+	}
+	if reqCount.Load() == 0 {
+		t.Fatal("expected custom DNSBL resolver to receive DNS query")
+	}
+	if len(sources) != 1 || sources[0] != "zen.spamhaus.org" {
+		t.Fatalf("sources = %v, want [zen.spamhaus.org]", sources)
 	}
 }

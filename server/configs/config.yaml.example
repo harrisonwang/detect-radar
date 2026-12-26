@@ -61,6 +61,14 @@ ipintel:
 reputation:
   enabled: true
   tor_list_url: "https://check.torproject.org/torbulkexitlist"
+  # 可选：自定义 DNSBL 列表（留空默认查询 zen.spamhaus.org / bl.spamcop.net / b.barracudacentral.org / dnsbl.dronebl.org；支持 Spamhaus DQS 域名）
+  # dnsbl_zones:
+  #   - "zen.spamhaus.org"
+  #   - "bl.spamcop.net"
+  #   - "b.barracudacentral.org"
+  #   - "dnsbl.dronebl.org"
+  # 可选：DNSBL 专用递归解析器地址（如本机非转发 unbound "127.0.0.1:5353"），留空走系统默认 DNS
+  # dnsbl_resolver: ""
 
 # Redis 配置
 redis:

@@ -19,6 +19,7 @@ const MACOS_RELEASE_TAG = `macos-v${MACOS_VERSION}`;
 const MACOS_DMG_FILENAME = `DetectRadarBar-v${MACOS_VERSION}-macos-universal.dmg`;
 
 const GITHUB_RELEASES_URL = 'https://github.com/harrisonwang/detect-radar/releases';
+const MACOS_SOURCE_URL = 'https://github.com/harrisonwang/detect-radar/tree/main/macos';
 const R2_DIRECT_DOWNLOAD_URL = `https://dl.detectradar.com/macos/releases/${MACOS_RELEASE_TAG}/${MACOS_DMG_FILENAME}`;
 
 const ACTIVE_DOWNLOAD_CHANNEL = 'r2' as 'github' | 'r2';
@@ -154,6 +155,8 @@ const copiedFallback = m.macos.copiedFallback;
             <span>macOS 13+</span>
             <span aria-hidden="true" class="text-slate-600">·</span>
             <span>Apple Silicon / Intel</span>
+            <span aria-hidden="true" class="text-slate-600">·</span>
+            <span class="text-(--slate-300)">v{MACOS_VERSION}</span>
           </p>
 
           <h1 class="mt-3.5 text-3xl sm:text-[2.375rem] font-bold text-white tracking-[-0.025em] leading-[1.15]">
@@ -185,18 +188,36 @@ const copiedFallback = m.macos.copiedFallback;
             </a>
 
             {ACTIVE_DOWNLOAD_CHANNEL === 'r2' && (
-              <a
-                href={GITHUB_RELEASES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-umami-event="macos-releases"
-                data-umami-event-locale={locale}
-                class="text-xs text-(--slate-400) hover:text-white transition-colors sm:ml-1 text-center sm:text-left"
-              >
-                {m.macos.releaseHistory}
-              </a>
+              <div class="flex items-center justify-center sm:justify-start gap-2.5 sm:ml-1 text-xs text-(--slate-400)">
+                <a
+                  href={GITHUB_RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-umami-event="macos-releases"
+                  data-umami-event-locale={locale}
+                  class="hover:text-white transition-colors"
+                >
+                  {m.macos.releaseHistory} ↗
+                </a>
+                <span aria-hidden="true" class="text-slate-600">·</span>
+                <a
+                  href={MACOS_SOURCE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:text-white transition-colors font-mono"
+                >
+                  {m.macos.sourceLabel} ↗
+                </a>
+              </div>
             )}
           </div>
+
+          <p class="mt-3.5 text-xs text-(--slate-400)" data-nosnippet>
+            <span>{m.macos.nonMacCueLead}</span>{' '}
+            <a href="#agent" class="text-(--radar-400) hover:underline underline-offset-4 transition-colors">
+              {m.macos.nonMacCueAction}
+            </a>
+          </p>
 
           <div class="mt-6">
             <p class="text-xs text-(--slate-400) mb-2">{m.macos.brewLead}</p>
@@ -211,7 +232,7 @@ const copiedFallback = m.macos.copiedFallback;
                 data-copy-announce={m.macos.brewCopied}
                 data-track-event="brew-copy"
                 data-track-target="homebrew"
-                class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
+                class="copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
                 title={m.macos.brewCopyTitle}
                 aria-label={m.macos.brewCopyTitle}
               >
@@ -241,7 +262,7 @@ const copiedFallback = m.macos.copiedFallback;
                   data-copy-announce={m.macos.gatekeeperCopied}
                   data-track-event="gatekeeper-copy"
                   data-track-target="xattr"
-                  class="copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-800 bg-slate-900/90 text-(--slate-400) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
+                  class="copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-md border border-slate-800 bg-slate-900/90 text-(--slate-400) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
                   title={m.macos.gatekeeperCopyTitle}
                   aria-label={m.macos.gatekeeperCopyTitle}
                 >
@@ -345,7 +366,7 @@ const copiedFallback = m.macos.copiedFallback;
               data-copy-announce={m.macos.agentCopied}
               data-track-event="agent-prompt-copy"
               data-track-target="skill-md"
-              class="copy-btn self-end sm:self-center shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
+              class="copy-btn self-end sm:self-center shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
               title={m.macos.agentCopyTitle}
               aria-label={m.macos.agentCopyTitle}
             >
@@ -408,7 +429,7 @@ const copiedFallback = m.macos.copiedFallback;
                   data-copy-announce={m.macos.moduleCopied(mod.name)}
                   data-track-event="module-copy"
                   data-track-target={mod.name.toLowerCase()}
-                  class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
+                  class="copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
                   title={m.macos.moduleCopyTitle(mod.name)}
                   aria-label={m.macos.moduleCopyTitle(mod.name)}
                 >

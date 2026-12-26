@@ -61,24 +61,37 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
+}
+.history-open-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .history-open-btn.is-accent {
   border-color: rgba(74, 222, 128, 0.36);
   background: rgba(74, 222, 128, 0.1);
   color: var(--radar-400);
 }
-.history-open-btn:hover,
 .history-open-btn:focus-visible {
   color: white;
   border-color: rgba(255, 255, 255, 0.26);
   background: rgba(30, 41, 59, 0.85);
 }
-.history-open-btn.is-accent:hover,
 .history-open-btn.is-accent:focus-visible {
   color: #86efac;
   border-color: rgba(74, 222, 128, 0.55);
   background: rgba(74, 222, 128, 0.16);
+}
+@media (hover: hover) and (pointer: fine) {
+  .history-open-btn:hover {
+    color: white;
+    border-color: rgba(255, 255, 255, 0.26);
+    background: rgba(30, 41, 59, 0.85);
+  }
+  .history-open-btn.is-accent:hover {
+    color: #86efac;
+    border-color: rgba(74, 222, 128, 0.55);
+    background: rgba(74, 222, 128, 0.16);
+  }
 }
 
 .history-backdrop {
@@ -141,18 +154,27 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
+}
+.history-action-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .history-action-btn.is-primary {
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(30, 41, 59, 0.75);
   color: var(--slate-200);
 }
-.history-action-btn:hover,
 .history-action-btn:focus-visible {
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(30, 41, 59, 0.95);
   color: white;
+}
+@media (hover: hover) and (pointer: fine) {
+  .history-action-btn:hover {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(30, 41, 59, 0.95);
+    color: white;
+  }
 }
 .history-body {
   flex: 1 1 auto;
@@ -196,7 +218,7 @@
   padding: 0.55rem 0.68rem;
 }
 .history-cmp-metric {
-  color: var(--slate-500);
+  color: var(--slate-400);
   font-size: 0.7rem;
   white-space: nowrap;
 }
@@ -320,13 +342,22 @@
   line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
 }
-.history-mini-btn:hover,
+.history-mini-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
 .history-mini-btn:focus-visible {
   color: white;
   border-color: rgba(255, 255, 255, 0.22);
   background: rgba(30, 41, 59, 0.8);
+}
+@media (hover: hover) and (pointer: fine) {
+  .history-mini-btn:hover {
+    color: white;
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(30, 41, 59, 0.8);
+  }
 }
 .history-mini-btn.is-accent {
   border-color: rgba(255, 255, 255, 0.22);

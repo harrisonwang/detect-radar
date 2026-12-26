@@ -238,7 +238,7 @@
       </nav>
 
       <div class="report-actions">
-        <div class="icon-actions">
+        <div class="icon-actions" class:is-static={isStaticPage}>
           {#if !isStaticPage}
             {#if onOpenHistory && historyCount >= 1}
               <button
@@ -419,7 +419,7 @@
     white-space: nowrap;
   }
   .site-nav a[aria-current="page"] { color: var(--radar-400); font-weight: 600; }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .site-nav a:hover { color: white; }
   }
   .site-nav a:focus-visible, .hbtn:focus-visible {
@@ -436,9 +436,17 @@
     border-radius: 8px;
     color: var(--slate-400);
     background: rgba(30, 41, 59, 0.5);
-    transition: all 0.18s ease;
+    transition:
+      color 0.18s var(--ease-out),
+      background-color 0.18s var(--ease-out),
+      border-color 0.18s var(--ease-out),
+      box-shadow 0.18s var(--ease-out),
+      transform 0.12s var(--ease-out);
     cursor: pointer;
     flex-shrink: 0;
+  }
+  .hbtn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .lang-wrap {
     position: relative;
@@ -480,9 +488,17 @@
     backdrop-filter: blur(14px);
     flex-direction: column;
     gap: 0.15rem;
+    transform-origin: top right;
   }
   .lang-menu.is-open {
     display: flex;
+    transition: opacity 0.15s var(--ease-out), transform 0.15s var(--ease-out);
+  }
+  @starting-style {
+    .lang-menu.is-open {
+      opacity: 0;
+      transform: scale(0.96);
+    }
   }
   .lang-item {
     display: flex;
@@ -497,15 +513,12 @@
     font-weight: 500;
     line-height: 1.25;
     color: var(--slate-200);
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
   }
-  .lang-item:hover,
   .lang-item:focus-visible {
     background: rgba(30, 41, 59, 0.85);
     color: #fff;
     outline: none;
-  }
-  .lang-item:focus-visible {
     box-shadow: inset 0 0 0 1.5px var(--radar-400);
   }
   .lang-item.is-active {
@@ -516,13 +529,12 @@
   .lang-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.68rem;
-    color: var(--slate-500);
+    color: var(--slate-400);
     letter-spacing: 0.03em;
   }
   .lang-item.is-active .lang-code {
     color: var(--radar-400);
   }
-  .hbtn:hover:not(:disabled),
   .hbtn.is-open {
     color: var(--radar-400);
     background: var(--slate-700);
@@ -532,8 +544,18 @@
     background: rgba(74, 222, 128, 0.12);
     box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.28);
   }
-  .hbtn.is-active:hover:not(:disabled) {
-    background: rgba(74, 222, 128, 0.2);
+  @media (hover: hover) and (pointer: fine) {
+    .lang-item:hover {
+      background: rgba(30, 41, 59, 0.85);
+      color: #fff;
+    }
+    .hbtn:hover:not(:disabled) {
+      color: var(--radar-400);
+      background: var(--slate-700);
+    }
+    .hbtn.is-active:hover:not(:disabled) {
+      background: rgba(74, 222, 128, 0.2);
+    }
   }
   .hbtn:disabled {
     opacity: 0.4;
@@ -616,10 +638,15 @@
       color: var(--slate-200);
       transition: background-color 0.15s ease, color 0.15s ease;
     }
-    .site-nav.is-open a:hover,
     .site-nav.is-open a:focus-visible {
       background: rgba(30, 41, 59, 0.78);
       color: #fff;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .site-nav.is-open a:hover {
+        background: rgba(30, 41, 59, 0.78);
+        color: #fff;
+      }
     }
     .site-nav.is-open a[aria-current="page"] {
       color: var(--radar-400);
@@ -647,6 +674,14 @@
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
+    transform-origin: top right;
+    transition: opacity 0.15s var(--ease-out), transform 0.15s var(--ease-out);
+  }
+  @starting-style {
+    .share-menu {
+      opacity: 0;
+      transform: scale(0.96);
+    }
   }
   .share-item {
     display: flex;
@@ -661,17 +696,20 @@
     font-weight: 500;
     line-height: 1.25;
     color: var(--slate-200);
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
     cursor: pointer;
   }
-  .share-item:hover,
   .share-item:focus-visible {
     background: rgba(30, 41, 59, 0.85);
     color: #fff;
     outline: none;
-  }
-  .share-item:focus-visible {
     box-shadow: inset 0 0 0 1.5px var(--radar-400);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .share-item:hover {
+      background: rgba(30, 41, 59, 0.85);
+      color: #fff;
+    }
   }
   .share-item :global(.share-icon) {
     width: 1rem;
@@ -680,19 +718,21 @@
     flex-shrink: 0;
   }
   @media (max-width: 26rem) {
-    .report-actions { column-gap: 0.25rem; }
-    .hbtn { width: 32px; height: 32px; }
-    .lang-btn { width: auto; min-width: 32px; padding-inline: 0.4rem; font-size: 0.72rem; }
-    .header-wrap { padding-inline: 0.75rem; }
-    .brand { gap: 0.35rem; }
-    .brand > span:last-child { font-size: 1.05rem; }
-  }
-  @media (max-width: 23rem) {
-    .report-actions { column-gap: 0.2rem; }
-    .hbtn { width: 30px; height: 30px; }
-    .lang-btn { width: auto; min-width: 30px; padding-inline: 0.35rem; }
-    .header-wrap { padding-inline: 0.625rem; }
+    .report-actions { column-gap: 0.22rem; }
+    .hbtn { width: 36px; height: 36px; }
+    .icon-actions.is-static .hbtn { width: 38px; height: 38px; }
+    .lang-btn { width: auto; min-width: 36px; padding-inline: 0.38rem; font-size: 0.72rem; }
+    .icon-actions.is-static .lang-btn { min-width: 38px; padding-inline: 0.48rem; }
+    .header-wrap { padding-inline: 0.6875rem; }
+    .brand { gap: 0.3rem; }
     .brand > span:last-child { font-size: 0.98rem; }
+  }
+  @media (max-width: 22.5rem) {
+    .report-actions { column-gap: 0.18rem; }
+    .hbtn { width: 32px; height: 32px; }
+    .lang-btn { width: auto; min-width: 32px; padding-inline: 0.34rem; }
+    .header-wrap { padding-inline: 0.625rem; }
+    .brand > span:last-child { font-size: 0.95rem; }
   }
   @media (max-width: 20rem) {
     .brand > span:first-child { display: none; }

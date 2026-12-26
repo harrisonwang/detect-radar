@@ -21,22 +21,27 @@
   line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
 }
-.result-share-btn:hover:not(:disabled) {
-  color: white;
-  border-color: rgba(148, 163, 184, 0.42);
-  background: rgba(30, 41, 59, 0.88);
+.result-share-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .result-share-btn.is-primary {
   border-color: rgba(74, 222, 128, 0.34);
   background: rgba(74, 222, 128, 0.1);
   color: var(--radar-400);
 }
-.result-share-btn.is-primary:hover:not(:disabled) {
-  border-color: rgba(74, 222, 128, 0.55);
-  background: rgba(74, 222, 128, 0.16);
-  color: #86efac;
+@media (hover: hover) and (pointer: fine) {
+  .result-share-btn:hover:not(:disabled) {
+    color: white;
+    border-color: rgba(148, 163, 184, 0.42);
+    background: rgba(30, 41, 59, 0.88);
+  }
+  .result-share-btn.is-primary:hover:not(:disabled) {
+    border-color: rgba(74, 222, 128, 0.55);
+    background: rgba(74, 222, 128, 0.16);
+    color: #86efac;
+  }
 }
 .result-share-btn:disabled {
   opacity: 0.45;
@@ -109,8 +114,8 @@
 }
 .share-modal-close {
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -119,11 +124,16 @@
   background: rgba(255, 255, 255, 0.03);
   color: var(--slate-400);
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
 }
-.share-modal-close:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.09);
+.share-modal-close:active:not(:disabled) {
+  transform: scale(0.96);
+}
+@media (hover: hover) and (pointer: fine) {
+  .share-modal-close:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.09);
+  }
 }
 .share-modal-layout {
   display: inline-flex;
@@ -144,10 +154,12 @@
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.15s var(--ease-out), background-color 0.15s var(--ease-out);
 }
-.share-modal-layout-btn:hover:not(:disabled) {
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .share-modal-layout-btn:hover:not(:disabled) {
+    color: #fff;
+  }
 }
 .share-modal-layout-btn.is-active {
   background: rgba(74, 222, 128, 0.15);
@@ -190,15 +202,12 @@
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: opacity 0.15s var(--ease-out), background-color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
 }
 .share-modal-primary {
   border: 0;
   background: var(--radar-400);
   color: var(--space-950);
-}
-.share-modal-primary:hover:not(:disabled) {
-  background: #5ee890;
 }
 .share-modal-primary:disabled {
   opacity: 0.6;
@@ -209,7 +218,16 @@
   background: rgba(15, 23, 42, 0.85);
   color: var(--slate-200);
 }
-.share-modal-secondary:hover {
-  border-color: rgba(148, 163, 184, 0.48);
-  color: #fff;
+.share-modal-primary:active:not(:disabled),
+.share-modal-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .share-modal-primary:hover:not(:disabled) {
+    background: #5ee890;
+  }
+  .share-modal-secondary:hover {
+    border-color: rgba(148, 163, 184, 0.48);
+    color: #fff;
+  }
 }

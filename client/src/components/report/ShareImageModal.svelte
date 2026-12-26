@@ -31,6 +31,9 @@
   let sm = $derived(getMessages(locale).common.shareModal);
   let sharing = $state(false);
   let dialogEl: HTMLDivElement | undefined = $state();
+  let reduceMotion = $derived(
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
 
   let shareFile = $derived(
     preview ? new File([preview.blob], preview.filename, { type: 'image/png' }) : null,
@@ -40,12 +43,14 @@
   $effect(() => {
     const current = preview;
     if (!current) return;
+    const prevActive = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     void tick().then(() => dialogEl?.focus());
     return () => {
       document.body.style.overflow = prevOverflow;
       URL.revokeObjectURL(current.url);
+      prevActive?.focus?.();
     };
   });
 
@@ -54,6 +59,22 @@
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
+      return;
+    }
+    if (e.key === 'Tab' && dialogEl) {
+      const focusables = [...dialogEl.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )].filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogEl)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   }
 
@@ -86,7 +107,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if preview}
-  <div class="share-modal-backdrop" transition:fade={{ duration: 150 }}>
+  <div class="share-modal-backdrop" transition:fade={{ duration: reduceMotion ? 0 : 150 }}>
     <button
       type="button"
       class="share-modal-scrim"
@@ -101,7 +122,7 @@
       aria-labelledby="share-image-modal-title"
       tabindex="-1"
       class="share-modal-dialog"
-      transition:scale={{ duration: 170, start: 0.96 }}
+      transition:scale={{ duration: reduceMotion ? 0 : 170, start: 0.96 }}
     >
       <div class="share-modal-head">
         <div class="min-w-0">

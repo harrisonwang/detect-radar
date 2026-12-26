@@ -43,7 +43,7 @@
   {#if ip && onCopyFeedback}
     <button
       type="button"
-      class="shrink-0 text-(--slate-500) hover:text-(--radar-400) transition-colors cursor-pointer"
+      class="shrink-0 inline-flex items-center justify-center min-w-9 min-h-9 -my-1.5 rounded-lg text-(--slate-400) hover:text-(--radar-400) hover:bg-white/5 transition-colors cursor-pointer"
       onclick={copyIP}
       title={c.copyFullIP}
       aria-label={c.copyAction}

@@ -906,7 +906,7 @@
                 type="button"
                 onclick={dismissMacosHint}
                 aria-label={m.home.macosRepeatHint.dismiss}
-                class="ml-0.5 text-(--slate-500) hover:text-(--slate-200) transition-colors cursor-pointer leading-none"
+                class="inline-flex items-center justify-center min-w-8 min-h-8 -my-1 -mr-1.5 rounded-md text-(--slate-400) hover:text-white transition-colors cursor-pointer leading-none"
               >✕</button>
             </div>
           {/if}

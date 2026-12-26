@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 hasFaqs: true
 ---
 
@@ -15,13 +15,21 @@ DetectRadar（中文名：检测雷达）是一款免费、免注册的开源 IP
 
 ## 检测哪些内容
 
-- **出口 IP、原生 / 广播归属与线路类型**：查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并在标题行标注 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅 IP）、云服务器/机房 IP 与 Apple 官方发布的 `iCloud 专用代理`（归为独立的 `隐私中继` 类型：严格模式下仅落中圈黄、日常模式转为外圈蓝提示，不按恶意代理/VPN 判红，也不触发低真人网段扣档）；对照五大区域互联网注册管理机构（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表与当前地理定位判断 `原生 IP`、`广播 IP`（含云厂商跨区部署）、`全球节点`（Anycast 共享边缘网络豁免）或 `归属待确认`（国家/地区经统一归一化，中国大陆与港澳台严格独立，多源定位冲突时不强下结论）。同时展示 Cloudflare Radar 近 30 天所属 ASN 的网段真人占比（HTTP 人类流量占比，仅作网段背景参考，非单 IP 评分），并核对公开黑名单与 Tor 出口节点（绝不主动扫描或评估用户开放端口）。
+- **出口 IP、原生 / 广播归属与线路类型**：
+  - 查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并在标题行标注 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅 IP）、云服务器/机房 IP 与 Apple 官方发布的 `iCloud 专用代理`（归为独立的 `隐私中继` 类型：严格模式下仅落中圈黄、日常模式转为外圈蓝提示，不按恶意代理/VPN 判红，也不触发低真人网段扣档）。
+  - 对照五大区域互联网注册管理机构（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表与当前地理定位判断 `原生 IP`、`广播 IP`（含云厂商跨区部署）、`全球节点`（Anycast 共享边缘网络豁免）或 `归属待确认`（国家/地区经统一归一化，中国大陆与港澳台严格独立，多源定位冲突时不强下结论）。
+  - 展示 Cloudflare Radar 近 30 天所属 ASN 的网段真人占比（HTTP 人类流量占比，仅作网段背景参考，非单 IP 评分），并核对公开黑名单与 Tor 出口节点（绝不主动扫描或评估用户开放端口）。
 - **连接特征**：在同一探测窗口对比浏览器应用延迟与服务端 TCP 延迟（延迟差），并通过服务端只读内核查询对端 TCP MSS 换算估算 MTU（IPv4 按 MSS+40、IPv6 按 MSS+60）。输出非互斥标签（`未见明显异常`、`疑似 VPN`、`疑似代理`、`无法判断`；两项正向特征同时命中时合并标为 `疑似代理 / VPN`）。在严格模式下，连接特征提示与跨区广播 IP 均作为外圈蓝提示，封顶 `S` 级（不降级至 `B/C/D`），只有均无提示且连接特征正常时才会评为 `SS`；日常模式下免评。
-- **[出口分流检测](/split-routing-test/)**：独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 34 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并在 Cloudflare 节点出口自动标注 `WARP` 标签，同时对支持 HTTP/3 的站点自动发起同站二次复测以检出「经 HTTP/3（UDP）绕过代理」的站点（在对应泄露出口下方单列 `绕过代理` 行并标注 `HTTP/3`，不影响本地基线与上次对比）。通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`），并可同屏接入终端出口与 **`+AI 与平台地区`**（通过只读脚本读取本机 `TUN / Fake-IP / 系统代理 / PAC / HTTPS_PROXY` 状态，对 Claude Code / Codex / Antigravity 及 Claude / GPT / Gemini API 发起原生 TLS 接口层连通探测，并核对 Google / Apple / Cloudflare 三个平台对当前终端出口的地区认定，结果直接融进终端分支；仅反映网络与地区层事实，不含流媒体解锁、网页人机验证与账号风控）。
+- **[出口分流检测](/split-routing-test/)**：
+  - 独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 34 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并在 Cloudflare 节点出口自动标注 `WARP` 标签。
+  - 对支持 HTTP/3 的站点自动发起同站二次复测，检出「经 HTTP/3（UDP）绕过代理」的站点（在对应泄露出口下方单列 `绕过代理` 行并标注 `HTTP/3`，不影响本地基线与上次对比）。
+  - 通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`），并可同屏接入终端出口与 **`+AI 与平台地区`**（读取本机 `TUN / Fake-IP / 系统代理 / PAC / HTTPS_PROXY` 状态，原生 TLS 探测 Claude Code / Codex / Antigravity 及 Claude / GPT / Gemini API，并核对 Google / Apple / Cloudflare 地区认定；仅反映网络与地区层事实，不含流媒体解锁、网页人机验证与账号风控）。
 - **时区与语言**：核对浏览器时区、常用语言是否与出口地区一致。页面显示的 CPU、内存等设备参数仅作参考，不计入异常。
 - **网络泄露**：检查 DNS、WebRTC 和 IPv6 有没有绕开当前出口，走回本地宽带或其他线路。
 - **浏览器指纹**：检查网页绘图与音频接口（Canvas / Audio）有没有被插件改写、是否存在自动化脚本标记，以及 WebGL 显卡型号与操作系统是否相符（只核对系统，不对照出口地区）。
-- **SS–D 纯色分级、严格 / 日常模式与多节点本地对比**：首页以四象限三环异常扫描直接定级（`SS` / `S` / `A` / `B` / `C` / `D`，信息不足为 `?`），无黑盒 0–100 权重。默认「严格模式」全面校验出口类型、低真人网段（机房 `<10%`）、时区、语言、指纹 Hook 与连接特征，最高可评 `SS`；「日常模式」聚焦泄露、多重黑名单、代理/Tor 标记与 WebGL/`webdriver` 异常，免评时区、语言、指纹 Hook、低真人网段与连接特征并将机房出口转为外圈提示，最高封顶 `S`（完整触发对照表见 [SS–D 评级与模式说明](/guides/understanding-score-and-modes/)）。检测记录仅保存在当前浏览器本地（最多 12 个节点），切换节点重测时自动展示「和上次比」差异，打开「节点对比」可为节点添加自定义备注、固定基准节点、并排对比综合评级/IP 类型/欺诈评分/黑名单/泄露/延迟/估算 MTU 7 项指标，并一键复制脱敏 Markdown 对比表。
+- **SS–D 纯色分级、严格 / 日常模式与多节点本地对比**：
+  - 首页以四象限三环异常扫描直接定级（`SS` / `S` / `A` / `B` / `C` / `D`，信息不足为 `?`），无黑盒 0–100 权重。默认「严格模式」全面校验出口类型、低真人网段（机房 `<10%`）、时区、语言、指纹 Hook 与连接特征，最高可评 `SS`；「日常模式」聚焦泄露、多重黑名单、代理/Tor 标记与 WebGL/`webdriver` 异常，免评时区、语言、指纹 Hook、低真人网段与连接特征并将机房出口转为外圈提示，最高封顶 `S`（完整触发对照表见 [SS–D 评级与模式说明](/guides/understanding-score-and-modes/)）。
+  - 检测记录仅保存在当前浏览器本地（最多 12 个节点），切换节点重测时自动展示「和上次比」差异；打开「节点对比」可为节点添加自定义备注、固定基准节点、并排对比综合评级/IP 类型/欺诈评分/黑名单/泄露/延迟/估算 MTU 7 项指标，并一键复制脱敏 Markdown 对比表。
 
 <h2 id="dns">DNS 泄露怎么判断</h2>
 

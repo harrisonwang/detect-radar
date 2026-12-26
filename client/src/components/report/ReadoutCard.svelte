@@ -60,12 +60,12 @@
           style="color:{r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' ? 'var(--slate-400)' : 'var(--slate-200)'}"
         >
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] text-(--slate-500) font-mono shrink-0">{m.home.readout.browserTag}</span>
+            <span class="text-[10px] text-(--slate-400) font-mono shrink-0">{m.home.readout.browserTag}</span>
             <span>{r.compare.browser}</span>
           </span>
           <span class="text-(--slate-600) mx-1">↔</span>
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] text-(--slate-500) font-mono shrink-0">{m.home.readout.ipTag}</span>
+            <span class="text-[10px] text-(--slate-400) font-mono shrink-0">{m.home.readout.ipTag}</span>
             <span>{r.compare.ip}</span>
           </span>
         </span>
@@ -77,7 +77,7 @@
             const to = specialistToolFromHref(r.href);
             if (to) trackEvent('tool-open', { from: 'home', to, source: 'readout' });
           }}
-          class="group inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors hover:text-(--radar-400) {r.state === 'leak' ? 'font-medium' : ''}"
+          class="group py-1.5 -my-1 inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors hover:text-(--radar-400) {r.state === 'leak' ? 'font-medium' : ''}"
           style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'unknown' ? 'var(--slate-400)' : 'var(--slate-200)'}"
         >
           <span>{displayValue}</span>
@@ -99,21 +99,21 @@
 {/snippet}
 
 <div class="glass-card rounded-xl h-full flex flex-col" class:scan-focus={active}>
-  <header class="px-6 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2">
+  <header class="px-4 sm:px-6 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
       <Icon name={icon} class="text-(--slate-400) text-sm shrink-0" />
       <p class="text-sm font-semibold text-white tracking-wide truncate">{title}</p>
     </div>
     <div class="flex items-center gap-2.5 shrink-0">
       {#if headerNote && !isScanning && hasAnyRows}
-        <span class="text-[11px] font-mono text-(--slate-500)" data-nosnippet>{headerNote}</span>
+        <span class="text-[11px] font-mono text-(--slate-400)" data-nosnippet>{headerNote}</span>
       {/if}
       {#if hasSummary && !isScanning && hasAnyRows}
         <button
           type="button"
           aria-expanded={detailsOpen}
           onclick={() => (detailsOpen = !detailsOpen)}
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-(--slate-400) hover:text-(--slate-200) hover:bg-white/5 transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1 min-h-7 rounded px-2 py-0.5 text-[11px] text-(--slate-400) hover:text-(--slate-200) hover:bg-white/5 transition-colors cursor-pointer"
           data-nosnippet
         >
           <span>{detailsOpen ? m.home.readout.detailsCollapse : m.home.readout.detailsExpand}</span>
@@ -123,7 +123,7 @@
     </div>
   </header>
 
-  <div class="px-6 py-4 flex-1">
+  <div class="px-4 sm:px-6 py-4 flex-1">
     {#if isScanning && !settled}
       <div class="space-y-3.5">
         {#each Array(skeletonRows) as _}
@@ -134,7 +134,7 @@
         {/each}
       </div>
     {:else if !hasAnyRows}
-      <div class="text-sm text-(--slate-500)" data-nosnippet>{m.common.idle}</div>
+      <div class="text-sm text-(--slate-400)" data-nosnippet>{m.common.idle}</div>
     {:else}
       <div class:scan-settle={settled} data-nosnippet>
         {#if hasSummary && !detailsOpen}

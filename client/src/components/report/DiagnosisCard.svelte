@@ -610,8 +610,8 @@
         {:else}
           <div>
             <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-mono text-(--slate-500) tracking-wider">{d.findingsLabel}</span>
-              <span class="text-xs font-mono text-(--slate-500) tnum">{report.findings.length}</span>
+              <span class="text-xs font-mono text-(--slate-400) tracking-wider">{d.findingsLabel}</span>
+              <span class="text-xs font-mono text-(--slate-400) tnum">{report.findings.length}</span>
             </div>
             <ul class="space-y-2.5">
               {#each visibleFindings as f}

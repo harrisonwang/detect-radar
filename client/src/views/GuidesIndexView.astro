@@ -16,8 +16,24 @@ const m = getMessages(locale);
 const g = m.seo.guides;
 const canonical = localePath('/guides/', locale);
 
+const PRIORITY_SLUGS = [
+  'fix-dns-leak',
+  'fix-webrtc-leak',
+  'router-proxy-desktop-clean-mobile-leaks',
+  'fix-ipv6-leak',
+];
+
 const entries = (await getCollection('guides', (e) => e.data.locale === locale))
-  .sort((a, b) => a.data.order - b.data.order);
+  .sort((a, b) => {
+    const ai = PRIORITY_SLUGS.indexOf(a.data.guideSlug);
+    const bi = PRIORITY_SLUGS.indexOf(b.data.guideSlug);
+    if (ai !== -1 || bi !== -1) {
+      if (ai === -1) return 1;
+      if (bi === -1) return -1;
+      return ai - bi;
+    }
+    return a.data.order - b.data.order;
+  });
 ---
 
 <Layout
@@ -77,7 +93,11 @@ const entries = (await getCollection('guides', (e) => e.data.locale === locale))
             <div class="mt-5 pt-3.5 border-t border-slate-800/80 flex items-center justify-end text-xs font-mono">
               <a
                 href={entry.data.toolHref}
-                class="inline-flex items-center gap-1.5 text-(--slate-400) hover:text-(--radar-400) transition"
+                data-umami-event="guide-tool-cta"
+                data-umami-event-guide={entry.data.guideSlug}
+                data-umami-event-locale={locale}
+                data-umami-event-source="index"
+                class="inline-flex items-center gap-1.5 text-(--slate-300) hover:text-(--radar-400) transition"
               >
                 <span>{entry.data.toolLabel}</span>
                 <Icon name="chevron-right" class="text-[10px]" />

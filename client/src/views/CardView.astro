@@ -4,6 +4,7 @@ import AppHeader from '../components/report/AppHeader.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import CardBuilder from '../components/CardBuilder.svelte';
+import Icon from '../components/Icon.astro';
 import { getLocaleConfig, getMessages, localePath, ogImagePath, type Locale } from '../i18n';
 
 interface Props {
@@ -87,7 +88,21 @@ const sampleJson = `{
               {c.endpoints.map((ep) => (
                 <tr>
                   <td class="py-2.5 px-3.5 font-mono text-xs text-(--radar-400) break-all">
-                    <span class="text-(--slate-500) mr-1.5">{ep.method}</span>{ep.path}
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="min-w-0">
+                        <span class="text-(--slate-400) mr-1.5">{ep.method}</span>{ep.path}
+                      </span>
+                      <button
+                        type="button"
+                        data-copy-endpoint={ep.path}
+                        title={c.copyEndpointTitle}
+                        aria-label={`${c.copyEndpointTitle}: ${ep.path}`}
+                        class="card-ep-copy shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md border border-slate-800 bg-slate-900/80 text-(--slate-400) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
+                      >
+                        <Icon name="copy" class="ep-icon-idle text-[12px]" />
+                        <Icon name="check" class="ep-icon-done text-[12px]" />
+                      </button>
+                    </div>
                   </td>
                   <td class="py-2.5 px-3.5 text-(--slate-300)">{ep.desc}</td>
                 </tr>
@@ -147,8 +162,49 @@ const sampleJson = `{
           </div>
         </div>
       </section>
+      <span class="sr-only" aria-live="polite" data-endpoint-status data-nosnippet></span>
     </main>
 
     <SiteFooter locale={locale} />
   </div>
+
+  <style>
+    .card-ep-copy :global(.ep-icon-done) {
+      display: none;
+    }
+    .card-ep-copy.is-copied {
+      border-color: rgba(74, 222, 128, 0.42);
+      background: rgba(74, 222, 128, 0.12);
+      color: var(--radar-400);
+    }
+    .card-ep-copy.is-copied :global(.ep-icon-idle) {
+      display: none;
+    }
+    .card-ep-copy.is-copied :global(.ep-icon-done) {
+      display: inline-block;
+    }
+  </style>
+
+  <script is:inline define:vars={{ endpointCopiedText: c.endpointCopied }}>
+    (() => {
+      const statusEl = document.querySelector('[data-endpoint-status]');
+      document.querySelectorAll('[data-copy-endpoint]').forEach((btn) => {
+        let timer;
+        btn.addEventListener('click', async () => {
+          const val = btn.getAttribute('data-copy-endpoint') || '';
+          if (!val || !navigator.clipboard?.writeText) return;
+          try {
+            await navigator.clipboard.writeText(val);
+            btn.classList.add('is-copied');
+            if (statusEl) statusEl.textContent = endpointCopiedText;
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+              btn.classList.remove('is-copied');
+            }, 1800);
+          } catch {
+          }
+        });
+      });
+    })();
+  </script>
 </Layout>

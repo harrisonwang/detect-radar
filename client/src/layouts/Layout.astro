@@ -341,11 +341,13 @@ for (const code of SUPPORTED_LOCALES) {
 			<script is:inline defer src={analyticsSrc} data-website-id={analyticsId} data-performance="true"></script>
 		)}
 	</head>
-	<body class="min-h-screen selection:bg-(--radar-500) selection:text-(--space-950)">
-		<slot />
-		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel, pageLocale: locale, localeHintTargets, crawlerUaPattern }}>
+	<body class="min-h-screen">
+		<div id="locale-hint-slot" data-nosnippet></div>
+		<script is:inline define:vars={{ pageLocale: locale, localeHintTargets, crawlerUaPattern }}>
 			(() => {
 				try {
+					const slot = document.getElementById('locale-hint-slot');
+					if (!slot) return;
 					const ua = navigator.userAgent || '';
 					const dismissed = (() => {
 						try {
@@ -390,8 +392,7 @@ for (const code of SUPPORTED_LOCALES) {
 							else if (primary.startsWith('de')) target = 'de';
 						}
 						const info = target && localeHintTargets ? localeHintTargets[target] : null;
-						const hdr = document.querySelector('header');
-						if (info && hdr) {
+						if (info) {
 							const bar = document.createElement('div');
 							bar.setAttribute('role', 'region');
 							bar.setAttribute('data-nosnippet', '');
@@ -413,7 +414,7 @@ for (const code of SUPPORTED_LOCALES) {
 							const close = document.createElement('button');
 							close.type = 'button';
 							close.setAttribute('aria-label', info.dismiss);
-							close.className = 'text-(--slate-500) hover:text-(--slate-200) transition-colors cursor-pointer leading-none px-1';
+							close.className = 'inline-flex items-center justify-center min-w-7 min-h-7 -my-1 text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer leading-none rounded';
 							close.textContent = '✕';
 							close.addEventListener('click', () => {
 								try {
@@ -424,13 +425,15 @@ for (const code of SUPPORTED_LOCALES) {
 							});
 							inner.append(text, link, close);
 							bar.append(inner);
-							const island = hdr.closest('astro-island');
-							(island || hdr).insertAdjacentElement('beforebegin', bar);
+							slot.appendChild(bar);
 						}
 					}
 				} catch {
 				}
 			})();
+		</script>
+		<slot />
+		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel }}>
 			(() => {
 				const btn = document.querySelector('[data-nav-toggle="static"]');
 				const nav = document.getElementById('site-nav');

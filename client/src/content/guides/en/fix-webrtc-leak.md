@@ -50,43 +50,6 @@ DetectRadar runs a same-domain UDP STUN server (`stun:detectradar.com:3478`) and
 | **Browser HTTP / SOCKS proxy only** | Set browser WebRTC policy to `disable_non_proxied_udp` | Works over SOCKS5 UDP/TCP relay; may fail on HTTP-only proxies |
 | **No browser calls needed (Firefox)** | Set `media.peerconnection.enabled = false` in `about:config` | Disabled completely |
 
-## Browser-Level Fixes
-
-### 1. Chrome & Edge (Desktop)
-
-Modern Chrome and Edge already mask local LAN IPs via mDNS (`*.local`), but public candidates can still leak if UDP bypasses your proxy:
-
-- **Launch flag (isolated profiles or automation, no extension needed)**: Start Chrome or Edge with the built-in policy flag:
-
-```bash
-# macOS
-open -na "Google Chrome" --args --force-webrtc-ip-handling-policy=disable_non_proxied_udp
-
-# Linux / Windows (pass the same flag to chrome / msedge)
-google-chrome --force-webrtc-ip-handling-policy=disable_non_proxied_udp
-```
-
-- **Extension or managed policy**: Install Google's official **WebRTC Network Limiter** extension and choose **Disable non-proxied UDP**, or set the Chrome Enterprise policy `WebRtcIPHandling` to `disable_non_proxied_udp`. Over HTTP-only proxies without UDP relay, disabling non-proxied UDP can prevent browser voice and video calls from connecting.
-
-### 2. Brave
-
-Brave has a built-in setting for this:
-
-1. Open **Settings → Privacy and security → WebRTC IP handling policy**.
-2. Select **Disable non-proxied UDP**.
-
-### 3. Firefox
-
-1. Open `about:config` and accept the warning.
-2. **Disable WebRTC completely** (no browser calls): set `media.peerconnection.enabled` to `false`.
-3. **Keep calls working behind a browser proxy**: leave `media.peerconnection.enabled` on `true` and set `media.peerconnection.ice.proxy_only_if_behind_proxy` to `true` (or `media.peerconnection.ice.proxy_only` to `true` to force proxy-only ICE unconditionally). These preferences apply only when Firefox itself is configured with a proxy. If you rely on a system-wide VPN or TUN client, apply the client settings below as well.
-
-### 4. Safari (macOS / iOS) & Mobile Browsers
-
-- **Safari (macOS / iOS)**: Restricts ICE candidates heavily until camera or microphone permission is granted. When iOS still leaks a public WebRTC IP, the cause is usually UDP routing or split-tunnel rules in the VPN or proxy app.
-- **Android (Chrome / Firefox)**: Mobile Chrome does not expose a native WebRTC toggle, so fix leaks at the VPN or TUN client layer below.
-- **In-app browsers / WebViews (X, WeChat, Telegram)**: In-app WebViews cannot install extensions or change browser WebRTC flags, so desktop browser fixes do not apply inside them. Open the page in system Chrome or Safari from the top-right menu to retest, or fix UDP at the VPN/TUN client layer below, then toggle Airplane Mode once or force-quit and reopen the app so stale connections clear.
-
 ## VPN & Proxy Client Fixes (Keep Calls Working)
 
 Capturing UDP on the same tunnel fixes WebRTC leaks across every browser and app without breaking calls:
@@ -99,6 +62,44 @@ Capturing UDP on the same tunnel fixes WebRTC leaks across every browser and app
 | **Shadowrocket (iOS)** | Global & node UDP | Enable **Settings → UDP** plus **UDP Forwarding** on the active node, and keep UDP 3478 aligned with web rules |
 | **v2rayNG / Clash Meta / FlClash / sing-box (Android)** | VPN/TUN & per-app bypass | Confirm system VPN/TUN mode is active with node **UDP forwarding (`udp: true`)**, and check that your browser and in-app WebView host apps (such as X or Telegram) are not in per-app bypass lists |
 | **v2rayN (Windows)** | System proxy vs. TUN | Enable **TUN mode** and verify the outbound supports UDP relay |
+
+After enabling TUN mode and UDP relay, re-run the [WebRTC Leak Test](/en/webrtc-leak-test/) to compare before and after inline. If you only use an HTTP/SOCKS browser proxy without TUN, apply the browser-level settings below.
+
+## Browser-Level Fixes
+
+### 1. Chrome & Edge (Desktop)
+
+Modern Chrome and Edge already mask local LAN IPs via mDNS (`*.local`), but public candidates can still leak if UDP bypasses your proxy:
+
+- **Extension or managed policy**: Install Google's official **WebRTC Network Limiter** extension and choose **Disable non-proxied UDP**, or set the Chrome Enterprise policy `WebRtcIPHandling` to `disable_non_proxied_udp`. Over HTTP-only proxies without UDP relay, disabling non-proxied UDP can prevent browser voice and video calls from connecting.
+- **Launch flag (isolated profiles or automation, no extension needed)**: Start Chrome or Edge with the built-in policy flag:
+
+```bash
+# macOS
+open -na "Google Chrome" --args --force-webrtc-ip-handling-policy=disable_non_proxied_udp
+
+# Linux / Windows (pass the same flag to chrome / msedge)
+google-chrome --force-webrtc-ip-handling-policy=disable_non_proxied_udp
+```
+
+### 2. Brave
+
+Brave has a built-in setting for this:
+
+1. Open **Settings → Privacy and security → WebRTC IP handling policy**.
+2. Select **Disable non-proxied UDP**.
+
+### 3. Firefox
+
+1. Open `about:config` and accept the warning.
+2. **Disable WebRTC completely** (no browser calls): set `media.peerconnection.enabled` to `false`.
+3. **Keep calls working behind a browser proxy**: leave `media.peerconnection.enabled` on `true` and set `media.peerconnection.ice.proxy_only_if_behind_proxy` to `true` (or `media.peerconnection.ice.proxy_only` to `true` to force proxy-only ICE unconditionally). These preferences apply only when Firefox itself is configured with a proxy. If you rely on a system-wide VPN or TUN client, apply the client settings above as well.
+
+### 4. Safari (macOS / iOS) & Mobile Browsers
+
+- **Safari (macOS / iOS)**: Restricts ICE candidates heavily until camera or microphone permission is granted. When iOS still leaks a public WebRTC IP, the cause is usually UDP routing or split-tunnel rules in the VPN or proxy app.
+- **Android (Chrome / Firefox)**: Mobile Chrome does not expose a native WebRTC toggle, so fix leaks at the VPN or TUN client layer above.
+- **In-app browsers / WebViews (X, WeChat, Telegram)**: In-app WebViews cannot install extensions or change browser WebRTC flags, so desktop browser fixes do not apply inside them. Open the page in system Chrome or Safari from the top-right menu to retest, or fix UDP at the VPN/TUN client layer above, then toggle Airplane Mode once or force-quit and reopen the app so stale connections clear.
 
 ## Still Leaking After Changing Settings?
 

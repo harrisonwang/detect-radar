@@ -15,7 +15,8 @@ const entry = await getEntry('docs', docId);
 if (!entry) {
   throw new Error(`Missing doc entry: ${docId}`);
 }
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+const h2s = headings.filter((h) => h.depth === 2);
 const { data } = entry;
 const m = getMessages(data.locale);
 const faqs = data.hasFaqs ? getAboutFaqs(data.locale) : undefined;
@@ -35,11 +36,35 @@ const faqHeading = m.seo.guides.faqHeading;
 >
   <div class="min-h-screen flex flex-col">
     <AppHeader page="static" locale={data.locale} currentPath={data.canonical} />
-    <main class="flex-1 mx-auto w-full max-w-3xl px-6 py-16 prose prose-invert prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--radar-400) prose-a:break-words">
+    <main class="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 sm:py-16 prose prose-invert prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
       <h1>{data.h1}</h1>
-      <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-500)">
+      <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400)">
         {m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time>
       </p>
+      {data.hasFaqs && h2s.length >= 3 && (
+        <nav
+          aria-label={m.seo.guides.tocAria}
+          data-nosnippet
+          class="not-prose mb-7 flex flex-wrap items-center gap-1.5 text-xs"
+        >
+          {h2s.map((h) => (
+            <a
+              href={`#${h.slug}`}
+              class="rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+            >
+              {h.text}
+            </a>
+          ))}
+          {faqs && (
+            <a
+              href="#faq"
+              class="rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+            >
+              {faqHeading}
+            </a>
+          )}
+        </nav>
+      )}
       <Content />
       {faqs && (
         <>

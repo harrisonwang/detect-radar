@@ -50,12 +50,28 @@ DetectRadar 使用自建同域 UDP STUN（`stun:detectradar.com:3478`）收集�
 | **仅开浏览器 HTTP / SOCKS 代理** | 浏览器策略设为 `disable_non_proxied_udp` | SOCKS5 UDP/TCP 可用；纯 HTTP 代理下可能受限 |
 | **不需要任何网页音视频（Firefox）** | `about:config` 将 `media.peerconnection.enabled` 设为 `false` | 彻底关闭 |
 
+## VPN 与代理客户端修复（保留音视频通话）
+
+只要让 UDP 流量与网页走同一条出口，无需禁用浏览器 WebRTC，也不影响桌面端或手机端语音与视频通话：
+
+| 客户端 | 核对项 | 调整方式 |
+| --- | --- | --- |
+| **WireGuard / OpenVPN / VPN 客户端** | 分流排除与断网保护 | 确认浏览器未被加入直连白名单，开启全局 UDP 转发与 Kill-Switch，避免 STUN 探测回退到本机 Wi-Fi 或蜂窝网 |
+| **Shadowrocket（iOS）** | 全局与节点 UDP 转发 | 打开 **设置 → UDP** 并开启当前节点的 **UDP 转发**；确认规则模式未将 UDP 3478 与网页拆到不同出口 |
+| **v2rayNG / Clash Meta / FlClash / sing-box（Android）** | VPN/TUN 与分应用绕过 | 确认系统 VPN/TUN 已开启且节点启用 **UDP 转发（`udp: true`）**；检查浏览器以及 X、Telegram 等内置 WebView 宿主应用未被加入“绕过代理/直连”名单 |
+| **Clash Verge / Mihomo** | TUN 与 `udp: true` | 系统 HTTP 代理不接管 UDP，需开启 **TUN 模式**并确保节点包含 `udp: true`（缺少该字段时即使开 TUN 仍可能走直连或丢包） |
+| **Surge / Stash** | 增强模式与 `udp-relay` | 开启增强模式（VIF / TUN），在节点启用 `udp-relay=true`，避免 STUN 与 HTTPS 分走不同策略组 |
+| **v2rayN（Windows）** | 系统代理 vs TUN | 仅开系统代理不接管浏览器 UDP，开启 **Tun 模式**并确认节点支持 UDP 转发 |
+
+开启 TUN 与节点 UDP 转发后，直接回到 [WebRTC 泄露检测](/webrtc-leak-test/) 点击重新检测即可对照前后变化。若你的环境只能用纯 HTTP/SOCKS 浏览器代理（无法开启 TUN），再按下方浏览器端设置处理。
+
 ## 浏览器端修复
 
 ### 1. Chrome 与 Edge（桌面端）
 
 现代 Chrome 与 Edge 默认已用 mDNS（`*.local`）隐藏局域网地址，但如果代理未接管 UDP，公网地址仍会暴露：
 
+- **扩展或企业策略**：安装 Google 官方扩展 **WebRTC Network Limiter** 并选择 **Disable non-proxied UDP**，或在企业策略中配置 `WebRtcIPHandling` 为 `disable_non_proxied_udp`。注意在仅支持 HTTP 代理的环境下，禁用非代理 UDP 可能导致部分网页语音/视频无法连通。
 - **启动参数（免装扩展，适合独立配置或自动化）**：直接通过 Chromium 内置参数禁用非代理 UDP：
 
 ```bash
@@ -65,8 +81,6 @@ open -na "Google Chrome" --args --force-webrtc-ip-handling-policy=disable_non_pr
 # Linux / Windows（给 chrome 或 msedge 传入相同参数）
 google-chrome --force-webrtc-ip-handling-policy=disable_non_proxied_udp
 ```
-
-- **扩展或企业策略**：安装 Google 官方扩展 **WebRTC Network Limiter** 并选择 **Disable non-proxied UDP**，或在企业策略中配置 `WebRtcIPHandling` 为 `disable_non_proxied_udp`。注意在仅支持 HTTP 代理的环境下，禁用非代理 UDP 可能导致部分网页语音/视频无法连通。
 
 ### 2. Brave
 
@@ -79,26 +93,13 @@ Brave 自带这个选项，不需要装扩展：
 
 1. 地址栏输入 `about:config` 进入高级配置。
 2. **彻底关闭 WebRTC**（不用网页通话）：将 `media.peerconnection.enabled` 设为 `false`。
-3. **保留网页会议**：保持开启并将 `media.peerconnection.ice.proxy_only_if_behind_proxy` 设为 `true`（如需无条件仅走代理，可设 `media.peerconnection.ice.proxy_only` 为 `true`）。该项仅在 Firefox 自身配置了浏览器代理时生效，如果依赖系统级 TUN 或 VPN，仍需配合下方客户端设置。
+3. **保留网页会议**：保持开启并将 `media.peerconnection.ice.proxy_only_if_behind_proxy` 设为 `true`（如需无条件仅走代理，可设 `media.peerconnection.ice.proxy_only` 为 `true`）。该项仅在 Firefox 自身配置了浏览器代理时生效，如果依赖系统级 TUN 或 VPN，仍需配合上方客户端设置。
 
 ### 4. Safari（macOS / iOS）与移动端浏览器
 
 - **Safari（macOS / iOS）**：在未授权摄像头或麦克风时会大幅限制 ICE 候选。iOS 上仍检出 WebRTC 泄露时，问题通常出在 VPN 或代理客户端的 UDP 转发与分流规则上。
-- **Android（Chrome / Firefox）**：移动端 Chrome 无原生 WebRTC 开关，建议直接在下方客户端层开启 TUN 与 UDP 转发。
-- **X / 微信 / Telegram 等 App 内置浏览器（WebView）**：内置 WebView 无法安装扩展，也不能修改浏览器 WebRTC 启动参数，仅靠浏览器端教程无法生效。建议点右上角用系统 Chrome / Safari 打开复测，或在下方代理客户端开启 TUN 与节点 UDP 转发，修改后开关一次飞行模式或彻底重启 App 再测。
-
-## VPN 与代理客户端修复（保留音视频通话）
-
-只要让 UDP 流量与网页走同一条出口，无需禁用浏览器 WebRTC：
-
-| 客户端 | 核对项 | 调整方式 |
-| --- | --- | --- |
-| **WireGuard / OpenVPN / VPN 客户端** | 分流排除与断网保护 | 确认浏览器未被加入直连白名单，开启全局 UDP 转发与 Kill-Switch，避免 STUN 探测回退到本机 Wi-Fi 或蜂窝网 |
-| **Shadowrocket（iOS）** | 全局与节点 UDP 转发 | 打开 **设置 → UDP** 并开启当前节点的 **UDP 转发**；确认规则模式未将 UDP 3478 与网页拆到不同出口 |
-| **v2rayNG / Clash Meta / FlClash / sing-box（Android）** | VPN/TUN 与分应用绕过 | 确认系统 VPN/TUN 已开启且节点启用 **UDP 转发（`udp: true`）**；检查浏览器以及 X、Telegram 等内置 WebView 宿主应用未被加入“绕过代理/直连”名单 |
-| **Clash Verge / Mihomo** | TUN 与 `udp: true` | 系统 HTTP 代理不接管 UDP，需开启 **TUN 模式**并确保节点包含 `udp: true`（缺少该字段时即使开 TUN 仍可能走直连或丢包） |
-| **Surge / Stash** | 增强模式与 `udp-relay` | 开启增强模式（VIF / TUN），在节点启用 `udp-relay=true`，避免 STUN 与 HTTPS 分走不同策略组 |
-| **v2rayN（Windows）** | 系统代理 vs TUN | 仅开系统代理不接管浏览器 UDP，开启 **Tun 模式**并确认节点支持 UDP 转发 |
+- **Android（Chrome / Firefox）**：移动端 Chrome 无原生 WebRTC 开关，建议直接在上方客户端层开启 TUN 与 UDP 转发。
+- **X / 微信 / Telegram 等 App 内置浏览器（WebView）**：内置 WebView 无法安装扩展，也不能修改浏览器 WebRTC 启动参数，仅靠浏览器端教程无法生效。建议点右上角用系统 Chrome / Safari 打开复测，或在上方代理客户端开启 TUN 与节点 UDP 转发，修改后开关一次飞行模式或彻底重启 App 再测。
 
 ## 改完复测仍泄露？重点排查这 4 处
 

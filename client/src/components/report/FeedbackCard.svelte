@@ -101,7 +101,7 @@
   <button
     bind:this={triggerEl}
     onclick={openModal}
-    class="text-xs text-(--slate-500) hover:text-(--slate-300) transition-colors cursor-pointer inline-flex items-center gap-1.5"
+    class="min-h-8 px-2 text-xs text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer inline-flex items-center gap-1.5 rounded-md"
   >
     <Icon name="flag" /> {fb.trigger}
   </button>
@@ -149,7 +149,7 @@
               onclick={closeModal}
               disabled={submitting}
               aria-label={fb.close}
-              class="text-(--slate-500) hover:text-(--slate-300) transition-colors cursor-pointer"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
             >
               ✕
             </button>

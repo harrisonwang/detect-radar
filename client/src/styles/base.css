@@ -35,6 +35,12 @@ html {
   --unknown-soft: rgba(148, 163, 184, 0.1);
   --info: #38bdf8;
   --line: rgba(255, 255, 255, 0.08);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+::selection {
+  background: rgba(74, 222, 128, 0.24);
+  color: #f8fafc;
 }
 
 body {

@@ -103,16 +103,15 @@
   line-height: 1.35;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  transition: border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
 }
-.tc-charm:hover,
 .tc-charm:focus-visible {
   color: white;
   border-color: rgba(255, 255, 255, 0.26);
   background: rgba(15, 23, 42, 0.92);
 }
-.tc-charm:active {
-  transform: translateY(1px);
+.tc-charm:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .tc-charm.is-listening {
   border-color: rgba(255, 255, 255, 0.2);
@@ -202,10 +201,19 @@
   background: rgba(8, 15, 31, 0.96);
   backdrop-filter: blur(12px);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  transform-origin: top right;
+  transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out);
 }
 .tc-cmd-popover.is-above {
   top: auto;
   bottom: calc(100% + 0.5rem);
+  transform-origin: bottom right;
+}
+@starting-style {
+  .tc-cmd-popover {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 .tc-popover-cmd {
   width: 100%;
@@ -258,7 +266,7 @@
   justify-content: space-between;
   gap: 0.35rem 0.75rem;
   font-size: 0.6875rem;
-  color: var(--slate-500);
+  color: var(--slate-400);
 }
 .tc-popover-link {
   display: inline-flex;
@@ -400,17 +408,42 @@
   line-height: 1.5;
   color: var(--slate-300);
   overflow-wrap: break-word;
+  transform-origin: top left;
+  transition: opacity 0.14s var(--ease-out), transform 0.14s var(--ease-out);
 }
 .tc-result-tip.is-above {
   top: auto;
   bottom: calc(100% + 0.45rem);
   max-width: min(22rem, calc(100vw - 5rem));
+  transform-origin: bottom left;
 }
 @media (min-width: 64rem) {
   .tc-result-tip.is-end {
     left: auto;
     right: 0;
+    transform-origin: top right;
   }
+  .tc-result-tip.is-above.is-end {
+    transform-origin: bottom right;
+  }
+}
+@starting-style {
+  .tc-result-tip {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .tc-charm:hover {
+    color: white;
+    border-color: rgba(255, 255, 255, 0.26);
+    background: rgba(15, 23, 42, 0.92);
+  }
+}
+.tc-subtle-btn:active:not(:disabled),
+.tc-mode-card:active:not(:disabled),
+.tc-popover-cmd:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 @media (prefers-reduced-motion: no-preference) {

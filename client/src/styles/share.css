@@ -53,13 +53,6 @@
   background: rgba(2, 6, 23, 0.28);
 }
 
-@media (min-width: 768px) {
-  .result-share-bar,
-  .result-share-strip {
-    display: none;
-  }
-}
-
 .share-modal-backdrop {
   position: fixed;
   inset: 0;

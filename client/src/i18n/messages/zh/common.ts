@@ -7,6 +7,7 @@ export const zhCommon = {
     ipv6: 'IPv6 泄露检测',
     split: '出口分流检测',
     guides: '排障指南',
+    history: '节点对比',
     rescan: '重新检测',
     hideIP: '隐藏 IP',
     showIP: '显示 IP',
@@ -77,8 +78,10 @@ export const zhCommon = {
     shareBar: {
       saveImage: '保存分享图',
       copyText: '复制脱敏摘要',
+      copyMarkdown: '复制 Markdown',
       generating: '正在生成…',
     },
+    returnHomeImproved: '回首页复测综合评级',
     shareModal: {
       title: '脱敏分享图已生成',
       hint: '长按图片保存到相册，完整 IP 已自动脱敏',

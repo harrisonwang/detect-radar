@@ -11,7 +11,7 @@
     truncateSvgText,
     type Pt,
   } from '../../lib/flowStage';
-  import { displayIP } from '../../lib/ipDisplay';
+  import { displayIP, displayIPsInText } from '../../lib/ipDisplay';
   import type { DNSExit } from '../../lib/types';
   import FlowStageShell from './FlowStageShell.svelte';
 
@@ -550,7 +550,7 @@
         font-size="11.5"
         font-weight="600"
       >
-        {truncateSvgText(resolverTitle, 16)}
+        {truncateSvgText(resolverTitle, 12.5)}
       </text>
       <text
         x="0"
@@ -559,7 +559,7 @@
         fill={!busy && effectiveVerdict === 'suspected' ? '#f87171' : '#94a3b8'}
         font-size="10.5"
       >
-        {truncateSvgText(resolverSub, 18)}
+        {truncateSvgText(resolverSub, 14)}
       </text>
     {:else}
       <text
@@ -610,8 +610,8 @@
     <line x1="-16" y1="6" x2="-4" y2="12" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <circle cx="0" cy="0" r="30" fill="transparent" />
     {#if compact}
-      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(exitName, 16)}</text>
-      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateSvgText(exitDisplayIP, 16) : isIdle ? m.common.idle : fl.exitWaitingCompact}</text>
+      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(exitName, 12.5)}</text>
+      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateSvgText(exitDisplayIP, 14) : isIdle ? m.common.idle : fl.exitWaitingCompact}</text>
     {:else}
       <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateSvgText(exitName, 26)}</text>
       <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? `${truncateSvgText(exitDisplayIP, 28)} · ${fl.exitSuffix}` : isIdle ? m.common.idle : fl.exitSuffix}</text>
@@ -639,7 +639,7 @@
     wireRightLabel: isUnobservedBranch
       ? fl.wireNoCapture
       : effectiveVerdict === 'suspected' && ecsLeakSubnet
-        ? fl.wireAuthEcs(ecsLeakSubnet)
+        ? fl.wireAuthEcs(displayIPsInText(ecsLeakSubnet, revealExit))
         : fl.wireAuth,
     mobileWireLabel: 'DNS',
     mobileWireW: 44,

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { countryName, getLocaleConfig, getMessages, type Locale } from '../../i18n';
   import { displayIP, displayIPsInText } from '../../lib/ipDisplay';
   import {
@@ -32,6 +32,7 @@
     revealed?: boolean;
     drifts?: Map<string, SplitDrift>;
     onCopyIP?: (ip: string) => void;
+    onUpgradeAI?: () => void;
   }
 
   let {
@@ -43,6 +44,7 @@
     revealed = true,
     drifts = new Map(),
     onCopyIP,
+    onUpgradeAI,
   }: Props = $props();
 
   let m = $derived(getMessages(locale));
@@ -132,6 +134,23 @@
   let svgW = $state(0);
   let svgH = $state(0);
   let lines = $state<ConnectorLine[]>([]);
+  let measureRafId = 0;
+
+  function scheduleMeasureLines() {
+    if (typeof window === 'undefined') return;
+    if (measureRafId) return;
+    measureRafId = window.requestAnimationFrame(() => {
+      measureRafId = 0;
+      measureLines();
+    });
+  }
+
+  onDestroy(() => {
+    if (measureRafId) {
+      window.cancelAnimationFrame(measureRafId);
+      measureRafId = 0;
+    }
+  });
 
   function formatDisplayIP(ip: string): string {
     if (!ip) return '';
@@ -523,14 +542,16 @@
     void terminalDiagnostics;
     void revealed;
     void drifts;
-    pinnedFocus = null;
-    hoveredFocus = null;
-    void tick().then(measureLines);
+    if (status === 'idle') {
+      pinnedFocus = null;
+      hoveredFocus = null;
+    }
+    void tick().then(scheduleMeasureLines);
   });
 
   $effect(() => {
     if (!graphEl || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => measureLines());
+    const ro = new ResizeObserver(() => scheduleMeasureLines());
     ro.observe(graphEl);
     return () => ro.disconnect();
   });
@@ -992,7 +1013,19 @@
         {@render aiProbeRows(g)}
       </div>
     {:else}
-      <p class="sr-term-scope-note">{s.terminalScopeNote}</p>
+      <p class="sr-term-scope-note flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>{s.terminalScopeNote}</span>
+        {#if onUpgradeAI}
+          <button
+            type="button"
+            onclick={() => onUpgradeAI()}
+            class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+          >
+            <span>{tc.upgradeAI}</span>
+            <Icon name="chevron-right" class="text-[9px]" />
+          </button>
+        {/if}
+      </p>
     {/if}
   </div>
 {/snippet}
@@ -1217,7 +1250,19 @@
                 {@render aiProbeRows(terminalExitGroup)}
               </div>
             {:else}
-              <p class="sr-term-scope-note mt-2">{s.terminalScopeNote}</p>
+              <p class="sr-term-scope-note mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>{s.terminalScopeNote}</span>
+                {#if onUpgradeAI}
+                  <button
+                    type="button"
+                    onclick={() => onUpgradeAI()}
+                    class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>{tc.upgradeAI}</span>
+                    <Icon name="chevron-right" class="text-[9px]" />
+                  </button>
+                {/if}
+              </p>
             {/if}
           </div>
         </div>

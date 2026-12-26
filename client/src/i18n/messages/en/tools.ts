@@ -66,6 +66,7 @@ export const enTools = {
       waitingDesc: 'Checks your HTTPS exit IP alongside authoritative DNS probes.',
       testingTitle: 'Testing DNS',
       testingDesc: 'Collecting your HTTPS exit IP and authoritative DNS probe traces.',
+      liveDiscovered: (n: number) => `${n} DNS resolver${n === 1 ? '' : 's'} detected`,
       providerUnchanged: 'Providers unchanged',
       rules: [
         'Each run queries unique random subdomains on our authoritative NS to reveal resolvers and forwarded ECS',
@@ -388,6 +389,7 @@ export const enTools = {
       retestProgressAria: 'IPv6 re-test progress',
       progressAria: 'IPv6 test progress',
       noticeLimited: 'Some probe requests were rate limited; results may be incomplete.',
+      noticeBothFailed: 'Could not reach IPv4 or IPv6 probe endpoints this time; showing the previous result.',
       v4Label: 'IPv4 Exit',
       v6Label: 'IPv6 Exit',
       v4Tooltip: 'Observed via an IPv4-only connection',
@@ -412,6 +414,9 @@ export const enTools = {
       ],
       fixGuideLink: 'IPv6 fix guide',
       fixGuideCta: 'How to fix IPv6 leaks',
+      crossCheckLead: 'Also check:',
+      webrtcToolLink: 'WebRTC Leak Test',
+      splitToolLink: 'Split Routing Test',
     },
     compare: {
       bothUnreachable: 'Unreachable in both checks',
@@ -562,6 +567,7 @@ export const enTools = {
       pinBaseline: 'Pin baseline',
       updateBaseline: 'Update baseline',
       clearBaseline: 'Clear',
+      baselineTooltip: 'Save the current exit mapping locally to spot drift after switching nodes or proxy rules',
       baselineSaved: 'Saved current routing as local baseline',
       baselineCleared: 'Cleared local baseline',
       baselineMatch: (n: number) => `Matches baseline (${n}/${n})`,
@@ -581,6 +587,9 @@ export const enTools = {
       splitGuideLink: 'split routing guide',
       aiGuideLink: 'Claude Code / CLI proxy guide',
       privacyLink: 'Privacy Policy',
+      h3VerifyingPhase: 'Verifying HTTP/3 (UDP) routing…',
+      h3FixLead: 'HTTP/3 (UDP) bypass fix: enable UDP forwarding in your proxy or block QUIC in routing rules.',
+      webrtcToolLink: 'WebRTC Leak Test',
     },
     share: {
       cardSubtitle: 'Split Routing Test Report',

@@ -64,6 +64,7 @@ export const zhTools = {
       waitingDesc: '点击开始后将并发采集网页出口与权威 DNS 回溯。',
       testingTitle: '正在检测 DNS',
       testingDesc: '正在并发采集网页出口与权威 DNS 回溯。',
+      liveDiscovered: (n: number) => `已发现 ${n} 个 DNS 节点`,
       providerUnchanged: '服务商未变',
       rules: [
         '每次通过自建权威 DNS 生成独立随机域名，实时识别当前浏览器使用的 DNS 服务器及是否透传 EDNS 客户端网段（ECS）',
@@ -383,6 +384,7 @@ export const zhTools = {
       retestProgressAria: 'IPv6 重新检测进度',
       progressAria: 'IPv6 检测进度',
       noticeLimited: '部分检测请求过于频繁，结果可能不完整。',
+      noticeBothFailed: '本次未能连通 IPv4 与 IPv6 探测服务，已保留上次结果。',
       v4Label: 'IPv4 出口',
       v6Label: 'IPv6 出口',
       v4Tooltip: '通过纯 IPv4 线路测得的出口',
@@ -407,6 +409,9 @@ export const zhTools = {
       ],
       fixGuideLink: 'IPv6 修复指南',
       fixGuideCta: '查看 IPv6 泄露修复指南',
+      crossCheckLead: '建议同步排查：',
+      webrtcToolLink: 'WebRTC 泄露检测',
+      splitToolLink: '出口分流检测',
     },
     compare: {
       bothUnreachable: '两次均未连通',
@@ -557,6 +562,7 @@ export const zhTools = {
       pinBaseline: '设为基线',
       updateBaseline: '更新基线',
       clearBaseline: '清除基线',
+      baselineTooltip: '将当前各站点的出口分配存为本地基准，后续切换节点或改规则后可一眼看出变化',
       baselineSaved: '已将当前分流存为本地基线',
       baselineCleared: '已清除本地基线',
       baselineMatch: (n: number) => `与基线一致 (${n}/${n})`,
@@ -576,6 +582,9 @@ export const zhTools = {
       splitGuideLink: '分流排查指南',
       aiGuideLink: 'AI 终端代理排查',
       privacyLink: '隐私政策',
+      h3VerifyingPhase: '正在复核 HTTP/3 (UDP) 分流…',
+      h3FixLead: 'HTTP/3 (UDP) 绕过修复：确认代理开启 UDP 转发，或在代理规则中禁掉 QUIC。',
+      webrtcToolLink: 'WebRTC 泄露检测',
     },
     share: {
       cardSubtitle: '出口分流检测报告',

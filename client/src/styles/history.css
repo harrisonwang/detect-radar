@@ -51,7 +51,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.22rem 0.58rem;
+  min-height: 1.875rem;
+  padding: 0.25rem 0.62rem;
   border-radius: 0.45rem;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(15, 23, 42, 0.75);
@@ -62,11 +63,22 @@
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
+.history-open-btn.is-accent {
+  border-color: rgba(74, 222, 128, 0.36);
+  background: rgba(74, 222, 128, 0.1);
+  color: var(--radar-400);
+}
 .history-open-btn:hover,
 .history-open-btn:focus-visible {
   color: white;
   border-color: rgba(255, 255, 255, 0.26);
   background: rgba(30, 41, 59, 0.85);
+}
+.history-open-btn.is-accent:hover,
+.history-open-btn.is-accent:focus-visible {
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(74, 222, 128, 0.16);
 }
 
 .history-backdrop {
@@ -191,6 +203,22 @@
 .history-cmp-col {
   min-width: 0;
 }
+.history-cmp-select {
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0.2rem;
+  border-radius: 0.3rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.9);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.history-cmp-select:focus-visible {
+  outline: 2px solid var(--radar-400);
+  outline-offset: 1px;
+}
 .history-cmp-val {
   color: var(--slate-200);
   min-width: 0;
@@ -282,7 +310,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.2rem 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.58rem;
   border-radius: 0.4rem;
   border: 1px solid rgba(255, 255, 255, 0.09);
   background: rgba(15, 23, 42, 0.65);

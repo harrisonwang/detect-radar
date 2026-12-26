@@ -70,6 +70,7 @@
 }
 
 .tc-anchor {
+  position: relative;
   display: inline-flex;
   align-items: center;
 }
@@ -79,6 +80,11 @@
 @media (min-width: 640px) {
   .tc-anchor.is-mobile-hidden {
     display: inline-flex;
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .tc-anchor.is-idle {
+    display: none;
   }
 }
 
@@ -196,6 +202,10 @@
   background: rgba(8, 15, 31, 0.96);
   backdrop-filter: blur(12px);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+}
+.tc-cmd-popover.is-above {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
 }
 .tc-popover-cmd {
   width: 100%;

@@ -6,11 +6,15 @@
     #030917;
 }
 .dfs-status {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.85rem;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  padding: 0.55rem 1rem 0;
-  font-size: 0.75rem;
+  padding: 0;
+  font-size: 0.72rem;
   color: var(--slate-400);
   pointer-events: none;
 }

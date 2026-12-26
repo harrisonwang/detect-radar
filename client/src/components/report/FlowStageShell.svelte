@@ -392,10 +392,10 @@
       </g>
 
       {#if upper.halted}
-        <text x="78" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>
+        <text x="85" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>
       {/if}
       {#if lower.halted}
-        <text x="262" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>
+        <text x="255" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>
       {/if}
 
       {@render endpointNodes(mobilePrefix, DIAMOND_NODES_MOBILE.left, DIAMOND_NODES_MOBILE.right, true)}

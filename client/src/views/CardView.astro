@@ -4,7 +4,6 @@ import AppHeader from '../components/report/AppHeader.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import CardBuilder from '../components/CardBuilder.svelte';
-import Icon from '../components/Icon.astro';
 import { getLocaleConfig, getMessages, localePath, ogImagePath, type Locale } from '../i18n';
 
 interface Props {
@@ -129,10 +128,9 @@ const sampleJson = `{
           <div class="mt-5 flex flex-wrap gap-3 text-xs sm:text-sm">
             <a
               href={localePath('/guides/ai-terminal-exit-mismatch/', locale)}
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:border-(--radar-400) hover:text-white transition"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--radar-400) hover:border-(--radar-400) hover:underline underline-offset-4 transition"
             >
               <span>{c.guideLinkLabel}</span>
-              <Icon name="arrow-right" class="text-[10px]" />
             </a>
             <a
               href={localeCfg.skillPath}

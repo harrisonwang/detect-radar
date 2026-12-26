@@ -694,14 +694,15 @@
             {/if}
           </div>
 
-          {#if onOpenHistory && historyCount >= 2}
+          {#if onOpenHistory && historyCount >= 1}
             <button
               type="button"
               class="history-open-btn"
+              class:is-accent={Boolean(scanDiff?.ipChanged && historyCount >= 2)}
               onclick={onOpenHistory}
             >
               <Icon name="clock-rotate-left" class="text-[10px]" />
-              <span>{h.openBoard(historyCount)}</span>
+              <span>{historyCount >= 2 ? h.openBoard(historyCount) : h.openBoardSingle}</span>
             </button>
           {/if}
 

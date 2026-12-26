@@ -23,6 +23,8 @@
     onCopyBBCode?: () => void;
     onScreenshot?: () => void;
     onRescan?: () => void;
+    onOpenHistory?: () => void;
+    historyCount?: number;
     isScanning?: boolean;
     ready?: boolean;
   }
@@ -35,6 +37,8 @@
     onCopyBBCode,
     onScreenshot,
     onRescan,
+    onOpenHistory,
+    historyCount = 0,
     isScanning = false,
     ready = false,
   }: Props = $props();
@@ -236,6 +240,20 @@
       <div class="report-actions">
         <div class="icon-actions">
           {#if !isStaticPage}
+            {#if onOpenHistory && historyCount >= 1}
+              <button
+                type="button"
+                onclick={onOpenHistory}
+                class="hbtn history-hbtn"
+                title={m.nav.history}
+                aria-label={m.nav.history}
+              >
+                <Icon name="clock-rotate-left" class="text-sm" />
+                {#if historyCount >= 2}
+                  <span class="history-hbtn-badge font-mono tnum" aria-hidden="true">{historyCount}</span>
+                {/if}
+              </button>
+            {/if}
             <button
               type="button"
               onclick={onRescan}
@@ -520,6 +538,30 @@
   .hbtn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+  .history-hbtn {
+    position: relative;
+  }
+  .history-hbtn-badge {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    min-width: 1rem;
+    height: 1rem;
+    padding-inline: 0.22rem;
+    border-radius: 9999px;
+    background: var(--radar-400);
+    color: var(--space-950);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1rem;
+    text-align: center;
+    box-shadow: 0 0 0 1.5px var(--space-950);
+  }
+  @media (max-width: 28rem) {
+    .history-hbtn {
+      display: none;
+    }
   }
 
   .menu-btn {

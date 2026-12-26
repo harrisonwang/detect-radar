@@ -26,6 +26,7 @@ async function copyClipboardText(text: string): Promise<boolean> {
 
 export interface CompareControllerOptions {
   page: 'home' | 'split';
+  defaultMode?: CompareCmdMode;
   getLocale: () => Locale;
   onFeedback: (message: string, tone?: 'ok' | 'error') => void;
   onStarted?: () => void;
@@ -40,18 +41,23 @@ export class CompareController {
   cmdOS = $state<'unix' | 'windows'>(detectDefaultCmdOS());
   cmdMode = $state<CompareCmdMode>('basic');
   autoCopied = $state(false);
+  copiedFeedback = $state(false);
   remainingSec = $state(0);
   error = $state<string | null>(null);
 
   #expiresAtMs = 0;
   #pollTimer: number | null = null;
   #tickTimer: number | null = null;
+  #copiedTimer: number | null = null;
   #polling = false;
   #token = 0;
   #opts: CompareControllerOptions;
 
   constructor(opts: CompareControllerOptions) {
     this.#opts = opts;
+    if (opts.defaultMode) {
+      this.cmdMode = opts.defaultMode;
+    }
   }
 
   get completed(): CompareSession | null {
@@ -80,13 +86,31 @@ export class CompareController {
     }
   }
 
+  #clearCopiedTimer(): void {
+    if (this.#copiedTimer !== null) {
+      window.clearTimeout(this.#copiedTimer);
+      this.#copiedTimer = null;
+    }
+  }
+
+  #pulseCopiedFeedback(): void {
+    this.#clearCopiedTimer();
+    this.copiedFeedback = true;
+    this.#copiedTimer = window.setTimeout(() => {
+      this.#copiedTimer = null;
+      this.copiedFeedback = false;
+    }, 2000);
+  }
+
   reset(): void {
     this.#token++;
     this.stopTimers();
+    this.#clearCopiedTimer();
     this.status = 'idle';
     this.session = null;
     this.url = '';
     this.autoCopied = false;
+    this.copiedFeedback = false;
     this.#expiresAtMs = 0;
     this.remainingSec = 0;
     this.error = null;
@@ -96,6 +120,7 @@ export class CompareController {
   destroy(): void {
     this.#token++;
     this.stopTimers();
+    this.#clearCopiedTimer();
   }
 
   onVisibilityChange(): void {
@@ -214,6 +239,10 @@ export class CompareController {
       this.url = url;
       this.autoCopied = copiedViaItem;
       this.status = 'waiting';
+      if (copiedViaItem) {
+        this.#pulseCopiedFeedback();
+        this.#opts.onFeedback(getMessages(locale).home.identity.terminalCompare.commandCopied);
+      }
       this.#opts.onStarted?.();
       trackEvent('terminal-compare-start', {
         page: this.#opts.page,
@@ -254,11 +283,17 @@ export class CompareController {
     }
   }
 
+  async startWithMode(mode: CompareCmdMode, scanId?: string): Promise<void> {
+    this.cmdMode = mode;
+    await this.start(scanId);
+  }
+
   async copyCommand(): Promise<void> {
     if (!this.url) return;
     const m = getMessages(this.#opts.getLocale());
     const ok = await copyClipboardText(buildCompareCommand(this.url, this.cmdOS, this.cmdMode));
     this.autoCopied = ok;
+    if (ok) this.#pulseCopiedFeedback();
     this.#opts.onFeedback(
       ok ? m.home.identity.terminalCompare.commandCopied : m.common.copyFailedShort,
       ok ? 'ok' : 'error',
@@ -272,6 +307,7 @@ export class CompareController {
       const ok = await copyClipboardText(buildCompareCommand(this.url, next, this.cmdMode));
       this.autoCopied = ok;
       if (ok) {
+        this.#pulseCopiedFeedback();
         this.#opts.onFeedback(getMessages(this.#opts.getLocale()).home.identity.terminalCompare.commandCopied);
       }
     }
@@ -284,6 +320,7 @@ export class CompareController {
       const ok = await copyClipboardText(buildCompareCommand(this.url, this.cmdOS, next));
       this.autoCopied = ok;
       if (ok) {
+        this.#pulseCopiedFeedback();
         this.#opts.onFeedback(getMessages(this.#opts.getLocale()).home.identity.terminalCompare.commandCopied);
       }
     }

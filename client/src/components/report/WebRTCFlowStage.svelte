@@ -638,7 +638,7 @@
         font-size="11.5"
         font-weight="600"
       >
-        {truncateSvgText(stunTitle, 16)}
+        {truncateSvgText(stunTitle, 12.5)}
       </text>
       <text
         x="0"
@@ -648,7 +648,7 @@
         font-size="10.5"
         font-family={stunSubIsIP ? "'JetBrains Mono', ui-monospace, monospace" : undefined}
       >
-        {truncateSvgText(stunSubCompact, 18)}
+        {truncateSvgText(stunSubCompact, 14)}
       </text>
     {:else}
       <text
@@ -700,8 +700,8 @@
     <line x1="-16" y1="6" x2="-4" y2="12" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <circle cx="0" cy="0" r="30" fill="transparent" />
     {#if compact}
-      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(exitName, 16)}</text>
-      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateSvgText(exitDisplayIP, 16) : isIdle ? m.common.idle : dnsFl.exitWaitingCompact}</text>
+      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(exitName, 12.5)}</text>
+      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateSvgText(exitDisplayIP, 14) : isIdle ? m.common.idle : dnsFl.exitWaitingCompact}</text>
     {:else}
       <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateSvgText(exitName, 26)}</text>
       <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? `${truncateSvgText(exitDisplayIP, 28)} · ${dnsFl.exitSuffix}` : isIdle ? m.common.idle : dnsFl.exitSuffix}</text>

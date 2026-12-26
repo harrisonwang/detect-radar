@@ -1,5 +1,8 @@
 import type { CompareCmdMode } from './types';
 
+export type CompareCmdOS = 'unix' | 'windows';
+export type { CompareCmdMode };
+
 function parseCompareUrl(url: string): { origin: string; code: string } | null {
   try {
     const parsed = new URL(url);
@@ -25,7 +28,7 @@ export function buildCompareCommand(
       return `curl -fsSL ${parts.origin}/c/probe.sh | sh -s -- ${parts.code}`;
     }
   }
-  return `${os === 'windows' ? 'curl.exe' : 'curl'} -sS ${url}`;
+  return `${os === 'windows' ? 'curl.exe' : 'curl'} -sS --connect-timeout 6 --max-time 12 ${url}`;
 }
 
 export function getProbeScriptUrl(url: string, os: 'unix' | 'windows'): string {

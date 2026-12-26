@@ -479,7 +479,7 @@
         font-size="11.5"
         font-weight="600"
       >
-        {truncateSvgText(v6Name, 16)}
+        {truncateSvgText(v6Name, 12.5)}
       </text>
       <text
         x="0"
@@ -489,7 +489,7 @@
         font-size="10.5"
         font-family={activeV6?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}
       >
-        {truncateSvgText(v6DisplayIP, 16)}
+        {truncateSvgText(v6DisplayIP, 14)}
       </text>
     {:else}
       <text
@@ -548,8 +548,8 @@
     <line x1="-16" y1="6" x2="-4" y2="12" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <circle cx="0" cy="0" r="30" fill="transparent" />
     {#if compact}
-      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(v4Name, 16)}</text>
-      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeV4?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{truncateSvgText(v4DisplayIP, 16)}</text>
+      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(v4Name, 12.5)}</text>
+      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeV4?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{truncateSvgText(v4DisplayIP, 14)}</text>
     {:else}
       <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateSvgText(v4Name, 26)}</text>
       <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeV4?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeV4?.ip ? `${v4DisplayIP} · IPv4` : v4DisplayIP}</text>

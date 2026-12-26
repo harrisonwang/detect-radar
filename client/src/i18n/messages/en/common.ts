@@ -9,6 +9,7 @@ export const enCommon = {
     ipv6: 'IPv6 Leak',
     split: 'Split Routing',
     guides: 'Guides',
+    history: 'Node comparison',
     rescan: 'Re-run test',
     hideIP: 'Hide IPs',
     showIP: 'Show IPs',
@@ -79,8 +80,10 @@ export const enCommon = {
     shareBar: {
       saveImage: 'Save Share Card',
       copyText: 'Copy Summary',
+      copyMarkdown: 'Copy Markdown',
       generating: 'Rendering…',
     },
+    returnHomeImproved: 'Re-check overall grade',
     shareModal: {
       title: 'Share Card Ready',
       hint: 'Long-press the image to save to Photos — full IP is masked',

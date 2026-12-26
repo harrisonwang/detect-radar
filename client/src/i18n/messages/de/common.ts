@@ -9,6 +9,7 @@ export const deCommon = {
     ipv6: 'IPv6-Leak',
     split: 'Split-Routing',
     guides: 'Anleitungen',
+    history: 'Knotenvergleich',
     rescan: 'Erneut prüfen',
     hideIP: 'IPs ausblenden',
     showIP: 'IPs anzeigen',
@@ -79,8 +80,10 @@ export const deCommon = {
     shareBar: {
       saveImage: 'Karte speichern',
       copyText: 'Text kopieren',
+      copyMarkdown: 'Markdown kopieren',
       generating: 'Erstellt…',
     },
+    returnHomeImproved: 'Gesamtbewertung prüfen',
     shareModal: {
       title: 'Karte bereit',
       hint: 'Bild gedrückt halten zum Speichern — volle IP ist maskiert',

@@ -8,6 +8,7 @@
     disabled?: boolean;
     onSaveImage: () => void;
     onCopyText: () => void;
+    onCopyMarkdown?: () => void;
   }
 
   let {
@@ -16,6 +17,7 @@
     disabled = false,
     onSaveImage,
     onCopyText,
+    onCopyMarkdown,
   }: Props = $props();
 
   let sb = $derived(getMessages(locale).common.shareBar);
@@ -40,4 +42,15 @@
     <Icon name="copy" class="text-xs" />
     <span>{sb.copyText}</span>
   </button>
+  {#if onCopyMarkdown}
+    <button
+      type="button"
+      class="result-share-btn"
+      disabled={disabled}
+      onclick={onCopyMarkdown}
+    >
+      <Icon name="code" class="text-xs" />
+      <span>{sb.copyMarkdown}</span>
+    </button>
+  {/if}
 </div>

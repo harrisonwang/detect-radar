@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { fade, scale } from 'svelte/transition';
   import { getLocaleConfig, getMessages, joinList, type Locale } from '../../i18n';
   import { displayIP, maskIP } from '../../lib/ipDisplay';
   import { GRADE_RGB, gradeHex } from '../../lib/radarProjection';
@@ -57,6 +58,7 @@
   let sorted = $derived(sortSnapshots(history, sortBy, scenario));
   const nodeGrade = (s: ScanSnapshot): RadarGrade => snapshotGrade(s, scenario);
 
+  let manualLeftId = $state<string | null>(null);
   let manualTargetId = $state<string | null>(null);
   let swapped = $state(false);
   let editingId = $state<string | null>(null);
@@ -64,12 +66,16 @@
   let copiedPulse = $state(false);
   let dialogEl = $state<HTMLDivElement | null>(null);
   let noteInputEl = $state<HTMLInputElement | null>(null);
+  let reduceMotion = $derived(
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
 
   $effect(() => {
     if (!open) {
       editingId = null;
       editingDraft = '';
       swapped = false;
+      manualLeftId = null;
       manualTargetId = null;
       return;
     }
@@ -86,6 +92,7 @@
   $effect(() => {
     if (history.length === 0) {
       swapped = false;
+      manualLeftId = null;
       manualTargetId = null;
       editingId = null;
       editingDraft = '';
@@ -93,9 +100,15 @@
   });
 
   function handleDialogKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+      return;
+    }
     if (e.key !== 'Tab' || !dialogEl) return;
     const focusables = [...dialogEl.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     )].filter((el) => el.offsetParent !== null);
     if (focusables.length === 0) return;
     const first = focusables[0];
@@ -111,6 +124,10 @@
 
   let effectiveBaseline = $derived.by(() => {
     if (!sorted.length) return null;
+    if (manualLeftId) {
+      const found = sorted.find((s) => s.id === manualLeftId);
+      if (found) return found;
+    }
     if (baselineId) {
       const found = sorted.find((s) => s.id === baselineId);
       if (found) return found;
@@ -229,6 +246,7 @@
 
   function handleToggleBaseline(id: string) {
     swapped = false;
+    manualLeftId = null;
     if (baselineId === id) {
       onSetBaseline(null);
     } else {
@@ -238,6 +256,25 @@
       onSetBaseline(id);
       trackEvent('history-set-baseline');
     }
+  }
+
+  function handlePickSlot(slot: 'left' | 'right', id: string) {
+    if (!id) return;
+    const isEffectiveLeft = (slot === 'left' && !swapped) || (slot === 'right' && swapped);
+    if (isEffectiveLeft) {
+      if (id === effectiveTarget?.id) {
+        swapped = !swapped;
+      } else {
+        manualLeftId = id;
+      }
+    } else {
+      if (id === effectiveBaseline?.id) {
+        swapped = !swapped;
+      } else {
+        manualTargetId = id;
+      }
+    }
+    trackEvent('history-select-compare');
   }
 
   function handleSelectCompare(id: string) {
@@ -365,6 +402,7 @@
   <div
     class="history-backdrop"
     role="presentation"
+    transition:fade={{ duration: reduceMotion ? 0 : 150 }}
     onclick={(e) => {
       if (e.target === e.currentTarget) onClose();
     }}
@@ -377,6 +415,7 @@
       aria-modal="true"
       aria-label={h.boardTitle}
       tabindex="-1"
+      transition:scale={{ duration: reduceMotion ? 0 : 180, start: 0.96 }}
       onkeydown={handleDialogKeydown}
     >
       <header class="history-modal-head">
@@ -482,9 +521,22 @@
                     {:else if leftNode.id === currentScanId}
                       <span class="dot-xs shrink-0" style="background:var(--radar-400)"></span>
                     {/if}
-                    <span class="text-xs font-medium text-white truncate">
-                      {#if flag(leftNode.countryCode)}<span class="mr-0.5 emoji">{flag(leftNode.countryCode)}</span>{/if}{nodeDisplayName(leftNode)}
-                    </span>
+                    {#if sorted.length >= 3}
+                      <select
+                        class="history-cmp-select"
+                        aria-label={h.compareSelectAria}
+                        value={leftNode.id}
+                        onchange={(e) => handlePickSlot('left', (e.currentTarget as HTMLSelectElement).value)}
+                      >
+                        {#each sorted as opt (opt.id)}
+                          <option value={opt.id}>{nodeDisplayName(opt)} ({nodeGrade(opt)})</option>
+                        {/each}
+                      </select>
+                    {:else}
+                      <span class="text-xs font-medium text-white truncate">
+                        {#if flag(leftNode.countryCode)}<span class="mr-0.5 emoji">{flag(leftNode.countryCode)}</span>{/if}{nodeDisplayName(leftNode)}
+                      </span>
+                    {/if}
                   </div>
                   <span class="font-mono text-[10px] text-(--slate-500) truncate block">{ipText(leftNode)}</span>
                 </div>
@@ -495,9 +547,22 @@
                     {:else if rightNode.id === currentScanId}
                       <span class="dot-xs shrink-0" style="background:var(--radar-400)"></span>
                     {/if}
-                    <span class="text-xs font-medium text-white truncate">
-                      {#if flag(rightNode.countryCode)}<span class="mr-0.5 emoji">{flag(rightNode.countryCode)}</span>{/if}{nodeDisplayName(rightNode)}
-                    </span>
+                    {#if sorted.length >= 3}
+                      <select
+                        class="history-cmp-select"
+                        aria-label={h.compareSelectAria}
+                        value={rightNode.id}
+                        onchange={(e) => handlePickSlot('right', (e.currentTarget as HTMLSelectElement).value)}
+                      >
+                        {#each sorted as opt (opt.id)}
+                          <option value={opt.id}>{nodeDisplayName(opt)} ({nodeGrade(opt)})</option>
+                        {/each}
+                      </select>
+                    {:else}
+                      <span class="text-xs font-medium text-white truncate">
+                        {#if flag(rightNode.countryCode)}<span class="mr-0.5 emoji">{flag(rightNode.countryCode)}</span>{/if}{nodeDisplayName(rightNode)}
+                      </span>
+                    {/if}
                   </div>
                   <span class="font-mono text-[10px] text-(--slate-500) truncate block">{ipText(rightNode)}</span>
                 </div>
@@ -643,10 +708,6 @@
               >
                 <div class="history-row-main">
                   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                    <span
-                      class="dot shrink-0"
-                      style="background:{gradeHex(itemGrade)}; --_soft:{gradeSoft(itemGrade)}"
-                    ></span>
                     <span
                       class="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[11px] font-bold leading-none shrink-0"
                       style="color:{gradeHex(itemGrade)}; background:{gradeSoft(itemGrade)}; border:1px solid rgba({GRADE_RGB[itemGrade]}, 0.35)"

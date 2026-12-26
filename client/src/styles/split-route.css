@@ -201,9 +201,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  border-radius: 0.4rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.45rem;
   border: 1px solid transparent;
   color: var(--slate-500);
   cursor: pointer;
@@ -244,10 +244,13 @@
 .sr-cat-label {
   font-size: 0.8125rem;
   color: var(--slate-400);
-  line-height: 1.85;
+  line-height: 1.35;
   white-space: nowrap;
 }
 @media (min-width: 30rem) {
+  .sr-cat-label {
+    line-height: 1.85;
+  }
   .sr-cat-row {
     grid-template-columns: 5.25rem minmax(0, 1fr);
   }

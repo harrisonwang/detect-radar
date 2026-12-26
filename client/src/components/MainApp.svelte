@@ -18,6 +18,7 @@
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { consumeQueryCompareCode } from '../lib/compareCommand';
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { createCompareController } from '../lib/compareController.svelte';
   import { buildReport, type ReportModel } from '../lib/report';
@@ -562,6 +563,11 @@
     scanHistory = updateScanLabel(scanHistory, id, label);
   }
 
+  function openHistory(source: 'header' | 'diagnosis') {
+    historyOpen = true;
+    trackEvent('history-open', { count: distinctHistoryCount, source });
+  }
+
   function handleGlobalKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape' && historyOpen) {
       historyOpen = false;
@@ -576,6 +582,7 @@
     if (
       e.key.toLowerCase() === 'r' &&
       !isScanning &&
+      compare.status !== 'waiting' &&
       !historyOpen &&
       share.preview === null &&
       !document.querySelector('[aria-modal="true"]')
@@ -607,6 +614,10 @@
       dnsPending = false;
       scanStage = 'complete';
       return;
+    }
+    const queryCompareCode = consumeQueryCompareCode();
+    if (queryCompareCode) {
+      void compare.hydrate(queryCompareCode);
     }
     if (import.meta.env.DEV) {
       void import('../lib/devDemo').then((mod) => {
@@ -707,6 +718,8 @@
   onCopyBBCode={() => handleCopyBBCode('header')}
   onScreenshot={() => handleScreenshot('header')}
   onRescan={() => runScan('retest')}
+  onOpenHistory={() => openHistory('header')}
+  historyCount={distinctHistoryCount}
   isScanning={isScanning}
   ready={!!report && !isScanning}
 />
@@ -780,7 +793,7 @@
           active={activeDimension === 'identity'}
           {scanDiff}
           historyCount={distinctHistoryCount}
-          onOpenHistory={() => (historyOpen = true)}
+          onOpenHistory={() => openHistory('diagnosis')}
           onCopyPromo={handleCopyPromo}
           onCopyFeedback={showToast}
           onStart={() => runScan('manual')}
@@ -820,12 +833,16 @@
           onCopyFeedback={showToast}
           compareStatus={compare.status}
           compareSession={compare.session}
-          compareUrl={compare.url}
+          compareCommand={compare.command}
           compareCmdOS={compare.cmdOS}
+          compareCmdMode={compare.cmdMode}
+          compareScriptSourceUrl={compare.scriptSourceUrl}
           compareAutoCopied={compare.autoCopied}
+          compareCopiedFeedback={compare.copiedFeedback}
           compareRemainingSec={compare.remainingSec}
           onStartCompare={() => compare.start(report?.meta.scanId)}
           onChangeCompareOS={(next) => compare.changeOS(next)}
+          onChangeCompareMode={(next) => compare.changeMode(next)}
           onCopyCompareCommand={() => compare.copyCommand()}
           onCloseCompare={() => compare.reset()}
         />
@@ -872,6 +889,7 @@
             capturing={share.capturing}
             onSaveImage={() => handleScreenshot('bar')}
             onCopyText={() => handleCopyText('bar')}
+            onCopyMarkdown={() => handleCopyMarkdown('bar')}
           />
           {#if showMacosRepeatHint}
             <div class="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 rounded-lg border border-white/10 bg-slate-900/65 px-3.5 py-2 text-xs text-(--slate-300) max-w-full">

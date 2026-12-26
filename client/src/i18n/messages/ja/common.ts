@@ -9,6 +9,7 @@ export const jaCommon = {
     ipv6: 'IPv6リーク',
     split: '分流確認',
     guides: '対処ガイド',
+    history: 'ノード比較',
     rescan: '再診断',
     hideIP: 'IPを非表示',
     showIP: 'IPを表示',
@@ -79,8 +80,10 @@ export const jaCommon = {
     shareBar: {
       saveImage: '共有カードを保存',
       copyText: '要約をコピー',
+      copyMarkdown: 'Markdownをコピー',
       generating: '生成中…',
     },
+    returnHomeImproved: 'ホームで総合評価を再確認',
     shareModal: {
       title: '共有カードの準備完了',
       hint: '画像を長押しして保存できます（IP は自動マスク済み）',

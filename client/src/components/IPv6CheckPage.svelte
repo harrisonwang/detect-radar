@@ -41,6 +41,7 @@
   let history = $state.raw<IPv6History>(emptyHistory<IPv6Check>());
   let ready = $state(false);
   let busy = $state(false);
+  let transientBothFailed = $state(false);
   let liveProgress = $state.raw<IPv6Progress | null>(null);
   let revealExit = $derived(ipPrivacy.revealed);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
@@ -84,6 +85,7 @@
     if (mode === 'retest') trackEvent('scan-retest', { page: 'ipv6' });
     else if (mode === 'manual') trackEvent('scan-start', { page: 'ipv6', trigger: mode });
     busy = true;
+    transientBothFailed = false;
     liveProgress = null;
     try {
       const result = await measureIPv6(
@@ -93,10 +95,18 @@
         {},
         locale,
       );
-      try {
-        history = await ipv6History(result, history.current);
-      } catch {
-        history = { previous: history.current, current: result };
+      if (
+        result.verdict.reason === 'both-failed' &&
+        history.current &&
+        history.current.verdict.reason !== 'both-failed'
+      ) {
+        transientBothFailed = true;
+      } else {
+        try {
+          history = await ipv6History(result, history.current);
+        } catch {
+          history = { previous: history.current, current: result };
+        }
       }
     } finally {
       liveProgress = null;
@@ -163,6 +173,26 @@
     await share.copy(text, { source });
   }
 </script>
+
+<svelte:window
+  onkeydown={(e) => {
+    if (
+      (e.key === 'r' || e.key === 'R') &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.isComposing &&
+      !busy &&
+      ready &&
+      share.preview === null &&
+      !document.querySelector('[aria-modal="true"]') &&
+      !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)
+    ) {
+      e.preventDefault();
+      void run('retest');
+    }
+  }}
+/>
 
 {#snippet stackReadout(
   exit: StackExit | null,
@@ -257,7 +287,12 @@
   <div class="diagnostic-layout">
     {#if current}
       <section class="glass-card result-card" aria-label={m.ipv6.page.resultAria} data-nosnippet>
-        {#if current.v4Error === 'limited' || current.v6Error === 'limited'}
+        {#if transientBothFailed}
+          <div class="result-notice">
+            <Icon name="circle-info" />
+            <span>{m.ipv6.page.noticeBothFailed}</span>
+          </div>
+        {:else if current.v4Error === 'limited' || current.v6Error === 'limited'}
           <div class="result-notice">
             <Icon name="circle-info" />
             <span>{m.ipv6.page.noticeLimited}</span>
@@ -276,38 +311,98 @@
           hasResult={true}
         />
 
-        {#if busy}
-          <div class="progress-track" role="progressbar" aria-label={m.ipv6.page.retestProgressAria}>
-            <span></span>
-          </div>
-        {/if}
+        <div class="progress-track" class:is-active={busy} role="progressbar" aria-hidden={!busy} aria-label={m.ipv6.page.retestProgressAria}>
+          <span></span>
+        </div>
 
         <header
           class="diagnosis"
           style:--verdict-color={status.color}
           style:--verdict-soft={status.soft}
         >
-          <p class="card-label">{busy ? m.common.retestingPrevious : m.common.thisScan}</p>
-          <p class="verdict-title">
-            <span class="dot" class:loading-dot={busy} aria-hidden="true"></span>{status.title}
-          </p>
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="card-label">{busy ? m.common.retestingPrevious : transientBothFailed ? m.common.previousResult : m.common.thisScan}</p>
+              <p class="verdict-title">
+                <span class="dot" class:loading-dot={busy} aria-hidden="true"></span>{status.title}
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick={() => run('retest')}
+              disabled={busy}
+              class="inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border border-white/10 bg-slate-900/75 text-xs font-medium text-(--slate-300) hover:text-white hover:border-white/25 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+              title={m.nav.rescan}
+            >
+              <Icon name="rotate-right" class={`text-[11px]${busy ? ' motion-safe:animate-spin' : ''}`} />
+              <span class="whitespace-nowrap">{m.common.rescan}</span>
+            </button>
+          </div>
           {#if verdictNote}
             <p class="diagnosis-note">{verdictNote}</p>
           {/if}
           {#if mtuAsym}
             <p class="diagnosis-note mtu-corroboration">{m.ipv6.page.mtuAsymmetryNote(mtuAsym.v4MTU, mtuAsym.v6MTU)}</p>
           {/if}
-          {#if !busy && verdict?.state === 'leaked'}
-            <p class="mt-2.5">
-              <a
-                href={localePath('/guides/fix-ipv6-leak/', locale)}
-                onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'verdict' })}
-                class="inline-flex items-center gap-1.5 text-xs font-medium text-(--radar-400) underline decoration-emerald-400/40 underline-offset-4 hover:text-emerald-300 transition-colors"
-              >
-                <span>{m.ipv6.page.fixGuideCta}</span>
-                <Icon name="arrow-right" class="text-[10px]" />
-              </a>
+          {#if comparison}
+            <p class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-(--slate-400) lg:hidden">
+              <Icon name="arrow-right-arrow-left" class="text-[10px]" />
+              <span>{busy ? m.common.lastComparison : m.common.vsLast}</span>
+              {#if comparison.summary}
+                <span class="text-(--slate-200) font-medium">{comparison.summary}</span>
+              {:else if comparison.previousVerdict}
+                {#if comparison.improved}
+                  <s>{statusMap[comparison.previousVerdict].title}</s>
+                {:else}
+                  <span>{statusMap[comparison.previousVerdict].title}</span>
+                {/if}
+                <Icon name="arrow-right" class="text-[9px]" />
+                <strong style:color={status.color}>{status.title}</strong>
+              {:else}
+                <span class="text-(--slate-200)">{displayIPsInText(comparison.v6Change, revealExit)}</span>
+              {/if}
             </p>
+          {/if}
+          {#if (!busy && verdict?.state === 'leaked') || (!busy && comparison?.improved)}
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+              {#if !busy && verdict?.state === 'leaked'}
+                <a
+                  href={localePath('/guides/fix-ipv6-leak/', locale)}
+                  onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'verdict' })}
+                  class="font-medium text-(--radar-400) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
+                >{m.ipv6.page.fixGuideCta}</a>
+                <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-(--slate-400)">
+                  <span>{m.ipv6.page.crossCheckLead}</span>
+                  <a
+                    href={localePath('/webrtc-leak-test/', locale)}
+                    onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'webrtc', source: 'verdict' })}
+                    class="inline-flex items-center gap-0.5 font-medium text-(--slate-300) hover:text-(--radar-400) transition-colors"
+                  >
+                    <span>{m.ipv6.page.webrtcToolLink}</span>
+                    <Icon name="chevron-right" class="text-[9px]" />
+                  </a>
+                  <span class="text-(--slate-600)" aria-hidden="true">·</span>
+                  <a
+                    href={localePath('/split-routing-test/', locale)}
+                    onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'split', source: 'verdict' })}
+                    class="inline-flex items-center gap-0.5 font-medium text-(--slate-300) hover:text-(--radar-400) transition-colors"
+                  >
+                    <span>{m.ipv6.page.splitToolLink}</span>
+                    <Icon name="chevron-right" class="text-[9px]" />
+                  </a>
+                </span>
+              {/if}
+              {#if !busy && comparison?.improved}
+                <a
+                  href={localePath('/', locale)}
+                  onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'home', source: 'improved' })}
+                  class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:text-emerald-300 transition-colors"
+                >
+                  <span>{m.common.returnHomeImproved}</span>
+                  <Icon name="chevron-right" class="text-[9px]" />
+                </a>
+              {/if}
+            </div>
           {/if}
         </header>
 
@@ -347,11 +442,9 @@
           {liveProgress}
           hasResult={false}
         />
-        {#if !isWaiting}
-          <div class="progress-track" role="progressbar" aria-label={m.ipv6.page.progressAria}>
-            <span></span>
-          </div>
-        {/if}
+        <div class="progress-track" class:is-active={!isWaiting} role="progressbar" aria-hidden={isWaiting} aria-label={m.ipv6.page.progressAria}>
+          <span></span>
+        </div>
         <header class="diagnosis">
           {#if isWaiting}
             <p class="verdict-title">
@@ -672,6 +765,11 @@
     height: 0.1875rem;
     background: var(--line);
     overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .progress-track.is-active {
+    opacity: 1;
   }
   .progress-track > span {
     display: block;
@@ -707,7 +805,7 @@
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .progress-track > span {
+    .progress-track.is-active > span {
       animation: sampling 1.7s ease-in-out infinite alternate;
     }
     @keyframes sampling {

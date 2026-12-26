@@ -9,6 +9,7 @@
     status: CompareUIStatus;
     command: string;
     autoCopied?: boolean;
+    copiedFeedback?: boolean;
     remainingSec?: number;
     cmdOS?: CompareCmdOS;
     cmdMode?: CompareCmdMode;
@@ -27,6 +28,7 @@
     status,
     command,
     autoCopied = false,
+    copiedFeedback = false,
     remainingSec = 0,
     cmdOS = 'unix',
     cmdMode = 'basic',
@@ -42,13 +44,21 @@
 
   let tcCopy = $derived(getMessages(locale).home.identity.terminalCompare);
   let cmdPopoverOpen = $state(false);
+  let popoverAbove = $state(false);
   let anchorEl = $state<HTMLDivElement | null>(null);
+
+  function updatePopoverPlacement() {
+    if (!anchorEl || typeof window === 'undefined') return;
+    const rect = anchorEl.getBoundingClientRect();
+    popoverAbove = window.innerHeight - rect.bottom < 250 && rect.top > 250;
+  }
 
   $effect(() => {
     if (status !== 'waiting') {
       cmdPopoverOpen = false;
     } else if (command) {
       cmdPopoverOpen = true;
+      updatePopoverPlacement();
     }
   });
 
@@ -89,6 +99,7 @@
 
 <div
   class="tc-anchor"
+  class:is-idle={status === 'idle'}
   class:is-mobile-hidden={status === 'idle'}
   bind:this={anchorEl}
 >
@@ -106,6 +117,7 @@
         onclick={(e) => {
           e.stopPropagation();
           cmdPopoverOpen = !cmdPopoverOpen;
+          if (cmdPopoverOpen) updatePopoverPlacement();
         }}
       >
         <span class="tc-sonar-dot" aria-hidden="true"></span>
@@ -134,7 +146,7 @@
     </div>
 
     {#if cmdPopoverOpen && command}
-      <div class="tc-cmd-popover" role="dialog" aria-label={tcCopy.trigger}>
+      <div class="tc-cmd-popover" class:is-above={popoverAbove} role="dialog" aria-label={tcCopy.trigger}>
         <div class="flex items-center justify-between gap-2 mb-2">
           <span class="text-[11px] text-(--slate-400)">
             {autoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}
@@ -189,8 +201,8 @@
         >
           <code>{command}</code>
           <span class="tc-popover-copy">
-            <Icon name={autoCopied ? 'check' : 'copy'} class="text-[10px]" />
-            <span>{autoCopied ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
+            <Icon name={copiedFeedback ? 'check' : 'copy'} class="text-[10px]" />
+            <span>{copiedFeedback ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
           </span>
         </button>
 
@@ -217,10 +229,16 @@
   {:else if status === 'completed'}
     {#if completedLabel}
       <div class="tc-listening-group">
-        <span class="tc-listening-trigger cursor-default">
+        <button
+          type="button"
+          class="tc-listening-trigger"
+          onclick={() => onStart()}
+          title={tcCopy.recompare}
+        >
           <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
           <span>{completedLabel}</span>
-        </span>
+          <Icon name="rotate-right" class="text-[10px] text-(--slate-400)" />
+        </button>
         <button
           type="button"
           class="tc-listening-close"

@@ -37,30 +37,30 @@ export const DESKTOP_LOWER_HALT: readonly Pt[] = [
 
 export const MOBILE_UPPER_PATH: readonly Pt[] = [
   [170, 42],
-  [78, 42],
-  [78, 152],
+  [85, 42],
+  [85, 152],
   [166, 152],
   [166, 254],
 ];
 
 export const MOBILE_UPPER_HALT: readonly Pt[] = [
   [170, 42],
-  [78, 42],
-  [78, 96],
+  [85, 42],
+  [85, 96],
 ];
 
 export const MOBILE_LOWER_PATH: readonly Pt[] = [
   [170, 42],
-  [262, 42],
-  [262, 152],
+  [255, 42],
+  [255, 152],
   [174, 152],
   [174, 254],
 ];
 
 export const MOBILE_LOWER_HALT: readonly Pt[] = [
   [170, 42],
-  [262, 42],
-  [262, 96],
+  [255, 42],
+  [255, 96],
 ];
 
 export const DIAMOND_NODES_DESKTOP: DiamondNodePositions = {
@@ -72,8 +72,8 @@ export const DIAMOND_NODES_DESKTOP: DiamondNodePositions = {
 
 export const DIAMOND_NODES_MOBILE: DiamondNodePositions = {
   left: [170, 42],
-  top: [78, 152],
-  bottom: [262, 152],
+  top: [85, 152],
+  bottom: [255, 152],
   right: [170, 254],
 };
 

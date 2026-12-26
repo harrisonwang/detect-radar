@@ -1,11 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { countryName, getMessages, type Locale } from '../../i18n';
-  import { buildCompareCommand } from '../../lib/compareCommand';
+  import { countryName, getMessages, localePath, type Locale } from '../../i18n';
+  import { trackEvent } from '../../lib/analytics';
   import { formatCompareLocation, formatCompareOperator } from '../../lib/comparePresentation';
   import { compactIPv6, displayIP, maskIP } from '../../lib/ipDisplay';
   import type { IdentityReadout, RTTReadout } from '../../lib/report';
-  import type { ChannelState, CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
+  import type { ChannelState, CompareCmdMode, CompareEndpoint, CompareSession, CompareUIStatus, ConnectionCharacteristic } from '../../lib/types';
   import type { IconName } from '../../lib/icons';
   import ExitIPAddress from './ExitIPAddress.svelte';
   import TerminalCompareAnchor from './TerminalCompareAnchor.svelte';
@@ -26,12 +26,16 @@
     onCopyFeedback?: (message: string) => void;
     compareStatus?: CompareUIStatus;
     compareSession?: CompareSession | null;
-    compareUrl?: string;
+    compareCommand?: string;
     compareCmdOS?: 'unix' | 'windows';
+    compareCmdMode?: CompareCmdMode;
+    compareScriptSourceUrl?: string;
     compareAutoCopied?: boolean;
+    compareCopiedFeedback?: boolean;
     compareRemainingSec?: number;
     onStartCompare?: () => void;
     onChangeCompareOS?: (next: 'unix' | 'windows') => void;
+    onChangeCompareMode?: (next: CompareCmdMode) => void;
     onCopyCompareCommand?: () => void;
     onCloseCompare?: () => void;
   }
@@ -50,12 +54,16 @@
     onCopyFeedback,
     compareStatus = 'idle',
     compareSession = null,
-    compareUrl = '',
+    compareCommand = '',
     compareCmdOS = 'unix',
+    compareCmdMode = 'basic',
+    compareScriptSourceUrl = '',
     compareAutoCopied = false,
+    compareCopiedFeedback = false,
     compareRemainingSec = 0,
     onStartCompare,
     onChangeCompareOS,
+    onChangeCompareMode,
     onCopyCompareCommand,
     onCloseCompare,
   }: Props = $props();
@@ -233,15 +241,41 @@
     }
   }
 
-  let displayCommand = $derived(
-    compareUrl ? buildCompareCommand(compareUrl, compareCmdOS) : '',
-  );
   let completedDiff = $derived(
     compareStatus === 'completed' && compareSession?.terminal && compareSession.comparison
       ? compareSession.comparison
       : null,
   );
   let completedTerminal = $derived(completedDiff ? (compareSession?.terminal ?? null) : null);
+  let completedDiagnostics = $derived(completedDiff ? (compareSession?.diagnostics ?? null) : null);
+  let diagSummary = $derived.by(() => {
+    const diag = completedDiagnostics;
+    if (!diag) return null;
+    const probes = diag.ai_probes ?? [];
+    const okCount = probes.filter((p) => p.status === 'available').length;
+    const proxyMode = diag.proxy?.mode;
+    const modeTag =
+      proxyMode === 'tun'
+        ? diag.proxy?.fake_ip_dns
+          ? tcCopy.routeTunFakeIPShort
+          : tcCopy.routeTunShort
+        : proxyMode === 'tun_and_proxy'
+          ? tcCopy.routeTunProxyShort
+          : proxyMode === 'system_proxy'
+            ? tcCopy.routeSysProxyShort
+            : proxyMode === 'pac'
+              ? tcCopy.routePacShort
+              : proxyMode === 'env_proxy'
+                ? tcCopy.routeEnvShort
+                : proxyMode === 'direct'
+                  ? tcCopy.routeDirectShort
+                  : '';
+    return {
+      modeTag,
+      aiText: probes.length > 0 ? tcCopy.diagSummaryAI(okCount, probes.length) : '',
+      hasIssue: probes.some((p) => p.status !== 'available') || Boolean(diag.proxy?.cli_mismatch),
+    };
+  });
   let isCompareMatched = $derived(completedDiff?.state === 'same_ip');
   let isCompareSplit = $derived(completedDiff?.state === 'different_exit');
   let comparePillLabel = $derived(
@@ -452,15 +486,19 @@
         <TerminalCompareAnchor
           {locale}
           status={compareStatus}
-          command={displayCommand}
+          command={compareCommand}
           autoCopied={compareAutoCopied}
+          copiedFeedback={compareCopiedFeedback}
           remainingSec={compareRemainingSec}
           cmdOS={compareCmdOS}
+          cmdMode={compareCmdMode}
+          scriptSourceUrl={compareScriptSourceUrl}
           showIdleCopyIcon={true}
           onStart={() => onStartCompare?.()}
           onClose={() => onCloseCompare?.()}
           onCopyCommand={() => onCopyCompareCommand?.()}
           onChangeOS={(os) => onChangeCompareOS?.(os)}
+          onChangeMode={onChangeCompareMode ? (mode) => onChangeCompareMode(mode) : undefined}
         />
       {/if}
     </div>
@@ -675,6 +713,26 @@
             {#if completedTerminal.connection?.est_mtu}
               <span class="text-(--slate-600) hidden md:inline" aria-hidden="true">·</span>
               <span class="font-mono text-[11px] text-(--slate-500) hidden md:inline">{tcCopy.mtuLabel(completedTerminal.connection.est_mtu)}</span>
+            {/if}
+            {#if diagSummary && (diagSummary.modeTag || diagSummary.aiText)}
+              <span class="text-(--slate-600)" aria-hidden="true">·</span>
+              <span
+                class="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] border {diagSummary.hasIssue
+                  ? 'border-amber-400/30 bg-amber-400/10 text-amber-200'
+                  : 'border-white/10 bg-slate-900/75 text-(--slate-300)'}"
+              >
+                {#if diagSummary.modeTag}<span>{diagSummary.modeTag}</span>{/if}
+                {#if diagSummary.modeTag && diagSummary.aiText}<span class="opacity-50">·</span>{/if}
+                {#if diagSummary.aiText}<span class="font-mono">{diagSummary.aiText}</span>{/if}
+              </span>
+              <a
+                href={localePath('/split-routing-test/', locale)}
+                onclick={() => trackEvent('tool-open', { from: 'home', to: 'split', source: 'terminal-diag' })}
+                class="inline-flex items-center gap-0.5 text-[11px] font-medium text-(--radar-400) hover:underline underline-offset-4 whitespace-nowrap"
+              >
+                <span>{tcCopy.openSplitTree}</span>
+                <Icon name="chevron-right" class="text-[9px]" />
+              </a>
             {/if}
           </div>
           <div class="relative shrink-0">

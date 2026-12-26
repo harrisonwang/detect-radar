@@ -363,7 +363,11 @@ async function probeTarget(target: SplitTarget): Promise<SplitProbeResult> {
   }
 }
 
-export async function runSplitProbes(onResult: (result: SplitProbeResult) => void): Promise<void> {
+export async function runSplitProbes(
+  onResult: (result: SplitProbeResult) => void,
+  onPhase?: (phase: 'primary' | 'h3') => void,
+): Promise<void> {
+  onPhase?.('primary');
   const firstPass = new Map<SplitTargetId, SplitProbeResult>();
   let cursor = 0;
   const worker = async () => {
@@ -384,6 +388,7 @@ export async function runSplitProbes(onResult: (result: SplitProbeResult) => voi
   });
   if (followupTargets.length === 0) return;
 
+  onPhase?.('h3');
   await new Promise<void>((resolve) => setTimeout(resolve, H3_FOLLOWUP_DELAY_MS));
 
   let fCursor = 0;

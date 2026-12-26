@@ -50,6 +50,7 @@
 
   let ready = $state(false);
   let status = $state<SplitStatus>('idle');
+  let probePhase = $state<'primary' | 'h3'>('primary');
   let results = $state<SplitResults>({});
   let selfExit = $state<SelfExitInput | null>(null);
   let resolvedExits = $state<Record<string, SplitExitGeo>>({});
@@ -71,6 +72,7 @@
 
   const compare = createCompareController({
     page: 'split',
+    defaultMode: 'ai',
     getLocale: () => locale,
     onFeedback: showToast,
   });
@@ -127,6 +129,7 @@
 
   let subline = $derived.by(() => {
     if (status === 'idle') return p.waitingDesc;
+    if (status === 'running' && probePhase === 'h3') return p.h3VerifyingPhase;
     if (status === 'done' && view.exitCount === 0) return p.allFailedDesc;
     return p.summaryCounts(reachableCount, view.total, view.failed.length);
   });
@@ -245,6 +248,7 @@
     resolvedExits = {};
     resolvingGeo = false;
     finishedAt = null;
+    probePhase = 'primary';
     status = 'running';
 
     const MAX_GEO_PER_RUN = 8;
@@ -296,17 +300,22 @@
       .catch(() => {
       });
 
-    const probesPromise = runSplitProbes((res) => {
-      if (token !== runToken) return;
-      results = { ...results, [res.id]: res };
-      // Immediately queue incremental geo lookup for unlabeled domestic IPs (plainip / headip)
-      if (res.ok && res.ip && !res.country && requestedIPs.size < MAX_GEO_PER_RUN) {
-        const key = canonicalIP(res.ip);
-        if (key && !requestedIPs.has(key)) {
-          scheduleEarlyDomesticResolve();
+    const probesPromise = runSplitProbes(
+      (res) => {
+        if (token !== runToken) return;
+        results = { ...results, [res.id]: res };
+        // Immediately queue incremental geo lookup for unlabeled domestic IPs (plainip / headip)
+        if (res.ok && res.ip && !res.country && requestedIPs.size < MAX_GEO_PER_RUN) {
+          const key = canonicalIP(res.ip);
+          if (key && !requestedIPs.has(key)) {
+            scheduleEarlyDomesticResolve();
+          }
         }
-      }
-    });
+      },
+      (phase) => {
+        if (token === runToken) probePhase = phase;
+      },
+    );
 
     await Promise.all([selfPromise, probesPromise]);
     clearEarlyResolveTimer();
@@ -410,7 +419,12 @@
       !e.metaKey &&
       !e.ctrlKey &&
       !e.altKey &&
-      !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+      !e.isComposing &&
+      status !== 'running' &&
+      compare.status !== 'waiting' &&
+      share.preview === null &&
+      !document.querySelector('[aria-modal="true"]') &&
+      !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)
     ) {
       e.preventDefault();
       void run('retest');
@@ -429,27 +443,8 @@
 />
 
 <main class="report-main flex-1 min-w-0">
-  <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <header class="mb-6">
     <h1 class="report-title"><span class="text-radar">{s.titleAccent}</span>{s.titleRest}</h1>
-
-    {#if status === 'done' && currentSnap}
-      <div class="flex flex-wrap items-center gap-2 shrink-0" data-nosnippet>
-        {#if baseline}
-          <button type="button" class="tc-charm" onclick={handlePinBaseline}>
-            <Icon name="bookmark" class="text-[11px] text-(--radar-400)" />
-            <span>{p.updateBaseline}</span>
-          </button>
-          <button type="button" class="tc-subtle-btn" onclick={handleClearBaseline}>
-            <span>{p.clearBaseline}</span>
-          </button>
-        {:else}
-          <button type="button" class="tc-charm" onclick={handlePinBaseline}>
-            <Icon name="bookmark-regular" class="text-[11px] text-(--slate-400)" />
-            <span>{p.pinBaseline}</span>
-          </button>
-        {/if}
-      </div>
-    {/if}
   </header>
 
   <section class="glass-card split-card" aria-label={p.resultAria} data-nosnippet>
@@ -475,6 +470,25 @@
               >{baselineSummary}</span>
             {/if}
           </div>
+          {#if status === 'done' && view.bypassCount > 0}
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--slate-300)">
+              <span>{p.h3FixLead}</span>
+              <a
+                href={localePath('/guides/multiple-exit-ips-split-routing/', locale)}
+                onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'verdict' })}
+                class="font-medium text-(--radar-400) hover:underline underline-offset-4 whitespace-nowrap"
+              >{p.splitGuideLink}</a>
+              <span class="text-(--slate-600)" aria-hidden="true">·</span>
+              <a
+                href={localePath('/webrtc-leak-test/', locale)}
+                onclick={() => trackEvent('tool-open', { from: 'split', to: 'webrtc', source: 'verdict' })}
+                class="inline-flex items-center gap-0.5 text-(--slate-300) hover:text-(--radar-400) transition-colors whitespace-nowrap"
+              >
+                <span>{p.webrtcToolLink}</span>
+                <Icon name="chevron-right" class="text-[9px]" />
+              </a>
+            </div>
+          {/if}
           {#if status === 'done' && lastDiffSummary}
             <p class="split-diff-line flex flex-wrap items-center gap-1.5">
               <Icon name="arrow-right-arrow-left" class="text-[11px] text-(--slate-500)" />
@@ -487,32 +501,59 @@
           {/if}
         </div>
 
-        <div class="{compare.status === 'idle' ? 'hidden sm:flex' : 'flex'} flex-wrap items-center gap-2 shrink-0">
-          <TerminalCompareAnchor
-            {locale}
-            status={compare.status === 'completed' && !completedTerminal ? 'idle' : compare.status}
-            command={compare.command}
-            autoCopied={compare.autoCopied}
-            remainingSec={compare.remainingSec}
-            cmdOS={compare.cmdOS}
-            cmdMode={compare.cmdMode}
-            scriptSourceUrl={compare.scriptSourceUrl}
-            completedLabel={s.terminalLeaf}
-            onStart={() => compare.start()}
-            onClose={() => compare.reset()}
-            onCopyCommand={() => compare.copyCommand()}
-            onChangeOS={(os) => void compare.changeOS(os)}
-            onChangeMode={(mode) => void compare.changeMode(mode)}
-          />
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          {#if status === 'done' && currentSnap}
+            {#if baseline}
+              <button type="button" class="tc-charm" title={p.baselineTooltip} onclick={handlePinBaseline}>
+                <Icon name="bookmark" class="text-[11px] text-(--radar-400)" />
+                <span>{p.updateBaseline}</span>
+              </button>
+              <button type="button" class="tc-subtle-btn" onclick={handleClearBaseline}>
+                <span>{p.clearBaseline}</span>
+              </button>
+            {:else}
+              <button type="button" class="tc-charm" title={p.baselineTooltip} onclick={handlePinBaseline}>
+                <Icon name="bookmark-regular" class="text-[11px] text-(--slate-400)" />
+                <span>{p.pinBaseline}</span>
+              </button>
+            {/if}
+            <button
+              type="button"
+              class="tc-charm"
+              disabled={status !== 'done'}
+              onclick={() => run('retest')}
+              title={m.nav.rescan}
+            >
+              <Icon name="rotate-right" class="text-[11px] text-(--slate-400)" />
+              <span>{m.common.rescan}</span>
+            </button>
+          {/if}
+          <div class="{compare.status === 'idle' ? 'hidden sm:flex' : 'flex'} items-center gap-2 shrink-0">
+            <TerminalCompareAnchor
+              {locale}
+              status={compare.status === 'completed' && !completedTerminal ? 'idle' : compare.status}
+              command={compare.command}
+              autoCopied={compare.autoCopied}
+              copiedFeedback={compare.copiedFeedback}
+              remainingSec={compare.remainingSec}
+              cmdOS={compare.cmdOS}
+              cmdMode={compare.cmdMode}
+              scriptSourceUrl={compare.scriptSourceUrl}
+              completedLabel={s.terminalLeaf}
+              onStart={() => compare.start()}
+              onClose={() => compare.reset()}
+              onCopyCommand={() => compare.copyCommand()}
+              onChangeOS={(os) => void compare.changeOS(os)}
+              onChangeMode={(mode) => void compare.changeMode(mode)}
+            />
+          </div>
         </div>
       </div>
     </div>
 
-    {#if status === 'running'}
-      <div class="progress-track" role="progressbar" aria-label={p.progressAria}>
-        <span></span>
-      </div>
-    {/if}
+    <div class="progress-track" class:is-active={status === 'running'} role="progressbar" aria-hidden={status !== 'running'} aria-label={p.progressAria}>
+      <span></span>
+    </div>
 
     <div class="p-5 sm:p-6">
       {#if status === 'idle'}
@@ -535,6 +576,7 @@
           {revealed}
           drifts={driftMap}
           onCopyIP={handleCopyIP}
+          onUpgradeAI={() => void compare.startWithMode('ai')}
         />
       {/if}
     </div>
@@ -606,12 +648,19 @@
     height: 2px;
     overflow: hidden;
     background: rgba(255, 255, 255, 0.04);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .progress-track.is-active {
+    opacity: 1;
   }
   .progress-track > span {
     display: block;
     width: 34%;
     height: 100%;
     background: linear-gradient(90deg, transparent, var(--radar-400), transparent);
+  }
+  .progress-track.is-active > span {
     animation: split-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
   @keyframes split-sweep {

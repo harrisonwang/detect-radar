@@ -12,10 +12,11 @@ locale: "en"
 order: 4
 ogImage: "/og-webrtc-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 toolHref: "/en/webrtc-leak-test/"
 toolLabel: "Open WebRTC Leak Test"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-ipv6-leak"
   - "fix-dns-leak"
 faqs:
@@ -29,9 +30,9 @@ faqs:
     answer: "The two tests query different STUN servers. DetectRadar uses its own same-domain STUN server (stun:detectradar.com:3478) to verify whether WebRTC UDP escapes your proxy when visiting global services. Some third-party testers embed domestic/regional STUN servers alongside global ones, so split-tunnel rules that route local destinations directly will intentionally send those STUN packets over your local ISP. That does not mean your global UDP proxy is broken; if you want to prevent any webpage from probing a direct-routed regional STUN server, switch to full-tunnel routing or set your browser WebRTC policy to disable non-proxied UDP."
 ---
 
-## How WebRTC Leaks and Reverse Split-Tunneling Happen
+## How WebRTC UDP Leaks and Reverse Split-Tunneling Happen
 
-Before starting browser audio or video, WebRTC sends UDP probes to a STUN server to gather reachable IP addresses (ICE candidates). Because HTTP proxies do not carry UDP, those packets often escape over your local ISP even while web traffic stays inside your proxy.
+Before starting browser audio or video, WebRTC sends UDP probes to a STUN server to gather reachable IP addresses (ICE candidates). Because HTTP proxies do not carry UDP, those packets often escape over your local ISP even while web traffic stays inside your proxy. You can check whether your browser currently exposes a mismatched public address on the [WebRTC Leak Test](/en/webrtc-leak-test/).
 
 In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **16.8%** of scans (`14.8%` in Policy v3) exposed a mismatched public WebRTC IP, including **21.5%** on AWS (`AS16509`), **18.7%** on DMIT (`AS906`), and **33.5%** on Oracle Cloud (`AS31898`). These leaks are usually caused by local client UDP routing, not by the server provider.
 

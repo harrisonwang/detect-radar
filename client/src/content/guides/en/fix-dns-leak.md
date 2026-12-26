@@ -12,12 +12,22 @@ locale: "en"
 order: 9
 ogImage: "/og-dns-en.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 toolHref: "/en/dns-leak-test/"
 toolLabel: "Open DNS Leak Test"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-ipv6-leak"
   - "multiple-exit-ips-split-routing"
+faqs:
+  - question: "Is seeing Cloudflare (1.1.1.1) or Google (8.8.8.8) in a different country a DNS leak?"
+    answer: "No. Global Anycast public DNS providers route to nearby hubs regardless of your HTTP exit country. DetectRadar only flags a leak when a local access ISP resolver handles the query or when a public resolver forwards an EDNS Client Subnet (ECS) prefix belonging to your local ISP."
+  - question: "Why does switching Clash or Mihomo to Fake-IP stop most DNS leaks immediately?"
+    answer: "Fake-IP hands the browser a synthetic address in 198.18.0.0/15 locally instead of resolving the real domain over your ISP's DNS. The proxy core then sends the original hostname through the tunnel so the remote node resolves it."
+  - question: "Why do retests alternate between No leak and Leak detected after I change settings?"
+    answer: "Intermittent flapping usually happens when Windows SMHNR races DNS queries over a physical adapter, a local ISP resolver remains in your fallback DNS list, or router smart-DNS rules send unlisted random probe subdomains to your local carrier. Use Fake-IP or route unmatched domains through remote DNS."
+  - question: "Why does the DNS leak warning persist inside X or WeChat in-app browsers on mobile?"
+    answer: "In-app WebViews often reuse cached sockets and OS DNS entries after you update proxy rules, and host apps can be excluded in per-app bypass lists. Open the test in system Chrome or Safari, confirm the app is not bypassed, and toggle Airplane Mode once or restart the app before retesting."
 ---
 
 ## Real DNS Leak vs. Public Anycast DNS False Alarms

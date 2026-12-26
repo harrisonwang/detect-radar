@@ -653,17 +653,23 @@ function drawIdentityRow(
   const asnVal = includeAsn && id.asn && id.asn !== '—' && id.asn !== orgVal ? id.asn : '';
   const usageVal = id.status === 'ready' && id.usageLabel ? id.usageLabel : '';
   const originBadge = id.status === 'ready' ? originBadgeForPoster(report, locale) : null;
-  const leftParts = [
-    id.geo && id.geo !== '—' ? id.geo : '',
-    usageVal,
-    originBadge?.label ?? '',
-    orgVal,
-    asnVal,
-  ].filter(Boolean);
-  const leftText = leftParts.join(' · ') || '—';
+  const fullGeo = id.geo && id.geo !== '—' ? id.geo : '';
+  const buildLeft = (geo: string) =>
+    [geo, usageVal, originBadge?.label ?? '', orgVal, asnVal].filter(Boolean).join(' · ') || '—';
+
   const maxLeftW = Math.max(80, x + w - ipW - 24 - cursorX);
-  const leftFont = font(textSize, 500, SANS);
-  ctx.font = leftFont;
+  let leftText = buildLeft(fullGeo);
+  let chosenSize = textSize;
+  ctx.font = font(chosenSize, 500, SANS);
+  if (ctx.measureText(leftText).width > maxLeftW && id.countryCode && fullGeo.includes(' · ')) {
+    // Country code pill is already rendered on the left; drop redundant country name when overflowing
+    leftText = buildLeft(fullGeo.split(' · ')[0].trim());
+  }
+  if (ctx.measureText(leftText).width > maxLeftW && chosenSize >= 21) {
+    chosenSize = textSize - 2;
+    ctx.font = font(chosenSize, 500, SANS);
+  }
+  const leftFont = font(chosenSize, 500, SANS);
   drawText(ctx, truncate(ctx, leftText, maxLeftW), cursorX, y + 0.5, {
     font: leftFont,
     color: C.slate200,

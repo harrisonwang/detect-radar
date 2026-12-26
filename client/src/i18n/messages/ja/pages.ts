@@ -68,8 +68,8 @@ export const jaPages = {
     ],
     homeNoscript: 'リアルタイム診断を実行するには JavaScript を有効にしてください。',
     dns: {
-      title: 'DNS Leak Test（DNSリークテスト）：実際のDNSリゾルバ確認',
-      description: '自前権威ネームサーバーで実際の再帰 DNS リゾルバを特定する無料 DNS Leak Test。VPN・プロキシ迂回の ISP DNS リークを検出し前回結果と即時比較。',
+      title: 'DNSリークテスト・DNS漏れ確認：実際のDNSリゾルバを診断',
+      description: '自前権威ネームサーバーで実際の再帰DNSリゾルバを特定する無料DNSリークテスト。VPN・プロキシ迂回のISP DNS漏れを検出し前回結果と即時比較。',
       appName: 'DetectRadar DNS リークテスト',
       noscript: 'DNS リークテストを実行するには JavaScript を有効にしてください。',
       features: [
@@ -80,8 +80,8 @@ export const jaPages = {
       ],
     },
     webrtc: {
-      title: 'WebRTC Leak Test（WebRTCリークテスト）：VPN・プロキシ漏れ確認',
-      description: '同一ドメイン STUN サーバーで即座に確認できる無料 WebRTC Leak Test。公開 IP・LAN IP・Fake-IP・IPv6 候補の露出と mDNS 保護状態を一覧診断。',
+      title: 'WebRTCリークテスト・IP漏れ確認：VPN・プロキシの露出を診断',
+      description: '同一ドメインSTUNサーバーで即座に確認できる無料WebRTCリークテスト。公開IP・LAN IP・Fake-IP・IPv6候補の露出とmDNS保護状態を一覧診断。',
       appName: 'DetectRadar WebRTC リークテスト',
       noscript: 'WebRTC リークテストを実行するには JavaScript を有効にしてください。',
       features: [

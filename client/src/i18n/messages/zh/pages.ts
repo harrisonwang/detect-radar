@@ -66,7 +66,7 @@ export const zhPages = {
     ],
     homeNoscript: '请启用 JavaScript 后运行实时检测。',
     dns: {
-      title: 'DNS 泄露检测：免费实测真实 DNS 解析器与代理分流漏出',
+      title: 'DNS 泄露检测：免费测真实解析器与代理旁路',
       description: '免费免注册 DNS 泄露检测：自建权威 DNS 实时捕获真实递归解析器与 ECS 子网，精准区分本地运营商直连泄露与 Cloudflare/阿里/DNSPod 公共 DNS，支持改配置后同页对比。',
       appName: 'DetectRadar 检测雷达 · DNS 泄露检测',
       noscript: '请启用 JavaScript 后再检测 DNS。',

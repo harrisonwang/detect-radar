@@ -12,12 +12,22 @@ locale: "en"
 order: 8
 ogImage: "/og-ipv6-en.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-06"
+dateModified: "2026-12-28"
 toolHref: "/en/ipv6-leak-test/"
 toolLabel: "Open IPv6 Leak Test"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-webrtc-leak"
   - "multiple-exit-ips-split-routing"
+faqs:
+  - question: "Can an IPv6 leak still happen if WebRTC is completely disabled in my browser?"
+    answer: "Yes. DetectRadar does not rely on WebRTC for IPv6 leak detection; it probes dedicated IPv4-only (4.detectradar.com) and IPv6-only (6.detectradar.com) endpoints in parallel. If your OS routes IPv6 directly over your ISP outside your VPN or proxy, the bypass is caught even with WebRTC disabled."
+  - question: "Does having different IPv4 and IPv6 addresses always mean an IPv6 leak?"
+    answer: "No. Same-region direct dual-stack connections and datacenter or Cloudflare WARP split routing do not expose your local ISP and are marked No leak. DetectRadar flags a leak only when IPv6 bypasses your proxy via a cross-region or mismatched local access ISP."
+  - question: "If my proxy node only supports IPv4, should I disable IPv6 system-wide or block IPv6 bypass in the client?"
+    answer: "Prefer blocking IPv6 bypass inside your VPN or proxy client (such as Clash TUN with ipv6: false or disabling IPv6 routing in Shadowrocket). That stops apps from leaking over ISP IPv6 without breaking normal local dual-stack networking when the proxy is off."
+  - question: "What does the asymmetric MTU notice between IPv4 and IPv6 mean?"
+    answer: "VPN and proxy tunnels add encapsulation overhead that typically lowers estimated MTU below 1492, while direct ISP links usually stay at 1492 or 1500. A large gap between IPv4 and IPv6 MTU corroborates that the two stacks are taking different network paths."
 ---
 
 ## Why IPv6 Leaks Happen Behind a Working Proxy

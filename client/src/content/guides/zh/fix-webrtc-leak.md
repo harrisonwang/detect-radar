@@ -12,10 +12,11 @@ locale: "zh-CN"
 order: 4
 ogImage: "/og-webrtc.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 toolHref: "/webrtc-leak-test/"
 toolLabel: "打开 WebRTC 泄露检测"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-ipv6-leak"
   - "fix-dns-leak"
 faqs:
@@ -29,9 +30,9 @@ faqs:
     answer: "两边使用的 STUN 服务器不同。DetectRadar 只连接自建同域海外 STUN（stun:detectradar.com:3478），测的是访问常规海外服务时代理本身有没有漏放 WebRTC UDP；部分其他检测站会在页面里同时塞入国内公共 STUN，在「国内直连 + 海外代理」分流模式下，客户端或软路由会按规则放行国内 STUN 直连从而返回宽带 IP。这属于规则分流正常行为，不代表海外 UDP 代理故障；若需防范网页主动借道国内 STUN 探出直连 IP，请改用全局代理或在浏览器侧禁用非代理 UDP。"
 ---
 
-## 什么是 WebRTC 泄露与反向分流？
+## 什么是 WebRTC UDP 泄露与反向分流？
 
-建立浏览器音视频连接前，WebRTC 会向 STUN 服务器发送 UDP 探测包以收集可用地址（ICE 候选）。由于普通 HTTP 代理不接管 UDP，这些探测包很容易绕开代理直接走回本地宽带。
+建立浏览器音视频连接前，WebRTC 会向 STUN 服务器发送 UDP 探测包以收集可用地址（ICE 候选）。由于普通 HTTP 代理不接管 UDP，这些探测包很容易绕开代理直接走回本地宽带；你可以先用 [WebRTC 泄露检测](/webrtc-leak-test/) 实测当前浏览器是否已暴露真实公网地址。
 
 在 [22,909 次实测基准报告](/guides/exit-ip-leak-benchmark-2026/) 中，**16.8%** 的扫描检出 WebRTC 公网地址泄露（Policy v3 口径 14.8%），其中 AWS（`AS16509`）占 **21.5%**、DMIT（`AS906`）占 **18.7%**、Oracle Cloud（`AS31898`）占 **33.5%**。这类泄露大多源于本地客户端未接管 UDP，而不是节点或机房本身的问题。
 

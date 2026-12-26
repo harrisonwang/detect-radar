@@ -12,12 +12,22 @@ locale: "zh-CN"
 order: 9
 ogImage: "/og-dns.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 toolHref: "/dns-leak-test/"
 toolLabel: "打开 DNS 泄露检测"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-ipv6-leak"
   - "multiple-exit-ips-split-routing"
+faqs:
+  - question: "看到 Cloudflare（1.1.1.1）或 Google（8.8.8.8）和出口国家不一致，算 DNS 泄露吗？"
+    answer: "不算。Anycast 公共 DNS 会按就近原则路由到新加坡、日本或美国等节点，与 HTTP 出口地区不同属于正常现象。DetectRadar 仅在检测到绕过出口的跨区/本地宽带运营商 DNS，或公共 DNS 附带了暴露本地接入网的 ECS 子网时才判为泄露。"
+  - question: "为什么把 Clash 或 Mihomo 切到 Fake-IP 后，DNS 泄露通常会立刻消失？"
+    answer: "Fake-IP 会在本机直接给浏览器返回一个 198.18.0.0/15 虚拟地址，浏览器不需要先向本地宽带运营商查询真实 IP，代理核心随后把真实域名直接送给远端节点解析，从而彻底切断本机 UDP 53 泄露。"
+  - question: "改完 DNS 配置后，为什么多次复测结果在未泄露与泄露之间反复跳动？"
+    answer: "常见原因是 Windows 多宿主并发解析（SMHNR）向物理网卡抢答、客户端 fallback 组里仍混着本地运营商 DNS，或软路由智能 DNS 将未收录的随机检测子域并发发给了本地运营商。改用 Fake-IP 或将默认 DNS 切到远程 DNS 后重启连接即可稳定。"
+  - question: "手机在 X 或微信内置浏览器测出 DNS 泄露，改完代理为什么还是红的？"
+    answer: "内置 WebView 容易复用旧连接与系统 DNS 缓存，也容易被手机代理的分应用规则放进直连绕过。建议点右上角改用系统 Chrome 或 Safari 复测，确认宿主 App 未被分应用绕过，改完配置后开关一次飞行模式或重启 App 再测。"
 ---
 
 ## 真 DNS 泄露 vs 公共 Anycast DNS 误报

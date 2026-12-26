@@ -66,8 +66,8 @@ export const zhPages = {
     ],
     homeNoscript: '请启用 JavaScript 后运行实时检测。',
     dns: {
-      title: 'DNS 泄露检测：查看出口 IP 与实际使用的 DNS',
-      description: '免费在线 DNS 泄露检测：通过自建权威 DNS 与随机子域实时捕获浏览器真实递归解析器，按运营商、公共 DNS 与归属地区分组展示，精准排查跨区及代理旁路 DNS 泄露；不误报 Cloudflare、阿里与 DNSPod 等公共 DNS，支持改配置后同页复测对比。',
+      title: 'DNS 泄露检测：免费测真实解析器与代理旁路',
+      description: '免费免注册 DNS 泄露检测：自建权威 DNS 实时捕获真实递归解析器与 ECS 子网，精准区分本地运营商直连泄露与 Cloudflare/阿里/DNSPod 公共 DNS，支持改配置后同页对比。',
       appName: 'DetectRadar 检测雷达 · DNS 泄露检测',
       noscript: '请启用 JavaScript 后再检测 DNS。',
       features: [
@@ -79,7 +79,7 @@ export const zhPages = {
     },
     webrtc: {
       title: 'WebRTC 泄露检测：免费测浏览器真实公网与内网 IP',
-      description: '免费在线 WebRTC 泄露检测：自建同域 STUN 实测浏览器暴露的公网/局域网 IP、Fake-IP 与 mDNS 隐藏状态，支持改配置后同页前后对比。',
+      description: '免费免注册 WebRTC 泄露检测：自建同域 STUN 实测浏览器是否暴露真实公网 IPv4/IPv6、局域网/Fake-IP 及 mDNS 隐藏状态，区分代理直连泄露与反向分流，支持改配置后同页前后对比。',
       appName: 'DetectRadar 检测雷达 · WebRTC 泄露检测',
       noscript: '请启用 JavaScript 后再检测 WebRTC。',
       features: [

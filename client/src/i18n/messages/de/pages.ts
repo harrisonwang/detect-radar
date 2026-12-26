@@ -68,10 +68,10 @@ export const dePages = {
     ],
     homeNoscript: 'Bitte aktiviere JavaScript, um die Live-Diagnose auszuführen.',
     dns: {
-      title: 'DNS Leak Test: Echte DNS-Resolver prüfen',
-      description: 'Kostenloser DNS Leak Test mit eigenem autoritativem Nameserver: echte rekursive DNS-Resolver sichtbar machen, ISP-Leaks erkennen und Änderungen vergleichen.',
-      appName: 'DetectRadar DNS Leak Test',
-      noscript: 'Bitte aktiviere JavaScript, um den DNS Leak Test auszuführen.',
+      title: 'DNS-Leak-Test: Echte DNS-Resolver & VPN-Leaks prüfen',
+      description: 'Kostenloser DNS-Leak-Test mit eigenem autoritativem Nameserver: echte rekursive DNS-Resolver sichtbar machen, ISP-Leaks erkennen und Änderungen vergleichen.',
+      appName: 'DetectRadar DNS-Leak-Test',
+      noscript: 'Bitte aktiviere JavaScript, um den DNS-Leak-Test auszuführen.',
       features: [
         'Erfasst echte rekursive DNS-Resolver-IPs über einen eigenen autoritativen Nameserver',
         'Gruppiert Resolver nach Anbieter, öffentlichem DNS vs. ISP und Region',
@@ -80,10 +80,10 @@ export const dePages = {
       ],
     },
     webrtc: {
-      title: 'WebRTC Leak Test: VPN- & Proxy-IP-Leaks prüfen',
-      description: 'Kostenloser WebRTC Leak Test über unseren Same-Domain-STUN-Server. Erkennt offengelegte öffentliche, LAN-, Fake-IP- & IPv6-Kandidaten sowie mDNS-Maskierung.',
-      appName: 'DetectRadar WebRTC Leak Test',
-      noscript: 'Bitte aktiviere JavaScript, um den WebRTC Leak Test auszuführen.',
+      title: 'WebRTC-Leak-Test: VPN- & Proxy-IP-Leaks prüfen',
+      description: 'Kostenloser WebRTC-Leak-Test über unseren Same-Domain-STUN-Server. Erkennt offengelegte öffentliche, LAN-, Fake-IP- & IPv6-Kandidaten sowie mDNS-Maskierung.',
+      appName: 'DetectRadar WebRTC-Leak-Test',
+      noscript: 'Bitte aktiviere JavaScript, um den WebRTC-Leak-Test auszuführen.',
       features: [
         'Erfasst STUN-ICE-Kandidaten und prüft die Netzzugehörigkeit gegen deine Exit-IP',
         'Erkennt LAN-, CGNAT- und Fake-IP-Freigaben sowie Browser-mDNS-Schutz (*.local)',

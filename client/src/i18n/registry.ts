@@ -123,7 +123,7 @@ export const LOCALE_CONFIGS: Record<Locale, LocaleConfig> = {
     defaultOgImage: '/og-default-en.png',
     brandTagline: '',
     brandTitleSuffix: 'DetectRadar',
-    brandAlternateNames: [],
+    brandAlternateNames: ['Detect Radar'],
     searchFallback: '',
   },
   de: {
@@ -204,7 +204,13 @@ export const LOCALE_CONFIGS: Record<Locale, LocaleConfig> = {
   },
 };
 
-export function resolveLocaleDateModified(baseDate: string, locale: Locale = DEFAULT_LOCALE): string {
+export function resolveLocaleDateModified(
+  baseDate: string,
+  locale: Locale = DEFAULT_LOCALE,
+  overrides?: Partial<Record<Locale, string>>,
+): string {
+  const override = overrides?.[locale];
+  if (override) return override;
   const launch = getLocaleConfig(locale).initialLaunchDate;
   return launch && launch > baseDate ? launch : baseDate;
 }

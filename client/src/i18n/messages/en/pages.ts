@@ -52,7 +52,7 @@ export const enPages = {
   seo: {
     titleSep: ' | ',
     defaultTitle: 'IP Quality, Leak & Fingerprint Test (SS–D Grade) | DetectRadar',
-    defaultDescription: 'Free IP quality, leak & fingerprint test with SS–D grading: check residential vs. datacenter IP, blocklists, ASN human share, DNS/WebRTC/IPv6 leaks, and connection traits.',
+    defaultDescription: 'DetectRadar free IP quality, leak & fingerprint test (SS–D): check residential vs. datacenter IP, blocklists, ASN human share, DNS/WebRTC/IPv6 leaks & traits.',
     defaultHomeFeatures: [
       'SS–D six-tier grading (plus ? Limited) with a 4-quadrant anomaly radar (Strict & Daily modes)',
       'Exit IP geolocation, ASN, ISP/organization, and residential vs. datacenter classification',
@@ -92,8 +92,8 @@ export const enPages = {
       ],
     },
     ipv6: {
-      title: 'IPv6 Leak Test: Check VPN & Proxy IPv6 Bypass',
-      description: 'Free IPv6 leak test for VPN & proxy setups. Probes real IPv4 and IPv6 exits in parallel — works even with WebRTC off — with local before/after diff.',
+      title: 'IPv6 Leak Test: Free VPN & Dual-Stack IP Check',
+      description: 'Free instant IPv6 leak test: probe pure IPv4 & IPv6 exits in parallel to spot VPN or proxy bypass leaks — works even with WebRTC off.',
       appName: 'DetectRadar IPv6 Leak Test',
       noscript: 'Please enable JavaScript to run the IPv6 leak test.',
       features: [

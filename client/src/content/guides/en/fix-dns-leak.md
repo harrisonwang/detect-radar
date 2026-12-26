@@ -12,12 +12,22 @@ locale: "en"
 order: 9
 ogImage: "/og-dns-en.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 toolHref: "/en/dns-leak-test/"
 toolLabel: "Open DNS Leak Test"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-ipv6-leak"
   - "multiple-exit-ips-split-routing"
+faqs:
+  - question: "Is seeing Cloudflare (1.1.1.1) or Google (8.8.8.8) in a different country a DNS leak?"
+    answer: "No. Global Anycast public DNS providers route to nearby hubs regardless of your HTTP exit country. DetectRadar only flags a leak when a local access ISP resolver handles the query or when a public resolver forwards an EDNS Client Subnet (ECS) prefix belonging to your local ISP."
+  - question: "Why does switching Clash or Mihomo to Fake-IP stop most DNS leaks immediately?"
+    answer: "Fake-IP hands the browser a synthetic address in 198.18.0.0/15 locally instead of resolving the real domain over your ISP's DNS. The proxy core then sends the original hostname through the tunnel so the remote node resolves it."
+  - question: "Why do retests alternate between No leak and Leak detected after I change settings?"
+    answer: "Intermittent flapping usually happens when Windows SMHNR races DNS queries over a physical adapter, a local ISP resolver remains in your fallback DNS list, or router smart-DNS rules send unlisted random probe subdomains to your local carrier. Use Fake-IP or route unmatched domains through remote DNS."
+  - question: "Why does the DNS leak warning persist inside X or WeChat in-app browsers on mobile?"
+    answer: "In-app WebViews often reuse cached sockets and OS DNS entries after you update proxy rules, and host apps can be excluded in per-app bypass lists. Open the test in system Chrome or Safari, confirm the app is not bypassed, and toggle Airplane Mode once or restart the app before retesting."
 ---
 
 ## Real DNS Leak vs. Public Anycast DNS False Alarms
@@ -60,9 +70,9 @@ The fix is the same: route non-domestic DNS lookups through your proxy tunnel (v
 ## Still Seeing a Leak After Changing Settings?
 
 1. **Browser Secure DNS bypassing TUN**: On Windows, Chrome or Edge can still hit a local ISP DoH endpoint even with TUN enabled unless browser Secure DNS is disabled or routed through the tunnel.
-2. **Intermittent flapping between runs**: If retests alternate between *No leak* and *Suspected leak*, Windows SMHNR is likely racing queries over your physical adapter, or a local ISP DNS server is still listed in `nameserver` / `fallback`.
-3. **Mobile in-app browsers & Private DNS**: In-app WebViews (such as X or Telegram) follow the OS VPN stack. Confirm the host app is not excluded in per-app split-tunnel rules and that Android Private DNS is not overriding your tunnel DNS.
-4. **Stale DNS cache**: After editing rules, reconnect the proxy tunnel, flush the OS DNS cache (`ipconfig /flushdns` on Windows), and open a fresh tab before retesting.
+2. **Intermittent flapping from rule fallback, smart DNS, or Windows SMHNR**: If retests alternate between *No leak* and *Suspected leak*, check whether router smart-DNS / proxy split rules are sending unlisted random probe subdomains to your local ISP resolver, whether a local ISP server remains in `nameserver` / `fallback`, or whether Windows SMHNR is racing queries over your physical adapter. Prefer Fake-IP or route unmatched domains through remote proxy DNS.
+3. **Mobile in-app browsers (WebView) & Private DNS**: In-app WebViews (such as X, WeChat, or Telegram) follow the OS VPN stack and often keep stale connections or DNS cache after you change settings. Open the test in system Chrome or Safari via the top-right menu to re-verify, confirm the host app is not excluded in per-app bypass lists, and check that Android Private DNS is not overriding your tunnel DNS.
+4. **Stale DNS cache & connections**: After editing rules, reconnect the proxy tunnel. On desktop, flush the OS DNS cache (`ipconfig /flushdns` on Windows) and test in a fresh tab; on mobile, toggle Airplane Mode once or force-quit and reopen the app before retesting.
 
 ## Verify Your Changes
 

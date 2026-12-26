@@ -12,7 +12,7 @@ locale: "en"
 order: 2
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-14"
+dateModified: "2026-12-28"
 toolHref: "/en/"
 toolLabel: "Re-check Consistency"
 relatedSlugs:
@@ -99,6 +99,8 @@ Safari and in-app WebViews inherit system timezone and language directly:
 
 ## Verify Your Fix
 
-Run `Intl.DateTimeFormat().resolvedOptions().timeZone` and `navigator.languages` in DevTools Console to check the browser values directly, then re-test on [DetectRadar](/en/). The inline **vs. previous** diff shows whether both items now pass.
+Because browser timezone alignment depends on live values (`Intl.DateTimeFormat().resolvedOptions().timeZone`, `Date.prototype.getTimezoneOffset()`, and `navigator.languages`) matching your current exit IP's city offset in real time, a static checklist cannot confirm whether your session actually agrees.
+
+Check those values directly in DevTools Console or run a live comparison on [DetectRadar](/en/) — the inline **vs. previous** diff highlights immediately when both timezone offset and language pass.
 
 If location checks still show conflicting regions after timezone and language match, verify that your tunnel is not leaking locally on the [DNS Leak Test](/en/dns-leak-test/) and [WebRTC Leak Test](/en/webrtc-leak-test/).

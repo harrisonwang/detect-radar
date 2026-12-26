@@ -12,10 +12,11 @@ locale: "zh-CN"
 order: 4
 ogImage: "/og-webrtc.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 toolHref: "/webrtc-leak-test/"
 toolLabel: "打开 WebRTC 泄露检测"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-ipv6-leak"
   - "fix-dns-leak"
 faqs:
@@ -25,11 +26,13 @@ faqs:
     answer: "不算。现代 Chrome、Edge、Firefox 与 Safari 会用随机的 mDNS 名称（*.local）替代真实局域网内网 IP，网站无法据此读出本机内网地址，DetectRadar 会将其判为未泄露。"
   - question: "已经开了浏览器代理，为什么 WebRTC 还是会暴露真实公网 IP？"
     answer: "普通 HTTP/HTTPS 系统代理只接管 TCP 网页流量，而 WebRTC 默认走 UDP 向 STUN 服务器探测地址。只要浏览器未禁止非代理 UDP，且没有系统级 VPN 或 TUN 接管 UDP，探测包就会直接走本地宽带出去。"
+  - question: "为什么规则分流下，其他 WebRTC 检测站测出了我的本地宽带 IP，DetectRadar 却显示未泄露？"
+    answer: "两边使用的 STUN 服务器不同。DetectRadar 只连接自建同域海外 STUN（stun:detectradar.com:3478），测的是访问常规海外服务时代理本身有没有漏放 WebRTC UDP；部分其他检测站会在页面里同时塞入国内公共 STUN，在「国内直连 + 海外代理」分流模式下，客户端或软路由会按规则放行国内 STUN 直连从而返回宽带 IP。这属于规则分流正常行为，不代表海外 UDP 代理故障；若需防范网页主动借道国内 STUN 探出直连 IP，请改用全局代理或在浏览器侧禁用非代理 UDP。"
 ---
 
-## 什么是 WebRTC 泄露与反向分流？
+## 什么是 WebRTC UDP 泄露与反向分流？
 
-建立浏览器音视频连接前，WebRTC 会向 STUN 服务器发送 UDP 探测包以收集可用地址（ICE 候选）。由于普通 HTTP 代理不接管 UDP，这些探测包很容易绕开代理直接走回本地宽带。
+建立浏览器音视频连接前，WebRTC 会向 STUN 服务器发送 UDP 探测包以收集可用地址（ICE 候选）。由于普通 HTTP 代理不接管 UDP，这些探测包很容易绕开代理直接走回本地宽带；你可以先用 [WebRTC 泄露检测](/webrtc-leak-test/) 实测当前浏览器是否已暴露真实公网地址。
 
 在 [22,909 次实测基准报告](/guides/exit-ip-leak-benchmark-2026/) 中，**16.8%** 的扫描检出 WebRTC 公网地址泄露（Policy v3 口径 14.8%），其中 AWS（`AS16509`）占 **21.5%**、DMIT（`AS906`）占 **18.7%**、Oracle Cloud（`AS31898`）占 **33.5%**。这类泄露大多源于本地客户端未接管 UDP，而不是节点或机房本身的问题。
 
@@ -82,6 +85,7 @@ Brave 自带这个选项，不需要装扩展：
 
 - **Safari（macOS / iOS）**：在未授权摄像头或麦克风时会大幅限制 ICE 候选。iOS 上仍检出 WebRTC 泄露时，问题通常出在 VPN 或代理客户端的 UDP 转发与分流规则上。
 - **Android（Chrome / Firefox）**：移动端 Chrome 无原生 WebRTC 开关，建议直接在下方客户端层开启 TUN 与 UDP 转发。
+- **X / 微信 / Telegram 等 App 内置浏览器（WebView）**：内置 WebView 无法安装扩展，也不能修改浏览器 WebRTC 启动参数，仅靠浏览器端教程无法生效。建议点右上角用系统 Chrome / Safari 打开复测，或在下方代理客户端开启 TUN 与节点 UDP 转发，修改后开关一次飞行模式或彻底重启 App 再测。
 
 ## VPN 与代理客户端修复（保留音视频通话）
 
@@ -100,7 +104,7 @@ Brave 自带这个选项，不需要装扩展：
 
 1. **节点不支持或未开启 UDP 转发**：即使客户端开了 TUN，只要节点配置缺少 `udp: true` / `udp-relay` 或服务端未放行 UDP，STUN 探测仍可能回退本机网络。
 2. **浏览器未彻底重启所有后台进程**：在 Windows / macOS 给 Chrome 或 Edge 添加 `--force-webrtc-ip-handling-policy` 启动参数后，必须彻底退出托盘与后台进程再重新打开，否则沿用旧进程不会生效。
-3. **移动端分应用代理或规则把 UDP 3478 放进直连**：检查 Shadowrocket / Stash（iOS）或 v2rayNG / FlClash（Android）的分流规则与绕过应用列表，避免浏览器或内置 WebView 的 UDP 走直连。
+3. **移动端内置 WebView、分应用代理或规则把 UDP 3478 放进直连**：检查 Shadowrocket / Stash（iOS）或 v2rayNG / FlClash（Android）的分流规则与绕过应用列表，避免浏览器或 X 等宿主应用的 UDP 走直连；若在 App 内置 WebView 中反复复测仍漏，建议切到系统 Chrome / Safari 打开，并在改完配置后开关一次飞行模式或重启 App 清掉旧连接。
 4. **公网候选中露出的是本机 IPv6 地址**：若 WebRTC 暴露的额外公网地址为 IPv6，请同时按 [IPv6 泄露修复指南](/guides/fix-ipv6-leak/) 排查双栈路由。
 
 ## 复测验证

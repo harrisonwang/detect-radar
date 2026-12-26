@@ -12,12 +12,22 @@ locale: "zh-CN"
 order: 8
 ogImage: "/og-ipv6.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-06"
+dateModified: "2026-12-28"
 toolHref: "/ipv6-leak-test/"
 toolLabel: "打开 IPv6 泄露检测"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-webrtc-leak"
   - "multiple-exit-ips-split-routing"
+faqs:
+  - question: "我已经彻底禁用了浏览器 WebRTC，为什么还能测出 IPv6 泄露？"
+    answer: "DetectRadar 的 IPv6 泄露检测不依赖 WebRTC，而是直接并发请求独立的纯 IPv4（4.detectradar.com）与纯 IPv6（6.detectradar.com）端点。只要操作系统把双栈请求直连到本机宽带或蜂窝运营商的原生 IPv6，即使关闭 WebRTC 也能直接测出旁路泄露。"
+  - question: "IPv4 和 IPv6 都通、但两个 IP 不一样，一定算 IPv6 泄露吗？"
+    answer: "不一定。如果你处于本地直连双栈（IPv4 与 IPv6 归属同地区运营商），或者走的是机房节点 / Cloudflare WARP 的双栈分流且 IPv6 未露出本机宽带运营商，DetectRadar 均判为未泄露；只有 IPv6 经跨地区或绕过代理的本机接入网运营商直连时才判为泄露。"
+  - question: "代理节点不支持 IPv6 时，应该把系统 IPv6 彻底关掉，还是在代理客户端里拦掉？"
+    answer: "优先在代理客户端或 TUN 层关闭/拦截 IPv6 旁路（如 Clash 保持 ipv6: false 并开启 TUN、Shadowrocket 关闭设置中的 IPv6），既能阻断浏览器走本机 IPv6 逃逸，又不会影响局域网设备或日常直连时的正常双栈网络。"
+  - question: "为什么页面上会额外提示 IPv4 与 IPv6 的估算 MTU 不对称？"
+    answer: "当一侧走代理/VPN 隧道（封装开销通常使估算 MTU 低于 1492）而另一侧走物理宽带直连（通常为 1492 或 1500）时，双栈 MTU 会出现明显差值，可作为两路流量走了不同传输链路的客观佐证。"
 ---
 
 ## 为什么开了代理还会发生 IPv6 泄露？

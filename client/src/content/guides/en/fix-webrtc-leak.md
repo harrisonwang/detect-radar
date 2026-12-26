@@ -12,10 +12,11 @@ locale: "en"
 order: 4
 ogImage: "/og-webrtc-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 toolHref: "/en/webrtc-leak-test/"
 toolLabel: "Open WebRTC Leak Test"
 relatedSlugs:
+  - "router-proxy-desktop-clean-mobile-leaks"
   - "fix-ipv6-leak"
   - "fix-dns-leak"
 faqs:
@@ -25,11 +26,13 @@ faqs:
     answer: "No. Modern Chrome, Edge, Firefox, and Safari replace private LAN IPv4 addresses with random mDNS hostnames ending in .local so websites cannot read your internal network address. DetectRadar treats mDNS-masked candidates as No leak."
   - question: "Why does WebRTC still expose my real IP when my browser proxy is active?"
     answer: "Standard HTTP/HTTPS browser proxies handle web requests over TCP, while WebRTC probes STUN servers over UDP. Unless the browser blocks non-proxied UDP or a system-level VPN or TUN client captures UDP traffic, those STUN packets go straight through your local ISP."
+  - question: "Why does another WebRTC test show my local ISP IP under split-tunnel routing while DetectRadar reports No leak?"
+    answer: "The two tests query different STUN servers. DetectRadar uses its own same-domain STUN server (stun:detectradar.com:3478) to verify whether WebRTC UDP escapes your proxy when visiting global services. Some third-party testers embed domestic/regional STUN servers alongside global ones, so split-tunnel rules that route local destinations directly will intentionally send those STUN packets over your local ISP. That does not mean your global UDP proxy is broken; if you want to prevent any webpage from probing a direct-routed regional STUN server, switch to full-tunnel routing or set your browser WebRTC policy to disable non-proxied UDP."
 ---
 
-## How WebRTC Leaks and Reverse Split-Tunneling Happen
+## How WebRTC UDP Leaks and Reverse Split-Tunneling Happen
 
-Before starting browser audio or video, WebRTC sends UDP probes to a STUN server to gather reachable IP addresses (ICE candidates). Because HTTP proxies do not carry UDP, those packets often escape over your local ISP even while web traffic stays inside your proxy.
+Before starting browser audio or video, WebRTC sends UDP probes to a STUN server to gather reachable IP addresses (ICE candidates). Because HTTP proxies do not carry UDP, those packets often escape over your local ISP even while web traffic stays inside your proxy. You can check whether your browser currently exposes a mismatched public address on the [WebRTC Leak Test](/en/webrtc-leak-test/).
 
 In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **16.8%** of scans (`14.8%` in Policy v3) exposed a mismatched public WebRTC IP, including **21.5%** on AWS (`AS16509`), **18.7%** on DMIT (`AS906`), and **33.5%** on Oracle Cloud (`AS31898`). These leaks are usually caused by local client UDP routing, not by the server provider.
 
@@ -82,6 +85,7 @@ Brave has a built-in setting for this:
 
 - **Safari (macOS / iOS)**: Restricts ICE candidates heavily until camera or microphone permission is granted. When iOS still leaks a public WebRTC IP, the cause is usually UDP routing or split-tunnel rules in the VPN or proxy app.
 - **Android (Chrome / Firefox)**: Mobile Chrome does not expose a native WebRTC toggle, so fix leaks at the VPN or TUN client layer below.
+- **In-app browsers / WebViews (X, WeChat, Telegram)**: In-app WebViews cannot install extensions or change browser WebRTC flags, so desktop browser fixes do not apply inside them. Open the page in system Chrome or Safari from the top-right menu to retest, or fix UDP at the VPN/TUN client layer below, then toggle Airplane Mode once or force-quit and reopen the app so stale connections clear.
 
 ## VPN & Proxy Client Fixes (Keep Calls Working)
 
@@ -100,7 +104,7 @@ Capturing UDP on the same tunnel fixes WebRTC leaks across every browser and app
 
 1. **Node missing UDP support**: Even with TUN enabled, if your proxy node lacks `udp: true` / `udp-relay` or drops UDP upstream, STUN traffic can fall back outside the tunnel.
 2. **Browser background processes still running**: On Windows and macOS, `--force-webrtc-ip-handling-policy` only takes effect after closing every background Chrome/Edge process and relaunching cleanly.
-3. **Mobile split-tunnel rules bypassing UDP 3478**: Check Shadowrocket/Stash (iOS) or v2rayNG/FlClash (Android) routing rules and per-app bypass lists so browser and WebView UDP stays inside the tunnel.
+3. **Mobile in-app WebViews or split-tunnel rules bypassing UDP 3478**: Check Shadowrocket/Stash (iOS) or v2rayNG/FlClash (Android) routing rules and per-app bypass lists so browser and host-app UDP stays inside the tunnel. If an in-app WebView still reports a leak after changing settings, open the test in system Chrome or Safari and toggle Airplane Mode once (or restart the app) to drop cached sockets.
 4. **Exposed candidate is an IPv6 address**: If the leaked public candidate is your native IPv6 address, also check dual-stack routing in the [IPv6 Leak Fix Guide](/en/guides/fix-ipv6-leak/).
 
 ## Verify Your Fix

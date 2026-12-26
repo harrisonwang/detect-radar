@@ -4,7 +4,7 @@ import Layout from '../layouts/Layout.astro';
 import AppHeader from '../components/report/AppHeader.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import { getAboutFaqs } from '../lib/seoContent';
-import { getMessages } from '../i18n';
+import { getMessages, localePath } from '../i18n';
 
 interface Props {
   docId: string;
@@ -16,11 +16,28 @@ if (!entry) {
   throw new Error(`Missing doc entry: ${docId}`);
 }
 const { Content, headings } = await render(entry);
-const h2s = headings.filter((h) => h.depth === 2);
+const mdH2s = headings.filter((h) => h.depth === 2);
+const tocH2s: { slug: string; text: string }[] = [];
+if (entry.body) {
+  let mdIdx = 0;
+  const h2Re = /^(?:##\s+(.+?)|<h2\s+id="([^"]+)"[^>]*>([^<]+)<\/h2>)\s*$/gm;
+  for (const match of entry.body.matchAll(h2Re)) {
+    if (match[1]) {
+      const text = match[1].trim();
+      const matched = mdH2s.find((h) => h.text === text) ?? mdH2s[mdIdx];
+      mdIdx += 1;
+      if (matched) tocH2s.push({ slug: matched.slug, text: matched.text });
+    } else if (match[2] && match[3]) {
+      tocH2s.push({ slug: match[2].trim(), text: match[3].trim() });
+    }
+  }
+}
+const h2s = tocH2s.length > 0 ? tocH2s : mdH2s.map((h) => ({ slug: h.slug, text: h.text }));
 const { data } = entry;
 const m = getMessages(data.locale);
 const faqs = data.hasFaqs ? getAboutFaqs(data.locale) : undefined;
 const faqHeading = m.seo.guides.faqHeading;
+const homeHref = localePath('/', data.locale);
 ---
 
 <Layout
@@ -31,12 +48,23 @@ const faqHeading = m.seo.guides.faqHeading;
   locale={data.locale}
   pageType={data.pageType}
   faqs={faqs}
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: homeHref },
+    { name: data.h1, href: data.canonical },
+  ]}
   datePublished={data.datePublished}
   dateModified={data.dateModified}
 >
   <div class="min-h-screen flex flex-col">
     <AppHeader page="static" locale={data.locale} currentPath={data.canonical} />
     <main class="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 sm:py-16 prose prose-invert prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
+      <div class="not-prose" data-nosnippet>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={homeHref} class="hover:text-(--radar-400) transition shrink-0">{m.seo.guides.homeCrumb}</a>
+          <span aria-hidden="true" class="shrink-0">/</span>
+          <span class="text-(--slate-300) min-w-0 truncate">{data.h1}</span>
+        </nav>
+      </div>
       <h1>{data.h1}</h1>
       <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400)">
         {m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time>
@@ -45,12 +73,12 @@ const faqHeading = m.seo.guides.faqHeading;
         <nav
           aria-label={m.seo.guides.tocAria}
           data-nosnippet
-          class="not-prose mb-7 flex flex-wrap items-center gap-1.5 text-xs"
+          class="not-prose mb-7 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs"
         >
           {h2s.map((h) => (
             <a
               href={`#${h.slug}`}
-              class="rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+              class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
             >
               {h.text}
             </a>
@@ -58,7 +86,7 @@ const faqHeading = m.seo.guides.faqHeading;
           {faqs && (
             <a
               href="#faq"
-              class="rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+              class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
             >
               {faqHeading}
             </a>

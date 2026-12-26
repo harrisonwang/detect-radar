@@ -11,7 +11,6 @@
   import Icon from '../Icon.svelte';
   import { onMount, tick } from 'svelte';
   import { findingAnchorId, scrollToAndFlash } from '../../lib/radarLinks';
-  import { detectInAppWebview } from '../../lib/inAppWebview';
 
   interface Props {
     locale?: Locale;
@@ -79,21 +78,9 @@
   }: Props = $props();
 
   let hydrated = $state(false);
-  let inAppWebview = $state<string | null>(null);
   onMount(() => {
     hydrated = true;
-    inAppWebview = detectInAppWebview();
   });
-
-  async function copyCurrentUrl() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      trackEvent('webview-copy-url', { app: inAppWebview ?? 'unknown', locale });
-      onCopyFeedback?.(d.webviewUrlCopied);
-    } catch {
-      onCopyFeedback?.(msg.common.copyFailedShort, 'error');
-    }
-  }
 
   let msg = $derived(getMessages(locale));
   let d = $derived(msg.home.diagnosis);
@@ -474,7 +461,7 @@
             >{guideLabel}</a>
           {/if}
           {#if toolHref && guideHref}
-            <span class="text-(--slate-700)" aria-hidden="true">·</span>
+            <span class="text-(--slate-600)" aria-hidden="true">·</span>
           {/if}
           {#if toolHref}
             <a
@@ -559,28 +546,28 @@
     {@const summary = report.radarSummary}
     {@const activeFindings = report.findings.filter((f) => f.severity !== 'info')}
     <div class="flex flex-col flex-1 scan-settle transition-opacity duration-150" class:opacity-60={retesting && isScanning} data-nosnippet>
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-start gap-3 min-w-0">
-          <span class="dot mt-2" style="background:{stateVar(summary.verdictState)}; --_soft:{stateSoft(summary.verdictState)}"></span>
-          <div class="min-w-0">
-            <p class="text-xl md:text-2xl font-bold text-white leading-snug">
+      <div>
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3 min-w-0">
+            <span class="dot mt-2" style="background:{stateVar(summary.verdictState)}; --_soft:{stateSoft(summary.verdictState)}"></span>
+            <p class="text-xl md:text-2xl font-bold text-white leading-snug min-w-0 break-words [hyphens:auto]" lang={locale}>
               {activeFindings.length === 0 && summary.verdictState === 'coherent' ? d.noIssues : summary.headline}
             </p>
-            <p class="text-sm text-(--slate-400) mt-1.5 leading-relaxed max-w-xl">{summary.sub}</p>
           </div>
+          {#if onRescan}
+            <button
+              type="button"
+              onclick={onRescan}
+              disabled={isScanning || retesting}
+              class="hidden sm:inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border border-white/10 bg-slate-900/75 text-xs font-medium text-(--slate-300) hover:text-white hover:border-white/25 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+              title={msg.nav.rescan}
+            >
+              <Icon name="rotate-right" class={`text-[11px]${isScanning || retesting ? ' motion-safe:animate-spin' : ''}`} />
+              <span class="whitespace-nowrap">{msg.common.rescan}</span>
+            </button>
+          {/if}
         </div>
-        {#if onRescan}
-          <button
-            type="button"
-            onclick={onRescan}
-            disabled={isScanning || retesting}
-            class="inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border border-white/10 bg-slate-900/75 text-xs font-medium text-(--slate-300) hover:text-white hover:border-white/25 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
-            title={msg.nav.rescan}
-          >
-            <Icon name="rotate-right" class={`text-[11px]${isScanning || retesting ? ' motion-safe:animate-spin' : ''}`} />
-            <span class="whitespace-nowrap">{msg.common.rescan}</span>
-          </button>
-        {/if}
+        <p class="text-sm text-(--slate-400) mt-1.5 pl-[22px] leading-relaxed max-w-xl">{summary.sub}</p>
       </div>
 
       <div class="mt-5 pt-4 border-t border-slate-800 flex-1 flex flex-col justify-between">
@@ -623,22 +610,6 @@
                 <Icon name="circle-info" class="text-[12px] mt-0.5 shrink-0" style="color:var(--info)" />
                 <span>{d.webrtcIpv6LinkHint}</span>
               </p>
-            {/if}
-            {#if inAppWebview && activeFindings.length > 0}
-              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-2 text-xs text-(--slate-300)">
-                <span class="flex items-start gap-1.5 min-w-0 flex-1 leading-relaxed">
-                  <Icon name="mobile-screen" class="text-[11px] mt-0.5 shrink-0 text-(--info)" />
-                  <span>{d.webviewHint}</span>
-                </span>
-                <button
-                  type="button"
-                  onclick={copyCurrentUrl}
-                  class="inline-flex items-center gap-1 min-h-7 px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-(--radar-400) hover:bg-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Icon name="copy" class="text-[10px]" />
-                  <span>{d.webviewCopyUrl}</span>
-                </button>
-              </div>
             {/if}
           </div>
 

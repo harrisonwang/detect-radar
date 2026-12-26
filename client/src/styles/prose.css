@@ -3,7 +3,7 @@
 }
 
 .prose code:not(pre code):not(:where(.not-prose, .not-prose *)) {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   padding: 0.12em 0.36em;
   border-radius: 0.3125rem;
   background: rgba(148, 163, 184, 0.14);
@@ -53,16 +53,19 @@
 }
 .guide-prose td {
   white-space: normal;
-  min-width: 10.5rem;
+  min-width: 7.5rem;
   line-height: 1.55;
   vertical-align: top;
-  padding: 0.65rem 0.8rem;
+  padding: 0.65rem 0.75rem;
   border-bottom: 1px solid rgba(51, 65, 85, 0.55);
 }
 .guide-prose th[align='right'],
-.guide-prose td[align='right'] {
-  white-space: nowrap;
-  min-width: auto;
+.guide-prose td[align='right'],
+.guide-prose th[style*='text-align:right'],
+.guide-prose td[style*='text-align:right'],
+.guide-prose th[style*='text-align: right'],
+.guide-prose td[style*='text-align: right'] {
+  min-width: 6.25rem;
   font-variant-numeric: tabular-nums;
 }
 .guide-prose th:first-child,
@@ -70,9 +73,13 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  min-width: 7.5rem;
+  min-width: 9.25rem;
+  max-width: 11.75rem;
   background: #081122;
   box-shadow: 1px 0 0 rgba(51, 65, 85, 0.5);
+}
+.guide-prose td:first-child code {
+  font-size: 0.78em;
 }
 .guide-prose thead th:first-child {
   background: #0f172a;
@@ -88,14 +95,23 @@
     min-width: auto;
   }
   .guide-prose th[align='right'],
-  .guide-prose td[align='right'] {
+  .guide-prose td[align='right'],
+  .guide-prose th[style*='text-align:right'],
+  .guide-prose td[style*='text-align:right'],
+  .guide-prose th[style*='text-align: right'],
+  .guide-prose td[style*='text-align: right'] {
     white-space: nowrap;
+    min-width: auto;
   }
   .guide-prose th:first-child,
   .guide-prose td:first-child,
   .guide-prose thead th:first-child {
     position: static;
+    max-width: none;
     background: transparent;
     box-shadow: none;
+  }
+  .guide-prose td:first-child code {
+    font-size: 0.86em;
   }
 }

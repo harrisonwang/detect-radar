@@ -347,16 +347,26 @@
   }
 
   let isIdle = $derived(!busy && !hasResult);
+  let exitUnavailable = $derived(!busy && hasResult && !activeExit?.ip);
+  let exitAccent = $derived(exitUnavailable ? 'var(--unknown)' : 'var(--sig)');
 
   let exitName = $derived(
     activeExit?.ip
       ? `${dnsProvider(activeExit.network) || dnsFl.exitDefault} · ${dnsRegion(activeExit.country, locale)}`
       : isIdle
         ? dnsFl.exitIdle
-        : dnsFl.exitFetching,
+        : exitUnavailable
+          ? fl.subMissingExit
+          : dnsFl.exitFetching,
   );
   let exitDisplayIP = $derived(
-    activeExit?.ip ? displayIP(activeExit.ip, revealExit) : isIdle ? m.common.idle : '…',
+    activeExit?.ip
+      ? displayIP(activeExit.ip, revealExit)
+      : isIdle
+        ? m.common.idle
+        : exitUnavailable
+          ? m.ipv6.page.unreachableShort
+          : '…',
   );
 
   let stunTitle = $derived.by(() => {
@@ -692,19 +702,26 @@
     {#if selectedNode === 'exit'}
       <ellipse cx="0" cy="16" rx="35" ry="14" fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
     {/if}
-    <polygon points="0,-28 21,-18 0,-8 -21,-18" fill={`url(#${prefix}-top-sig)`} stroke="var(--sig)" stroke-width="0.9" stroke-opacity={activeExit?.ip ? 0.78 : 0.38} />
+    <polygon
+      points="0,-28 21,-18 0,-8 -21,-18"
+      fill={activeExit?.ip ? `url(#${prefix}-top-sig)` : `url(#${prefix}-top)`}
+      stroke={exitAccent}
+      stroke-width="0.9"
+      stroke-dasharray={exitUnavailable ? '3 2' : undefined}
+      stroke-opacity={activeExit?.ip ? 0.78 : 0.45}
+    />
     <polygon points="-21,-18 0,-8 0,18 -21,8" fill={`url(#${prefix}-left)`} stroke="#334155" stroke-width="0.85" />
     <polygon points="0,-8 21,-18 21,8 0,18" fill={`url(#${prefix}-right)`} stroke="#1e293b" stroke-width="0.85" />
-    <line x1="-16" y1="-10" x2="-4" y2="-4" stroke="var(--sig)" stroke-width="1.8" stroke-linecap="round" opacity={activeExit?.ip ? 0.92 : 0.4} />
+    <line x1="-16" y1="-10" x2="-4" y2="-4" stroke={exitAccent} stroke-width="1.8" stroke-linecap="round" opacity={activeExit?.ip ? 0.92 : 0.4} />
     <line x1="-16" y1="-2" x2="-4" y2="4" stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <line x1="-16" y1="6" x2="-4" y2="12" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <circle cx="0" cy="0" r="30" fill="transparent" />
     {#if compact}
       <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(exitName, 12.5)}</text>
-      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateSvgText(exitDisplayIP, 14) : isIdle ? m.common.idle : dnsFl.exitWaitingCompact}</text>
+      <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? truncateSvgText(exitDisplayIP, 14) : isIdle ? m.common.idle : exitUnavailable ? truncateSvgText(exitDisplayIP, 14) : dnsFl.exitWaitingCompact}</text>
     {:else}
       <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateSvgText(exitName, 26)}</text>
-      <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? `${truncateSvgText(exitDisplayIP, 28)} · ${dnsFl.exitSuffix}` : isIdle ? m.common.idle : dnsFl.exitSuffix}</text>
+      <text x="0" y="53" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeExit?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{activeExit?.ip ? `${truncateSvgText(exitDisplayIP, 28)} · ${dnsFl.exitSuffix}` : isIdle ? m.common.idle : exitUnavailable ? exitDisplayIP : dnsFl.exitSuffix}</text>
     {/if}
   </g>
 {/snippet}
@@ -731,9 +748,10 @@
     mobileWireW: 50,
   }}
   lower={{
-    accent: 'var(--sig)',
+    accent: exitAccent,
     strokeWidth: activeExit?.ip ? 2.4 : 1.8,
     strokeOpacity: activeExit?.ip ? 0.78 : 0.45,
+    halted: exitUnavailable,
     active: httpsActive,
     t: httpsT,
     packetLabel: 'HTTPS',

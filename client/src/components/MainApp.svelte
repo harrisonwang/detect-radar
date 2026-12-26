@@ -18,6 +18,7 @@
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { detectInAppWebview } from '../lib/inAppWebview';
   import { consumeQueryCompareCode } from '../lib/compareCommand';
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { createCompareController } from '../lib/compareController.svelte';
@@ -85,6 +86,7 @@
   let dnsPending = $state(true);
   let ipRevealed = $derived(ipPrivacy.revealed);
   let isMacDesktop = $state(false);
+  let inAppWebview = $state<string | null>(null);
   let homeScanCount = $state(0);
   let macosHintDismissed = $state(true);
   let showMacosRepeatHint = $derived(isMacDesktop && !macosHintDismissed && homeScanCount >= 3);
@@ -600,6 +602,7 @@
         scenario = 'daily';
       }
       const ua = navigator.userAgent || '';
+      inAppWebview = detectInAppWebview();
       isMacDesktop =
         /Macintosh|Mac OS X/i.test(ua) &&
         !/iPhone|iPad|iPod/i.test(ua) &&
@@ -699,6 +702,16 @@
     });
   }
 
+  async function handleCopyWebviewUrl() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      trackEvent('webview-copy-url', { app: inAppWebview ?? 'unknown', locale });
+      showToast(m.home.diagnosis.webviewUrlCopied);
+    } catch {
+      showToast(m.common.copyFailedShort, 'error');
+    }
+  }
+
   async function handleCopyBBCode(source: 'header' | 'bar' = 'header') {
     if (!report || isScanning) return;
     await share.copy(formatHomeForumBBCode(report, locale, compare.completed), {
@@ -761,6 +774,26 @@
   </div>
 
   <div>
+    {#if inAppWebview && report && !isScanning && report.findings.some((f) => f.severity !== 'info')}
+      <div
+        class="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/75 px-3 py-2 text-xs text-(--slate-300)"
+        data-nosnippet
+      >
+        <span class="flex items-start gap-1.5 min-w-0 flex-1 leading-relaxed">
+          <Icon name="mobile-screen" class="text-[11px] mt-0.5 shrink-0 text-(--info)" />
+          <span>{m.home.diagnosis.webviewHint}</span>
+        </span>
+        <button
+          type="button"
+          onclick={handleCopyWebviewUrl}
+          class="inline-flex items-center gap-1 min-h-8 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-(--radar-400) hover:bg-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <Icon name="copy" class="text-[10px]" />
+          <span>{m.home.diagnosis.webviewCopyUrl}</span>
+        </button>
+      </div>
+    {/if}
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
       <div class="lg:col-span-4 lg:sticky lg:top-20">
         <RadarCard

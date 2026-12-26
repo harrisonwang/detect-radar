@@ -374,7 +374,9 @@
       `| --- | --- | --- |`,
       `| ${h.metricGrade} | ${mdCell(gradeDisplay(nodeGrade(a)))} | ${mdCell(gradeDisplay(nodeGrade(b)))} |`,
       `| ${h.metricType} | ${usageLabel(a.ipType)} | ${usageLabel(b.ipType)} |`,
-      `| ${h.metricFraud} | ${fraudText(a)} | ${fraudText(b)} |`,
+      ...(hasMeasuredFraudScore(a) || hasMeasuredFraudScore(b)
+        ? [`| ${h.metricFraud} | ${fraudText(a)} | ${fraudText(b)} |`]
+        : []),
       `| ${h.metricBlacklist} | ${blText(a)} | ${blText(b)} |`,
       `| ${h.metricLeaks} | ${leakText(a)} | ${leakText(b)} |`,
       `| ${h.metricRtt} | ${rttText(a)} | ${rttText(b)} |`,
@@ -588,33 +590,35 @@
                 </span>
               </div>
 
-              <div class="history-cmp-row">
-                <span class="history-cmp-metric">{h.metricFraud}</span>
-                <span class="history-cmp-val font-mono tnum" style:color={leftHasFraud && leftNode.fraudScore > 50 ? 'var(--warn)' : undefined}>
-                  {#if leftHasFraud}
-                    {leftNode.fraudScore}
-                    {#if fraudDiff != null && fraudDiff <= -10}
-                      <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
-                    {:else if fraudDiff != null && fraudDiff >= 10}
-                      <span class="history-delta is-good">▼ {h.deltaLower}</span>
+              {#if leftHasFraud || rightHasFraud}
+                <div class="history-cmp-row">
+                  <span class="history-cmp-metric">{h.metricFraud}</span>
+                  <span class="history-cmp-val font-mono tnum" style:color={leftHasFraud && leftNode.fraudScore > 50 ? 'var(--warn)' : undefined}>
+                    {#if leftHasFraud}
+                      {leftNode.fraudScore}
+                      {#if fraudDiff != null && fraudDiff <= -10}
+                        <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
+                      {:else if fraudDiff != null && fraudDiff >= 10}
+                        <span class="history-delta is-good">▼ {h.deltaLower}</span>
+                      {/if}
+                    {:else}
+                      —
                     {/if}
-                  {:else}
-                    —
-                  {/if}
-                </span>
-                <span class="history-cmp-val font-mono tnum" style:color={rightHasFraud && rightNode.fraudScore > 50 ? 'var(--warn)' : undefined}>
-                  {#if rightHasFraud}
-                    {rightNode.fraudScore}
-                    {#if fraudDiff != null && fraudDiff >= 10}
-                      <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
-                    {:else if fraudDiff != null && fraudDiff <= -10}
-                      <span class="history-delta is-good">▼ {h.deltaLower}</span>
+                  </span>
+                  <span class="history-cmp-val font-mono tnum" style:color={rightHasFraud && rightNode.fraudScore > 50 ? 'var(--warn)' : undefined}>
+                    {#if rightHasFraud}
+                      {rightNode.fraudScore}
+                      {#if fraudDiff != null && fraudDiff >= 10}
+                        <span class="history-delta is-bad">▲ {h.deltaHigher}</span>
+                      {:else if fraudDiff != null && fraudDiff <= -10}
+                        <span class="history-delta is-good">▼ {h.deltaLower}</span>
+                      {/if}
+                    {:else}
+                      —
                     {/if}
-                  {:else}
-                    —
-                  {/if}
-                </span>
-              </div>
+                  </span>
+                </div>
+              {/if}
 
               <div class="history-cmp-row">
                 <span class="history-cmp-metric">{h.metricBlacklist}</span>
@@ -733,7 +737,7 @@
                   </div>
 
                   {#if item.label}
-                    <p class="text-[11px] text-(--slate-500) mt-0.5 truncate">
+                    <p class="text-[11px] text-(--slate-400) mt-1 truncate">
                       {rowPlaceOrg(item)}
                     </p>
                   {/if}

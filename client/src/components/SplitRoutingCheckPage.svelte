@@ -504,14 +504,16 @@
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           {#if status === 'done' && currentSnap}
             {#if baseline}
-              <button type="button" class="tc-charm" title={p.baselineTooltip} onclick={handlePinBaseline}>
-                <Icon name="bookmark" class="text-[11px] text-(--radar-400)" />
-                <span>{p.updateBaseline}</span>
-              </button>
+              {#if view.exitCount > 0}
+                <button type="button" class="tc-charm" title={p.baselineTooltip} onclick={handlePinBaseline}>
+                  <Icon name="bookmark" class="text-[11px] text-(--radar-400)" />
+                  <span>{p.updateBaseline}</span>
+                </button>
+              {/if}
               <button type="button" class="tc-subtle-btn" onclick={handleClearBaseline}>
                 <span>{p.clearBaseline}</span>
               </button>
-            {:else}
+            {:else if view.exitCount > 0}
               <button type="button" class="tc-charm" title={p.baselineTooltip} onclick={handlePinBaseline}>
                 <Icon name="bookmark-regular" class="text-[11px] text-(--slate-400)" />
                 <span>{p.pinBaseline}</span>
@@ -581,7 +583,7 @@
       {/if}
     </div>
 
-    {#if status === 'done'}
+    {#if status === 'done' && view.exitCount > 0}
       <div class="result-share-strip">
         <ResultShareBar
           {locale}

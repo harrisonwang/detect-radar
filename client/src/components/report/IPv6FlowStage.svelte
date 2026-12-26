@@ -296,6 +296,11 @@
           ? fl.v4Probing
           : fl.v4Disconnected,
   );
+  let v4CompactName = $derived(
+    activeV4?.ip
+      ? `${stackRegionLabel(activeV4, locale)} · ${dnsProvider(activeV4.network) || fl.v4Idle}`
+      : v4Name,
+  );
   let v4DisplayIP = $derived(
     activeV4?.ip ? formatDisplayIP(activeV4.ip) : isIdle ? m.common.idle : busy && !v4Done ? '…' : m.ipv6.page.unreachableShort,
   );
@@ -308,6 +313,11 @@
         : busy && !v6Done
           ? fl.v6Probing
           : fl.v6Disconnected,
+  );
+  let v6CompactName = $derived(
+    activeV6?.ip
+      ? `${stackRegionLabel(activeV6, locale)} · ${dnsProvider(activeV6.network) || fl.v6Idle}`
+      : v6Name,
   );
   let v6DisplayIP = $derived(
     activeV6?.ip
@@ -479,7 +489,7 @@
         font-size="11.5"
         font-weight="600"
       >
-        {truncateSvgText(v6Name, 12.5)}
+        {truncateSvgText(v6CompactName, 13.5)}
       </text>
       <text
         x="0"
@@ -548,7 +558,7 @@
     <line x1="-16" y1="6" x2="-4" y2="12" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
     <circle cx="0" cy="0" r="30" fill="transparent" />
     {#if compact}
-      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(v4Name, 12.5)}</text>
+      <text x="0" y="36" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">{truncateSvgText(v4CompactName, 13.5)}</text>
       <text x="0" y="51" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family={activeV4?.ip ? "'JetBrains Mono', ui-monospace, monospace" : undefined}>{truncateSvgText(v4DisplayIP, 14)}</text>
     {:else}
       <text x="0" y="38" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="600">{truncateSvgText(v4Name, 26)}</text>

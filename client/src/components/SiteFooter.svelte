@@ -12,7 +12,7 @@
 
 <footer class="border-t border-slate-800 py-8 relative z-10">
   <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center text-(--slate-400) text-sm gap-3">
-    <p>© 2026 DetectRadar.com{#if localeCfg.brandTagline} · {localeCfg.brandTagline}{/if}</p>
+    <p>© 2026 DetectRadar.com{#if localeCfg.brandTagline}{' · '}{localeCfg.brandTagline}{/if}</p>
     <nav aria-label={m.footer.ariaLabel} class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
       <a
         href={localePath('/macos/', locale)}

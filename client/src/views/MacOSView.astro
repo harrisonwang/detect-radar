@@ -204,7 +204,7 @@ const copiedFallback = m.macos.copiedFallback;
                   href={MACOS_SOURCE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="hover:text-white transition-colors font-mono"
+                  class="hover:text-white transition-colors"
                 >
                   {m.macos.sourceLabel} ↗
                 </a>
@@ -223,7 +223,7 @@ const copiedFallback = m.macos.copiedFallback;
             <p class="text-xs text-(--slate-400) mb-2">{m.macos.brewLead}</p>
             <div class="cmd-strip flex items-center gap-2.5 rounded-xl border border-slate-800/90 bg-[#070d1b]/85 px-3.5 py-2.5">
               <span aria-hidden="true" class="font-mono text-xs text-slate-500 select-none shrink-0">$</span>
-              <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12.5px] sm:text-[13px] text-(--slate-200) select-all">
+              <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12.5px] sm:text-[13px] text-(--slate-200) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
                 {BREW_CMD}
               </code>
               <button
@@ -253,7 +253,7 @@ const copiedFallback = m.macos.copiedFallback;
               </p>
               <div class="cmd-strip flex items-center gap-2 rounded-lg border border-slate-800/90 bg-[#070d1b]/80 px-3 py-2">
                 <span aria-hidden="true" class="font-mono text-xs text-slate-500 select-none shrink-0">$</span>
-                <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-(--slate-300) select-all">
+                <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-(--slate-300) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
                   {XATTR_CMD}
                 </code>
                 <button

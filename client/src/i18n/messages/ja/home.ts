@@ -258,6 +258,9 @@ export const jaHome = {
       exitSwitched: '出口変更',
       persistedLeakAfterSwitch: (leaks: string) =>
         `出口を変更しても ${leaks} が残っています。通常は端末のクライアントやブラウザ設定が原因で、ノード切替だけでは解消しません。`,
+      persistedLeakSameExit: (leaks: string) =>
+        `2回連続で ${leaks} を検出しました。端末のクライアントやブラウザ設定を確認してください。`,
+      persistedLeakGuideCta: '対処ガイド（英語）',
       remainingMore: (first: string, count: number) => `${first} ほか${count - 1}件`,
       added: (items: string) => `+ ${items}`,
       gradeLabel: (g: string) => `${g} ランク`,

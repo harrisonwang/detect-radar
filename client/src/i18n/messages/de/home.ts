@@ -266,6 +266,9 @@ export const deHome = {
       exitSwitched: 'Exit gewechselt',
       persistedLeakAfterSwitch: (leaks: string) =>
         `${leaks} besteht auch nach dem Exit-Wechsel fort—meist liegt die Ursache in lokalen Proxy- oder Browsereinstellungen, nicht am Knoten.`,
+      persistedLeakSameExit: (leaks: string) =>
+        `${leaks} trat in zwei Prüfungen hintereinander auf — prüfen Sie lokale Proxy- oder Browsereinstellungen.`,
+      persistedLeakGuideCta: 'Anleitung (EN)',
       remainingMore: (first: string, count: number) => `${first} +${count - 1}`,
       added: (items: string) => `+ ${items}`,
       gradeLabel: (g: string) => `Stufe ${g}`,

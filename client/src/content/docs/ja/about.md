@@ -7,7 +7,7 @@ locale: "ja"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 hasFaqs: true
 ---
 
@@ -56,7 +56,7 @@ DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 /
 <h2 id="sources">データソースとオープンソース</h2>
 
 - **地域・ASN**：オフライン IP2Location / DB-IP、ip2region、5 大 RIR 公式 `delegated` 登録情報（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）、Apple 公式 iCloud プライベートリレー帯域、PeeringDB、Team Cymru BGP、rDNS ヒューリスティクスを組み合わせて判定します。
-- **レピュテーション**：公開 DNSBL（Spamhaus・SpamCop・Barracuda・DroneBL）および公式 Tor 出口リスト。
+- **レピュテーション**：公開 DNSBL（SpamCop・Barracuda・DroneBL）および公式 Tor 出口リスト。
 - **ASN 人間比率**：Cloudflare Radar 30 日間 ASN HTTP 人間トラフィック統計（24 時間キャッシュ）。
 - **オープンソース**：無料・登録不要・MIT ライセンスで <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a> に公開しています。
 

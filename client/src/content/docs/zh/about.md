@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 hasFaqs: true
 ---
 
@@ -68,7 +68,7 @@ WebRTC 是浏览器自带的音视频直连功能，有时会绕开代理透出�
 <h2 id="sources">数据来源与项目背景</h2>
 
 - **地理与 ASN 归属**：综合 IP2Location / DB-IP 离线库、ip2region（中国大陆省市与运营商）、五大 RIR（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表、Apple 官方 `iCloud Private Relay` 出口段列表、Cloudflare 官方 `WARP` 出口段列表、PeeringDB 全球接入网 ASN、Team Cymru 实时 BGP 路由校准及 rDNS 反向解析。
-- **公开信誉**：核对 Spamhaus、SpamCop、Barracuda、DroneBL 公开黑名单与 Tor 官方出口列表（绝不主动扫描或探测用户端口）。
+- **公开信誉**：核对 SpamCop、Barracuda、DroneBL 公开黑名单与 Tor 官方出口列表（绝不主动扫描或探测用户端口）。
 - **网段真人占比**：来自 Cloudflare Radar 近 30 天 ASN 维度 HTTP 人类流量统计（经服务端 Redis 缓存 24 小时），仅反映所属网段整体构成；严格模式下机房出口且占比 `< 10%` 会触发中圈提示（低真人网段）。
 - **DNS、STUN 与双栈实测**：基于自建权威 DNS（CoreDNS + DNSTap）、同域 RFC 5389 UDP STUN 服务（`3478/udp`）与独立纯 IPv4 / 纯 IPv6 接入点（`4.detectradar.com` / `6.detectradar.com`）直接观测。
 - **关于本站**：DetectRadar（检测雷达）是由独立开发者维护的开源网络诊断工具，全部源码以 MIT 协议公开在 <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>。全站免费、免注册，不销售代理服务，也无弹窗广告。

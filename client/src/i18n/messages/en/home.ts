@@ -266,6 +266,9 @@ export const enHome = {
       exitSwitched: 'Exit changed',
       persistedLeakAfterSwitch: (leaks: string) =>
         `${leaks} persisted after switching exits—this is usually a local proxy or browser setting, not the exit node.`,
+      persistedLeakSameExit: (leaks: string) =>
+        `${leaks} appeared in consecutive scans—check your local proxy or browser settings instead of re-testing.`,
+      persistedLeakGuideCta: 'View fix guide',
       remainingMore: (first: string, count: number) => `${first} +${count - 1}`,
       added: (items: string) => `+ ${items}`,
       gradeLabel: (g: string) => `Grade ${g}`,

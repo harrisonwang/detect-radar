@@ -255,6 +255,9 @@ export const zhHome = {
       exitSwitched: '出口已换',
       persistedLeakAfterSwitch: (leaks: string) =>
         `更换出口后仍存在 ${leaks}，通常源于本地代理或浏览器设置，继续换节点难以消除`,
+      persistedLeakSameExit: (leaks: string) =>
+        `连续两次测到 ${leaks}，通常源于本地代理或浏览器设置，可按指南逐项核对`,
+      persistedLeakGuideCta: '查看修复指南',
       remainingMore: (first: string, count: number) => `${first} 等 ${count} 项`,
       added: (items: string) => `新增 ${items}`,
       gradeLabel: (g: string) => `${g} 级`,

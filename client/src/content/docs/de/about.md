@@ -7,7 +7,7 @@ locale: "de"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-17"
+dateModified: "2026-12-28"
 hasFaqs: true
 ---
 
@@ -56,7 +56,7 @@ Der [IPv6 Leak Test](/de/ipv6-leak-test/) und die Startseite prüfen dedizierte 
 <h2 id="sources">Datenquellen & Open Source</h2>
 
 - **Standort & ASN**: Offline-Datenbanken IP2Location / DB-IP, ip2region, offizielle RIR-Delegated-Register (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC), Apples offizielle iCloud-Private-Relay-Liste, PeeringDB, Team-Cymru-BGP und rDNS-Heuristiken.
-- **Reputation**: Öffentliche DNSBLs (Spamhaus, SpamCop, Barracuda, DroneBL) sowie die offizielle Tor-Exit-Liste.
+- **Reputation**: Öffentliche DNSBLs (SpamCop, Barracuda, DroneBL) sowie die offizielle Tor-Exit-Liste.
 - **ASN-Menschanteil**: Cloudflare Radar 30-Tage-ASN-HTTP-Menschanteil (24 Std. zwischengespeichert).
 - **Open Source**: Kostenlos, ohne Anmeldung, MIT-lizenziert auf <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>.
 

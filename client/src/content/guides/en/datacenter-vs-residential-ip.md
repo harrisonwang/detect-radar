@@ -12,7 +12,7 @@ locale: "en"
 order: 3
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-14"
+dateModified: "2026-12-28"
 toolHref: "/en/"
 toolLabel: "Inspect Your Exit IP"
 relatedSlugs:
@@ -44,7 +44,7 @@ DetectRadar skips invented user counts and shows three verifiable signals instea
 | --- | --- | --- |
 | **Exit Type & ASN** | Cloud CIDR lists, access-network ASN catalog, BGP routing, and rDNS | Distinguishes hosting from consumer access networks; cannot prove whether a VPS is private or shared |
 | **ASN Human Share (Cloudflare Radar)** | 30-day global HTTP human vs. bot share for the IP's ASN | Shows overall automation density across the entire ASN (datacenter ASNs below 10% flag as Low-Human ASN in Strict mode); not a single-IP score |
-| **Public Blocklists & Tor** | Spamhaus, SpamCop, Barracuda, DroneBL, and Tor exit lists | Indicates recent public abuse listings or known Tor exit status on that exact IP |
+| **Public Blocklists & Tor** | SpamCop, Barracuda, DroneBL, and Tor exit lists | Indicates recent public abuse listings or known Tor exit status on that exact IP |
 
 <h2 id="blacklist">What to Do If Your Exit IP Hits a Blocklist</h2>
 
@@ -52,6 +52,6 @@ When the report shows **Exit IP listed on blocklists**:
 
 1. **Mobile CGNAT or home broadband**: Mobile carriers share one public IPv4 pool across thousands of users, so neighbor traffic can trigger listings (DetectRadar downgrades mobile pool hits accordingly). On home broadband, renewing your PPPoE/DHCP lease usually assigns a fresh IP.
 2. **Shared proxy node**: Switch to another node or exit region and re-test on [DetectRadar](/en/). To compare multiple candidate nodes objectively, open **Node Comparison** on the home page to add custom notes, pin a baseline, and inspect IP type, fraud score, blocklists, leaks, RTT, and estimated MTU side by side (stored locally in your browser only).
-3. **Self-hosted server**: Verify no open proxy ports or compromised mailers are running on your host. Because commercial ranges sometimes inherit prior tenant history, requesting an IP swap from your provider is often faster than appealing each list individually (note: DetectRadar filters residential-only Spamhaus PBL entries to avoid false alarms on home broadband).
+3. **Self-hosted server**: Verify no open proxy ports or compromised mailers are running on your host. Because commercial ranges sometimes inherit prior tenant history, requesting an IP swap from your provider is often faster than appealing each list individually.
 
 Clean metadata (residential/ISP, zero blocklists, and high ASN human share) only means no obvious anomalies were observed. It does not guarantee how any third-party platform scores your traffic. For real-world numbers across AWS, DMIT, BandwagonHost, Oracle, AT&T, HiNet, and 14 other top ASNs, see our [2026 Exit IP & Leak Benchmark (22,909 Scans)](/en/guides/exit-ip-leak-benchmark-2026/).

@@ -268,9 +268,19 @@
     ),
   );
   let persistedLeakHint = $derived.by(() => {
-    if (!scanDiff?.ipChanged || scanDiff.persistedLeakFindings.length === 0) return '';
-    const labels = prioritizeFindings(scanDiff.persistedLeakFindings).map(shortFindingName);
-    return h.persistedLeakAfterSwitch(joinList(labels, locale));
+    if (!scanDiff || scanDiff.persistedLeakFindings.length === 0) return null;
+    const ordered = prioritizeFindings(scanDiff.persistedLeakFindings);
+    const labels = ordered.map(shortFindingName);
+    const listText = joinList(labels, locale);
+    const guideEntry = GUIDE_LINKS[ordered[0]];
+    const guideHref = guideEntry ? localePath(guideEntry.path, locale) : undefined;
+    return {
+      text: scanDiff.ipChanged
+        ? h.persistedLeakAfterSwitch(listText)
+        : h.persistedLeakSameExit(listText),
+      guideHref,
+      guideLabel: guideHref ? h.persistedLeakGuideCta : undefined,
+    };
   });
 
   interface CleanCheckRow {
@@ -582,7 +592,21 @@
           {#if persistedLeakHint}
             <p class="basis-full flex items-start gap-1.5 pt-1 text-xs text-(--slate-400) leading-relaxed">
               <Icon name="circle-info" class="text-[11px] mt-0.5 shrink-0" style="color:var(--warn)" />
-              <span>{persistedLeakHint}</span>
+              <span>
+                {persistedLeakHint.text}
+                {#if persistedLeakHint.guideHref && persistedLeakHint.guideLabel}
+                  <a
+                    href={persistedLeakHint.guideHref}
+                    onclick={() => {
+                      const guide = guideSlugFromHref(persistedLeakHint.guideHref!);
+                      if (guide) {
+                        trackEvent('guide-open', { from: 'home', guide, source: 'persisted-hint' });
+                      }
+                    }}
+                    class="ml-1.5 text-(--radar-400)/90 hover:text-(--radar-400) hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                  >{persistedLeakHint.guideLabel}</a>
+                {/if}
+              </span>
             </p>
           {/if}
         </div>

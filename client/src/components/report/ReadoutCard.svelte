@@ -17,6 +17,8 @@
     isScanning?: boolean;
     revealed?: boolean;
     settled?: boolean;
+    pendingRowKey?: string | null;
+    pendingText?: string;
     active?: boolean;
     skeletonRows?: number;
   }
@@ -31,6 +33,8 @@
     isScanning = false,
     revealed = true,
     settled = false,
+    pendingRowKey = null,
+    pendingText = '',
     active = false,
     skeletonRows = 3,
   }: Props = $props();
@@ -45,7 +49,12 @@
   <div class="flex items-center gap-2.5">
     <span class="text-sm text-(--slate-400) shrink-0">{r.label}</span>
     <div class="text-right flex-1 min-w-0 wrap-anywhere flex items-center justify-end gap-2">
-      {#if r.compare}
+      {#if pendingRowKey && r.key === pendingRowKey}
+        <span class="inline-flex items-center justify-end gap-1.5 text-xs font-mono text-(--slate-400) motion-safe:animate-pulse">
+          <Icon name="spinner" class="text-[11px] text-(--radar-400) motion-safe:animate-spin shrink-0" />
+          <span>{pendingText || displayValue}</span>
+        </span>
+      {:else if r.compare}
         <span
           class="text-sm"
           style="color:{r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' ? 'var(--slate-400)' : 'var(--slate-200)'}"

@@ -170,6 +170,7 @@ export const zhHome = {
         envStrict: '时区与语言匹配出口，浏览器指纹正常',
         envStrictTzUnknown: '浏览器指纹正常，IP 时区暂未测出',
         envDaily: '无自动化控制标记，未见显卡信息冲突',
+        envDailyRegionExempt: '无自动化控制标记，未见显卡冲突（时区与语言差异在日常模式仅作参考）',
         exitLabels: {
           residential: '住宅出口',
           isp: '运营商宽带出口',
@@ -213,6 +214,12 @@ export const zhHome = {
       fixGuideAction: '修复指南',
       learnMoreAction: '查看说明',
       webrtcIpv6LinkHint: '同时存在 WebRTC 与 IPv6 泄露时，可先在代理中接管或关闭 IPv6 再复测 WebRTC（常见同源双栈旁路）。',
+      phase1PendingTitle: '核心项已就绪，正在验证 DNS 解析',
+      phase1PendingSub: '已完成出口 IP、连接与浏览器核对，待 DNS 返回后给出最终评级。',
+      phase1DnsChecking: '正在核对 DNS 解析链路…',
+      webviewHint: '当前位于 App 内置浏览器，代理或安全 DNS 规则可能与系统浏览器不同，建议用 Safari / Chrome 打开复测',
+      webviewCopyUrl: '复制链接',
+      webviewUrlCopied: '链接已复制，请粘贴到系统浏览器打开',
       showMoreFindings: (n: number) => `展开其余 ${n} 项`,
       showLessFindings: (n: number) => `收起其余 ${n} 项`,
       idleDesc: '一键检测出口 IP 纯净度（住宅/数据中心、公开黑名单、网段真人占比）、连接特征、时区语言一致性，以及 DNS / WebRTC / IPv6 泄露与浏览器指纹。',
@@ -639,11 +646,12 @@ export const zhHome = {
       dnsLeak: {
         title: '存在 DNS 泄露',
         factFallback: '检测到域名解析绕过了当前出口',
+        actionSuffix: '；请核对代理客户端 Fake-IP / 远程 DNS 接管或浏览器安全 DNS 设置',
       },
       ipv6Leak: {
         title: '存在 IPv6 泄露',
-        fact: (addr?: string) => `IPv6 走了另一条公网出口${addr ? `（${addr}）` : ''}，与当前主出口不一致`,
-        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）绕过当前 IPv4 出口（${v4}）直连出网`,
+        fact: (addr?: string) => `IPv6 走了另一条公网出口${addr ? `（${addr}）` : ''}，与当前主出口不一致；可开启代理 IPv6 接管或关闭本机 IPv6`,
+        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）绕过当前 IPv4 出口（${v4}）直连出网；可开启代理 IPv6 接管或关闭本机 IPv6`,
       },
       blacklist: {
         title: '出口 IP 有黑名单记录',

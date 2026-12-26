@@ -183,6 +183,7 @@ export const deHome = {
         envStrict: 'Zeitzone & Sprache passen zur Exit-IP; Browser unauffällig',
         envStrictTzUnknown: 'Browser unauffällig; IP-Zeitzone nicht messbar',
         envDaily: 'Keine Automatisierungs-Flags; kein GPU-/OS-Konflikt',
+        envDailyRegionExempt: 'Keine Automatisierungs-Flags oder GPU-Konflikte (Zeitzone/Sprache im Alltagsmodus nur Hinweis)',
         exitLabels: {
           residential: 'Privatanschluss-Exit',
           isp: 'ISP-Breitband-Exit',
@@ -224,6 +225,12 @@ export const deHome = {
       fixGuideAction: 'Anleitung (EN)',
       learnMoreAction: 'Erklärung (EN)',
       webrtcIpv6LinkHint: 'WebRTC- und IPv6-Leak treten gleichzeitig auf—leiten oder deaktivieren Sie zuerst IPv6 im Proxy und testen Sie WebRTC danach erneut (oft dieselbe Ursache).',
+      phase1PendingTitle: 'Kernwerte bereit — DNS-Resolver werden geprüft',
+      phase1PendingSub: 'Exit-IP, Verbindung und Browser sind fertig; die Endstufe folgt nach dem DNS-Check.',
+      phase1DnsChecking: 'DNS-Resolver werden geprüft…',
+      webviewHint: 'In einem In-App-Browser geöffnet — Proxy- oder DNS-Regeln können von Safari/Chrome abweichen.',
+      webviewCopyUrl: 'Link kopieren',
+      webviewUrlCopied: 'Link kopiert — in Safari oder Chrome öffnen',
       showMoreFindings: (n: number) => `${n} weitere anzeigen`,
       showLessFindings: (n: number) => `${n} ausblenden`,
       idleDesc: 'Prüft Exit-IP (Privat vs. Rechenzentrum, Sperrlisten, ASN-Menschanteil), Verbindungsmerkmale, Zeitzone & Sprache, DNS-/WebRTC-/IPv6-Leaks und Browser.',
@@ -655,11 +662,12 @@ export const deHome = {
       dnsLeak: {
         title: 'DNS-Leak erkannt',
         factFallback: 'DNS-Anfragen umgingen das aktuelle Exit-Netz',
+        actionSuffix: ' — prüfen Sie Fake-IP / Remote-DNS im Proxy-Client oder Secure DNS im Browser',
       },
       ipv6Leak: {
         title: 'IPv6-Leak erkannt',
-        fact: (addr?: string) => `IPv6 ging über eine separate öffentliche Adresse${addr ? ` (${addr})` : ''} am Haupt-Exit vorbei`,
-        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) umging den IPv4-Exit (${v4})`,
+        fact: (addr?: string) => `IPv6 ging über eine separate öffentliche Adresse${addr ? ` (${addr})` : ''} am Haupt-Exit vorbei — IPv6 im Proxy übernehmen oder lokal deaktivieren`,
+        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) umging den IPv4-Exit (${v4}) — IPv6 im Proxy übernehmen oder lokal deaktivieren`,
       },
       blacklist: {
         title: 'Exit-IP auf Sperrlisten',

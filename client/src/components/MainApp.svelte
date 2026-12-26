@@ -21,6 +21,7 @@
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { createCompareController } from '../lib/compareController.svelte';
   import { buildReport, type ReportModel } from '../lib/report';
+  import { gradeHex } from '../lib/radarProjection';
   import {
     BLIP_FINDINGS,
     QUADRANT_SECTION_ID,
@@ -78,6 +79,7 @@
   let report = $state<ReportModel | null>(null);
   let scenario = $state<ScanScenario>('strict');
   let isScanning = $state(true);
+  let retesting = $state(false);
   let scanError = $state<string | null>(null);
   let dnsPending = $state(true);
   let ipRevealed = $derived(ipPrivacy.revealed);
@@ -361,16 +363,20 @@
     lastScanTrigger = mode;
     scanStartedAt = Date.now();
     compare.reset();
+    retesting = mode === 'retest' && report !== null;
     isScanning = true;
     scanError = null;
     dnsPending = true;
-    report = null;
+    if (!retesting) {
+      report = null;
+    }
     resetScanProgress();
     try {
       const signals = await collectScanSignals(locale, completeStage);
       lastSignals = signals;
       const resp = await api.createScan(buildScanRequest(signals, scenario), locale);
       lastScanResp = resp;
+      retesting = false;
       report = buildReport({ ...resp, scenario }, signals.collectors, locale);
       completeStage('identity');
       queueReadyReveals();
@@ -408,6 +414,7 @@
       const msg = friendlyScanError(err, locale);
       scanError = msg;
       report = null;
+      retesting = false;
       dnsPending = false;
       showToast(msg, 'error');
       isScanning = false;
@@ -704,32 +711,38 @@
   ready={!!report && !isScanning}
 />
 
-<main class="report-main flex-1 pt-6 sm:pt-10">
-  <div class="mb-5 sm:mb-8 flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between min-w-0">
+<main class="report-main flex-1 pt-3.5 sm:pt-8">
+  <div class="mb-3.5 sm:mb-7 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between min-w-0">
     <div class="min-w-0">
-      <h1 class="report-title text-2xl sm:text-3xl md:text-4xl mb-1.5 sm:mb-2">
+      <h1 class="report-title text-2xl sm:text-3xl md:text-4xl mb-1 sm:mb-1.5">
         {m.home.titlePrefix}<span class="text-(--radar-400)">{m.home.titleAccent}</span>
       </h1>
-      <p class="text-sm text-(--slate-400) leading-relaxed">{m.home.scenarios[scenario].subtitle}</p>
+      <p class="text-xs sm:text-sm text-(--slate-400) leading-relaxed">{m.home.scenarios[scenario].subtitle}</p>
     </div>
 
     <div
-      class="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center gap-1 rounded-lg border border-white/10 bg-slate-900/80 p-1 shrink-0"
+      class="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center gap-1 rounded-lg border border-white/10 bg-slate-900/80 p-1 shrink-0 sm:mt-1"
       role="radiogroup"
       aria-label={m.home.scenarioAria}
       data-nosnippet
     >
       {#each (['strict', 'daily'] as const) as mode}
         {@const active = scenario === mode}
+        {@const modeGrade = report && !isScanning ? report.modes[mode].grade : null}
         <button
           type="button"
           role="radio"
           aria-checked={active}
           onclick={() => selectScenario(mode)}
-          class="px-3.5 py-1.5 rounded-md text-xs font-medium text-center whitespace-nowrap transition-colors cursor-pointer {active
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium text-center whitespace-nowrap transition-colors cursor-pointer {active
             ? 'bg-slate-800 text-white shadow-sm ring-1 ring-white/10'
             : 'text-(--slate-400) hover:text-slate-200'}"
-        >{m.home.scenarios[mode].label}</button>
+        >
+          <span>{m.home.scenarios[mode].label}</span>
+          {#if modeGrade}
+            <span class="font-mono text-[11px] font-semibold" style="color:{gradeHex(modeGrade)}">{modeGrade}</span>
+          {/if}
+        </button>
       {/each}
     </div>
   </div>
@@ -760,13 +773,18 @@
           {locale}
           report={report}
           isScanning={isScanning}
+          {retesting}
+          {dnsPending}
+          scanStageLabel={displayStageLabel}
           revealed={ipRevealed}
           active={activeDimension === 'identity'}
           {scanDiff}
           historyCount={distinctHistoryCount}
           onOpenHistory={() => (historyOpen = true)}
           onCopyPromo={handleCopyPromo}
+          onCopyFeedback={showToast}
           onStart={() => runScan('manual')}
+          onRescan={() => runScan('retest')}
           highlightFindingIds={linkedFindingIds}
           onFindingHover={(id) => (hoveredFindingId = id)}
           {locateRequest}
@@ -786,17 +804,17 @@
         >{m.common.rescan}</button>
       </div>
     {:else}
-      <div class="mb-6 scroll-mt-20" id="report-identity">
+      <div class="mb-6 scroll-mt-20 transition-opacity duration-150" class:opacity-60={retesting && isScanning} id="report-identity">
         <IdentityCard
           {locale}
           identity={report?.identity ?? emptyIdentity}
           rtt={report?.rtt}
           classState={channelStateOf('exit_class')}
           reputationState={channelStateOf('exit_reputation')}
-          isScanning={isScanning}
+          isScanning={isScanning && !retesting}
           idle={!isScanning && !report}
           revealed={ipRevealed}
-          settled={revealedKeys.includes('identity')}
+          settled={retesting || revealedKeys.includes('identity')}
           active={activeDimension === 'identity'}
           onToggleReveal={toggleReveal}
           onCopyFeedback={showToast}
@@ -813,16 +831,18 @@
         />
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 transition-opacity duration-150" class:opacity-60={retesting && isScanning}>
         <div id="report-leaks" class="scroll-mt-20 h-full">
         <ReadoutCard
           {locale}
           title={m.home.channels.labels.leak}
           icon="shield-halved"
           rows={report?.leaks ?? []}
-          isScanning={isScanning}
+          isScanning={isScanning && !retesting}
           revealed={ipRevealed}
-          settled={revealedKeys.includes('leak')}
+          settled={retesting || revealedKeys.includes('identity') || revealedKeys.includes('leak')}
+          pendingRowKey={isScanning && !retesting && dnsPending && report ? 'dns' : null}
+          pendingText={m.home.diagnosis.phase1DnsChecking}
           active={activeDimension === 'leak'}
           skeletonRows={3}
         />
@@ -836,9 +856,9 @@
           rows={report?.consistency ?? []}
           secondaryRows={report?.environment ?? []}
           headerNote={scenario === 'daily' && !report?.radarSummary.hardSpoof ? m.home.channels.regionReferenceOnly : undefined}
-          isScanning={isScanning}
+          isScanning={isScanning && !retesting}
           revealed={ipRevealed}
-          settled={revealedKeys.includes('consistency') || revealedKeys.includes('environment')}
+          settled={retesting || revealedKeys.includes('consistency') || revealedKeys.includes('environment')}
           active={activeDimension === 'consistency' || activeDimension === 'environment'}
           skeletonRows={3}
         />

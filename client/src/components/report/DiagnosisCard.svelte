@@ -9,20 +9,26 @@
   import { guideSlugFromHref, specialistToolFromHref, trackEvent } from '../../lib/analytics';
   import type { IconName } from '../../lib/icons';
   import Icon from '../Icon.svelte';
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { findingAnchorId, scrollToAndFlash } from '../../lib/radarLinks';
+  import { detectInAppWebview } from '../../lib/inAppWebview';
 
   interface Props {
     locale?: Locale;
     report: ReportModel | null;
     isScanning?: boolean;
+    retesting?: boolean;
+    dnsPending?: boolean;
+    scanStageLabel?: string;
     revealed?: boolean;
     active?: boolean;
     scanDiff?: ScanDiff | null;
     historyCount?: number;
     onOpenHistory?: () => void;
     onCopyPromo?: (code: string) => void;
+    onCopyFeedback?: (message: string, tone?: 'ok' | 'error') => void;
     onStart?: () => void;
+    onRescan?: () => void;
     highlightFindingIds?: readonly string[];
     onFindingHover?: (findingId: string | null) => void;
     locateRequest?: { findingId: string; nonce: number } | null;
@@ -55,17 +61,39 @@
     locale = 'zh-CN',
     report,
     isScanning = false,
+    retesting = false,
+    dnsPending = false,
+    scanStageLabel = '',
     revealed = true,
     active = false,
     scanDiff = null,
     historyCount = 0,
     onOpenHistory,
     onCopyPromo,
+    onCopyFeedback,
     onStart,
+    onRescan,
     highlightFindingIds = [],
     onFindingHover,
     locateRequest = null,
   }: Props = $props();
+
+  let hydrated = $state(false);
+  let inAppWebview = $state<string | null>(null);
+  onMount(() => {
+    hydrated = true;
+    inAppWebview = detectInAppWebview();
+  });
+
+  async function copyCurrentUrl() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      trackEvent('webview-copy-url', { app: inAppWebview ?? 'unknown', locale });
+      onCopyFeedback?.(d.webviewUrlCopied);
+    } catch {
+      onCopyFeedback?.(msg.common.copyFailedShort, 'error');
+    }
+  }
 
   let msg = $derived(getMessages(locale));
   let d = $derived(msg.home.diagnosis);
@@ -321,8 +349,15 @@
     const brTzUnknown = blips.some(
       (b) => b.quadrant === 'BR' && b.ring === 'outer_unknown',
     );
+    const strictHadRegionMismatch =
+      report.modes.strict.findingIds.includes('tz-mismatch') ||
+      report.modes.strict.findingIds.includes('lang-mismatch');
     if (report.scenario === 'daily') {
-      rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.envDaily });
+      rows.push({
+        icon: 'circle-check',
+        color: 'var(--sig)',
+        text: strictHadRegionMismatch ? cc.envDailyRegionExempt : cc.envDaily,
+      });
     } else if (brTzUnknown) {
       rows.push({ icon: 'circle-info', color: 'var(--unknown)', text: cc.envStrictTzUnknown });
     } else {
@@ -426,24 +461,6 @@
       {/if}
       {#if toolHref || guideHref}
         <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          {#if toolHref}
-            <a
-              href={toolHref}
-              onclick={() => {
-                const to = specialistToolFromHref(toolHref);
-                if (to) {
-                  trackEvent('tool-open', { from: 'home', to, source: 'finding' });
-                }
-              }}
-              class="group inline-flex items-center gap-1 text-(--slate-300) hover:text-(--radar-400) transition-colors"
-            >
-              <span>{d.specialistAction}</span>
-              <Icon name="chevron-right" class="text-[9px] text-(--slate-500) group-hover:text-(--radar-400) transition-transform group-hover:translate-x-0.5" />
-            </a>
-          {/if}
-          {#if toolHref && guideHref}
-            <span class="text-(--slate-700)" aria-hidden="true">·</span>
-          {/if}
           {#if guideHref}
             <a
               href={guideHref}
@@ -453,8 +470,26 @@
                   trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
                 }
               }}
-              class="text-(--radar-400)/90 hover:text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+              class="py-0.5 text-(--radar-400)/95 hover:text-(--radar-400) hover:underline underline-offset-4 transition-colors font-medium"
             >{guideLabel}</a>
+          {/if}
+          {#if toolHref && guideHref}
+            <span class="text-(--slate-700)" aria-hidden="true">·</span>
+          {/if}
+          {#if toolHref}
+            <a
+              href={toolHref}
+              onclick={() => {
+                const to = specialistToolFromHref(toolHref);
+                if (to) {
+                  trackEvent('tool-open', { from: 'home', to, source: 'finding' });
+                }
+              }}
+              class="group py-0.5 inline-flex items-center gap-1 text-(--slate-300) hover:text-(--radar-400) transition-colors"
+            >
+              <span>{d.specialistAction}</span>
+              <Icon name="chevron-right" class="text-[9px] text-(--slate-500) group-hover:text-(--radar-400) transition-transform group-hover:translate-x-0.5" />
+            </a>
           {/if}
         </div>
       {/if}
@@ -462,25 +497,90 @@
   </li>
 {/snippet}
 
-<div class="glass-card rounded-xl p-6 lg:min-h-[428px] flex flex-col" class:scan-focus={active}>
-  {#if isScanning}
+<div class="glass-card rounded-xl p-4 sm:p-6 lg:min-h-[428px] flex flex-col" class:scan-focus={active}>
+  {#if isScanning && !report}
     <div class="space-y-3 min-h-[12rem] lg:min-h-0">
+      {#if hydrated && scanStageLabel}
+        <p class="inline-flex items-center gap-2 text-xs font-mono text-(--slate-400)" data-nosnippet>
+          <Icon name="spinner" class="text-[11px] text-(--radar-400) motion-safe:animate-spin" />
+          <span>{scanStageLabel}</span>
+        </p>
+      {/if}
       <div class="h-6 w-2/5 bg-slate-800 rounded animate-pulse"></div>
       <div class="h-4 w-4/5 bg-slate-800/70 rounded animate-pulse"></div>
       <div class="h-4 w-3/5 bg-slate-800/50 rounded animate-pulse mt-6"></div>
     </div>
+  {:else if isScanning && report && dnsPending && !retesting}
+    {@const phase1Findings = report.findings.filter((f) => f.severity !== 'info' && f.id !== 'dns-leak')}
+    <div class="flex flex-col flex-1" data-nosnippet>
+      <div class="flex items-start gap-3">
+        <Icon name="spinner" class="mt-1.5 text-sm text-(--radar-400) motion-safe:animate-spin shrink-0" />
+        <div class="min-w-0">
+          <p class="text-lg sm:text-xl font-bold text-white leading-snug">{d.phase1PendingTitle}</p>
+          <p class="text-xs sm:text-sm text-(--slate-400) mt-1 leading-relaxed max-w-xl">{d.phase1PendingSub}</p>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-4 border-t border-slate-800 flex-1 flex flex-col justify-between gap-3">
+        {#if phase1Findings.length > 0}
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-mono text-(--slate-400) tracking-wider">{d.findingsLabel}</span>
+              <span class="text-xs font-mono text-(--slate-400) tnum">{phase1Findings.length}</span>
+            </div>
+            <ul class="space-y-2.5">
+              {#each phase1Findings.slice(0, DEFAULT_FINDINGS_COUNT) as f}
+                {@render findingItem(f)}
+              {/each}
+            </ul>
+          </div>
+        {:else}
+          <ul class="space-y-2.5 text-sm text-(--slate-300)">
+            <li class="flex items-center gap-2.5">
+              <Icon name="circle-check" class="text-[14px] shrink-0" style="color:var(--sig)" />
+              <span>{d.cleanChecks.reputation}</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <Icon name="spinner" class="text-[13px] shrink-0 text-(--radar-400) motion-safe:animate-spin" />
+              <span class="text-(--slate-400)">{d.phase1DnsChecking}</span>
+            </li>
+          </ul>
+        {/if}
+
+        {#if phase1Findings.length > 0}
+          <p class="flex items-center gap-2 text-xs font-mono text-(--slate-400)">
+            <Icon name="spinner" class="text-[11px] text-(--radar-400) motion-safe:animate-spin shrink-0" />
+            <span>{d.phase1DnsChecking}</span>
+          </p>
+        {/if}
+      </div>
+    </div>
   {:else if report}
     {@const summary = report.radarSummary}
     {@const activeFindings = report.findings.filter((f) => f.severity !== 'info')}
-    <div class="flex flex-col flex-1 scan-settle" data-nosnippet>
-      <div class="flex items-start gap-3">
-        <span class="dot mt-2" style="background:{stateVar(summary.verdictState)}; --_soft:{stateSoft(summary.verdictState)}"></span>
-        <div class="min-w-0">
-          <p class="text-xl md:text-2xl font-bold text-white leading-snug">
-            {activeFindings.length === 0 && summary.verdictState === 'coherent' ? d.noIssues : summary.headline}
-          </p>
-          <p class="text-sm text-(--slate-400) mt-1.5 leading-relaxed max-w-xl">{summary.sub}</p>
+    <div class="flex flex-col flex-1 scan-settle transition-opacity duration-150" class:opacity-60={retesting && isScanning} data-nosnippet>
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <span class="dot mt-2" style="background:{stateVar(summary.verdictState)}; --_soft:{stateSoft(summary.verdictState)}"></span>
+          <div class="min-w-0">
+            <p class="text-xl md:text-2xl font-bold text-white leading-snug">
+              {activeFindings.length === 0 && summary.verdictState === 'coherent' ? d.noIssues : summary.headline}
+            </p>
+            <p class="text-sm text-(--slate-400) mt-1.5 leading-relaxed max-w-xl">{summary.sub}</p>
+          </div>
         </div>
+        {#if onRescan}
+          <button
+            type="button"
+            onclick={onRescan}
+            disabled={isScanning || retesting}
+            class="inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border border-white/10 bg-slate-900/75 text-xs font-medium text-(--slate-300) hover:text-white hover:border-white/25 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+            title={msg.nav.rescan}
+          >
+            <Icon name="rotate-right" class={`text-[11px]${isScanning || retesting ? ' motion-safe:animate-spin' : ''}`} />
+            <span class="whitespace-nowrap">{msg.common.rescan}</span>
+          </button>
+        {/if}
       </div>
 
       <div class="mt-5 pt-4 border-t border-slate-800 flex-1 flex flex-col justify-between">
@@ -523,6 +623,22 @@
                 <Icon name="circle-info" class="text-[12px] mt-0.5 shrink-0" style="color:var(--info)" />
                 <span>{d.webrtcIpv6LinkHint}</span>
               </p>
+            {/if}
+            {#if inAppWebview && activeFindings.length > 0}
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-900/65 px-2.5 py-2 text-xs text-(--slate-300)">
+                <span class="flex items-start gap-1.5 min-w-0 flex-1 leading-relaxed">
+                  <Icon name="mobile-screen" class="text-[11px] mt-0.5 shrink-0 text-(--info)" />
+                  <span>{d.webviewHint}</span>
+                </span>
+                <button
+                  type="button"
+                  onclick={copyCurrentUrl}
+                  class="inline-flex items-center gap-1 min-h-7 px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-(--radar-400) hover:bg-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Icon name="copy" class="text-[10px]" />
+                  <span>{d.webviewCopyUrl}</span>
+                </button>
+              </div>
             {/if}
           </div>
 
@@ -590,7 +706,7 @@
           {/if}
 
           {#if persistedLeakHint}
-            <p class="basis-full flex items-start gap-1.5 pt-1 text-xs text-(--slate-400) leading-relaxed">
+            <p class="basis-full flex items-start gap-2 mt-1 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-2.5 py-2 text-xs text-(--slate-300) leading-relaxed">
               <Icon name="circle-info" class="text-[11px] mt-0.5 shrink-0" style="color:var(--warn)" />
               <span>
                 {persistedLeakHint.text}
@@ -603,7 +719,7 @@
                         trackEvent('guide-open', { from: 'home', guide, source: 'persisted-hint' });
                       }
                     }}
-                    class="ml-1.5 text-(--radar-400)/90 hover:text-(--radar-400) hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                    class="ml-1.5 font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors whitespace-nowrap"
                   >{persistedLeakHint.guideLabel}</a>
                 {/if}
               </span>

@@ -717,7 +717,7 @@
   let focusPingEpoch = $state(0);
   const tipDomId = `radar-tip-${uid}`;
 
-  let tipId = $derived(interactive ? (hoverId ?? pinnedId) : null);
+  let tipId = $derived(interactive ? (pinnedId ?? hoverId) : null);
   let activeId = $derived(interactive ? (tipId ?? externalFocusId ?? null) : null);
   let tipNode = $derived(tipId ? (solvedBlips.find((n) => n.id === tipId) ?? null) : null);
   let tipFindings = $derived(
@@ -862,9 +862,9 @@
   aria-label={settled ? `${m.home.radarAria} ${activeGrade}: ${titleText}` : m.home.radarAria}
 >
   <!-- 1. Compact Header: Frameless Grade + Viral Title + Anomaly Count -->
-  <div class="px-5 pt-5 pb-2">
+  <div class="px-4 pt-3.5 pb-1.5 sm:px-5 sm:pt-5 sm:pb-2">
     <div class="flex items-center gap-3.5 min-w-0">
-      {#key settled ? `${activeGrade}-${scenario}` : isScanning ? 'scanning' : 'idle'}
+      {#key settled ? activeGrade : isScanning ? 'scanning' : 'idle'}
         <span
           class="radar-grade-glyph shrink-0 {isDoubleGlyph ? 'is-double' : ''} {isScanning ? 'grade-letter-pulse' : settled ? 'grade-letter-settle' : ''}"
           style="color:{gradeColor}"
@@ -899,8 +899,8 @@
   </div>
 
   <!-- 2. 4-Quadrant 3-Ring Anomaly Scanner SVG -->
-  <div class="flex-1 flex items-center justify-center pt-1 px-3 pb-4">
-    <div class="relative w-full max-w-[336px] mx-auto" bind:this={wrapEl}>
+  <div class="flex-1 flex items-center justify-center pt-0.5 px-3 pb-2.5 sm:pt-1 sm:pb-4">
+    <div class="relative w-full max-w-[264px] sm:max-w-[336px] mx-auto" bind:this={wrapEl}>
     <svg
       viewBox={`0 0 ${W} ${H}`}
       class="w-full h-auto block overflow-visible"

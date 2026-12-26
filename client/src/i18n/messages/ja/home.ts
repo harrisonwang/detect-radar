@@ -175,6 +175,7 @@ export const jaHome = {
         envStrict: 'タイムゾーン・言語は出口と一致、ブラウザ指紋も正常',
         envStrictTzUnknown: 'ブラウザ指紋は正常（IP タイムゾーン未測定）',
         envDaily: '自動化フラグなし、GPU と OS の矛盾なし',
+        envDailyRegionExempt: '自動化フラグ・GPU 矛盾なし（タイムゾーンと言語差は日常モードでは参考表示）',
         exitLabels: {
           residential: '住宅回線出口',
           isp: 'ISP ブロードバンド出口',
@@ -216,6 +217,12 @@ export const jaHome = {
       fixGuideAction: '対処ガイド（英語）',
       learnMoreAction: '詳細（英語）',
       webrtcIpv6LinkHint: 'WebRTC と IPv6 の両方でリークしています。先にプロキシ側で IPv6 を経由または無効化してから WebRTC を再テストすると同時に解消することがあります。',
+      phase1PendingTitle: '基本項目を確認済み — DNS リゾルバを検証中',
+      phase1PendingSub: '出口 IP・接続・ブラウザの確認は完了しました。DNS 完了後に最終ランクを確定します。',
+      phase1DnsChecking: 'DNS リゾルバを確認中…',
+      webviewHint: 'アプリ内ブラウザで表示中です。プロキシや DNS 設定が Safari / Chrome と異なる場合があります。',
+      webviewCopyUrl: 'URL をコピー',
+      webviewUrlCopied: 'URL をコピーしました — Safari / Chrome で開いてください',
       showMoreFindings: (n: number) => `残り ${n} 件を表示`,
       showLessFindings: (n: number) => `${n} 件を折りたたむ`,
       idleDesc: '出口 IP（住宅/DC判定・ブラックリスト・ASN人間比率）、接続特徴、タイムゾーン・言語一致、DNS/WebRTC/IPv6 リーク、ブラウザ指紋を一括確認します。',
@@ -643,11 +650,12 @@ export const jaHome = {
       dnsLeak: {
         title: 'DNS リークを検出',
         factFallback: 'DNS 名前解決が現在の出口を迂回しています',
+        actionSuffix: '。プロキシの Fake-IP / リモート DNS 設定やブラウザのセキュア DNS を確認してください',
       },
       ipv6Leak: {
         title: 'IPv6 リークを検出',
-        fact: (addr?: string) => `IPv6 が主出口とは別の公開アドレス${addr ? `（${addr}）` : ''}から通信しています`,
-        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）が IPv4 出口（${v4}）を迂回しています`,
+        fact: (addr?: string) => `IPv6 が主出口とは別の公開アドレス${addr ? `（${addr}）` : ''}から通信しています。プロキシで IPv6 を経由するか端末側で無効化してください`,
+        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）が IPv4 出口（${v4}）を迂回しています。プロキシで IPv6 を経由するか端末側で無効化してください`,
       },
       blacklist: {
         title: '出口 IP がブラックリストに登録済み',

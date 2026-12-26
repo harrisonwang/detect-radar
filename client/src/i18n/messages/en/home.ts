@@ -181,6 +181,7 @@ export const enHome = {
         envStrict: 'Timezone and language match exit; browser fingerprint normal',
         envStrictTzUnknown: 'Browser fingerprint normal; IP timezone unmeasured',
         envDaily: 'No automation flags; no GPU/OS conflicts',
+        envDailyRegionExempt: 'No automation flags or GPU conflicts (timezone & language differences are reference-only in Daily mode)',
         exitLabels: {
           residential: 'Residential exit',
           isp: 'ISP broadband exit',
@@ -224,6 +225,12 @@ export const enHome = {
       fixGuideAction: 'Fix guide',
       learnMoreAction: 'Learn more',
       webrtcIpv6LinkHint: 'Both WebRTC and IPv6 leaked—proxy or disable IPv6 first, then retest WebRTC (they often share the same dual-stack bypass).',
+      phase1PendingTitle: 'Core checks ready — verifying DNS resolvers',
+      phase1PendingSub: 'Exit IP, link, and browser checks are ready; the final grade will settle once DNS finishes.',
+      phase1DnsChecking: 'Verifying DNS resolvers…',
+      webviewHint: 'Opened inside an in-app browser — proxy or Secure DNS settings may differ from Safari or Chrome.',
+      webviewCopyUrl: 'Copy link',
+      webviewUrlCopied: 'Link copied — open it in Safari or Chrome',
       showMoreFindings: (n: number) => `Show ${n} more`,
       showLessFindings: (n: number) => `Hide ${n} more`,
       idleDesc: 'Check your exit IP quality (residential vs. datacenter, blocklists, 30-day ASN human share), connection traits, timezone & language match, DNS / WebRTC / IPv6 leaks, and browser fingerprint.',
@@ -655,11 +662,12 @@ export const enHome = {
       dnsLeak: {
         title: 'DNS leak detected',
         factFallback: 'DNS queries bypassed your current exit network',
+        actionSuffix: '; check your proxy app’s Fake-IP / remote DNS takeover or browser Secure DNS',
       },
       ipv6Leak: {
         title: 'IPv6 leak detected',
-        fact: (addr?: string) => `IPv6 exited via a separate public address${addr ? ` (${addr})` : ''} that differs from the primary exit`,
-        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) bypassed your IPv4 exit (${v4})`,
+        fact: (addr?: string) => `IPv6 exited via a separate public address${addr ? ` (${addr})` : ''} differing from the primary exit; enable proxy IPv6 routing or disable local IPv6`,
+        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) bypassed your IPv4 exit (${v4}); enable proxy IPv6 routing or disable local IPv6`,
       },
       blacklist: {
         title: 'Exit IP listed on blocklists',

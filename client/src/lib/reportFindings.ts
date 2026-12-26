@@ -69,7 +69,8 @@ export function buildFindings(
           ? 'hosting'
           : undefined;
     const rawDnsFact = dnsVerdictNote(pv.dns.assessment, 'current', locale, dnsExitType);
-    const dnsFact = rawDnsFact.replace(/[。.]$/, '') || f.dnsLeak.factFallback;
+    const baseDnsFact = rawDnsFact.replace(/[。.]$/, '') || f.dnsLeak.factFallback;
+    const dnsFact = `${baseDnsFact}${f.dnsLeak.actionSuffix}`;
     push({
       id: 'dns-leak',
       severity: 'leak',

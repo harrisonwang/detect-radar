@@ -189,6 +189,12 @@ func normalizeNetworkMeta(isp, asn, netType string, cat Catalog, lang string) (s
 		switch {
 		case hasAlias && alias.Role == "hosting":
 			return entryDisplayName(alias, lang), "hosting"
+		case hasASN && asnEntry.Role == "hosting":
+			cleaned := cleanNetwork(isp)
+			if cleaned != "" && !(lang == "en" && containsHan(cleaned)) {
+				return cleaned, "hosting"
+			}
+			return entryDisplayName(asnEntry, lang), "hosting"
 		case hasAlias && alias.Role == "access":
 			return entryDisplayName(alias, lang), "access"
 		case netType == "hosting":

@@ -56,10 +56,22 @@ Four setup issues cause nearly all genuine DNS leaks:
 | --- | --- |
 | **Clash Verge / Mihomo** | Enable **TUN mode** + **`enhanced-mode: fake-ip`** (so the browser receives a synthetic Fake-IP and real DNS resolution happens remotely on the proxy node). If using `redir-host`, set `respect-rules: true` and use `proxy-server-nameserver` + encrypted `nameserver-policy` rather than local ISP UDP DNS. |
 | **Surge / Stash** | Enable **Enhanced Mode (VIF)**, keep Fake-IP active, and avoid adding your local carrier's IP to `dns-server` unless scoped explicitly to domestic domains. |
-| **Shadowrocket (iOS)** | Use encrypted remote DNS (DoH/DoT) under **Settings → DNS** and confirm proxy rules do not force `leak` or overseas domains through local ISP DNS. |
-| **v2rayNG / Clash Meta / FlClash / sing-box (Android)** | Confirm system VPN/TUN mode is active and browsers or in-app WebView hosts are not in per-app bypass lists; enable **Fake-IP** or remote encrypted DNS inside the client, and check **Android Settings → Private DNS** so it does not point to a local ISP resolver or conflict with Fake-IP. |
+| **Shadowrocket (iOS)** | Confirm unmatched traffic routes via proxy (not Direct) when Global Routing is set to Config; under **Settings → DNS** (or your profile), use encrypted remote DoH/DoT or Fake-IP and keep local ISP / `system` DNS out of the default resolver group; reconnect or toggle Airplane Mode once after editing. |
+| **v2rayNG / Clash Meta / FlClash / sing-box (Android)** | In **v2rayNG**, enable **FakeDNS** in settings and route remote DNS through the proxy so unlisted domains do not exit via your local carrier under bypass-LAN/CN rules; in **Clash Meta / FlClash / sing-box**, enable VPN/TUN + **Fake-IP**, keep local ISP DNS out of default groups, verify browsers/host apps are not bypassed, and check **Android Settings → Private DNS** for conflicts. |
 | **v2rayN (Windows)** | Enable **TUN mode**, configure `fakedns` or remote DoH in Core DNS settings, and ensure domestic ISP DNS is restricted strictly to `geosite:cn` / domestic rules. |
 | **Chrome / Edge / Firefox** | Open browser **Privacy & Security → Use secure DNS**: either disable browser-level DoH when your proxy client handles encrypted DNS via TUN/Fake-IP, or explicitly choose a global public DoH provider rather than "With your current service provider". |
+
+<span id="mixed-dns" class="block scroll-mt-20" aria-hidden="true"></span>
+
+## Why Are Both Public DNS (Google / Cloudflare) and My Local ISP Showing Up?
+
+If your test list shows **Google** or **Cloudflare** alongside your **local ISP** (such as China Mobile or China Telecom), it is not a false alarm. Whenever a client queries multiple DNS servers in parallel or sends unlisted probe domains to your local carrier, our authoritative nameserver observes both resolvers and flags the local ISP lookup as a leak.
+
+Close that gap in 3 quick checks:
+
+1. **Remove local ISP / `system` DNS from default groups**: Keep your carrier DNS scoped strictly to explicit domestic direct rules, never in the default or secondary resolver pool.
+2. **Route unmatched domains through your proxy**: Under split-routing rules, verify the catch-all rule (`FINAL` / `MATCH`) routes via your proxy instead of Direct, or switch on **Fake-IP** so remote resolution happens on the exit node.
+3. **Reset cached connections**: Reconnect your tunnel after saving changes; on mobile, toggle Airplane Mode once or restart the browser before re-testing.
 
 ## What About ECS (EDNS Client Subnet) Leaks?
 

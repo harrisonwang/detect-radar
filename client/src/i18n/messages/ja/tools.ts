@@ -21,6 +21,8 @@ export const jaTools = {
     },
     publicDNSAbroadNote: 'パブリック DNS リゾルバは仕様上、出口 IP と別地域に配置されることがあります。',
     verdictNote: {
+      mixedPublicAndIsp: (pub: string, isp: string) =>
+        `パブリック DNS（${pub}）も確認されましたが、一部の名前解決がローカル ISP DNS（${isp}）へ流れています。複数 DNS への並列照会や未指定ドメインのローカル解決でよく発生します。`,
       crossRegion: (names?: string) =>
         `出口と異なる地域のローカル ISP DNS を検出しました${names ? `（${names}）` : ''}。`,
       proxyBypass: (names?: string, exitType?: string) => {

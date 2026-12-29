@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import AppHeader from '../components/report/AppHeader.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import { getMessages, localePath, type Locale } from '../i18n';
 
@@ -11,6 +12,7 @@ interface Props {
 const { locale } = Astro.props;
 const m = getMessages(locale);
 const canonical = localePath('/contact/', locale);
+const homeHref = localePath('/', locale);
 ---
 
 <Layout
@@ -20,24 +22,42 @@ const canonical = localePath('/contact/', locale);
   description={m.contact.description}
   pageType="static"
   dateModified="2026-11-26"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: homeHref },
+    { name: m.contact.title, href: canonical },
+  ]}
 >
-  <div class="min-h-screen flex flex-col">
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
     <AppHeader page="static" {locale} currentPath={canonical} />
-    <main class="flex-1 mx-auto w-full max-w-3xl px-6 py-12 sm:py-16 prose prose-invert prose-headings:font-semibold prose-a:text-(--radar-400)">
-      <h1>{m.contact.title}</h1>
-      <dl class="not-prose mt-6 divide-y divide-slate-800/70">
-        {m.contact.rows.map(({ name, purpose, email }) => (
-          <div class="flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-            <dt class="leading-6">
-              <span class="font-semibold text-(--slate-200)">{name}</span>
-              <p class="mt-1 text-sm text-(--slate-500)">{purpose}</p>
-            </dt>
-            <dd class="text-sm leading-5">
-              <a href={`mailto:${email}`} class="font-mono text-sm text-(--radar-400) transition-colors hover:text-white">{email}</a>
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
+      <div data-nosnippet>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={homeHref} class="hover:text-(--radar-400) transition-colors shrink-0">{m.seo.guides.homeCrumb}</a>
+          <span aria-hidden="true" class="shrink-0">/</span>
+          <span class="text-(--slate-300) min-w-0 truncate">{m.contact.title}</span>
+        </nav>
+      </div>
+
+      <div class="max-w-3xl">
+        <header class="mb-8">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white">{m.contact.title}</h1>
+        </header>
+
+        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {m.contact.rows.map(({ name, purpose, email }) => (
+            <div class="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <dt class="leading-6">
+                <span class="text-sm font-medium text-white">{name}</span>
+                <p class="mt-0.5 text-sm text-(--slate-300)">{purpose}</p>
+              </dt>
+              <dd class="text-sm leading-5 shrink-0">
+                <a href={`mailto:${email}`} class="font-mono text-sm text-(--radar-400) transition-colors hover:text-white">{email}</a>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </main>
     <SiteFooter {locale} />
   </div>

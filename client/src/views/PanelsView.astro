@@ -1,0 +1,401 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppHeader from '../components/report/AppHeader.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
+import SiteFooter from '../components/SiteFooter.svelte';
+import Icon from '../components/Icon.astro';
+import { getLocaleConfig, getMessages, localePath, ogImagePath, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale);
+const p = m.seo.panels;
+const localeCfg = getLocaleConfig(locale);
+const canonical = localePath('/panels/', locale);
+
+const MODULE_BASE_URL = 'https://detectradar.com/modules';
+const MODULE_SUFFIX = localeCfg.assetSuffix;
+const SURGE_URL = `${MODULE_BASE_URL}/surge/detectradar${MODULE_SUFFIX}.sgmodule`;
+const STASH_URL = `${MODULE_BASE_URL}/stash/detectradar${MODULE_SUFFIX}.stoverride`;
+const LOON_URL = `${MODULE_BASE_URL}/loon/detectradar${MODULE_SUFFIX}.plugin`;
+
+const PROXY_MODULES = [
+  {
+    name: 'Surge',
+    ext: '.sgmodule',
+    desc: p.surgeDesc,
+    url: SURGE_URL,
+    installUrl: `surge:///install-module?url=${encodeURIComponent(SURGE_URL)}`,
+  },
+  {
+    name: 'Stash',
+    ext: '.stoverride',
+    desc: p.stashDesc,
+    url: STASH_URL,
+    installUrl: `stash://install-override?url=${encodeURIComponent(STASH_URL)}`,
+  },
+  {
+    name: 'Loon',
+    ext: '.plugin',
+    desc: p.loonDesc,
+    url: LOON_URL,
+    installUrl: `loon://import?plugin=${encodeURIComponent(LOON_URL)}`,
+  },
+] as const;
+
+const copiedFallback = p.copiedFallback;
+---
+
+<Layout
+  title={p.title}
+  description={p.description}
+  canonical={canonical}
+  locale={locale}
+  ogImage={ogImagePath('panels', locale)}
+  pageType="tool"
+  appName={p.h1}
+  applicationCategory="UtilitiesApplication"
+  featureList={p.features}
+  faqs={p.faqs}
+  datePublished="2026-12-28"
+  dateModified="2026-12-28"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: p.crumbLabel, href: canonical },
+  ]}
+>
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
+    <AppHeader page="static" locale={locale} currentPath={canonical} />
+
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
+      <div data-nosnippet>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition-colors shrink-0">{m.seo.guides.homeCrumb}</a>
+          <span aria-hidden="true" class="shrink-0">/</span>
+          <span class="text-(--slate-300) min-w-0 truncate">{p.crumbLabel}</span>
+        </nav>
+      </div>
+
+      <header class="mb-8">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white text-balance">{p.h1}</h1>
+        <p class="mt-3 text-sm sm:text-[15px] text-(--slate-400) leading-relaxed max-w-2xl">{p.subtitle}</p>
+      </header>
+
+      <section id="install" class="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div class="lg:col-span-7 min-w-0">
+          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-base font-semibold text-white">{p.clientsHeading}</h2>
+            <p class="text-xs text-(--slate-400)">{p.clientsIntro}</p>
+          </div>
+
+          <div class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+            {PROXY_MODULES.map((mod) => (
+              <div class="py-4 space-y-2">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-baseline gap-2">
+                      <span class="text-sm font-semibold text-white">{mod.name}</span>
+                      <span class="font-mono text-xs text-(--slate-500)">{mod.ext}</span>
+                    </div>
+                    <p class="mt-1 text-sm text-(--slate-300) leading-relaxed">{mod.desc}</p>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <a
+                      href={mod.installUrl}
+                      data-umami-event="module-install"
+                      data-umami-event-target={mod.name.toLowerCase()}
+                      data-umami-event-locale={locale}
+                      class="inline-flex items-center justify-center h-8 px-3 rounded-md text-xs font-medium text-(--radar-400) bg-emerald-500/10 border border-emerald-500/25 hover:bg-emerald-500/20 hover:text-[#86efac] transition-colors whitespace-nowrap"
+                      title={p.installTitle(mod.name)}
+                      aria-label={p.installTitle(mod.name)}
+                    >
+                      {p.installLabel}
+                    </a>
+                    <button
+                      type="button"
+                      data-copy-cmd={mod.url}
+                      data-copy-announce={p.copied(mod.name)}
+                      data-track-event="module-copy"
+                      data-track-target={mod.name.toLowerCase()}
+                      class="panel-copy-btn inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                      title={p.copyTitle(mod.name)}
+                      aria-label={p.copyTitle(mod.name)}
+                    >
+                      <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                      <Icon name="check" class="copy-icon-done text-[12px]" />
+                    </button>
+                  </div>
+                </div>
+
+                <code class="block min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-(--slate-500) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] sm:pr-0 sm:[mask-image:none]">
+                  {mod.url}
+                </code>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <figure class="lg:col-span-5 lg:pt-7 min-w-0 w-full max-w-[420px] mx-auto lg:mx-0">
+          <div
+            id="panel-preview-card"
+            data-state="clean"
+            class="panel-preview-card rounded-xl border border-white/[0.1] bg-[#0c1322]/90 overflow-hidden"
+          >
+            <div class="px-4 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="panel-state-dot size-2 rounded-full shrink-0" aria-hidden="true"></span>
+                <span class="text-xs font-semibold text-white truncate">{p.previewTitle}</span>
+              </div>
+              <span class="text-[11px] text-(--slate-500) shrink-0">{p.previewSampleTag}</span>
+            </div>
+
+            <div class="grid p-4 font-mono text-xs leading-6">
+              <div data-panel-view="clean" class="panel-view col-start-1 row-start-1 space-y-0.5 is-active">
+                {p.previewCleanLines.map((row) => (
+                  <div class="flex items-baseline gap-2 min-w-0">
+                    <span class="text-(--slate-500) shrink-0">{row.k}:</span>
+                    <span class="text-(--slate-200) min-w-0 break-words">{row.v}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div data-panel-view="leak" aria-hidden="true" class="panel-view col-start-1 row-start-1 space-y-0.5">
+                {p.previewLeakLines.map((row) => (
+                  <div class="flex items-baseline gap-2 min-w-0">
+                    <span class="text-(--slate-500) shrink-0">{row.k}:</span>
+                    <span class:list={['min-w-0 break-words', 'alert' in row && row.alert ? 'text-(--leak)' : 'text-(--slate-200)']}>
+                      {row.v}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex justify-center" data-nosnippet>
+            <div
+              role="group"
+              aria-label={p.previewGroupAria}
+              class="inline-flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-slate-900/80 p-1 max-w-full"
+            >
+              <button
+                type="button"
+                data-panel-tab="clean"
+                aria-pressed="true"
+                class="panel-tab is-active rounded-md px-3 py-1.5 min-h-7 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+              >
+                {p.previewCleanTab}
+              </button>
+              <button
+                type="button"
+                data-panel-tab="leak"
+                aria-pressed="false"
+                class="panel-tab rounded-md px-3 py-1.5 min-h-7 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+              >
+                {p.previewLeakTab}
+              </button>
+            </div>
+          </div>
+        </figure>
+      </section>
+
+      <section id="arguments" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{p.argsHeading}</h2>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{p.argsIntro}</p>
+        </div>
+
+        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {p.args.map((arg) => (
+            <div class="py-3 grid grid-cols-1 md:grid-cols-[9rem_14rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+              <dt class="text-sm font-mono text-(--slate-200)">{arg.name}</dt>
+              <dd class="text-xs font-mono text-(--slate-400)">{arg.defaultVal}</dd>
+              <dd class="text-sm text-(--slate-300) leading-relaxed">{arg.note}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section id="faq" class="scroll-mt-20 mt-12 pt-10 border-t border-white/[0.08] space-y-5">
+        <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{p.faqHeading}</h2>
+
+        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {p.faqs.map((item) => (
+            <div class="py-4 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-2">
+              <dt class="text-sm font-medium text-white leading-relaxed">{item.question}</dt>
+              <dd class="text-sm text-(--slate-300) leading-7">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <p class="mt-8 text-sm text-(--slate-400) flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>{p.footerLead}</span>
+        <a
+          href={localePath('/macos/', locale)}
+          class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+        >
+          {p.footerMacos}
+        </a>
+        <span aria-hidden="true" class="text-(--slate-600)">·</span>
+        <a
+          href={localePath('/', locale)}
+          class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+        >
+          {p.footerHome}
+        </a>
+      </p>
+
+      <span class="sr-only" aria-live="polite" data-panel-copy-status data-nosnippet></span>
+    </main>
+
+    <SiteFooter locale={locale} />
+  </div>
+
+  <style>
+    .panel-copy-btn:focus-visible,
+    .panel-tab:focus-visible {
+      outline: 2px solid var(--radar-400);
+      outline-offset: 2px;
+    }
+    .panel-copy-btn :global(.copy-icon-done) {
+      display: none;
+    }
+    .panel-copy-btn.is-copied {
+      background: rgba(74, 222, 128, 0.12);
+      color: var(--radar-400);
+    }
+    .panel-copy-btn.is-copied :global(.copy-icon-idle) {
+      display: none;
+    }
+    .panel-copy-btn.is-copied :global(.copy-icon-done) {
+      display: inline-block;
+    }
+    .panel-preview-card {
+      transition: border-color 180ms var(--ease-out);
+    }
+    .panel-preview-card[data-state='leak'] {
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+    .panel-state-dot {
+      background: var(--warn);
+    }
+    .panel-preview-card[data-state='leak'] .panel-state-dot {
+      background: var(--leak);
+    }
+    .panel-view {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms var(--ease-out);
+    }
+    .panel-view.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .panel-tab {
+      color: var(--slate-400);
+    }
+    .panel-tab:hover {
+      color: var(--slate-200);
+    }
+    .panel-tab.is-active {
+      background: rgba(30, 41, 59, 0.92);
+      color: #fff;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .panel-preview-card,
+      .panel-view {
+        transition: none;
+      }
+    }
+  </style>
+
+  <script is:inline define:vars={{ copiedFallback, pageLocale: locale }}>
+    (() => {
+      const statusEl = document.querySelector('[data-panel-copy-status]');
+
+      const copyText = async (text) => {
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch {
+          }
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      };
+
+      document.querySelectorAll('[data-copy-cmd]').forEach((btn) => {
+        let timer;
+        btn.addEventListener('click', async () => {
+          const cmd = btn.getAttribute('data-copy-cmd') || '';
+          const announce = btn.getAttribute('data-copy-announce') || copiedFallback;
+          const trackEv = btn.getAttribute('data-track-event');
+          const trackTarget = btn.getAttribute('data-track-target');
+          if (!cmd) return;
+          if (!(await copyText(cmd))) return;
+          if (trackEv && window.umami?.track) {
+            try {
+              window.umami.track(trackEv, {
+                locale: pageLocale,
+                ...(trackTarget ? { target: trackTarget } : {}),
+              });
+            } catch {
+            }
+          }
+          btn.classList.add('is-copied');
+          if (statusEl) statusEl.textContent = announce;
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            btn.classList.remove('is-copied');
+          }, 1600);
+        });
+      });
+
+      const previewCard = document.getElementById('panel-preview-card');
+      const panelTabs = Array.from(document.querySelectorAll('[data-panel-tab]'));
+      const panelViews = Array.from(document.querySelectorAll('[data-panel-view]'));
+      if (previewCard && panelTabs.length && panelViews.length) {
+        const activate = (id) => {
+          previewCard.setAttribute('data-state', id);
+          panelTabs.forEach((tab) => {
+            const active = tab.getAttribute('data-panel-tab') === id;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          panelViews.forEach((view) => {
+            const active = view.getAttribute('data-panel-view') === id;
+            view.classList.toggle('is-active', active);
+            if (active) view.removeAttribute('aria-hidden');
+            else view.setAttribute('aria-hidden', 'true');
+          });
+        };
+        panelTabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const id = tab.getAttribute('data-panel-tab');
+            if (id) activate(id);
+          });
+        });
+      }
+    })();
+  </script>
+</Layout>

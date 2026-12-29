@@ -6,10 +6,10 @@
   import RadarCard from './report/RadarCard.svelte';
   import DiagnosisCard from './report/DiagnosisCard.svelte';
   import IdentityCard from './report/IdentityCard.svelte';
-  import HistoryDrawer from './report/HistoryDrawer.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ReadoutCard from './report/ReadoutCard.svelte';
   import FeedbackCard from './report/FeedbackCard.svelte';
+  import InAppWebviewNotice from './report/InAppWebviewNotice.svelte';
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
 
@@ -23,7 +23,6 @@
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { createCompareController } from '../lib/compareController.svelte';
   import { buildReport, type ReportModel } from '../lib/report';
-  import { gradeHex } from '../lib/radarProjection';
   import {
     BLIP_FINDINGS,
     QUADRANT_SECTION_ID,
@@ -45,15 +44,10 @@
   import { createShareController } from '../lib/shareController.svelte';
   import {
     buildSnapshot,
-    clearScanHistory,
     computeScanDiff,
-    loadBaselineId,
     loadScanHistory,
-    removeScanSnapshot,
-    saveBaselineId,
     snapshotBlips,
     snapshotGrade,
-    updateScanLabel,
     upsertScanSnapshot,
     type ScanSnapshot,
   } from '../lib/scanHistory';
@@ -97,8 +91,7 @@
   let lastSignals: ScanSignals | null = null;
   let lastScanResp: ScanResponse | null = null;
   let scanHistory = $state<ScanSnapshot[]>([]);
-  let baselineId = $state<string | null>(null);
-  let historyOpen = $state(false);
+  let feedbackOpen = $state(false);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   function showToast(message: string, tone: 'ok' | 'error' = 'ok') {
@@ -437,6 +430,11 @@
       if (!report || !scanId || dns.status !== 'success' || !dns.data || dns.data.resolvers.length === 0) return;
       let updated = dns.scan ?? (await api.getScan(scanId, scenario, locale));
       if (report?.meta.scanId === scanId && lastSignals) {
+        lastSignals.collectors.leaks.dns = {
+          status: dns.status,
+          data: dns.data,
+          timing: dns.timing,
+        };
         lastScanResp = updated;
         report = buildReport({ ...updated, scenario }, lastSignals.collectors, locale);
       }
@@ -488,8 +486,6 @@
     }
   }
 
-  let distinctHistoryCount = $derived(new Set(effectiveHistory.map((s) => s.ip)).size);
-
   function recordScanSnapshot(snap: ScanSnapshot) {
     if (import.meta.env.DEV && (devDemoId || snap.id.startsWith('dev-demo-'))) return;
     const diff = computeScanDiff(snap, scanHistory, scenario);
@@ -517,16 +513,7 @@
         still_leaked,
       });
     }
-    let nextBaseline = baselineId;
-    if (baselineId) {
-      const prevBase = scanHistory.find((item) => item.id === baselineId);
-      if (prevBase && prevBase.ip === snap.ip && prevBase.id !== snap.id) {
-        nextBaseline = snap.id;
-        baselineId = snap.id;
-        saveBaselineId(snap.id);
-      }
-    }
-    scanHistory = upsertScanSnapshot(scanHistory, snap, nextBaseline);
+    scanHistory = upsertScanSnapshot(scanHistory, snap);
     homeScanCount += 1;
     try {
       window.localStorage.setItem(SCAN_COUNT_KEY, String(homeScanCount));
@@ -534,47 +521,12 @@
     }
   }
 
-  function handleRemoveHistory(id: string) {
-    if (import.meta.env.DEV && id.startsWith('dev-demo-')) return;
-    scanHistory = removeScanSnapshot(scanHistory, id);
-    if (baselineId && !scanHistory.some((item) => item.id === baselineId)) {
-      baselineId = null;
-      saveBaselineId(null);
-    }
-  }
-
-  function handleClearHistory() {
-    if (import.meta.env.DEV && devDemoId && devComparePreview) {
-      devComparePreview = false;
-      historyOpen = false;
-      return;
-    }
-    scanHistory = clearScanHistory();
-    baselineId = null;
-    historyOpen = false;
-  }
-
-  function handleSetBaseline(id: string | null) {
-    if (import.meta.env.DEV && id && id.startsWith('dev-demo-')) return;
-    baselineId = id;
-    saveBaselineId(id);
-  }
-
-  function handleUpdateHistoryLabel(id: string, label: string) {
-    if (import.meta.env.DEV && id.startsWith('dev-demo-')) return;
-    scanHistory = updateScanLabel(scanHistory, id, label);
-  }
-
-  function openHistory(source: 'header' | 'diagnosis') {
-    historyOpen = true;
-    trackEvent('history-open', { count: distinctHistoryCount, source });
+  function openFeedback() {
+    feedbackOpen = true;
+    trackEvent('feedback-open', { source: 'diagnosis', locale });
   }
 
   function handleGlobalKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && historyOpen) {
-      historyOpen = false;
-      return;
-    }
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     const target = e.target as HTMLElement | null;
     if (target) {
@@ -585,7 +537,6 @@
       e.key.toLowerCase() === 'r' &&
       !isScanning &&
       compare.status !== 'waiting' &&
-      !historyOpen &&
       share.preview === null &&
       !document.querySelector('[aria-modal="true"]')
     ) {
@@ -596,7 +547,6 @@
 
   onMount(() => {
     scanHistory = loadScanHistory();
-    baselineId = loadBaselineId();
     try {
       if (window.localStorage.getItem(SCENARIO_KEY) === 'daily') {
         scenario = 'daily';
@@ -702,16 +652,6 @@
     });
   }
 
-  async function handleCopyWebviewUrl() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      trackEvent('webview-copy-url', { app: inAppWebview ?? 'unknown', locale });
-      showToast(m.home.diagnosis.webviewUrlCopied);
-    } catch {
-      showToast(m.common.copyFailedShort, 'error');
-    }
-  }
-
   async function handleCopyBBCode(source: 'header' | 'bar' = 'header') {
     if (!report || isScanning) return;
     await share.copy(formatHomeForumBBCode(report, locale, compare.completed), {
@@ -730,9 +670,6 @@
   onCopyMarkdown={() => handleCopyMarkdown('header')}
   onCopyBBCode={() => handleCopyBBCode('header')}
   onScreenshot={() => handleScreenshot('header')}
-  onRescan={() => runScan('retest')}
-  onOpenHistory={() => openHistory('header')}
-  historyCount={distinctHistoryCount}
   isScanning={isScanning}
   ready={!!report && !isScanning}
 />
@@ -754,44 +691,30 @@
     >
       {#each (['strict', 'daily'] as const) as mode}
         {@const active = scenario === mode}
-        {@const modeGrade = report && !isScanning ? report.modes[mode].grade : null}
         <button
           type="button"
           role="radio"
           aria-checked={active}
           onclick={() => selectScenario(mode)}
-          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium text-center whitespace-nowrap transition-colors cursor-pointer {active
+          class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-md text-xs font-medium text-center whitespace-nowrap transition-colors cursor-pointer {active
             ? 'bg-slate-800 text-white shadow-sm ring-1 ring-white/10'
             : 'text-(--slate-400) hover:text-slate-200'}"
         >
           <span>{m.home.scenarios[mode].label}</span>
-          {#if modeGrade}
-            <span class="font-mono text-[11px] font-semibold" style="color:{gradeHex(modeGrade)}">{modeGrade}</span>
-          {/if}
         </button>
       {/each}
     </div>
   </div>
 
   <div>
-    {#if inAppWebview && report && !isScanning && report.findings.some((f) => f.severity !== 'info')}
-      <div
-        class="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/75 px-3 py-2 text-xs text-(--slate-300)"
-        data-nosnippet
-      >
-        <span class="flex items-start gap-1.5 min-w-0 flex-1 leading-relaxed">
-          <Icon name="mobile-screen" class="text-[11px] mt-0.5 shrink-0 text-(--info)" />
-          <span>{m.home.diagnosis.webviewHint}</span>
-        </span>
-        <button
-          type="button"
-          onclick={handleCopyWebviewUrl}
-          class="inline-flex items-center gap-1 min-h-8 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-(--radar-400) hover:bg-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <Icon name="copy" class="text-[10px]" />
-          <span>{m.home.diagnosis.webviewCopyUrl}</span>
-        </button>
-      </div>
+    {#if inAppWebview && report && !isScanning && (report.findings.some((f) => f.severity !== 'info') || report.radarSummary.grade.outerUnknownCount > 0 || report.radarSummary.verdictState === 'unknown')}
+      <InAppWebviewNotice
+        {locale}
+        app={inAppWebview}
+        page="home"
+        onFeedback={showToast}
+        class="mb-3.5"
+      />
     {/if}
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
@@ -825,8 +748,7 @@
           revealed={ipRevealed}
           active={activeDimension === 'identity'}
           {scanDiff}
-          historyCount={distinctHistoryCount}
-          onOpenHistory={() => openHistory('diagnosis')}
+          onOpenFeedback={report && !isScanning ? openFeedback : undefined}
           onCopyPromo={handleCopyPromo}
           onCopyFeedback={showToast}
           onStart={() => runScan('manual')}
@@ -916,13 +838,14 @@
       </div>
 
       {#if report && !isScanning}
-        <div class="mt-7 flex flex-col items-center gap-4" data-nosnippet>
+        <div
+          class="mt-7 flex flex-col items-center gap-4"
+          data-nosnippet
+        >
           <ResultShareBar
             {locale}
             capturing={share.capturing}
             onSaveImage={() => handleScreenshot('bar')}
-            onCopyText={() => handleCopyText('bar')}
-            onCopyMarkdown={() => handleCopyMarkdown('bar')}
           />
           {#if showMacosRepeatHint}
             <div class="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 rounded-lg border border-white/10 bg-slate-900/65 px-3.5 py-2 text-xs text-(--slate-300) max-w-full">
@@ -943,7 +866,6 @@
               >✕</button>
             </div>
           {/if}
-          <FeedbackCard {locale} scanId={report.meta.scanId} />
         </div>
       {/if}
     {/if}
@@ -952,28 +874,21 @@
 
 <ReportToast bind:this={toast} suppressed={share.capturing} />
 
+{#if report}
+  <FeedbackCard
+    {locale}
+    scanId={report.meta.scanId}
+    open={feedbackOpen}
+    onClose={() => (feedbackOpen = false)}
+  />
+{/if}
+
 <ShareImageModal
   {locale}
   preview={share.preview}
   switching={share.switchingLayout}
   onSwitchLayout={handleSwitchShareLayout}
   onClose={() => share.closePreview()}
-  onFeedback={showToast}
-/>
-
-<HistoryDrawer
-  {locale}
-  {scenario}
-  open={historyOpen}
-  history={effectiveHistory}
-  currentScanId={report?.meta.scanId ?? ''}
-  {baselineId}
-  revealed={ipRevealed}
-  onClose={() => (historyOpen = false)}
-  onRemove={handleRemoveHistory}
-  onClear={handleClearHistory}
-  onSetBaseline={handleSetBaseline}
-  onUpdateLabel={handleUpdateHistoryLabel}
   onFeedback={showToast}
 />
 

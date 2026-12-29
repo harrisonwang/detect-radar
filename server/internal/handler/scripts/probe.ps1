@@ -244,5 +244,33 @@ $payload = @{
   platform_regions = @($regGoogle, $regApple, $regCf)
 } | ConvertTo-Json -Depth 4 -Compress
 
-$resp = Invoke-RestMethod -Method Post -Uri "$Base/c/$Code" -ContentType "application/json" -Body $payload -TimeoutSec 10
-Write-Output $resp
+try {
+  $resp = Invoke-RestMethod -Method Post -Uri "$Base/c/$Code" -ContentType "application/json" -Body $payload -TimeoutSec 10
+  Write-Output $resp
+} catch {
+  $errText = ""
+  try {
+    if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
+      $errText = $_.ErrorDetails.Message.Trim()
+    }
+  } catch {}
+  if (-not $errText) {
+    try {
+      $httpResp = $_.Exception.Response
+      if ($httpResp -and ($httpResp.PSObject.Methods.Name -contains 'GetResponseStream')) {
+        $stream = $httpResp.GetResponseStream()
+        if ($stream) {
+          $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
+          $errText = $reader.ReadToEnd().Trim()
+          $reader.Dispose()
+        }
+      }
+    } catch {}
+  }
+  if ($errText) {
+    Write-Output $errText
+  } else {
+    Write-Output "Request failed: $($_.Exception.Message)"
+  }
+  return
+}

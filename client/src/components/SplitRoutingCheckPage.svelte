@@ -437,7 +437,6 @@
   {locale}
   onCopyText={handleCopyText}
   onScreenshot={handleScreenshot}
-  onRescan={() => run('retest')}
   isScanning={!ready || status === 'running'}
   ready={status === 'done'}
 />
@@ -589,7 +588,6 @@
           {locale}
           capturing={share.capturing}
           onSaveImage={() => handleScreenshot('bar')}
-          onCopyText={() => handleCopyText('bar')}
         />
       </div>
     {/if}

@@ -21,6 +21,8 @@ export const deTools = {
     },
     publicDNSAbroadNote: 'Öffentliche DNS-Resolver stehen berechtigterweise oft in einer anderen Region als deine Exit-IP.',
     verdictNote: {
+      mixedPublicAndIsp: (pub: string, isp: string) =>
+        `Öffentliches DNS (${pub}) wurde erkannt, aber ein Teil der Anfragen ging weiterhin an deinen lokalen ISP-DNS (${isp}) — häufig bei parallelen DNS-Abfragen oder unvollständiger DNS-Übernahme.`,
       crossRegion: (names?: string) =>
         `Lokale ISP-DNS-Resolver in einer anderen Region erkannt${names ? ` (${names})` : ''}.`,
       proxyBypass: (names?: string, exitType?: string) => {

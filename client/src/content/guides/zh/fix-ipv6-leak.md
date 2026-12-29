@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 8
 ogImage: "/og-ipv6.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-28"
+dateModified: "2026-12-29"
 toolHref: "/ipv6-leak-test/"
 toolLabel: "打开 IPv6 泄露检测"
 relatedSlugs:
@@ -34,7 +34,7 @@ faqs:
 
 目前国内家用宽带与 4G/5G 蜂窝网络大多默认下发原生公网 IPv6 地址，而现代操作系统与浏览器遵循 **Happy Eyeballs（RFC 8305）**，只要目标网站返回了 `AAAA` 记录，就会优先尝试通过 IPv6 建连。
 
-当你的代理客户端只接管了 IPv4，或者所选节点不支持 IPv6 出站、客户端又把 IPv6 流量回落为 `DIRECT` 时，就会出现典型分叉：纯 IPv4 网站看到代理节点，而双栈网站直接连上了你的本地运营商 IPv6。
+当你的代理客户端只接管了 IPv4，或者所选节点不支持 IPv6 出站、客户端又放任 IPv6 流量改走直连（`DIRECT`）时，就会出现典型分叉：纯 IPv4 网站看到代理节点，而双栈网站直接连上了你的本地运营商 IPv6。
 
 ## DetectRadar 如何不依赖 WebRTC 独立测出 IPv6 泄露？
 
@@ -59,8 +59,8 @@ faqs:
 | --- | --- | --- |
 | **Clash Verge / Mihomo** | 配置保持 `ipv6: false`，并开启 **TUN 模式**（`auto-route: true`），避免系统把 IPv6 直接发往物理网卡 | 设置 `ipv6: true`、开启支持 IPv6 的 TUN 栈，并确认所选出站节点具备 IPv6 能力 |
 | **Surge / Stash** | `[General]` 中设为 `ipv6 = false`（或关闭 IPv6 开关），同时开启增强模式（VIF） | 开启 `ipv6 = true` 与 `ipv6-vif = auto`（Surge），确保双栈命中同一策略组 |
-| **Shadowrocket（iOS）** | 关闭 **设置 → IPv6**，避免蜂窝/Wi-Fi 原生 IPv6 绕开规则直连 | 仅在节点明确支持 IPv6 出站且规则覆盖双栈时开启 |
-| **v2rayN（Windows）** | 开启 **Tun 模式** 并在路由规则或 TUN 设置中停用/拦截 IPv6 直连回落 | 启用 TUN IPv6 并确认出站与 `domainStrategy` 未强制本地直连 IPv6 |
+| **Shadowrocket（iOS）** | 关闭 **设置 → IPv6**；改完后开关一次飞行模式或重连 Wi-Fi，清掉旧的运营商 IPv6 连接 | 仅在节点明确支持 IPv6 出站且规则覆盖双栈时开启 |
+| **v2rayN（Windows）** | 开启 **Tun 模式** 并在路由规则或 TUN 设置中关闭或拦截 IPv6 直连 | 启用 TUN IPv6 并确认出站与 `domainStrategy` 未强制本地直连 IPv6 |
 | **WireGuard / OpenVPN** | 在 `AllowedIPs` 加入 `::/0` 或开启 Kill Switch，禁止隧道外 IPv6 逃逸 | 同时将 `0.0.0.0/0` 与 `::/0` 路由至双栈 VPN 服务端 |
 
 ### 终端双栈快检
@@ -77,3 +77,5 @@ curl -s https://6.detectradar.com
 ## 复测验证
 
 修改后回到 [IPv6 泄露检测](/ipv6-leak-test/) 点击重新检测，同页会自动对比上一次结果，确认结论从 **泄露** 变为 **未泄露**（仅 IPv4 或双栈归属一致）即可。
+
+如果在手机（尤其是 iPhone 蜂窝网络）或 Mac 上关掉 IPv6 后复测仍然报泄露，通常是旧的 IPv6 连接还没断开，或者浏览器还在复用刚才的通道：**先重开一次代理开关，手机再开关一下飞行模式（或重连 Wi-Fi），并彻底重启浏览器**后再测。

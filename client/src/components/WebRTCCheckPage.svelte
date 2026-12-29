@@ -4,6 +4,7 @@
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
+  import InAppWebviewNotice from './report/InAppWebviewNotice.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
@@ -30,6 +31,7 @@
   import { emptyHistory } from '../lib/recentHistory';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { detectInAppWebview } from '../lib/inAppWebview';
   import { createShareController } from '../lib/shareController.svelte';
   import { formatWebRTCShareText } from '../lib/shareSummary';
   import type { DNSExit, WebRTCNetworkInfo } from '../lib/types';
@@ -48,6 +50,7 @@
   let pendingExit = $state.raw<DNSExit | null>(null);
   let liveProgress = $state.raw<WebRTCProgress | null>(null);
   let revealExit = $derived(ipPrivacy.revealed);
+  let inAppWebview = $state<string | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   const share = createShareController({
@@ -105,6 +108,7 @@
       ready = true;
       return;
     }
+    inAppWebview = detectInAppWebview();
     async function restore() {
       try {
         history = await webrtcHistory();
@@ -270,7 +274,6 @@
   {locale}
   onCopyText={handleCopyText}
   onScreenshot={handleScreenshot}
-  onRescan={() => run('retest')}
   isScanning={!ready || busy}
   ready={!!current}
 />
@@ -289,6 +292,16 @@
         ? status.title
         : ''}
   </div>
+
+  {#if inAppWebview && !busy && current && (verdict?.state === 'leaked' || verdict?.state === 'unknown' || Boolean(current.exitError))}
+    <InAppWebviewNotice
+      {locale}
+      app={inAppWebview}
+      page="webrtc"
+      onFeedback={(msg, tone) => toast?.show(msg, tone)}
+      class="mb-4"
+    />
+  {/if}
 
   <div class="diagnostic-layout">
     {#if current}
@@ -375,7 +388,7 @@
             <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
               {#if !busy && verdict?.state === 'leaked'}
                 <a
-                  href={localePath('/guides/fix-webrtc-leak/', locale)}
+                  href={`${localePath('/guides/fix-webrtc-leak/', locale)}${verdict.reason === 'reverse-split' ? '#reverse-split' : ''}`}
                   onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'verdict' })}
                   class="font-medium text-(--radar-400) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
                 >{m.webrtc.page.fixGuideCta}</a>
@@ -580,7 +593,6 @@
             capturing={share.capturing}
             disabled={busy}
             onSaveImage={() => handleScreenshot('bar')}
-            onCopyText={() => handleCopyText('bar')}
           />
         </div>
       </section>

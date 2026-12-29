@@ -29,7 +29,7 @@ A single composite percentage easily conflates unrelated problems:
 
 DetectRadar therefore uses a **4-quadrant, 3-ring anomaly scanner** paired with **SS–D pure-color grading**. Every observed finding maps onto a clear ring — inner red, middle amber, outer blue hint, or outer dashed unknown — and your overall grade is determined strictly by the most severe ring triggered, with zero black-box weights. Grades reflect observable network and browser consistency only and never guarantee third-party platform outcomes.
 
-*Note: The backend `POST /api/v1/scans` API, home radar, diagnosis card, local node comparison, share posters, and copied summaries all return and follow the exact SS–D rules below — legacy 0–100 deductions and port probing have been retired.*
+*Note: The backend `POST /api/v1/scans` API, home radar, diagnosis card, inline `vs. previous` diff, share posters, and copied summaries all return and follow the exact SS–D rules below — legacy 0–100 deductions and port probing have been retired.*
 
 ## 4-Quadrant Trigger Table (Strict vs. Daily Mode)
 

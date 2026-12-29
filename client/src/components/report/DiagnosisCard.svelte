@@ -22,8 +22,7 @@
     revealed?: boolean;
     active?: boolean;
     scanDiff?: ScanDiff | null;
-    historyCount?: number;
-    onOpenHistory?: () => void;
+    onOpenFeedback?: () => void;
     onCopyPromo?: (code: string) => void;
     onCopyFeedback?: (message: string, tone?: 'ok' | 'error') => void;
     onStart?: () => void;
@@ -47,10 +46,10 @@
     'lang-mismatch': { path: '/guides/timezone-language-mismatch/', kind: 'fix' },
     'datacenter': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
     'high-auto-cloud': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
-    'blacklist': { path: '/guides/datacenter-vs-residential-ip/#blacklist', kind: 'explain' },
+    'blacklist': { path: '/guides/dnsbl-ip-blacklist-check-explained/', kind: 'fix' },
     'proxy-flag': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
     'tor-exit': { path: '/guides/datacenter-vs-residential-ip/', kind: 'explain' },
-    'fraud-score': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
+    'fraud-score': { path: '/guides/ip-quality-score-explained/', kind: 'explain' },
     'fp-hooked': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
     'webgl-mismatch': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
     'webdriver': { path: '/guides/understanding-score-and-modes/', kind: 'explain' },
@@ -66,8 +65,7 @@
     revealed = true,
     active = false,
     scanDiff = null,
-    historyCount = 0,
-    onOpenHistory,
+    onOpenFeedback,
     onCopyPromo,
     onCopyFeedback,
     onStart,
@@ -282,13 +280,24 @@
         report.findings.some((f) => f.id === 'ipv6-leak'),
     ),
   );
+  let dnsUnobserved = $derived(
+    Boolean(
+      report &&
+        !dnsPending &&
+        !isScanning &&
+        report.radarSummary.grade.blips.some((b) => b.id === 'dns' && b.ring === 'outer_unknown'),
+    ),
+  );
   let persistedLeakHint = $derived.by(() => {
     if (!scanDiff || scanDiff.persistedLeakFindings.length === 0) return null;
     const ordered = prioritizeFindings(scanDiff.persistedLeakFindings);
     const labels = ordered.map(shortFindingName);
     const listText = joinList(labels, locale);
     const guideEntry = GUIDE_LINKS[ordered[0]];
-    const guideHref = guideEntry ? localePath(guideEntry.path, locale) : undefined;
+    const matchedFinding = report?.findings.find((f) => f.id === ordered[0]);
+    const guideHref = guideEntry
+      ? `${localePath(guideEntry.path, locale)}${matchedFinding?.guideHash ?? ''}`
+      : undefined;
     return {
       text: scanDiff.ipChanged
         ? h.persistedLeakAfterSwitch(listText)
@@ -423,7 +432,7 @@
   {@const toolBase = SPECIALIST_TOOL_LINKS[f.id]}
   {@const toolHref = toolBase ? localePath(toolBase, locale) : undefined}
   {@const guideEntry = GUIDE_LINKS[f.id]}
-  {@const guideHref = guideEntry ? localePath(guideEntry.path, locale) : undefined}
+  {@const guideHref = guideEntry ? `${localePath(guideEntry.path, locale)}${f.guideHash ?? ''}` : undefined}
   {@const guideLabel = guideEntry?.kind === 'fix' ? d.fixGuideAction : d.learnMoreAction}
   <li
     id={findingAnchorId(f.id)}
@@ -550,7 +559,7 @@
         <div class="flex items-start justify-between gap-3">
           <div class="flex items-start gap-3 min-w-0">
             <span class="dot mt-2" style="background:{stateVar(summary.verdictState)}; --_soft:{stateSoft(summary.verdictState)}"></span>
-            <p class="text-xl md:text-2xl font-bold text-white leading-snug min-w-0 break-words [hyphens:auto]" lang={locale}>
+            <p class="text-lg sm:text-xl md:text-2xl font-bold text-white leading-snug min-w-0 break-words [hyphens:auto]" lang={locale}>
               {activeFindings.length === 0 && summary.verdictState === 'coherent' ? d.noIssues : summary.headline}
             </p>
           </div>
@@ -559,7 +568,7 @@
               type="button"
               onclick={onRescan}
               disabled={isScanning || retesting}
-              class="hidden sm:inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border border-white/10 bg-slate-900/75 text-xs font-medium text-(--slate-300) hover:text-white hover:border-white/25 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+              class="inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border border-white/10 bg-slate-900/75 text-xs font-medium text-(--slate-300) hover:text-white hover:border-white/25 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
               title={msg.nav.rescan}
             >
               <Icon name="rotate-right" class={`text-[11px]${isScanning || retesting ? ' motion-safe:animate-spin' : ''}`} />
@@ -581,12 +590,24 @@
             {/each}
           </ul>
         {:else if report.findings.length === 0}
-          {@const unmeasuredNames = summary.grade.blips.filter((b) => b.ring === 'outer_unknown').map((b) => b.label)}
+          {@const unmeasuredNames = summary.grade.blips.filter((b) => b.ring === 'outer_unknown' && (!dnsUnobserved || b.id !== 'dns')).map((b) => b.label)}
           <ul class="space-y-3.5 text-sm text-(--slate-300)">
             {#if unmeasuredNames.length > 0}
               <li class="flex items-center gap-2.5">
                 <Icon name="circle-info" class="text-[14px] shrink-0" style="color:var(--unknown)" />
                 <span>{d.cleanChecks.unmeasuredItems(joinList(unmeasuredNames, locale))}</span>
+              </li>
+            {/if}
+            {#if dnsUnobserved}
+              <li class="flex items-start gap-2.5">
+                <Icon name="circle-info" class="text-[14px] mt-0.5 shrink-0" style="color:var(--unknown)" />
+                <span>
+                  {d.dnsUnobservedHint}<a
+                    href={localePath('/dns-leak-test/', locale)}
+                    onclick={() => trackEvent('tool-open', { from: 'home', to: 'dns', source: 'note' })}
+                    class="text-(--radar-400)/95 hover:text-(--radar-400) hover:underline underline-offset-4 font-medium transition-colors"
+                  >{d.dnsUnobservedLink}</a>{d.dnsUnobservedSuffix}
+                </span>
               </li>
             {/if}
             <li class="flex items-center gap-2.5">
@@ -611,6 +632,18 @@
                 <span>{d.webrtcIpv6LinkHint}</span>
               </p>
             {/if}
+            {#if dnsUnobserved}
+              <p class="mt-3 flex items-start gap-2 text-xs text-(--slate-400) leading-relaxed">
+                <Icon name="circle-info" class="text-[12px] mt-0.5 shrink-0" style="color:var(--unknown)" />
+                <span>
+                  {d.dnsUnobservedHint}<a
+                    href={localePath('/dns-leak-test/', locale)}
+                    onclick={() => trackEvent('tool-open', { from: 'home', to: 'dns', source: 'note' })}
+                    class="text-(--radar-400)/95 hover:text-(--radar-400) hover:underline underline-offset-4 font-medium transition-colors"
+                  >{d.dnsUnobservedLink}</a>{d.dnsUnobservedSuffix}
+                </span>
+              </p>
+            {/if}
           </div>
 
           {#if hiddenFindingsCount > 0}
@@ -633,7 +666,7 @@
         {/if}
       </div>
 
-      {#if diffView || historyCount >= 2}
+      {#if diffView || onOpenFeedback}
         <div class="history-diff-bar">
           <div class="history-diff-text">
             {#if diffView}
@@ -665,16 +698,14 @@
             {/if}
           </div>
 
-          {#if onOpenHistory && historyCount >= 1}
-            <button
-              type="button"
-              class="history-open-btn"
-              class:is-accent={Boolean(scanDiff?.ipChanged && historyCount >= 2)}
-              onclick={onOpenHistory}
-            >
-              <Icon name="clock-rotate-left" class="text-[10px]" />
-              <span>{historyCount >= 2 ? h.openBoard(historyCount) : h.openBoardSingle}</span>
-            </button>
+          {#if onOpenFeedback}
+            <div class="flex items-center shrink-0 ml-auto">
+              <button
+                type="button"
+                onclick={onOpenFeedback}
+                class="min-h-7 text-xs text-(--slate-400) hover:text-(--slate-200) hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+              >{msg.home.feedback.trigger}</button>
+            </div>
           {/if}
 
           {#if persistedLeakHint}

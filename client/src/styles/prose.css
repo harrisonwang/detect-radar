@@ -2,6 +2,39 @@
   scroll-margin-top: 5rem;
 }
 
+.guide-prose {
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+.guide-prose h1 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.guide-prose h2 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+}
+.guide-prose h3 {
+  font-size: 1rem;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+@media (min-width: 40rem) {
+  .guide-prose h1 {
+    font-size: 1.875rem;
+  }
+  .guide-prose h2 {
+    font-size: 1.25rem;
+  }
+}
+
 .prose code:not(pre code):not(:where(.not-prose, .not-prose *)) {
   overflow-wrap: break-word;
   padding: 0.12em 0.36em;
@@ -87,12 +120,20 @@
 @media (min-width: 40rem) {
   .guide-prose table {
     display: table;
-    background: none;
+    background: rgba(15, 23, 42, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
   }
   .guide-prose th,
   .guide-prose td {
     white-space: normal;
     min-width: auto;
+    padding: 0.65rem 0.85rem;
+  }
+  .guide-prose tbody tr:last-child td {
+    border-bottom: none;
   }
   .guide-prose th[align='right'],
   .guide-prose td[align='right'],

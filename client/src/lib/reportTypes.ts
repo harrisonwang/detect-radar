@@ -20,6 +20,7 @@ export interface Finding {
   severity: Severity;
   title: string;
   fact: string;
+  guideHash?: string;
 }
 
 export interface ReadoutRow {

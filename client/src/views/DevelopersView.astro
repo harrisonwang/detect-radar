@@ -1,0 +1,371 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppHeader from '../components/report/AppHeader.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
+import SiteFooter from '../components/SiteFooter.svelte';
+import Icon from '../components/Icon.astro';
+import { getLocaleConfig, getMessages, localePath, ogImagePath, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale);
+const d = m.seo.developers;
+const localeCfg = getLocaleConfig(locale);
+const canonical = localePath('/developers/', locale);
+
+const SKILL_PATH = localeCfg.skillPath;
+const SKILL_URL = `https://detectradar.com${SKILL_PATH}`;
+const AGENT_PROMPT = `${d.agentPromptBefore}${SKILL_URL}${d.agentPromptAfter}`;
+const primaryCurlCmd = `curl -s ${d.endpoints[0]?.path ?? 'https://detectradar.com/api/v1/ip'}`;
+
+const sampleJson = `{
+  "ip": "203.0.113.42",
+  "country": "US",
+  "country_name": "${d.sampleCountryName}",
+  "city": "Los Angeles",
+  "asn": "AS64500",
+  "org": "Example Cloud Services",
+  "isp": "Example Cloud Services",
+  "is_hosting": true,
+  "usage_type": "hosting",
+  "usage_type_raw": "hosting",
+  "human_ratio": 29.0,
+  "connection": {
+    "peer_mss": 1460,
+    "est_mtu": 1500,
+    "ip_version": 4
+  },
+  "source": "local",
+  "tier": "L1+L2"
+}`;
+---
+
+<Layout
+  title={d.title}
+  description={d.description}
+  canonical={canonical}
+  locale={locale}
+  ogImage={ogImagePath('developers', locale)}
+  pageType="tool"
+  appName={d.h1}
+  applicationCategory="DeveloperApplication"
+  featureList={d.features}
+  datePublished="2026-12-28"
+  dateModified="2026-12-28"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: d.crumbLabel, href: canonical },
+  ]}
+>
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
+    <AppHeader page="static" locale={locale} currentPath={canonical} />
+
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
+      <div data-nosnippet>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition-colors shrink-0">{m.seo.guides.homeCrumb}</a>
+          <span aria-hidden="true" class="shrink-0">/</span>
+          <span class="text-(--slate-300) min-w-0 truncate">{d.crumbLabel}</span>
+        </nav>
+      </div>
+
+      <header class="mb-10">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white text-balance">{d.h1}</h1>
+        <p class="mt-3 text-sm sm:text-[15px] text-(--slate-400) leading-relaxed max-w-2xl">{d.subtitle}</p>
+      </header>
+
+      <section id="api" class="scroll-mt-20 space-y-7">
+        <div>
+          <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.apiHeading}</h2>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{d.apiIntro}</p>
+        </div>
+
+        <div class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {d.endpoints.map((ep) => (
+            <div class="py-3.5 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[24rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5">
+              <code class="min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--radar-400) pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] lg:pr-0 lg:[mask-image:none]">
+                <span class="text-(--slate-500) mr-2">{ep.method}</span>{ep.path}
+              </code>
+              <p class="col-span-2 lg:col-span-1 order-3 lg:order-none text-sm text-(--slate-300) leading-relaxed min-w-0">
+                {ep.desc}
+              </p>
+              <button
+                type="button"
+                data-copy-text={ep.path}
+                title={d.copyEndpointTitle}
+                aria-label={`${d.copyEndpointTitle}: ${ep.path}`}
+                class="dev-copy-btn justify-self-end inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                <Icon name="check" class="copy-icon-done text-[12px]" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div class="rounded-xl border border-white/[0.08] bg-[#050b18]/80 overflow-hidden">
+          <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] bg-slate-900/50 flex items-center justify-between gap-3">
+            <code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--slate-200) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] sm:pr-0 sm:[mask-image:none]">
+              <span aria-hidden="true" class="text-(--slate-500) mr-2 select-none">$</span>{primaryCurlCmd}
+            </code>
+            <button
+              type="button"
+              data-copy-text={primaryCurlCmd}
+              title={d.copyBtn}
+              aria-label={d.copyBtn}
+              class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <Icon name="copy" class="copy-icon-idle text-[11px]" />
+              <Icon name="check" class="copy-icon-done text-[11px]" />
+            </button>
+          </div>
+          <pre class="p-4 sm:p-5 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed m-0"><code>{sampleJson}</code></pre>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-medium text-(--slate-200) mb-3">{d.queryParamsHeading}</h3>
+          <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+            {d.queryParams.map((q) => (
+              <div class="py-3 grid grid-cols-1 md:grid-cols-[11rem_15rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+                <dt class="text-sm font-mono text-(--slate-200)">{q.name}</dt>
+                <dd class="text-xs font-mono text-(--slate-400)">{q.value}</dd>
+                <dd class="text-sm text-(--slate-300) leading-relaxed">{q.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-medium text-(--slate-200) mb-3">{d.keyFieldsHeading}</h3>
+          <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+            {d.fields.map((f) => (
+              <div class="py-3 grid grid-cols-1 md:grid-cols-[11rem_15rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+                <dt class="text-sm font-mono text-(--slate-200)">{f.name}</dt>
+                <dd class="text-xs font-mono text-(--slate-400)">{f.value}</dd>
+                <dd class="text-sm text-(--slate-300) leading-relaxed">{f.note}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section id="cli" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-6">
+        <div>
+          <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.cliHeading}</h2>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{d.cliIntro}</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-white/[0.08] bg-[#050b18]/80 overflow-hidden flex flex-col">
+            <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] bg-slate-900/50 flex items-center justify-between gap-3">
+              <span class="text-xs font-medium text-(--slate-200)">{d.cliExitTitle}</span>
+              <button
+                type="button"
+                data-copy-text={d.cliExitCmd}
+                title={d.copyBtn}
+                aria-label={`${d.copyBtn}: ${d.cliExitTitle}`}
+                class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                <Icon name="copy" class="copy-icon-idle text-[11px]" />
+                <Icon name="check" class="copy-icon-done text-[11px]" />
+              </button>
+            </div>
+            <pre class="p-4 sm:p-5 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed m-0 flex-1"><code>{d.cliExitCmd}</code></pre>
+          </div>
+
+          <div class="rounded-xl border border-white/[0.08] bg-[#050b18]/80 overflow-hidden flex flex-col">
+            <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] bg-slate-900/50 flex items-center justify-between gap-3">
+              <span class="text-xs font-medium text-(--slate-200)">{d.cliDnsTitle}</span>
+              <button
+                type="button"
+                data-copy-text={d.cliDnsCmd}
+                title={d.copyBtn}
+                aria-label={`${d.copyBtn}: ${d.cliDnsTitle}`}
+                class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                <Icon name="copy" class="copy-icon-idle text-[11px]" />
+                <Icon name="check" class="copy-icon-done text-[11px]" />
+              </button>
+            </div>
+            <pre class="p-4 sm:p-5 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed m-0 flex-1"><code>{d.cliDnsCmd}</code></pre>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-white/[0.08] bg-[#050b18]/80 overflow-hidden">
+          <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] bg-slate-900/50 flex items-center justify-between gap-3">
+            <span class="text-xs font-medium text-(--slate-200)">{d.cliPairTitle}</span>
+            <button
+              type="button"
+              data-copy-text={d.cliPairCmd}
+              title={d.copyBtn}
+              aria-label={`${d.copyBtn}: ${d.cliPairTitle}`}
+              class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <Icon name="copy" class="copy-icon-idle text-[11px]" />
+              <Icon name="check" class="copy-icon-done text-[11px]" />
+            </button>
+          </div>
+          <pre class="p-4 sm:p-5 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed m-0"><code>{d.cliPairCmd}</code></pre>
+          <p class="px-4 sm:px-5 py-3 border-t border-white/[0.06] text-sm text-(--slate-300) leading-relaxed">
+            {d.cliPairNote}
+          </p>
+        </div>
+
+        <p class="text-sm text-(--slate-400) flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>{d.cliMoreLead}</span>
+          <a
+            href={`${localePath('/about/', locale)}#cli`}
+            class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+          >
+            {d.cliAboutLink}
+          </a>
+          <span aria-hidden="true" class="text-(--slate-600)">·</span>
+          <a
+            href={localePath('/guides/ai-terminal-exit-mismatch/', locale)}
+            class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+          >
+            {d.cliGuideLink}
+          </a>
+        </p>
+      </section>
+
+      <section id="agent" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.agentHeading}</h2>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{d.agentDesc}</p>
+        </div>
+
+        <div class="rounded-xl border border-white/[0.08] bg-slate-900/45 overflow-hidden">
+          <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-3">
+            <span class="text-xs font-medium text-(--slate-200)">{d.agentPromptLabel}</span>
+            <a
+              href={SKILL_PATH}
+              target="_blank"
+              rel="noopener"
+              data-umami-event="skill-doc-open"
+              data-umami-event-locale={locale}
+              class="font-mono text-xs text-(--slate-400) hover:text-white transition-colors shrink-0"
+            >
+              SKILL.md ↗
+            </a>
+          </div>
+          <div class="px-4 sm:px-5 py-4 flex items-center justify-between gap-3">
+            <p class="flex-1 min-w-0 text-sm leading-6 text-(--slate-200) break-words select-all">
+              {d.agentPromptBefore}<span class="font-mono text-[13px] text-(--radar-400) break-all sm:break-normal">{SKILL_URL}</span>{d.agentPromptAfter}
+            </p>
+            <button
+              type="button"
+              data-copy-text={AGENT_PROMPT}
+              data-copy-announce={d.agentCopied}
+              data-track-event="agent-prompt-copy"
+              data-track-target="skill-md"
+              title={d.agentCopyTitle}
+              aria-label={d.agentCopyTitle}
+              class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <Icon name="copy" class="copy-icon-idle text-[12px]" />
+              <Icon name="check" class="copy-icon-done text-[12px]" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="conventions" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-5">
+        <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.conventionsHeading}</h2>
+        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {d.conventions.map((item) => (
+            <div class="py-3.5 grid grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1.5">
+              <dt class="text-sm font-medium text-white">{item.label}</dt>
+              <dd class="text-sm text-(--slate-300) leading-relaxed">{item.detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <span class="sr-only" aria-live="polite" data-dev-copy-status data-nosnippet></span>
+    </main>
+
+    <SiteFooter locale={locale} />
+  </div>
+
+  <style>
+    .dev-copy-btn:focus-visible {
+      outline: 2px solid var(--radar-400);
+      outline-offset: 2px;
+    }
+    .dev-copy-btn :global(.copy-icon-done) {
+      display: none;
+    }
+    .dev-copy-btn.is-copied {
+      background: rgba(74, 222, 128, 0.12);
+      color: var(--radar-400);
+    }
+    .dev-copy-btn.is-copied :global(.copy-icon-idle) {
+      display: none;
+    }
+    .dev-copy-btn.is-copied :global(.copy-icon-done) {
+      display: inline-block;
+    }
+  </style>
+
+  <script is:inline define:vars={{ defaultCopiedStatus: d.copiedStatus, pageLocale: locale }}>
+    (() => {
+      const statusEl = document.querySelector('[data-dev-copy-status]');
+
+      const copyText = async (text) => {
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch {
+          }
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      };
+
+      document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+        let timer;
+        btn.addEventListener('click', async () => {
+          const val = btn.getAttribute('data-copy-text') || '';
+          const announce = btn.getAttribute('data-copy-announce') || defaultCopiedStatus;
+          const trackEv = btn.getAttribute('data-track-event');
+          const trackTarget = btn.getAttribute('data-track-target');
+          if (!val) return;
+          if (!(await copyText(val))) return;
+          if (trackEv && window.umami?.track) {
+            try {
+              window.umami.track(trackEv, {
+                locale: pageLocale,
+                ...(trackTarget ? { target: trackTarget } : {}),
+              });
+            } catch {
+            }
+          }
+          btn.classList.add('is-copied');
+          if (statusEl) statusEl.textContent = announce;
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            btn.classList.remove('is-copied');
+          }, 1800);
+        });
+      });
+    })();
+  </script>
+</Layout>

@@ -2,6 +2,7 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import AppHeader from '../components/report/AppHeader.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import Icon from '../components/Icon.astro';
 import { getMessages, localePath } from '../i18n';
@@ -40,129 +41,180 @@ const related = data.relatedSlugs
     { name: data.h1, href: data.canonical },
   ]}
 >
-  <div class="min-h-screen flex flex-col">
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
     <AppHeader page="guides" locale={data.locale} currentPath={data.canonical} />
 
-    <main class="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 sm:py-14">
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
       <div data-nosnippet>
         <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
-          <a href={localePath('/', data.locale)} class="hover:text-(--radar-400) transition shrink-0">{g.homeCrumb}</a>
+          <a href={localePath('/', data.locale)} class="hover:text-(--radar-400) transition-colors shrink-0">{g.homeCrumb}</a>
           <span aria-hidden="true" class="shrink-0">/</span>
-          <a href={guidesIndexHref} class="hover:text-(--radar-400) transition shrink-0">{g.h1}</a>
+          <a href={guidesIndexHref} class="hover:text-(--radar-400) transition-colors shrink-0">{g.h1}</a>
           <span aria-hidden="true" class="shrink-0">/</span>
           <span class="text-(--slate-300) min-w-0 flex-1 truncate">{data.h1}</span>
         </nav>
       </div>
 
-      <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-24 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
-        <h1 class="text-2xl sm:text-3xl leading-snug">{data.h1}</h1>
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_216px] gap-8 lg:gap-10 items-start">
+        <div class="min-w-0">
+          <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-24 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
+            <h1 class="text-balance">{data.h1}</h1>
 
-        <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400) flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>{data.categoryLabel}</span>
-          <span aria-hidden="true">·</span>
-          <span>{m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time></span>
-        </p>
+            <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400) flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>{data.categoryLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time></span>
+            </p>
 
-        <div class="not-prose mb-6 rounded-xl border border-white/[0.08] bg-slate-900/55 px-4 py-3.5 sm:px-5">
-          <p class="text-[11px] font-mono uppercase tracking-wider text-(--radar-400) mb-1">{g.tldrLabel}</p>
-          <p class="text-sm text-(--slate-200) leading-7 m-0">{data.tldr}</p>
-          <div data-nosnippet class="mt-2.5 pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="text-(--slate-400)">{g.quickVerifyLead}</span>
+            <div class="not-prose mb-5 lg:mb-8 rounded-xl border border-white/[0.08] bg-slate-900/55 px-4 py-3.5 sm:px-5">
+              <p class="text-[11px] font-mono uppercase tracking-wider text-(--radar-400) mb-1">{g.tldrLabel}</p>
+              <p class="text-sm text-(--slate-200) leading-7 m-0">{data.tldr}</p>
+            </div>
+
+            <div data-nosnippet class="not-prose lg:hidden mb-5 flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.07] py-2.5 text-xs">
+              <span class="text-(--slate-400)">{g.quickVerifyLead}</span>
+              <a
+                href={data.toolHref}
+                data-umami-event="guide-tool-cta"
+                data-umami-event-guide={data.guideSlug}
+                data-umami-event-locale={data.locale}
+                data-umami-event-source="quick-verify"
+                class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:text-emerald-300 transition-colors whitespace-nowrap"
+              >
+                <span>{data.toolLabel}</span>
+                <Icon name="chevron-right" class="text-[9px]" />
+              </a>
+            </div>
+
+            {h2s.length >= 3 && (
+              <nav
+                aria-label={g.tocAria}
+                data-nosnippet
+                class="not-prose lg:hidden mb-7 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 text-xs"
+              >
+                {h2s.map((h) => (
+                  <a
+                    href={`#${h.slug}`}
+                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                  >
+                    {h.text}
+                  </a>
+                ))}
+                {data.faqs && data.faqs.length > 0 && (
+                  <a
+                    href="#faq"
+                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                  >
+                    {g.faqHeading}
+                  </a>
+                )}
+              </nav>
+            )}
+
+            <Content />
+          </article>
+
+          <aside data-nosnippet class="mt-9 rounded-xl border border-slate-800/90 bg-slate-900/55 px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white">{g.verifyHeading}</p>
+              <p class="mt-0.5 text-xs text-(--slate-400)">{g.verifySub}</p>
+            </div>
             <a
               href={data.toolHref}
               data-umami-event="guide-tool-cta"
               data-umami-event-guide={data.guideSlug}
               data-umami-event-locale={data.locale}
-              data-umami-event-source="tldr"
-              class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:text-emerald-300 transition-colors whitespace-nowrap"
+              data-umami-event-source="card"
+              class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
+            >
+              <span>{data.toolLabel}</span>
+              <Icon name="chevron-right" class="text-[10px]" />
+            </a>
+          </aside>
+
+          {data.faqs && data.faqs.length > 0 && (
+            <section aria-labelledby="faq" class="mt-10">
+              <h2 id="faq" class="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-white scroll-mt-24">{g.faqHeading}</h2>
+              <div class="mt-4 divide-y divide-white/[0.06] border-y border-white/[0.08]">
+                {data.faqs.map((item) => (
+                  <div class="py-4">
+                    <h3 class="text-sm font-medium leading-6 text-white">{item.question}</h3>
+                    <p class="mt-2 text-sm leading-7 text-(--slate-300)">{item.answer}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {related.length > 0 && (
+            <section class="mt-8 pt-6 border-t border-white/[0.08]">
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <h2 class="text-base font-semibold text-white">{g.relatedHeading}</h2>
+                <a href={guidesIndexHref} class="text-xs font-mono text-(--slate-400) hover:text-(--radar-400) transition">
+                  {g.allGuides}
+                </a>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                {related.map((item) => (
+                  <a
+                    href={item.data.canonical}
+                    class="rounded-xl border border-slate-800/90 bg-slate-900/45 p-4 hover:border-slate-600/80 transition block"
+                  >
+                    <p class="text-[11px] font-mono text-(--radar-400) mb-1">{item.data.categoryLabel}</p>
+                    <p class="text-sm font-medium text-(--slate-100) leading-snug">{item.data.h1}</p>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <aside data-nosnippet class="hidden lg:block sticky top-24 self-start min-w-0">
+          {h2s.length >= 2 && (
+            <nav aria-label={g.tocAria}>
+              <p class="text-xs font-medium text-(--slate-300) mb-3">{g.tocAria}</p>
+              <ul class="space-y-2 border-l border-white/[0.08] pl-3.5 text-xs leading-5">
+                {h2s.map((h) => (
+                  <li>
+                    <a
+                      href={`#${h.slug}`}
+                      class="block text-(--slate-400) hover:text-white transition-colors"
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+                {data.faqs && data.faqs.length > 0 && (
+                  <li>
+                    <a
+                      href="#faq"
+                      class="block text-(--slate-400) hover:text-white transition-colors"
+                    >
+                      {g.faqHeading}
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          )}
+
+          <div class:list={[h2s.length >= 2 && 'mt-6 pt-5 border-t border-white/[0.08]']}>
+            <p class="text-xs text-(--slate-400) leading-relaxed">{g.quickVerifyLead}</p>
+            <a
+              href={data.toolHref}
+              data-umami-event="guide-tool-cta"
+              data-umami-event-guide={data.guideSlug}
+              data-umami-event-locale={data.locale}
+              data-umami-event-source="sidebar"
+              class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-(--radar-400) hover:text-emerald-300 transition-colors"
             >
               <span>{data.toolLabel}</span>
               <Icon name="chevron-right" class="text-[9px]" />
             </a>
           </div>
-        </div>
-
-        {h2s.length >= 3 && (
-          <nav
-            aria-label={g.tocAria}
-            data-nosnippet
-            class="not-prose mb-7 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs"
-          >
-            {h2s.map((h) => (
-              <a
-                href={`#${h.slug}`}
-                class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
-              >
-                {h.text}
-              </a>
-            ))}
-            {data.faqs && data.faqs.length > 0 && (
-              <a
-                href="#faq"
-                class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
-              >
-                {g.faqHeading}
-              </a>
-            )}
-          </nav>
-        )}
-
-        <Content />
-      </article>
-
-      <aside data-nosnippet class="mt-8 rounded-xl border border-slate-800/90 bg-slate-900/55 px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="min-w-0">
-          <p class="text-sm font-semibold text-white">{g.verifyHeading}</p>
-          <p class="mt-0.5 text-xs text-(--slate-400)">{g.verifySub}</p>
-        </div>
-        <a
-          href={data.toolHref}
-          data-umami-event="guide-tool-cta"
-          data-umami-event-guide={data.guideSlug}
-          data-umami-event-locale={data.locale}
-          data-umami-event-source="card"
-          class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
-        >
-          <span>{data.toolLabel}</span>
-          <Icon name="chevron-right" class="text-[10px]" />
-        </a>
-      </aside>
-
-      {data.faqs && data.faqs.length > 0 && (
-        <section aria-labelledby="faq" class="mt-10">
-          <h2 id="faq" class="text-xl sm:text-2xl font-semibold text-white scroll-mt-24">{g.faqHeading}</h2>
-          <div class="mt-4 divide-y divide-slate-800/70 border-y border-slate-800/70">
-            {data.faqs.map((item) => (
-              <div class="py-4">
-                <h3 class="text-[15px] font-medium leading-6 text-(--slate-200)">{item.question}</h3>
-                <p class="mt-2 text-sm leading-7 text-(--slate-300)">{item.answer}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {related.length > 0 && (
-        <section class="mt-8 pt-6 border-t border-slate-800/80">
-          <div class="flex items-center justify-between gap-3 mb-4">
-            <h2 class="text-base font-semibold text-white">{g.relatedHeading}</h2>
-            <a href={guidesIndexHref} class="text-xs font-mono text-(--slate-400) hover:text-(--radar-400) transition">
-              {g.allGuides}
-            </a>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            {related.map((item) => (
-              <a
-                href={item.data.canonical}
-                class="rounded-xl border border-slate-800/90 bg-slate-900/45 p-4 hover:border-slate-600/80 transition block"
-              >
-                <p class="text-[11px] font-mono text-(--radar-400) mb-1">{item.data.categoryLabel}</p>
-                <p class="text-sm font-medium text-(--slate-100) leading-snug">{item.data.h1}</p>
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
+        </aside>
+      </div>
     </main>
 
     <script is:inline define:vars={{ guideSlug: data.guideSlug, guideLocale: data.locale }}>

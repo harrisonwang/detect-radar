@@ -426,4 +426,49 @@ func TestAssessWebRTC(t *testing.T) {
 			t.Fatalf("expected EN projection to preserve reverse-split reason, got %+v", projEN.Analysis.Privacy.WebRTC)
 		}
 	})
+
+	t.Run("CN provincial same-carrier IPv4 and CERNET2 dual-stack stay clear", func(t *testing.T) {
+		const (
+			bjUnicomV4  = "111.199.10.20"
+			bbUnicomV4  = "113.57.10.20"
+			hljMobileV6 = "2409:8a1b:2b3::1"
+			cernet2V6   = "2001:250:480c::1"
+			cernetV4    = "101.5.10.20"
+		)
+		seed(bjUnicomV4, &model.IPIntel{
+			IP: bjUnicomV4, Country: "CN", Region: "北京市",
+			ASN: "AS4808", Org: "China Unicom Beijing Province Network", UsageType: "isp",
+		})
+		seed(bbUnicomV4, &model.IPIntel{
+			IP: bbUnicomV4, Country: "CN", Region: "湖北省",
+			ASN: "AS4837", Org: "China Unicom China169 Backbone", UsageType: "isp",
+		})
+		seed(hljMobileV6, &model.IPIntel{
+			IP: hljMobileV6, Country: "CN", Region: "黑龙江省",
+			ASN: "AS132525", Org: "HeiLongJiang Mobile Communications", UsageType: "isp", UsageTypeRaw: "residential",
+		})
+		seed(cernet2V6, &model.IPIntel{
+			IP: cernet2V6, Country: "CN", Region: "河南省",
+			ASN: "AS24360", Org: "CERNET2 IX at Zhengzhou University", UsageType: "isp", UsageTypeRaw: "education",
+		})
+		seed(cernetV4, &model.IPIntel{
+			IP: cernetV4, Country: "CN", Region: "北京市",
+			ASN: "AS4538", Org: "China Education and Research Network Center", UsageType: "isp", UsageTypeRaw: "education",
+		})
+
+		unicomRes := AssessWebRTC(ctx, ipSvc, bjUnicomV4, nil, []string{bbUnicomV4})
+		if unicomRes.Verdict.State != "clear" || unicomRes.Verdict.Reason != "same-network" {
+			t.Fatalf("same-family CN Unicom provincial+backbone got %+v, want clear/same-network", unicomRes.Verdict)
+		}
+
+		hljRes := AssessWebRTC(ctx, ipSvc, hljMobileV6, nil, []string{cmV4Prov})
+		if hljRes.Verdict.State != "clear" || hljRes.Verdict.Reason != "dual-stack" {
+			t.Fatalf("dual-stack CN Mobile HLJ+JS got %+v, want clear/dual-stack", hljRes.Verdict)
+		}
+
+		cernetRes := AssessWebRTC(ctx, ipSvc, cernet2V6, nil, []string{cernetV4})
+		if cernetRes.Verdict.State != "clear" || cernetRes.Verdict.Reason != "dual-stack" {
+			t.Fatalf("dual-stack CERNET2+CERNET got %+v, want clear/dual-stack", cernetRes.Verdict)
+		}
+	})
 }

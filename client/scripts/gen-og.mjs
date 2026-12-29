@@ -317,7 +317,8 @@ function renderCardStandardSvgOgGraphic({
   mtuVal,
   footerLeft,
   footerRight,
-  apiLine,
+  embedLabel,
+  embedLine,
 }) {
   const width = 460;
   const height = 184;
@@ -367,9 +368,60 @@ function renderCardStandardSvgOgGraphic({
           </svg>
         </div>
         <div class="ca-api">
-          <div class="ca-api-ep">GET /api/v1/ip</div>
-          <pre>${apiLine}</pre>
+          <div class="ca-api-ep">${embedLabel}</div>
+          <pre>${embedLine}</pre>
         </div>
+      </div>
+    </div>`;
+}
+
+function renderPanelsOgGraphic({ title, badge, lines, clients }) {
+  const rowsHtml = lines
+    .map(
+      (row) => `
+      <div class="pn-row">
+        <span class="pn-k">${row.k}</span>
+        <span class="pn-v${row.alert ? ' is-alert' : ''}">${row.v}</span>
+      </div>`,
+    )
+    .join('');
+  const clientsHtml = clients
+    .map(
+      (c) => `
+      <div class="pn-client">
+        <strong>${c.name}</strong>
+        <span>${c.ext}</span>
+      </div>`,
+    )
+    .join('');
+
+  return `
+    <div class="right panels-wrap">
+      <div class="pn-stack">
+        <div class="pn-card">
+          <div class="pn-head">
+            <span class="pn-dot"></span>
+            <span class="pn-title">${title}</span>
+            <span class="pn-badge">${badge}</span>
+          </div>
+          <div class="pn-body">${rowsHtml}</div>
+        </div>
+        <div class="pn-clients">${clientsHtml}</div>
+      </div>
+    </div>`;
+}
+
+function renderDevelopersOgGraphic({ cmdLine, jsonLines, pills }) {
+  const pillsHtml = pills.map((p) => `<span class="dev-pill">${p}</span>`).join('');
+  return `
+    <div class="right dev-wrap">
+      <div class="dev-card">
+        <div class="dev-bar">
+          <span class="dev-dots"><i></i><i></i><i></i></span>
+          <span class="dev-cmd">${cmdLine}</span>
+        </div>
+        <pre class="dev-pre">${jsonLines.join('\n')}</pre>
+        <div class="dev-foot">${pillsHtml}</div>
       </div>
     </div>`;
 }
@@ -791,31 +843,84 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
     {
       file: 'og-macos.png',
       lang: 'zh-CN',
-      h1: '<em>macOS</em><br/>菜单栏版',
-      sub: '在顶部菜单栏随时看出口 IP 与线路类型，<br/>IPv6 泄露即时提醒',
+      h1: 'DetectRadar<em>Bar</em>',
+      h1Class: 'is-compact',
+      sub: '在 Mac 菜单栏随时查看出口 IP、机房或住宅类型与代理状态，IPv6 泄露即时提醒',
       rightHtml: renderMacOSPreviewGraphic({
         dataUri: macosZhDataUri,
-        alt: 'DetectRadar for macOS',
+        alt: 'DetectRadarBar for macOS',
       }),
       domain: 'detectradar.com/macos/',
       footItems: ZH_FOOT,
     },
     {
       file: 'og-macos-en.png',
-      h1: 'DetectRadar<br/>for <em>macOS</em>',
-      sub: 'See your exit IP, network type, and IPv6<br/>leak alerts right in your menu bar.',
+      h1: 'DetectRadar<em>Bar</em>',
+      h1Class: 'is-compact',
+      sub: 'See your exit IP, network type, proxy status,<br/>and IPv6 leak alerts in the macOS menu bar.',
       rightHtml: renderMacOSPreviewGraphic({
         dataUri: macosEnDataUri,
-        alt: 'DetectRadar for macOS',
+        alt: 'DetectRadarBar for macOS',
       }),
       domain: 'detectradar.com/en/macos/',
       footItems: EN_FOOT,
     },
     {
+      file: 'og-panels.png',
+      lang: 'zh-CN',
+      h1: 'Surge / Stash / Loon<br/><em>代理面板</em>',
+      h1Class: 'is-compact',
+      sub: '切完节点直接在客户端里看出口 IP、<br/>线路类型、网段真人占比与 IPv6 泄露',
+      rightHtml: renderPanelsOgGraphic({
+        title: 'DetectRadar 出口',
+        badge: '一键安装',
+        lines: [
+          { k: '出口 IP', v: '203.0.113.42' },
+          { k: '地区', v: '美国 · Los Angeles' },
+          { k: '运营商', v: 'Example Cloud (AS64500)' },
+          { k: '类型', v: '数据中心' },
+          { k: '网段真人占比', v: '29.0%（近30天）' },
+          { k: 'IPv6', v: '泄露（本地运营商直连）', alert: true },
+        ],
+        clients: [
+          { name: 'Surge', ext: '.sgmodule' },
+          { name: 'Stash', ext: '.stoverride' },
+          { name: 'Loon', ext: '.plugin' },
+        ],
+      }),
+      domain: 'detectradar.com/panels/',
+      footItems: ZH_FOOT,
+    },
+    {
+      file: 'og-panels-en.png',
+      h1: 'Surge, Stash &amp; Loon<br/><em>Proxy Panels</em>',
+      h1Class: 'is-compact',
+      sub: 'Inspect exit IP, network type, ASN human share,<br/>and IPv6 leaks right inside your proxy client.',
+      rightHtml: renderPanelsOgGraphic({
+        title: 'DetectRadar Exit',
+        badge: 'One-Click',
+        lines: [
+          { k: 'Exit IP', v: '203.0.113.42' },
+          { k: 'Location', v: 'United States · Los Angeles' },
+          { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
+          { k: 'Type', v: 'Datacenter' },
+          { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
+          { k: 'IPv6', v: 'Leak (ISP bypass)', alert: true },
+        ],
+        clients: [
+          { name: 'Surge', ext: '.sgmodule' },
+          { name: 'Stash', ext: '.stoverride' },
+          { name: 'Loon', ext: '.plugin' },
+        ],
+      }),
+      domain: 'detectradar.com/en/panels/',
+      footItems: EN_FOOT,
+    },
+    {
       file: 'og-card.png',
       lang: 'zh-CN',
-      h1: '访客 <em>IP 卡片</em><br/>与开放 API',
-      sub: '一行代码把实时访客 IP 卡片嵌入博客、<br/>论坛签名档或 GitHub 主页',
+      h1: '动态访客<br/><em>IP 卡片</em>',
+      sub: '一行代码把实时访客 IP SVG 卡片嵌入博客、<br/>论坛签名档或独立网站，支持脱敏与深浅主题',
       rightHtml: renderCardStandardSvgOgGraphic({
         badgeText: '住宅',
         badgeWidth: 76,
@@ -830,15 +935,16 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
         mtuVal: '1460',
         footerLeft: '当前连接实时观测',
         footerRight: 'detectradar.com',
-        apiLine: `{"ip":"203.0.113.42","usage_type":"isp","human_ratio":84.2}`,
+        embedLabel: 'Markdown · BBCode · HTML',
+        embedLine: `![IP](https://detectradar.com/api/v1/card.svg?mask=1)`,
       }),
       domain: 'detectradar.com/card/',
       footItems: ZH_FOOT,
     },
     {
       file: 'og-card-en.png',
-      h1: 'Visitor <em>IP Card</em><br/>&amp; Open API',
-      sub: 'Embed a live visitor IP badge in blogs,<br/>forums, or GitHub READMEs with one line.',
+      h1: 'Live Visitor<br/><em>IP Card</em>',
+      sub: 'Embed a live visitor IP SVG badge in blogs,<br/>forum signatures, or sites — zero JavaScript.',
       rightHtml: renderCardStandardSvgOgGraphic({
         badgeText: 'Residential',
         badgeWidth: 104,
@@ -853,9 +959,53 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
         mtuVal: '1460',
         footerLeft: 'Live exit observation',
         footerRight: 'detectradar.com/en/',
-        apiLine: `{"ip":"203.0.113.42","usage_type":"isp","human_ratio":84.2}`,
+        embedLabel: 'Markdown · BBCode · HTML',
+        embedLine: `![IP](https://detectradar.com/api/v1/card.svg?lang=en)`,
       }),
       domain: 'detectradar.com/en/card/',
+      footItems: EN_FOOT,
+    },
+    {
+      file: 'og-developers.png',
+      lang: 'zh-CN',
+      h1: '<em>开放 API</em><br/>与终端工具',
+      sub: '免 Key 只读 JSON 接口、curl / dig 命令行<br/>与 Claude Code / Codex 自检指令',
+      rightHtml: renderDevelopersOgGraphic({
+        cmdLine: '$ curl -sS https://detectradar.com/api/v1/ip',
+        jsonLines: [
+          `{`,
+          `  <span class="dk">"ip"</span>: <span class="dv">"203.0.113.42"</span>,`,
+          `  <span class="dk">"country"</span>: <span class="dv">"US"</span>,`,
+          `  <span class="dk">"asn"</span>: <span class="dv">"AS64500"</span>,`,
+          `  <span class="dk">"usage_type"</span>: <span class="dv">"isp"</span>,`,
+          `  <span class="dk">"human_ratio"</span>: <span class="dn">84.2</span>,`,
+          `  <span class="dk">"connection"</span>: { <span class="dk">"est_mtu"</span>: <span class="dn">1460</span> }`,
+          `}`,
+        ],
+        pills: ['IPv4 / IPv6', 'curl · dig', '/c/&lt;code&gt;', 'SKILL.md'],
+      }),
+      domain: 'detectradar.com/developers/',
+      footItems: ZH_FOOT,
+    },
+    {
+      file: 'og-developers-en.png',
+      h1: '<em>Open API</em><br/>&amp; CLI',
+      sub: 'Free, no-key read-only exit IP JSON API,<br/>curl / dig commands, and AI agent SKILL.md.',
+      rightHtml: renderDevelopersOgGraphic({
+        cmdLine: '$ curl -sS https://detectradar.com/api/v1/ip?lang=en',
+        jsonLines: [
+          `{`,
+          `  <span class="dk">"ip"</span>: <span class="dv">"203.0.113.42"</span>,`,
+          `  <span class="dk">"country"</span>: <span class="dv">"US"</span>,`,
+          `  <span class="dk">"asn"</span>: <span class="dv">"AS64500"</span>,`,
+          `  <span class="dk">"usage_type"</span>: <span class="dv">"isp"</span>,`,
+          `  <span class="dk">"human_ratio"</span>: <span class="dn">84.2</span>,`,
+          `  <span class="dk">"connection"</span>: { <span class="dk">"est_mtu"</span>: <span class="dn">1460</span> }`,
+          `}`,
+        ],
+        pills: ['IPv4 / IPv6', 'curl · dig', '/c/&lt;code&gt;', 'SKILL.md'],
+      }),
+      domain: 'detectradar.com/en/developers/',
       footItems: EN_FOOT,
     },
     {
@@ -945,6 +1095,7 @@ function buildHtml(page) {
   .brand em { font-style: normal; color: var(--sig); }
   .brand-cn { font-size: 20px; font-weight: 500; color: #cbd5e1; letter-spacing: 0.02em; margin-left: -2px; }
   h1 { font-size: 56px; font-weight: 700; line-height: 1.14; letter-spacing: -0.025em; }
+  h1.is-compact { font-size: 48px; }
   h1 em { font-style: normal; color: var(--sig); }
   .sub { margin-top: 22px; font-size: 22px; line-height: 1.56; color: #94a3b8; }
   .right { flex: none; display: flex; flex-direction: column; align-items: center; }
@@ -952,7 +1103,9 @@ function buildHtml(page) {
   .flow-wrap { width: 484px; }
   .split-wrap { width: 496px; }
   .macos-wrap { width: 448px; }
+  .panels-wrap { width: 460px; }
   .card-wrap { width: 460px; }
+  .dev-wrap { width: 472px; }
   .about-wrap { width: 460px; }
   .scanner-card {
     width: 100%; border-radius: 18px;
@@ -1060,6 +1213,75 @@ function buildHtml(page) {
   }
   .ca-api-ep { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
   .ca-api pre { font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.45; color: #e2e8f0; white-space: nowrap; overflow: hidden; }
+  .pn-stack { width: 460px; display: flex; flex-direction: column; gap: 14px; }
+  .pn-card {
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(248, 113, 113, 0.32);
+    background: rgba(11, 18, 34, 0.92);
+    box-shadow: 0 24px 56px -14px rgba(2, 6, 23, 0.88);
+  }
+  .pn-head {
+    display: flex; align-items: center; gap: 9px;
+    padding: 13px 18px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .pn-dot { width: 8px; height: 8px; border-radius: 50%; background: #f87171; flex: none; }
+  .pn-title { font-size: 14px; font-weight: 600; color: #f8fafc; }
+  .pn-badge {
+    margin-left: auto;
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #4ade80;
+    background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.28);
+    border-radius: 6px; padding: 2px 8px;
+  }
+  .pn-body { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .pn-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .pn-k { color: #64748b; flex: none; }
+  .pn-v { color: #e2e8f0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pn-v.is-alert { color: #fca5a5; font-weight: 600; }
+  .pn-clients { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .pn-client {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+    padding: 10px 13px; border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(11, 18, 34, 0.85);
+  }
+  .pn-client strong { font-size: 13.5px; font-weight: 600; color: #f8fafc; }
+  .pn-client span { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #94a3b8; }
+  .dev-card {
+    width: 100%; border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(11, 18, 34, 0.92);
+    box-shadow: 0 24px 56px -14px rgba(2, 6, 23, 0.88);
+  }
+  .dev-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .dev-dots { display: inline-flex; gap: 5px; flex: none; }
+  .dev-dots i { width: 8px; height: 8px; border-radius: 50%; background: #334155; display: block; }
+  .dev-cmd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev-pre {
+    padding: 18px 20px;
+    font-family: ui-monospace, Menlo, monospace; font-size: 14px; line-height: 1.62; color: #cbd5e1;
+  }
+  .dev-pre .dk { color: #94a3b8; }
+  .dev-pre .dv { color: #86efac; }
+  .dev-pre .dn { color: #38bdf8; }
+  .dev-foot {
+    display: flex; flex-wrap: nowrap; gap: 8px;
+    padding: 12px 18px 14px;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    background: rgba(15, 23, 42, 0.45);
+  }
+  .dev-pill {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(30, 41, 59, 0.7);
+    border-radius: 6px; padding: 3px 9px; white-space: nowrap;
+  }
   .ab-card {
     width: 100%; border-radius: 18px;
     border: 1px solid rgba(148, 163, 184, 0.16);
@@ -1095,7 +1317,7 @@ function buildHtml(page) {
   <div class="wrap">
     <div class="left">
       <div class="brand">${BRAND_SVG}<span>Detect<em>Radar</em></span>${brandTagHtml}</div>
-      <h1>${page.h1}</h1>
+      <h1${page.h1Class ? ` class="${page.h1Class}"` : ''}>${page.h1}</h1>
       <p class="sub">${page.sub}</p>
     </div>
     ${page.rightHtml}
@@ -1118,7 +1340,14 @@ async function main() {
     pngDataUri('images/macos-bar-preview-alert-v3.png'),
     pngDataUri('images/macos-bar-preview-alert-en-v3.png'),
   ]);
-  const pages = buildPages(macosZhDataUri, macosEnDataUri);
+  const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
+  const onlySet = onlyArg
+    ? new Set(onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean))
+    : null;
+  const allPages = buildPages(macosZhDataUri, macosEnDataUri);
+  const pages = onlySet
+    ? allPages.filter((p) => Array.from(onlySet).some((key) => p.file === `og-${key}.png` || p.file === `og-${key}-en.png`))
+    : allPages;
   const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'detectradar-og-'));
   try {
     for (const page of pages) {

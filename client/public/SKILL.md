@@ -106,7 +106,10 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
    - WebRTC 泄露：https://detectradar.com/webrtc-leak-test/
    - IPv6 泄露：https://detectradar.com/ipv6-leak-test/
    - 排障指南：https://detectradar.com/guides/
-   - 动态访客卡片与 API：https://detectradar.com/card/
+   - DetectRadarBar（macOS 菜单栏）：https://detectradar.com/macos/
+   - 代理面板模块：https://detectradar.com/panels/
+   - 动态访客卡片：https://detectradar.com/card/
+   - 开放 API 与终端工具：https://detectradar.com/developers/
 
 ---
 

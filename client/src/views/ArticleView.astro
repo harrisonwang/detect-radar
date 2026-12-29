@@ -2,6 +2,7 @@
 import { getEntry, render } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import AppHeader from '../components/report/AppHeader.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
 import { getAboutFaqs } from '../lib/seoContent';
 import { getMessages, localePath } from '../i18n';
@@ -55,58 +56,100 @@ const homeHref = localePath('/', data.locale);
   datePublished={data.datePublished}
   dateModified={data.dateModified}
 >
-  <div class="min-h-screen flex flex-col">
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
     <AppHeader page="static" locale={data.locale} currentPath={data.canonical} />
-    <main class="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 py-10 sm:py-16 prose prose-invert prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
       <div class="not-prose" data-nosnippet>
         <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
-          <a href={homeHref} class="hover:text-(--radar-400) transition shrink-0">{m.seo.guides.homeCrumb}</a>
+          <a href={homeHref} class="hover:text-(--radar-400) transition-colors shrink-0">{m.seo.guides.homeCrumb}</a>
           <span aria-hidden="true" class="shrink-0">/</span>
           <span class="text-(--slate-300) min-w-0 truncate">{data.h1}</span>
         </nav>
       </div>
-      <h1>{data.h1}</h1>
-      <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400)">
-        {m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time>
-      </p>
-      {data.hasFaqs && h2s.length >= 3 && (
-        <nav
-          aria-label={m.seo.guides.tocAria}
-          data-nosnippet
-          class="not-prose mb-7 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs"
-        >
-          {h2s.map((h) => (
-            <a
-              href={`#${h.slug}`}
-              class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
-            >
-              {h.text}
-            </a>
-          ))}
-          {faqs && (
-            <a
-              href="#faq"
-              class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
-            >
-              {faqHeading}
-            </a>
-          )}
-        </nav>
-      )}
-      <Content />
-      {faqs && (
-        <>
-          <h2 id="faq">{faqHeading}</h2>
-          <div class="not-prose mt-4 divide-y divide-slate-800/70 border-y border-slate-800/70">
-            {faqs.map((item) => (
-              <div class="py-4">
-                <h3 class="text-[15px] font-medium leading-6 text-(--slate-200)">{item.question}</h3>
-                <p class="mt-2 text-sm leading-7 text-(--slate-300)">{item.answer}</p>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+
+      <div class:list={[
+        data.hasFaqs && h2s.length >= 3
+          ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_216px] gap-8 lg:gap-10 items-start'
+          : 'max-w-3xl',
+      ]}>
+        <div class="min-w-0">
+          <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
+            <h1>{data.h1}</h1>
+            <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400)">
+              {m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time>
+            </p>
+            {data.hasFaqs && h2s.length >= 3 && (
+              <nav
+                aria-label={m.seo.guides.tocAria}
+                data-nosnippet
+                class="not-prose lg:hidden mb-7 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 text-xs"
+              >
+                {h2s.map((h) => (
+                  <a
+                    href={`#${h.slug}`}
+                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                  >
+                    {h.text}
+                  </a>
+                ))}
+                {faqs && (
+                  <a
+                    href="#faq"
+                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                  >
+                    {faqHeading}
+                  </a>
+                )}
+              </nav>
+            )}
+            <Content />
+            {faqs && (
+              <>
+                <h2 id="faq">{faqHeading}</h2>
+                <div class="not-prose mt-4 divide-y divide-white/[0.06] border-y border-white/[0.08]">
+                  {faqs.map((item) => (
+                    <div class="py-4">
+                      <h3 class="text-sm font-medium leading-6 text-white">{item.question}</h3>
+                      <p class="mt-2 text-sm leading-7 text-(--slate-300)">{item.answer}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </article>
+        </div>
+
+        {data.hasFaqs && h2s.length >= 3 && (
+          <aside data-nosnippet class="hidden lg:block sticky top-24 self-start min-w-0">
+            <nav aria-label={m.seo.guides.tocAria}>
+              <p class="text-xs font-medium text-(--slate-300) mb-3">{m.seo.guides.tocAria}</p>
+              <ul class="space-y-2 border-l border-white/[0.08] pl-3.5 text-xs leading-5">
+                {h2s.map((h) => (
+                  <li>
+                    <a
+                      href={`#${h.slug}`}
+                      class="block text-(--slate-400) hover:text-white transition-colors"
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+                {faqs && (
+                  <li>
+                    <a
+                      href="#faq"
+                      class="block text-(--slate-400) hover:text-white transition-colors"
+                    >
+                      {faqHeading}
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          </aside>
+        )}
+      </div>
     </main>
     <SiteFooter locale={data.locale} />
   </div>

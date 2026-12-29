@@ -12,7 +12,7 @@ locale: "en"
 order: 8
 ogImage: "/og-ipv6-en.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-28"
+dateModified: "2026-12-29"
 toolHref: "/en/ipv6-leak-test/"
 toolLabel: "Open IPv6 Leak Test"
 relatedSlugs:
@@ -59,7 +59,7 @@ You have two reliable strategies: **(A) tunnel both IPv4 and IPv6 through a dual
 | --- | --- | --- |
 | **Clash Verge / Mihomo** | Set `ipv6: false` in core config and enable **TUN mode** (`auto-route: true`) so local IPv6 cannot escape outside the tunnel | Set `ipv6: true`, enable TUN with IPv6 stack support, and verify the active node carries IPv6 outbound |
 | **Surge / Stash** | Set `ipv6 = false` under `[General]` (Surge) or disable IPv6 in settings, and enable Enhanced Mode / VIF | Enable `ipv6 = true` and `ipv6-vif = auto` (Surge) so VIF captures both stacks on the same policy group |
-| **Shadowrocket (iOS)** | Disable **Settings → IPv6** (or keep IPv6 disabled in Global Routing) so dual-stack cellular/Wi-Fi does not bypass `DIRECT` | Enable IPv6 only when your selected node and rules explicitly proxy IPv6 |
+| **Shadowrocket (iOS)** | Disable **Settings → IPv6**, then toggle Airplane Mode or reconnect Wi-Fi to drop stale carrier IPv6 connections | Enable IPv6 only when your selected node and rules explicitly proxy IPv6 |
 | **v2rayN (Windows)** | Enable **TUN mode** and leave IPv6 routing disabled / block outbound IPv6 in routing rules when using IPv4-only nodes | Enable IPv6 in TUN settings and confirm `domainStrategy` does not force direct IPv6 |
 | **WireGuard / OpenVPN** | Add `::/0` to `AllowedIPs` (WireGuard) or block outside-tunnel IPv6 via kill-switch so OS IPv6 cannot bypass | Route both `0.0.0.0/0` and `::/0` through a dual-stack VPN endpoint |
 
@@ -77,3 +77,5 @@ If `4.detectradar.com` shows your proxy exit while `6.detectradar.com` prints yo
 ## Verify Your Fix
 
 Return to the [IPv6 Leak Test](/en/ipv6-leak-test/) and re-run. The page stores your previous run locally so you can verify that the verdict flips from **Leak detected** to **No leak** (either IPv4-only or aligned dual-stack).
+
+If a re-test on mobile (especially iPhone cellular) or macOS still reports a leak right after turning IPv6 off, an existing native IPv6 socket or cached browser connection is usually still open: **toggle your proxy off and on again, toggle Airplane Mode (or reconnect Wi-Fi) on mobile, and fully restart the browser** before re-testing.

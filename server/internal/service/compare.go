@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	CompareSessionTTL         = 5 * time.Minute
+	CompareSessionTTL         = 15 * time.Minute
 	compareMaxEntries         = 4096
 	compareCleanupInterval    = time.Minute
 	compareCodeLength         = 8

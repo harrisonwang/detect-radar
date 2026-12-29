@@ -555,17 +555,82 @@ func (c *NetworkCatalog) NormalizeIntelISP(isp, org, asn, lang string) string {
 	return ""
 }
 
+func isCloudOrIDCName(raw string) bool {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	if s == "" {
+		return false
+	}
+	return strings.Contains(s, "云") ||
+		strings.Contains(s, "cloud") ||
+		strings.Contains(s, "idc") ||
+		strings.Contains(s, "datacenter") ||
+		strings.Contains(s, "data center")
+}
+
+func inferCNCarrierGroup(intel *model.IPIntel, extraNames ...string) string {
+	if intel == nil || !strings.EqualFold(strings.TrimSpace(intel.Country), "CN") || isHostingOrProxyIntel(intel) {
+		return ""
+	}
+	candidates := make([]string, 0, 2+len(extraNames))
+	candidates = append(candidates, intel.ISP, intel.Org)
+	candidates = append(candidates, extraNames...)
+	for _, raw := range candidates {
+		s := strings.ToLower(strings.TrimSpace(raw))
+		if s == "" {
+			continue
+		}
+		if isCloudOrIDCName(s) {
+			return ""
+		}
+		switch {
+		case strings.Contains(s, "cernet") || strings.Contains(s, "china education and research") || strings.Contains(s, "教育网"):
+			return "cernet"
+		case strings.Contains(s, "broadnet") || strings.Contains(s, "广电") || strings.Contains(s, "广播电视"):
+			return "china-broadnet"
+		case strings.Contains(s, "unicom") || strings.Contains(s, "cncgroup") || strings.Contains(s, "联通"):
+			return "china-unicom"
+		case strings.Contains(s, "chinanet") || strings.Contains(s, "chinatelecom") || strings.Contains(s, "china telecom") || strings.Contains(s, "电信"):
+			return "china-telecom"
+		case strings.Contains(s, "cmnet") || strings.Contains(s, "china mobile") || strings.Contains(s, "mobile communications") || strings.Contains(s, "移动"):
+			return "china-mobile"
+		}
+	}
+	return ""
+}
+
 func (c *NetworkCatalog) CarrierGroup(intel *model.IPIntel) string {
 	if intel == nil {
 		return ""
 	}
-	if row, ok := c.LookupASNStr(intel.ASN); ok && row.Role == "access" && row.CarrierGroup != "" {
-		return row.CarrierGroup
+	asnRow, hasASN := c.LookupASNStr(intel.ASN)
+	if hasASN && (asnRow.Role == "hosting" || asnRow.Role == "public_dns") {
+		return ""
 	}
-	for _, raw := range []string{intel.ISP, intel.Org} {
-		if row, ok := c.MatchAliasRow(raw); ok && row.Role == "access" && row.CanonicalKey != "" {
-			return row.CanonicalKey
+	if hasASN && asnRow.Role == "access" && asnRow.CarrierGroup != "" {
+		return asnRow.CarrierGroup
+	}
+	candidates := []string{intel.ISP, intel.Org}
+	if hasASN && asnRow.Role == "access" {
+		candidates = append(candidates, asnRow.NameEN, asnRow.NameZH)
+	}
+	for _, raw := range candidates {
+		if isCloudOrIDCName(raw) {
+			return ""
 		}
+		if row, ok := c.MatchAliasRow(raw); ok {
+			if row.Role == "hosting" || row.Role == "public_dns" {
+				return ""
+			}
+			if row.Role == "access" && row.CanonicalKey != "" {
+				return row.CanonicalKey
+			}
+		}
+	}
+	if !hasASN || asnRow.Role == "" || asnRow.Role == "access" {
+		if hasASN && asnRow.Role == "access" {
+			return inferCNCarrierGroup(intel, asnRow.NameEN, asnRow.NameZH)
+		}
+		return inferCNCarrierGroup(intel)
 	}
 	return ""
 }

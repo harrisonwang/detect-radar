@@ -91,6 +91,11 @@
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
   overflow-y: auto;
 }
+@media (min-width: 640px) {
+  .share-modal-dialog {
+    max-width: 38rem;
+  }
+}
 .share-modal-dialog:focus {
   outline: none;
 }

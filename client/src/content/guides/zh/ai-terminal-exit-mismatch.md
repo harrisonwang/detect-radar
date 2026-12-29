@@ -12,12 +12,22 @@ locale: "zh-CN"
 order: 1
 ogImage: "/og-split.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-14"
+dateModified: "2026-12-28"
 toolHref: "/split-routing-test/"
 toolLabel: "打开出口分流检测"
 relatedSlugs:
   - "multiple-exit-ips-split-routing"
   - "datacenter-vs-residential-ip"
+  - "ip-quality-score-explained"
+faqs:
+  - question: "为什么浏览器能正常打开网页，但终端里的 Claude Code 或 Codex 一直超时？"
+    answer: "桌面代理软件默认常只开启系统代理或 PAC 自动配置，浏览器会自动跟随，而终端里的 Claude Code、Codex、Antigravity CLI、curl 和 Node.js 默认不会读取。在代理客户端开启 TUN 模式，或在终端显式设置指向本地混合端口的 HTTP_PROXY 与 HTTPS_PROXY 即可。"
+  - question: "Node.js 写的 AI CLI 该设 HTTP_PROXY / HTTPS_PROXY 还是 ALL_PROXY=socks5://？"
+    answer: "优先同时设置指向客户端混合端口的 HTTP_PROXY 和 HTTPS_PROXY（例如 http://127.0.0.1:7890）。部分基于 Node.js / undici 的 CLI 对 socks5:// 形式的 ALL_PROXY 兼容性较弱；如果同时配置 ALL_PROXY，建议用 socks5h:// 让域名解析也走远端。"
+  - question: "怎么快速确认当前终端或 Claude Code 实际走的是哪个出口 IP？"
+    answer: "直接在报错的同一终端运行 curl -sS https://detectradar.com 查看当前终端出口 IP、ASN 与黑名单状态；或在出口分流检测页点击「对比终端 IP → +AI 连通性」，同屏对照浏览器与终端出口、本机代理模式（TUN / 系统代理 / 直连）以及 Claude / Codex / Antigravity 六项原生 TLS 连通状态。"
+  - question: "给终端配代理变量时，NO_PROXY 建议保留哪些地址？"
+    answer: "建议保留 localhost,127.0.0.1,::1（以及局域网内网段或私有仓库域名），避免本地开发服务、本地 MCP 服务或回环回调请求被误送进外部代理。"
 ---
 
 ## 为什么浏览器正常，终端或 AI 工具却报错？
@@ -34,7 +44,7 @@ relatedSlugs:
 
 ### 1. 同屏对比双端出口与 `+AI 连通性`
 
-1. 打开 [出口分流检测](/split-routing-test/)（仅核对出口也可在 [DetectRadar 首页](/) 操作），点击 **对比终端 IP** 生成 5 分钟有效的一次性命令。
+1. 打开 [出口分流检测](/split-routing-test/)（仅核对出口也可在 [DetectRadar 首页](/) 操作），点击 **对比终端 IP** 生成 15 分钟有效的一次性命令。
 2. 需要一并排查 AI 工具与 API 时，在命令弹窗切换到 **`+AI 连通性`**（可先点开查看只读脚本源码），复制到报错的终端执行：
 
 ```bash
@@ -63,7 +73,7 @@ curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>
 # 查看终端默认出口、ASN 与黑名单状态
 curl -sS https://detectradar.com
 
-# 分别核对纯 IPv4 与纯 IPv6 出口（若需要 JSON 字段，可查 /card/#api）
+# 分别核对纯 IPv4 与纯 IPv6 出口（若需要 JSON 字段，可查 /developers/）
 curl -sS https://4.detectradar.com
 curl -sS https://6.detectradar.com
 ```
@@ -114,7 +124,7 @@ $env:HTTPS_PROXY="http://127.0.0.1:7890"
 ### 场景 C：macOS 日常快检或让 AI 助手自行排查
 
 - **macOS 菜单栏快检**：使用 Mac 时可通过 [DetectRadar for macOS](/macos/)（`DetectRadarBar`）在菜单栏直接确认当前是 `TUN`、`PAC`、`系统代理` 还是 `直连`，展开「AI 连通性」即可按需快检 Claude / OpenAI / Gemini 连通状态（单端连通时会直接标明「仅 API 可用」「仅 Codex 可用」或「仅 Antigravity 可用」，按 `⌘R` 可并发刷新）。
-- **AI 助手自检**：将 [SKILL.md](/SKILL.md) 发给 Antigravity CLI、Claude Code 或 Codex，它会自动完成终端环境变量脱敏检查、双栈出口、权威 DNS 及原生 TLS AI 连通性探测，并可配合 `/c/<配对码>` 回传网页；需要脚本集成时也可直接查看 [开放只读 API](/card/#api)。
+- **AI 助手自检**：将 [SKILL.md](/SKILL.md) 发给 Antigravity CLI、Claude Code 或 Codex，它会自动完成终端环境变量脱敏检查、双栈出口、权威 DNS 及原生 TLS AI 连通性探测，并可配合 `/c/<配对码>` 回传网页；需要脚本集成时也可直接查看 [开放只读 API](/developers/)。
 
 ## 第三步：复测确认
 

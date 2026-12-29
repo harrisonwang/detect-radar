@@ -3,6 +3,7 @@ import type { Locale } from '../../../i18n';
 import type { DNSLeakResult, DNSLeakTestResponse, ScanResponse, ScanScenario } from '../../types';
 import type { CollectorResult, DNSLeakData } from '../types';
 import { createDNSLeakTest, getDNSLeakResult } from '../../api';
+import { dnsProvider } from '../../dnsPresentation';
 
 let probeSeq = 0;
 
@@ -66,6 +67,7 @@ const PROBE_GAP_MS = 150;
 const LONG_POLL_ROUNDS: Array<{ waitMs: number; settleMs: number }> = [
   { waitMs: 3000, settleMs: 350 },
   { waitMs: 2500, settleMs: 350 },
+  { waitMs: 2500, settleMs: 350 },
 ];
 
 export interface DNSObserveOptions {
@@ -112,6 +114,9 @@ async function observeDNS(opts: DNSObserveOptions): Promise<DNSLeakResult> {
         return lastResult;
       }
       if (i === LONG_POLL_ROUNDS.length - 1) {
+        if (lastResult) {
+          return lastResult;
+        }
         throw err;
       }
     }
@@ -135,11 +140,20 @@ export async function collectDNSLeak(
       locale,
       ...options,
     });
+    const publicProviders = Array.from(
+      new Set(
+        result.dns_servers
+          .filter((server) => server.network_type === 'public' && !server.ecs?.suspect)
+          .map((server) => dnsProvider(server.isp || ''))
+          .filter(Boolean),
+      ),
+    );
     return {
       status: 'success',
       data: {
         test_id: result.id,
         resolvers: result.dns_servers.map((server) => server.ip).filter(Boolean),
+        ...(publicProviders.length > 0 ? { public_providers: publicProviders } : {}),
       },
       scan: result.scan,
       timing: performance.now() - start,

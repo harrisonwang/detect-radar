@@ -11,7 +11,7 @@ dateModified: "2026-12-17"
 hasFaqs: true
 ---
 
-DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 / データセンター判定）、ASN および 30 日間 ASN 人間トラフィック比率、タイムゾーンと言語の整合性、DNS / WebRTC / IPv6 リーク、接続特徴、ブラウザ指紋を一括診断します。症状別の対処手順は [排障ガイド（英語）](/en/guides/)、埋め込み用リアルタイム SVG カードと読み取り専用 API は [IP カード / API（英語）](/en/card/) をご覧ください。
+DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 / データセンター判定）、ASN および 30 日間 ASN 人間トラフィック比率、タイムゾーンと言語の整合性、DNS / WebRTC / IPv6 リーク、接続特徴、ブラウザ指紋を一括診断します。症状別の対処手順は [排障ガイド（英語）](/en/guides/)、埋め込み用リアルタイム SVG バッジは [訪問者 IP カード（英語）](/en/card/)、読み取り専用 JSON API・CLI・AI エージェント連携は [オープン API・CLI（英語）](/en/developers/) をご覧ください。
 
 ## 診断項目と仕組み
 
@@ -70,4 +70,4 @@ curl -sSL "https://6.detectradar.com/?lang=ja"
 curl -sSL "https://detectradar.com/?lang=ja&format=md"
 ```
 
-JSON が必要な場合は `/api/v1/ip?lang=ja`（`Cache-Control: no-store`、`usage_type` は `isp` | `hosting` | `unknown` 固定、任意の `ip_origin` で RIR ベースのネイティブ/ブロードキャスト帰属を返却）を利用できます。[トップページ](/ja/) または [スプリットルーティング確認](/ja/split-routing-test/) の **ターミナル比較** から 5 分間有効のワンタイムコードを発行し、`curl -sS https://detectradar.com/c/<code>` を実行するとブラウザとターミナルの出口・MTU 差分を同画面で確認できます。
+JSON が必要な場合は `/api/v1/ip?lang=ja`（`Cache-Control: no-store`、`usage_type` は `isp` | `hosting` | `unknown` 固定、任意の `ip_origin` で RIR ベースのネイティブ/ブロードキャスト帰属を返却）を利用できます。[トップページ](/ja/) または [スプリットルーティング確認](/ja/split-routing-test/) の **ターミナル比較** から 15 分間有効のワンタイムコードを発行し、`curl -sS https://detectradar.com/c/<code>` を実行するとブラウザとターミナルの出口・MTU 差分を同画面で確認できます。

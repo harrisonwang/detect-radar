@@ -19,6 +19,8 @@ export const zhTools = {
     },
     publicDNSAbroadNote: '公共 DNS 和出口 IP 的归属地可以不同。',
     verdictNote: {
+      mixedPublicAndIsp: (pub: string, isp: string) =>
+        `虽然已测到公共 DNS（${pub}），但仍有部分解析发给了本地运营商（${isp}）DNS，常见于代理同时向多家 DNS 查询或未接管全部域名。`,
       crossRegion: (names?: string) =>
         `测到了跨地区本地宽带/移动运营商${names ? `（${names}）` : ''}的 DNS。`,
       proxyBypass: (names?: string, exitType?: string) => {

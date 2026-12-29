@@ -228,8 +228,9 @@ export function buildReport(
     scenario: otherScenario,
     locale,
   });
-  const findings = buildFindings(a, identity, resp.server_data.ip_intel, scenario, locale);
-  const otherFindings = buildFindings(a, identity, resp.server_data.ip_intel, otherScenario, locale);
+  const dnsPublicProviders = collectors?.leaks?.dns?.data?.public_providers ?? [];
+  const findings = buildFindings(a, identity, resp.server_data.ip_intel, scenario, locale, dnsPublicProviders);
+  const otherFindings = buildFindings(a, identity, resp.server_data.ip_intel, otherScenario, locale, dnsPublicProviders);
   const nonInfoIds = (list: Finding[]) => list.filter((f) => f.severity !== 'info').map((f) => f.id);
   const stripBlips = (list: typeof projection.summary.grade.blips) =>
     list.map(({ id, quadrant, ring }) => ({ id, quadrant, ring }));

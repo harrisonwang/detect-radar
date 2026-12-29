@@ -187,6 +187,11 @@ var hostingKeywordSubstrings = []string{
 var hostingKeywordTokens = []string{"IDC"}
 
 var extraHostingASNs = map[int]bool{
+	906:    true,
+	979:    true,
+	3258:   true,
+	4785:   true,
+	9312:   true,
 	16509:  true,
 	14618:  true,
 	8075:   true,
@@ -197,6 +202,9 @@ var extraHostingASNs = map[int]bool{
 	14061:  true,
 	20473:  true,
 	54113:  true,
+	57695:  true,
+	60539:  true,
+	138997: true,
 }
 
 func isHostingDesc(desc string) bool {

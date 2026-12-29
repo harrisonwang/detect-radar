@@ -313,7 +313,12 @@ func (s *ReputationService) runCheck(ip string, call *reputationInflight) {
 	}
 	call.mu.Unlock()
 
-	sources, dnsblComplete := s.checkDNSBLWithStatus(bgCtx, ip)
+	sources, dnsblComplete := s.checkDNSBLWithCallback(bgCtx, ip, func(partialSources []string) {
+		call.mu.Lock()
+		call.res.BlacklistHit = true
+		call.res.BlacklistSources = partialSources
+		call.mu.Unlock()
+	})
 	call.mu.Lock()
 	if dnsblComplete {
 		call.res.CheckedSources = append(call.res.CheckedSources, "dnsbl")
@@ -371,6 +376,14 @@ func (s *ReputationService) effectiveDNSBLZones() []string {
 }
 
 func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string) (sources []string, complete bool) {
+	return s.checkDNSBLWithCallback(ctx, ip, nil)
+}
+
+func (s *ReputationService) checkDNSBLWithCallback(
+	ctx context.Context,
+	ip string,
+	onHit func(orderedSources []string),
+) (sources []string, complete bool) {
 	rev, ok := reverseIPv4(ip)
 	if !ok {
 		return nil, true
@@ -386,6 +399,7 @@ func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string)
 	zones := s.effectiveDNSBLZones()
 	hits := make([]bool, len(zones))
 	incomplete := make([]bool, len(zones))
+	var hitMu sync.Mutex
 	var wg sync.WaitGroup
 	for i, zone := range zones {
 		if ctx.Err() != nil {
@@ -403,7 +417,20 @@ func (s *ReputationService) checkDNSBLWithStatus(ctx context.Context, ip string)
 				return
 			}
 			if dnsblHit(z, addrs) {
+				hitMu.Lock()
 				hits[idx] = true
+				var current []string
+				if onHit != nil {
+					for j, zz := range zones {
+						if hits[j] {
+							current = append(current, publicDNSBLSource(zz))
+						}
+					}
+				}
+				hitMu.Unlock()
+				if onHit != nil {
+					onHit(current)
+				}
 			}
 		}(i, zone)
 	}

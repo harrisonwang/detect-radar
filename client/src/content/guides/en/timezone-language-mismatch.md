@@ -12,7 +12,7 @@ locale: "en"
 order: 2
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-28"
+dateModified: "2026-12-29"
 toolHref: "/en/"
 toolLabel: "Re-check Consistency"
 relatedSlugs:
@@ -73,6 +73,7 @@ Unlike macOS and Linux, Chromium on Windows reads timezone directly from the OS 
 1. **Quick test without changing Windows time**: Use Chrome/Edge DevTools **Sensors** (`F12` → `Ctrl + Shift + P` → `Sensors`) to test a matching `Timezone ID` on demand.
 2. **Persistent timezone**: Open **Settings → Time & language → Date & time**, turn off **Set time zone automatically**, and pick the timezone matching your VPN/proxy exit city (keep **Set time automatically** on so clock drift stays low).
 3. **Browser language**: Open `chrome://settings/languages` or `edge://settings/languages`, add the exit country's language, and move it to the top.
+4. **Fully quit and reopen the browser (critical)**: Chrome and Edge keep the OS timezone they read at startup, so pressing F5 after changing Windows settings rarely updates it. Close all windows, check the system tray in the bottom-right corner to make sure no background browser process is still running, and reopen before re-testing.
 
 ### 3. Firefox (Desktop)
 
@@ -87,20 +88,22 @@ TZ="America/Los_Angeles" firefox -no-remote -P us-profile
 
 ### 4. iOS / iPadOS
 
-Safari and in-app WebViews inherit system timezone and language directly:
+Safari and pages opened inside apps such as X or WeChat inherit the device's system timezone and language directly:
 
 1. **Timezone**: Open **Settings → General → Date & Time**, disable **Set Automatically**, and pick a city matching your exit IP.
 2. **Language**: Open **Settings → General → Language & Region** to add the target language. To change Safari's language alone, add a second system language first so the per-app **Preferred Language** option appears under **Settings → Apps → Safari**.
+3. **Force-close and reopen before re-testing**: Swipe away Safari or the host app from the app switcher and reopen it so the page picks up the new timezone. If you prefer not to change your phone's clock just for a proxy, switch to **Daily mode** at the top of the [home page](/en/) to exempt timezone and language from grading.
 
 ### 5. Android
 
 1. **Timezone**: Open **Settings → System → Date & time**, turn off **Set time zone automatically**, and pick the matching region.
 2. **Language**: In Chrome, open **Settings → Languages** and reorder your preferred languages; some vendor skins also require updating system languages.
+3. **Force-close and reopen before re-testing**: Swipe away the browser (or the in-app browser host) from Recent Apps and reopen it before re-testing. For routine browsing without changing your phone clock, switch to **Daily mode** at the top of the [home page](/en/).
 
 ## Verify Your Fix
 
-Because browser timezone alignment depends on live values (`Intl.DateTimeFormat().resolvedOptions().timeZone`, `Date.prototype.getTimezoneOffset()`, and `navigator.languages`) matching your current exit IP's city offset in real time, a static checklist cannot confirm whether your session actually agrees.
+After updating your OS timezone or browser language, **fully quit and reopen the browser** (`Cmd + Q` on macOS, exit any system-tray background process on Windows, or swipe the app away on mobile) before re-testing on [DetectRadar](/en/) — the inline **vs. previous** diff highlights immediately when both timezone offset and language pass.
 
-Check those values directly in DevTools Console or run a live comparison on [DetectRadar](/en/) — the inline **vs. previous** diff highlights immediately when both timezone offset and language pass.
+Because browser timezone alignment depends on live values (`Intl.DateTimeFormat().resolvedOptions().timeZone`, `Date.prototype.getTimezoneOffset()`, and `navigator.languages`) matching your current exit IP's city offset in real time, you can also inspect those values directly in DevTools Console.
 
 If location checks still show conflicting regions after timezone and language match, verify that your tunnel is not leaking locally on the [DNS Leak Test](/en/dns-leak-test/) and [WebRTC Leak Test](/en/webrtc-leak-test/).

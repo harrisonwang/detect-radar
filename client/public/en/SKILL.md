@@ -105,7 +105,10 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
    - WebRTC Leak Test: https://detectradar.com/en/webrtc-leak-test/
    - IPv6 Leak Test: https://detectradar.com/en/ipv6-leak-test/
    - Troubleshooting Guides: https://detectradar.com/en/guides/
-   - Visitor IP Card & API: https://detectradar.com/en/card/
+   - DetectRadarBar (macOS): https://detectradar.com/en/macos/
+   - Proxy Panels: https://detectradar.com/en/panels/
+   - Visitor IP Card: https://detectradar.com/en/card/
+   - Open API & CLI: https://detectradar.com/en/developers/
 
 ---
 

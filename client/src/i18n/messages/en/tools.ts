@@ -21,6 +21,8 @@ export const enTools = {
     },
     publicDNSAbroadNote: 'Public DNS resolvers may legitimately sit in a different region than your exit IP.',
     verdictNote: {
+      mixedPublicAndIsp: (pub: string, isp: string) =>
+        `Public DNS (${pub}) was observed, but some lookups still went to your local ISP DNS (${isp}), usually when a client queries multiple DNS servers at once or leaves unmatched domains on local DNS.`,
       crossRegion: (names?: string) =>
         `Observed local ISP DNS resolvers in a different region${names ? ` (${names})` : ''}.`,
       proxyBypass: (names?: string, exitType?: string) => {

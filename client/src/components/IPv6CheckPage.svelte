@@ -4,6 +4,7 @@
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
+  import InAppWebviewNotice from './report/InAppWebviewNotice.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
@@ -25,6 +26,7 @@
   import { emptyHistory } from '../lib/recentHistory';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { detectInAppWebview } from '../lib/inAppWebview';
   import { displayIPsInText } from '../lib/ipDisplay';
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { createShareController } from '../lib/shareController.svelte';
@@ -44,6 +46,7 @@
   let transientBothFailed = $state(false);
   let liveProgress = $state.raw<IPv6Progress | null>(null);
   let revealExit = $derived(ipPrivacy.revealed);
+  let inAppWebview = $state<string | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   const share = createShareController({
@@ -66,6 +69,7 @@
       ready = true;
       return;
     }
+    inAppWebview = detectInAppWebview();
     async function restore() {
       try {
         history = await ipv6History();
@@ -264,7 +268,6 @@
   {locale}
   onCopyText={handleCopyText}
   onScreenshot={handleScreenshot}
-  onRescan={() => run('retest')}
   isScanning={!ready || busy}
   ready={!!current}
 />
@@ -283,6 +286,16 @@
         ? status.title
         : ''}
   </div>
+
+  {#if inAppWebview && !busy && ((current && (verdict?.state === 'leaked' || verdict?.state === 'unknown')) || transientBothFailed)}
+    <InAppWebviewNotice
+      {locale}
+      app={inAppWebview}
+      page="ipv6"
+      onFeedback={(msg, tone) => toast?.show(msg, tone)}
+      class="mb-4"
+    />
+  {/if}
 
   <div class="diagnostic-layout">
     {#if current}
@@ -425,7 +438,6 @@
             capturing={share.capturing}
             disabled={busy}
             onSaveImage={() => handleScreenshot('bar')}
-            onCopyText={() => handleCopyText('bar')}
           />
         </div>
       </section>

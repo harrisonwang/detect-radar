@@ -7,7 +7,7 @@ import {
   languageName,
   type Locale,
 } from '../i18n';
-import { browserExit, dnsVerdictNote } from './dnsPresentation';
+import { browserExit, dnsProvider, dnsVerdictNote } from './dnsPresentation';
 import { isIPv6Address } from './ip';
 import {
   dnsVerdictState,
@@ -24,6 +24,7 @@ export function buildFindings(
   intel: IPIntel | undefined,
   scenario: ScanScenario,
   locale: Locale,
+  dnsPublicProviders: readonly string[] = [],
 ): Finding[] {
   const f = getMessages(locale).home.findings;
   const F: Finding[] = [];
@@ -38,6 +39,7 @@ export function buildFindings(
         severity: 'leak',
         title: f.webrtcReverseSplit.title,
         fact: f.webrtcReverseSplit.fact(leakedIP),
+        guideHash: '#reverse-split',
       });
     } else {
       const leakKind = webrtcLeakKind(pv.webrtc.leaked_types);
@@ -61,22 +63,43 @@ export function buildFindings(
     }
   }
   if (dnsVerdictState(pv.dns) === 'suspected') {
-    const dnsExitType = intel
-      ? browserExit(intel).type
-      : id.flags.length > 0 || id.isICloudRelay
-        ? 'proxy'
-        : id.ipType === 'datacenter'
-          ? 'hosting'
-          : undefined;
-    const rawDnsFact = dnsVerdictNote(pv.dns.assessment, 'current', locale, dnsExitType);
-    const baseDnsFact = rawDnsFact.replace(/[。.]$/, '') || f.dnsLeak.factFallback;
-    const dnsFact = `${baseDnsFact}${f.dnsLeak.actionSuffix}`;
-    push({
-      id: 'dns-leak',
-      severity: 'leak',
-      title: f.dnsLeak.title,
-      fact: dnsFact,
-    });
+    const reason = pv.dns.assessment?.reason;
+    const isNonEcsLeak =
+      reason === 'cross-region-isp' ||
+      reason === 'mainland-carrier' ||
+      reason === 'proxy-isp-bypass';
+    const suspectNames = (pv.dns.assessment?.networks ?? [])
+      .map((x) => dnsProvider(x))
+      .filter(Boolean);
+    const hasMixedPublic = isNonEcsLeak && dnsPublicProviders.length > 0;
+    if (hasMixedPublic) {
+      const pubLabel = joinList(dnsPublicProviders.slice(0, 2), locale);
+      const ispLabel = suspectNames.length > 0 ? joinList(suspectNames.slice(0, 2), locale) : undefined;
+      push({
+        id: 'dns-leak',
+        severity: 'leak',
+        title: f.dnsLeak.title,
+        fact: f.dnsLeak.factMixed(pubLabel, ispLabel),
+        guideHash: '#mixed-dns',
+      });
+    } else {
+      const dnsExitType = intel
+        ? browserExit(intel).type
+        : id.flags.length > 0 || id.isICloudRelay
+          ? 'proxy'
+          : id.ipType === 'datacenter'
+            ? 'hosting'
+            : undefined;
+      const rawDnsFact = dnsVerdictNote(pv.dns.assessment, 'current', locale, dnsExitType);
+      const baseDnsFact = rawDnsFact.replace(/[。.]$/, '') || f.dnsLeak.factFallback;
+      const dnsFact = `${baseDnsFact}${f.dnsLeak.actionSuffix}`;
+      push({
+        id: 'dns-leak',
+        severity: 'leak',
+        title: f.dnsLeak.title,
+        fact: dnsFact,
+      });
+    }
   }
   if (pv.ipv6.status === 'danger') {
     const ipv6Fact =

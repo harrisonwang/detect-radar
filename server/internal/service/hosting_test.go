@@ -331,3 +331,42 @@ func TestDetect_KnownAccessASNSkipsRDNS(t *testing.T) {
 		t.Fatalf("unexpected result: %+v", r)
 	}
 }
+
+func TestDetect_CatalogHostingRole(t *testing.T) {
+	cat := DefaultCatalog()
+	if cat == nil {
+		t.Fatal("default catalog unavailable")
+	}
+
+	dDirect, _ := newTestDetector(t,
+		nil,
+		ASNRecord{ASNumber: 138997, ASOrg: "Eons Data Communications"},
+		[]CymruASNInfo{{ASN: 138997, CIDR: "198.51.100.0/24"}},
+		nil,
+	)
+	dDirect.SetCatalog(cat)
+
+	rDirect, err := dDirect.Detect("198.51.100.10")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rDirect.IsHosting || rDirect.Confidence != 90 || rDirect.Method != "catalog_hosting" {
+		t.Fatalf("direct catalog hosting mismatch: %+v", rDirect)
+	}
+
+	dStale, _ := newTestDetector(t,
+		nil,
+		ASNRecord{ASNumber: 8167, ASOrg: "V tal"},
+		[]CymruASNInfo{{ASN: 138997, CIDR: "198.51.100.0/24"}},
+		nil,
+	)
+	dStale.SetCatalog(cat)
+
+	rStale, err := dStale.Detect("198.51.100.11")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rStale.IsHosting || !rStale.ASNStale || rStale.Method != "catalog_hosting_cymru" || rStale.Org != "Eons Data" {
+		t.Fatalf("stale catalog hosting mismatch: %+v", rStale)
+	}
+}

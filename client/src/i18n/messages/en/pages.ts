@@ -2,16 +2,13 @@ import type { Messages } from '../zh';
 
 export const enPages = {
   macos: {
-    heroAria: 'DetectRadar for macOS overview and download',
-    subtitle: 'See your exit IP, network type (DCH / RES / ISP), and IPv6 leak alerts in the macOS menu bar',
-    downloadLabel: 'Download for macOS',
-    downloadGithubAria: 'Open GitHub Releases to download DetectRadar for macOS',
-    downloadDirectAria: 'Download DetectRadar for macOS disk image (.dmg)',
-    releaseHistory: 'Releases',
-    sourceLabel: 'Source',
-    nonMacCueLead: 'Not on macOS or prefer CLI?',
-    nonMacCueAction: 'Jump to CLI / AI Agent & Proxy Modules',
-    brewLead: 'Or install with Homebrew',
+    heroAria: 'DetectRadarBar overview and download',
+    subtitle: 'See your exit IP, datacenter vs. residential type, and proxy status in the macOS menu bar — with instant IPv6 leak alerts',
+    downloadLabel: 'Download DetectRadarBar',
+    downloadGithubAria: 'Open GitHub Releases to download DetectRadarBar',
+    downloadDirectAria: 'Download DetectRadarBar disk image (.dmg)',
+    platformNote: 'macOS 13+ · Apple Silicon & Intel · v',
+    brewLead: 'Or install via Homebrew',
     brewCopyTitle: 'Copy Homebrew install command',
     brewCopied: 'Homebrew command copied',
     gatekeeperSummary: 'macOS says "unverified" or "damaged" on first launch?',
@@ -20,27 +17,51 @@ export const enPages = {
     gatekeeperCopied: 'Terminal command copied',
     previewGroupAria: 'Switch preview state',
     previews: {
-      cleanLabel: 'No Leak',
-      cleanAlt: 'DetectRadar for macOS no-leak preview showing exit IP, DCH badge, provider, and quick actions',
+      cleanLabel: 'Normal',
+      cleanAlt: 'DetectRadarBar normal preview showing exit country, network badge, exit IP, provider, and quick actions',
       alertLabel: 'IPv6 Leak',
-      alertAlt: 'DetectRadar for macOS IPv6 leak alert preview showing a warning badge in the menu bar and inline leak notice',
+      alertAlt: 'DetectRadarBar IPv6 leak alert preview showing a warning icon in the menu bar and inline leak alert',
     },
-    agentTag: 'Terminal Self-Check',
-    agentHeading: 'Let your AI coding agent inspect terminal routing',
-    agentDesc: 'Works directly with Antigravity, Claude Code, or Codex — zero install required',
-    agentPromptBefore: 'Follow ',
-    agentPromptAfter: ' to check my terminal exit IP, IPv6, and DNS leaks',
-    agentCopyTitle: 'Copy AI agent prompt',
-    agentCopied: 'Agent prompt copied',
-    modulesTag: 'Proxy Panel Modules',
-    modulesHeading: 'Surge / Stash / Loon Panel Modules',
-    modulesDesc: 'Inspect exit IP type, 30-day ASN human share, and IPv6 leaks inside your proxy client',
-    mobileModulesJump: 'On iPhone or iPad? Jump to Surge / Stash / Loon modules',
-    moduleInstallLabel: 'Install',
-    moduleInstallTitle: (name: string) => `Install directly in ${name}`,
-    moduleCopyTitle: (name: string) => `Copy ${name} module URL`,
-    moduleCopied: (name: string) => `${name} module URL copied`,
+    otherLinkLead: 'Using iPhone / iPad proxy clients or the terminal?',
+    panelsLinkLabel: 'Surge / Stash / Loon Panels',
+    devLinkLabel: 'Open API & CLI',
+    releasesLabel: 'Releases & Source',
     copiedFallback: 'Copied',
+    specsHeading: 'What You Can Check from Your Menu Bar',
+    specsIntro: 'Skip opening a browser tab every time you switch VPN or proxy nodes — glance up and verify immediately.',
+    specs: [
+      {
+        label: 'Exit Region & IP Type at a Glance',
+        detail: 'Always shows your current exit country and whether it is a datacenter (DCH), residential (RES), ISP, or mobile (MOB) network. Open the popover to copy your full IP or check provider and city.',
+      },
+      {
+        label: 'See Whether Traffic Actually Uses Your Proxy',
+        detail: 'Automatically tells whether your Mac is routing Direct, via System Proxy, PAC, or TUN mode — making it obvious when a proxy rule failed to take effect.',
+      },
+      {
+        label: 'Automatic Alerts When IPv6 Bypasses Your Proxy',
+        detail: 'Shows a warning mark in the menu bar when IPv4 routes through a proxy while IPv6 leaks directly via your local ISP, with a one-click link to re-test. Normal dual-stack networks are never flagged.',
+      },
+      {
+        label: 'One-Click AI Service Reachability Check',
+        detail: 'Open the drawer or press ⌘R to check whether Claude, OpenAI, Gemini, and Antigravity are reachable through your active proxy route — no API keys or logins required.',
+      },
+    ],
+    faqHeading: 'Frequently Asked Questions',
+    faqs: [
+      {
+        question: 'Does it drain battery or poll in the background?',
+        answer: 'No. Built natively for macOS with a tiny footprint, it refreshes only on launch, Wi-Fi or proxy changes, or wake from sleep — never on a background timer.',
+      },
+      {
+        question: 'Why does macOS show an unverified warning, and is it safe?',
+        answer: 'DetectRadarBar is a free MIT open-source project without a paid Apple notarization certificate. Every release is compiled automatically on GitHub Actions with SHA256 checksums, or you can inspect the source and build it locally.',
+      },
+      {
+        question: 'Can I switch the language manually or use a self-hosted server?',
+        answer: 'It follows your macOS language automatically (English and Simplified Chinese). Override via defaults write com.detectradar.bar language en (or zh), or point to your own instance with defaults write com.detectradar.bar baseDomain example.com.',
+      },
+    ],
   },
   contact: {
     title: 'Contact',
@@ -71,8 +92,8 @@ export const enPages = {
     ],
     homeNoscript: 'Please enable JavaScript to run the live diagnostic.',
     dns: {
-      title: 'DNS Leak Test: Check Your Real DNS Resolvers',
-      description: 'Free online DNS leak test powered by an authoritative nameserver to reveal your real recursive resolvers, catch ISP leaks, and compare changes across re-tests.',
+      title: 'DNS Leak Test: Free VPN & Proxy Resolver Check',
+      description: 'Free instant DNS leak test via an authoritative nameserver: spot real recursive resolvers, ISP bypass & ECS leaks without false positives on public DNS.',
       appName: 'DetectRadar DNS Leak Test',
       noscript: 'Please enable JavaScript to run the DNS leak test.',
       features: [
@@ -119,8 +140,78 @@ export const enPages = {
       ],
     },
     macos: {
-      title: 'macOS Menu Bar App: Exit IP, Proxy Route & AI Connectivity',
+      title: 'DetectRadarBar: macOS Menu Bar Exit IP, Proxy & AI Check',
       description: 'DetectRadarBar for macOS: view exit IP, network type (DCH / RES / ISP / MOB), TUN/PAC/System Proxy routing, IPv6 leak alerts, and on-demand Claude/OpenAI/Gemini connectivity in your menu bar.',
+    },
+    panels: {
+      title: 'Surge, Stash & Loon Proxy Panels: Exit IP & IPv6 Leak Modules',
+      h1: 'Surge, Stash & Loon Panels',
+      crumbLabel: 'Proxy Panels',
+      description: 'One-click DetectRadar exit IP modules for Surge (.sgmodule), Stash (.stoverride), and Loon (.plugin): inspect exit IP type, 30-day ASN human share, and IPv6 leaks right inside your proxy client.',
+      subtitle: 'Inspect your active node’s exit IP, network type, 30-day ASN human share, and IPv6 bypass leaks directly inside Surge, Stash, or Loon.',
+      features: [
+        'One-click import for Surge (.sgmodule), Stash (.stoverride), and Loon (.plugin)',
+        'Displays IPv4/IPv6 exit, region, ASN, network type, and Cloudflare Radar 30-day ASN human share',
+        'Concurrently probes dedicated IPv4 and IPv6 endpoints to flag local ISP IPv6 bypass leaks',
+        'Supports lang, title, ipv6, and hide_ip module arguments using fast local L1+L2 lookup',
+      ],
+      clientsHeading: 'One-Click Install',
+      clientsIntro: 'Tap Install to open directly in your client, or copy the link to import manually.',
+      previewGroupAria: 'Switch panel preview',
+      previewCleanTab: 'Normal Exit',
+      previewLeakTab: 'IPv6 Leak',
+      previewTitle: 'DetectRadar Exit',
+      previewSampleTag: 'Preview',
+      previewCleanLines: [
+        { k: 'Exit IP', v: '203.0.113.42' },
+        { k: 'Location', v: 'United States, Los Angeles' },
+        { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
+        { k: 'Type', v: 'Datacenter' },
+        { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
+        { k: 'IPv6', v: 'Unreachable' },
+      ],
+      previewLeakLines: [
+        { k: 'Exit IP', v: '203.0.113.42' },
+        { k: 'Location', v: 'United States, Los Angeles' },
+        { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
+        { k: 'Type', v: 'Datacenter' },
+        { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
+        { k: 'IPv6', v: 'Leak (ISP bypass 2001:db8:42::1)', alert: true },
+      ],
+      surgeDesc: 'Home info panel — tap to refresh manually, zero background polling',
+      stashDesc: 'Home Tile widget — tap to open full web diagnostics',
+      loonDesc: 'Long-press any node in your list to test that single node',
+      installLabel: 'Install',
+      installTitle: (name: string) => `Install directly in ${name}`,
+      copyTitle: (name: string) => `Copy ${name} module URL`,
+      copied: (name: string) => `${name} module URL copied`,
+      copiedFallback: 'Copied',
+      argsHeading: 'Custom Options',
+      argsIntro: 'Optional key=value&... module arguments to customize how the panel looks and behaves:',
+      args: [
+        { name: 'lang', defaultVal: 'en (-en files) / zh', note: 'Switch panel labels and tap-through page between English and Chinese' },
+        { name: 'title', defaultVal: 'DetectRadar Exit', note: 'Custom panel heading (Loon shows the tested node name when left empty)' },
+        { name: 'ipv6', defaultVal: 'true', note: 'Set false to skip IPv6 checks for faster single-stack lookups' },
+        { name: 'hide_ip', defaultVal: 'false', note: 'Set true to mask IP addresses (203.0.*.*) for safe screenshots' },
+      ],
+      faqHeading: 'Frequently Asked Questions',
+      faqs: [
+        {
+          question: 'Will these panels poll in the background or use extra battery?',
+          answer: 'No. Surge refreshes only when you tap it by default (update-interval=-1), and Loon runs only when you long-press a node. If you want timed refreshes in Surge, set update-interval to seconds (for example 3600).',
+        },
+        {
+          question: 'When does it show a red IPv6 leak alert?',
+          answer: 'Only when IPv4 routes through a proxy or remote region while IPv6 exits directly through your local ISP. Normal same-region dual-stack connections are not flagged.',
+        },
+        {
+          question: 'Do client panels replace the web diagnostic?',
+          answer: 'No. Panels are great for checking exit IP, network type, and IPv6 right after switching nodes, but proxy client scripts cannot inspect browser DNS leaks, WebRTC, timezone/language, or browser fingerprints — open the web app for a full check.',
+        },
+      ],
+      footerLead: 'Want a macOS menu bar monitor or a full browser leak check?',
+      footerMacos: 'DetectRadarBar',
+      footerHome: 'Run web diagnostic',
     },
     guides: {
       title: 'Proxy & Network Troubleshooting Guides',
@@ -140,15 +231,15 @@ export const enPages = {
       allGuides: 'All guides',
     },
     card: {
-      title: 'Live Visitor IP SVG Card & Free Read-Only API',
-      h1: 'Visitor IP SVG Card & Open API',
-      description: 'Embed a live visitor IP SVG badge in blogs, forums, or READMEs (dark/light, compact, masked) and query a free, no-key read-only JSON exit IP API.',
-      subtitle: 'Show each visitor’s live exit IP, location, ASN, network type, 30-day Cloudflare Radar ASN human share, and estimated MTU — free and ready to embed.',
+      title: 'Live Visitor IP SVG Card (Markdown, BBCode & HTML)',
+      h1: 'Live Visitor IP SVG Card',
+      crumbLabel: 'Visitor Card',
+      description: 'Embed a live visitor IP SVG badge in blogs, forums, or GitHub READMEs with dark/light themes, compact layout, IP masking, ASN human share, and estimated MTU.',
+      subtitle: 'Show each visitor’s live exit IP, location, ASN, network type, 30-day ASN human share, and estimated MTU — free to embed.',
       features: [
         'Dynamic SVG badge displaying the visitor’s live exit IP, ASN, and network type',
         'Dark/light themes, compact forum banner, IP masking, and optional ASN human share/MTU fields',
         'Ready-to-paste Markdown, BBCode, and HTML embed snippets',
-        'Free, no-key read-only JSON exit IP API with dedicated IPv4 and IPv6 endpoints',
       ],
       previewLabel: 'Live preview',
       previewNote: 'Rendered live from /api/v1/card.svg — every visitor sees their own current exit connection.',
@@ -174,30 +265,80 @@ export const enPages = {
       embedLabel: 'Embed snippet',
       copyBtn: 'Copy snippet',
       copiedBtn: 'Copied',
-      openSvg: 'Open SVG',
       tabMarkdown: 'Markdown',
-      tabBBCode: 'BBCode (Forum)',
+      tabBBCode: 'BBCode',
       tabHtml: 'HTML',
-      tabUrl: 'SVG URL',
+      tabUrl: 'URL',
       altText: 'DetectRadar live exit IP card',
-      apiHeading: 'Open Read-Only API (No API Key)',
-      apiIntro: 'A fast, read-only JSON endpoint for proxy checkers, desktop widgets, userscripts, and CLI tools — no signup or key required.',
-      crumbLabel: 'IP Card & API',
-      sampleCountryName: 'United States',
-      endpointCol: 'Endpoint',
-      purposeCol: 'Purpose',
+      usageHeading: 'Where It Works Best',
+      usageItems: [
+        {
+          title: 'Personal Blogs & Sites',
+          body: 'Drop the HTML or Markdown snippet into a sidebar, footer, or about page. Pure SVG with zero JavaScript — every visitor sees their own live connection.',
+        },
+        {
+          title: 'Forum Signatures',
+          body: 'Pick Compact (460×92) with Masked IP enabled for BBCode or Markdown forum signatures that stay slim without exposing full IP addresses.',
+        },
+        {
+          title: 'GitHub README Note',
+          body: 'Markdown works directly on GitHub, though GitHub routes external images through Camo proxy servers — visitors will see the Camo proxy exit rather than their own direct IP.',
+        },
+      ],
+      paramsHeading: 'SVG Query Parameters',
+      paramsIntro: 'Every builder toggle maps directly to a query parameter on /api/v1/card.svg:',
+      params: [
+        { name: 'theme', value: 'dark | light (default dark)', note: 'Match dark or light page backgrounds' },
+        { name: 'style', value: 'card | compact (default card)', note: 'Standard badge (460×184) or slim banner (460×92)' },
+        { name: 'lang', value: 'zh | en | de | ja', note: 'Card label and geolocation language' },
+        { name: 'mask', value: '0 | 1 (default 0)', note: 'Set 1 to mask trailing IP octets / hextets automatically' },
+        { name: 'radar', value: '1 | 0 (default 1)', note: 'Set 0 to omit Cloudflare Radar 30-day ASN human share' },
+        { name: 'mtu', value: '1 | 0 (default 1)', note: 'Set 0 to omit TCP MSS-derived estimated MTU' },
+      ],
+      faqHeading: 'Frequently Asked Questions',
+      faqs: [
+        {
+          question: 'Does embedding the card expose the site owner’s or poster’s own IP?',
+          answer: 'No. Every request to /api/v1/card.svg inspects the live exit connection of whoever is viewing the image and responds with Cache-Control: no-store, so each reader only sees their own connection.',
+        },
+        {
+          question: 'What do the status dot color and ASN human share mean?',
+          answer: 'Green marks consumer ISP, residential, mobile, or business access networks; amber marks datacenter/hosting or official privacy relays; red marks local VPN, proxy, or Tor flags. ASN human share comes from Cloudflare Radar 30-day ASN HTTP statistics and is not an individual IP score.',
+        },
+      ],
+      apiNoteLead: 'Need the JSON exit API, terminal curl, or AI agent docs?',
+      apiNoteLink: 'Open Developers & API',
+    },
+    developers: {
+      title: 'Open Read-Only API, Terminal CLI & AI Agent (SKILL.md)',
+      h1: 'Open API & CLI',
+      crumbLabel: 'Developers & API',
+      description: 'Free, no-key DetectRadar read-only exit IP JSON API (IPv4 & IPv6 endpoints), curl terminal lookups, DNS resolver probes, and SKILL.md for Antigravity, Claude Code, and Codex.',
+      subtitle: 'Free, no-key read-only exit IP endpoints for scripts, terminals, and AI coding agents — JSON, plain-text curl, and SKILL.md.',
+      features: [
+        'No-key read-only JSON exit IP API with dedicated IPv4 and IPv6 endpoints',
+        'Plain-text curl egress summaries, Markdown, and BBCode forum scorecards',
+        '3-step terminal DNS resolver probe and AI coding agent SKILL.md guide',
+      ],
+      apiHeading: 'Read-Only JSON API',
+      apiIntro: 'No signup or API key required. Responses include Cache-Control: no-store so proxy switches appear immediately.',
       copyEndpointTitle: 'Copy endpoint URL',
-      endpointCopied: 'Endpoint URL copied',
-      sampleJsonHeading: 'Sample JSON response',
+      copyBtn: 'Copy command',
+      copiedStatus: 'Copied to clipboard',
+      sampleCountryName: 'United States',
+      queryParamsHeading: 'Query parameters',
+      queryParams: [
+        { name: 'lang', value: 'zh | en | de | ja', note: 'Response language for region names, operators, and CLI text summaries' },
+        { name: 'radar', value: 'true | false (default true)', note: 'Set false to skip cached Cloudflare Radar lookup for minimum latency' },
+        { name: 'deep', value: 'false | true (default false)', note: 'Uses fast local databases by default; set true for deep proxy lookup (subject to global daily quota with local fallback)' },
+        { name: 'format', value: 'md | bbcode (root CLI)', note: 'Returns a Markdown table or BBCode card from root curl requests (masked by default; add &mask=0 for full IP)' },
+      ],
       keyFieldsHeading: 'Key fields',
-      guideLinkLabel: 'AI Terminal Proxy Guide',
-      fullApiLinkLabel: 'Full CLI & DNS API docs',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=en', desc: 'Current exit JSON (ASN, network type, 30d ASN human share, Est. MTU)' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv4-only exit JSON for dual-stack scripts' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv6-only exit JSON for dual-stack checks' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=en', desc: 'Dynamic visitor SVG card (theme=dark|light, style=card|compact, mask=0|1)' },
-        { method: 'GET', path: 'https://detectradar.com/en/?format=md', desc: 'CLI Markdown / BBCode scorecard (curl -sL, masked IP by default)' },
       ],
       fields: [
         { name: 'usage_type', value: 'isp | hosting | unknown', note: 'Stable normalized exit class (no datacenter alias)' },
@@ -206,10 +347,50 @@ export const enPages = {
         { name: 'human_ratio', value: 'number (0–100, optional)', note: 'Cloudflare Radar 30-day ASN human share (ASN-wide HTTP human traffic percentage)' },
         { name: 'connection.est_mtu', value: 'integer (optional)', note: 'Estimated path MTU derived from peer TCP MSS on the active connection' },
       ],
-      apiBoundaries: [
-        'Observes the caller’s current exit connection only; arbitrary third-party IP lookup is disabled.',
-        'Every response returns Cache-Control: no-store so proxy switches show immediately; rate-limited per IP.',
-        'usage_type is strictly isp / hosting / unknown; human_ratio is 30-day ASN-level context, not a single-IP score.',
+      cliHeading: 'Terminal CLI (curl & dig)',
+      cliIntro: 'Request the root path from a terminal for a plain-text exit summary, or run the 3-step probe to inspect real recursive DNS resolvers.',
+      cliExitTitle: 'Exit IP & Forum Cards',
+      cliDnsTitle: 'Terminal DNS Resolver Probe',
+      cliPairTitle: 'Browser vs. Terminal Pairing (/c/<code>)',
+      cliPairNote: 'Click “Compare Terminal” on the Home or Split Routing page to mint a 15-minute one-time code. Read-only probe.sh / probe.ps1 scripts can be inspected before running and never transmit credentials or API keys.',
+      cliPairCmd: `# Compare browser vs. terminal exit IP & Est. MTU
+curl -sS https://detectradar.com/c/<code>
+
+# Split Routing "+AI & Region" mode (probe.ps1 on Windows)
+curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code>`,
+      cliExitCmd: `# Current exit summary (blocklist & Est. MTU)
+curl -sS https://detectradar.com/en/
+
+# Force IPv4-only / IPv6-only
+curl -sS "https://4.detectradar.com/?lang=en"
+curl -sS "https://6.detectradar.com/?lang=en"
+
+# Masked Markdown scorecard (format=bbcode, &mask=0)
+curl -sL "https://detectradar.com/en/?format=md"`,
+      cliDnsCmd: `# 1. Create a one-time probe subdomain
+curl -sS -X POST https://detectradar.com/api/v1/leaks/dns \\
+  -H "Content-Type: application/json" -d '{}'
+
+# 2. Trigger a live lookup against test_domain
+dig +short "r1.<test_domain>"
+
+# 3. Wait 1–2s and fetch observed resolvers
+curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"`,
+      cliMoreLead: 'Need complete field details or terminal proxy troubleshooting?',
+      cliAboutLink: 'Full CLI & Methodology docs',
+      cliGuideLink: 'AI Terminal Exit Mismatch Guide',
+      agentHeading: 'AI Coding Agent Self-Check (SKILL.md)',
+      agentDesc: 'Paste this prompt into Antigravity, Claude Code, or Codex to inspect terminal egress, IPv6, and DNS leaks with zero install.',
+      agentPromptLabel: 'Prompt',
+      agentPromptBefore: 'Follow ',
+      agentPromptAfter: ' to check my terminal exit IP, IPv6, and DNS leaks',
+      agentCopyTitle: 'Copy AI agent prompt',
+      agentCopied: 'Agent prompt copied',
+      conventionsHeading: 'Good to Know',
+      conventions: [
+        { label: 'Current connection only', detail: 'Every endpoint checks only the connection making the request; looking up arbitrary third-party IPs is not supported.' },
+        { label: 'Always live & rate-limited', detail: 'Responses are never cached so proxy switches show up immediately; endpoints are rate-limited per IP — avoid tight polling loops.' },
+        { label: 'Terminal vs. browser scope', detail: 'CLI and JSON endpoints cannot see browser WebRTC, timezone/language, or fingerprints — use the web app for browser checks.' },
       ],
     },
     homeAppName: 'DetectRadar IP Quality, Leak & Fingerprint Test',

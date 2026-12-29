@@ -4,7 +4,10 @@
   import { getMessages, type Locale } from '../../i18n';
   import { trackEvent } from '../../lib/analytics';
   import {
+    canCopyImageToClipboard,
     canNativeShareFile,
+    copyBlobToClipboard,
+    isMobileOrInAppBrowser,
     triggerBlobDownload,
     type ShareImagePreview,
   } from '../../lib/shareImage';
@@ -30,24 +33,33 @@
 
   let sm = $derived(getMessages(locale).common.shareModal);
   let sharing = $state(false);
+  let copying = $state(false);
+  let copiedPulse = $state(false);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   let dialogEl: HTMLDivElement | undefined = $state();
   let reduceMotion = $derived(
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   );
 
+  let isMobile = $derived(isMobileOrInAppBrowser());
+  let supportsCopyImage = $derived(canCopyImageToClipboard());
   let shareFile = $derived(
     preview ? new File([preview.blob], preview.filename, { type: 'image/png' }) : null,
   );
-  let supportsNativeShare = $derived(shareFile ? canNativeShareFile(shareFile) : false);
+  let supportsNativeShare = $derived(isMobile && shareFile ? canNativeShareFile(shareFile) : false);
+  let showCopyPrimary = $derived(!supportsNativeShare && supportsCopyImage);
 
   $effect(() => {
     const current = preview;
+    copiedPulse = false;
+    clearTimeout(copiedTimer);
     if (!current) return;
     const prevActive = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     void tick().then(() => dialogEl?.focus());
     return () => {
+      clearTimeout(copiedTimer);
       document.body.style.overflow = prevOverflow;
       URL.revokeObjectURL(current.url);
       prevActive?.focus?.();
@@ -96,11 +108,32 @@
     }
   }
 
+  async function handleCopyImage() {
+    if (!preview || copying) return;
+    copying = true;
+    try {
+      const ok = await copyBlobToClipboard(preview.blob);
+      if (ok) {
+        copiedPulse = true;
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => {
+          copiedPulse = false;
+        }, 2000);
+        trackEvent('share-image-copy', { page: preview.page });
+        onFeedback?.(sm.copyImageDone, 'ok');
+      } else {
+        onFeedback?.(sm.copyImageFailed, 'error');
+      }
+    } finally {
+      copying = false;
+    }
+  }
+
   function handleDownload() {
     if (!preview) return;
     triggerBlobDownload(preview.blob, preview.filename);
     trackEvent('share-image-download', { page: preview.page });
-    onFeedback?.(getMessages(locale).common.imageSavedOnly, 'ok');
+    onFeedback?.(sm.downloaded, 'ok');
   }
 </script>
 
@@ -127,7 +160,7 @@
       <div class="share-modal-head">
         <div class="min-w-0">
           <p id="share-image-modal-title" class="share-modal-title">{sm.title}</p>
-          <p class="share-modal-hint">{sm.hint}</p>
+          <p class="share-modal-hint">{isMobile ? sm.hint : sm.hintDesktop}</p>
         </div>
         <button
           type="button"
@@ -181,10 +214,20 @@
             <Icon name="share-nodes" class="text-xs" />
             <span>{sm.nativeShare}</span>
           </button>
+        {:else if showCopyPrimary}
+          <button
+            type="button"
+            class="share-modal-primary"
+            disabled={copying}
+            onclick={handleCopyImage}
+          >
+            <Icon name={copiedPulse ? 'check' : 'copy'} class="text-xs" />
+            <span>{copiedPulse ? sm.copiedImage : sm.copyImage}</span>
+          </button>
         {/if}
         <button
           type="button"
-          class="share-modal-secondary"
+          class={supportsNativeShare || showCopyPrimary ? 'share-modal-secondary' : 'share-modal-primary'}
           onclick={handleDownload}
         >
           <Icon name="download" class="text-xs" />

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { LOCALE_CONFIGS, SUPPORTED_LOCALES, apiLang, getMessages, localePath, type Locale } from '../i18n';
+  import { API_BASE } from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import Icon from './Icon.svelte';
 
@@ -31,6 +32,9 @@
   let imgEl = $state<HTMLImageElement | null>(null);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
+  let styleCardShort = $derived(m.styleCard.split('·')[0].trim());
+  let styleCompactShort = $derived(m.styleCompact.split('·')[0].trim());
+
   let queryString = $derived.by(() => {
     const params = new URLSearchParams();
     params.set('lang', cardLang);
@@ -43,7 +47,7 @@
   });
 
   let svgPublicUrl = $derived(`${SITE_ORIGIN}/api/v1/card.svg?${queryString}`);
-  let previewSrc = $derived(`/api/v1/card.svg?${queryString}${previewNonce > 0 ? `&_=${previewNonce}` : ''}`);
+  let previewSrc = $derived(`${API_BASE}/card.svg?${queryString}${previewNonce > 0 ? `&_=${previewNonce}` : ''}`);
   let landingUrl = $derived(`${SITE_ORIGIN}${localePath('/', cardLocale)}`);
   let altText = $derived(getMessages(cardLocale).seo.card.altText);
 
@@ -72,16 +76,22 @@
     }
   });
 
-  function optionBtnClass(active: boolean): string {
+  function segBtnClass(active: boolean): string {
     return active
-      ? 'px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer bg-emerald-500/15 text-(--radar-400) border-emerald-500/40'
-      : 'px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer bg-slate-950/60 text-(--slate-300) border-slate-800 hover:border-slate-700';
+      ? 'px-2.5 py-1 rounded-md text-xs font-medium text-white bg-slate-800 shadow-sm ring-1 ring-white/10 transition-colors cursor-pointer whitespace-nowrap'
+      : 'px-2.5 py-1 rounded-md text-xs font-medium text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer whitespace-nowrap';
+  }
+
+  function toggleChipClass(active: boolean): string {
+    return active
+      ? 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-xs font-medium text-(--radar-400) transition-colors cursor-pointer whitespace-nowrap'
+      : 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/[0.08] bg-slate-950/60 text-xs text-(--slate-400) hover:text-(--slate-200) hover:border-white/15 transition-colors cursor-pointer whitespace-nowrap';
   }
 
   function tabBtnClass(active: boolean): string {
     return active
-      ? 'px-2.5 py-1 rounded-md text-xs font-mono transition cursor-pointer border bg-emerald-500/15 text-(--radar-400) border-emerald-500/40'
-      : 'px-2.5 py-1 rounded-md text-xs font-mono transition cursor-pointer border bg-slate-900/70 text-(--slate-400) border-slate-800 hover:text-(--slate-200)';
+      ? 'px-2.5 py-1 rounded-md text-xs font-mono text-white bg-slate-800 ring-1 ring-white/10 transition-colors cursor-pointer whitespace-nowrap'
+      : 'px-2.5 py-1 rounded-md text-xs font-mono text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer whitespace-nowrap';
   }
 
   async function handleCopy() {
@@ -109,181 +119,185 @@
   }
 </script>
 
-<section class="glass-card rounded-2xl p-4 sm:p-7" data-nosnippet>
-  <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
-    <div class="lg:col-span-7 min-w-0">
-      <div class="flex items-center justify-between gap-3 mb-3">
-        <p class="text-xs font-mono uppercase tracking-wider text-(--slate-400)">{m.previewLabel}</p>
+<section class="glass-card rounded-xl overflow-hidden" data-nosnippet>
+  <div
+    class="relative flex items-center justify-center px-5 pt-11 pb-8 sm:px-8 sm:pt-12 sm:pb-10 min-h-[15.5rem] sm:min-h-[17rem] transition-colors"
+    style:background={theme === 'light'
+      ? 'linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%)'
+      : 'linear-gradient(180deg, rgba(2, 6, 23, 0.52) 0%, rgba(2, 6, 23, 0.86) 100%)'}
+  >
+    <div class="absolute top-3 inset-x-4 sm:inset-x-5 flex items-center justify-between gap-3">
+      <span
+        class="text-[11px] font-mono tnum {theme === 'light' ? 'text-slate-600' : 'text-(--slate-400)'}"
+      >
+        {style === 'compact' ? '460 × 92' : '460 × 184'} · SVG
+      </span>
+      <button
+        type="button"
+        onclick={refreshPreview}
+        title={m.refreshPreview}
+        aria-label={m.refreshPreview}
+        class="inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors cursor-pointer {theme === 'light'
+          ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-900/10'
+          : 'text-(--slate-400) hover:text-white hover:bg-white/[0.06]'}"
+      >
+        <Icon name="rotate-right" class={`text-[11px]${imgState === 'loading' ? ' motion-safe:animate-spin' : ''}`} />
+      </button>
+    </div>
+
+    {#if imgState === 'error'}
+      <div class="text-center space-y-2.5 py-4">
+        <p class="text-xs {theme === 'light' ? 'text-slate-700' : 'text-(--slate-300)'}">{m.previewError}</p>
         <button
           type="button"
           onclick={refreshPreview}
-          class="inline-flex items-center gap-1.5 min-h-8 px-2 py-1 rounded-md text-xs font-mono text-(--slate-400) hover:text-(--radar-400) transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-xs font-medium text-(--radar-400) hover:bg-emerald-500/20 transition-colors cursor-pointer"
         >
-          <Icon name="rotate-right" class={`text-[11px]${imgState === 'loading' ? ' motion-safe:animate-spin' : ''}`} />
-          <span>{m.refreshPreview}</span>
+          <Icon name="rotate-right" class="text-[11px]" />
+          <span>{m.previewRetry}</span>
+        </button>
+      </div>
+    {:else}
+      <img
+        bind:this={imgEl}
+        src={previewSrc}
+        alt={m.altText}
+        width="460"
+        height={style === 'compact' ? 92 : 184}
+        onload={() => (imgState = 'loaded')}
+        onerror={() => (imgState = 'error')}
+        class="max-w-full h-auto block rounded-[14px] shadow-[0_18px_42px_-12px_rgba(2,6,23,0.75)] transition-opacity duration-150 {imgState === 'loading' ? 'opacity-40' : 'opacity-100'}"
+        loading="eager"
+        decoding="async"
+      />
+      {#if imgState === 'loading'}
+        <span class="pointer-events-none absolute inline-flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950/85 px-3 py-1.5 text-xs font-mono text-(--slate-300)">
+          <Icon name="spinner" class="text-xs text-(--radar-400) motion-safe:animate-spin" />
+          <span>{m.previewLoading}</span>
+        </span>
+      {/if}
+    {/if}
+  </div>
+
+  <div class="px-4 sm:px-6 py-3.5 border-t border-white/[0.08] bg-slate-900/50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <div
+        role="group"
+        aria-label={m.themeLabel}
+        class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/75 p-1 border border-white/[0.07]"
+      >
+        <button type="button" aria-pressed={theme === 'dark'} onclick={() => (theme = 'dark')} class={segBtnClass(theme === 'dark')}>
+          {m.themeDark}
+        </button>
+        <button type="button" aria-pressed={theme === 'light'} onclick={() => (theme = 'light')} class={segBtnClass(theme === 'light')}>
+          {m.themeLight}
         </button>
       </div>
 
       <div
-        class="relative rounded-xl border border-slate-800/90 p-4 sm:p-6 flex items-center justify-center min-h-[14rem] sm:min-h-[15rem] transition-colors"
-        style:background={theme === 'light' ? 'radial-gradient(circle at 50% 0%, #e2e8f0, #cbd5e1)' : 'radial-gradient(circle at 50% 0%, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 0.96))'}
+        role="group"
+        aria-label={m.styleLabel}
+        class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/75 p-1 border border-white/[0.07]"
       >
-        {#if imgState === 'error'}
-          <div class="text-center space-y-2.5 py-4">
-            <p class="text-xs text-(--slate-300)">{m.previewError}</p>
-            <button
-              type="button"
-              onclick={refreshPreview}
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-xs font-medium text-(--radar-400) hover:bg-emerald-500/20 transition-colors cursor-pointer"
-            >
-              <Icon name="rotate-right" class="text-[11px]" />
-              <span>{m.previewRetry}</span>
-            </button>
-          </div>
-        {:else}
-          <img
-            bind:this={imgEl}
-            src={previewSrc}
-            alt={m.altText}
-            width="460"
-            height={style === 'compact' ? 92 : 184}
-            onload={() => (imgState = 'loaded')}
-            onerror={() => (imgState = 'error')}
-            class="max-w-full h-auto block rounded-[14px] shadow-xl transition-opacity duration-150 {imgState === 'loading' ? 'opacity-40' : 'opacity-100'}"
-            loading="eager"
-            decoding="async"
-          />
-          {#if imgState === 'loading'}
-            <span class="pointer-events-none absolute inline-flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950/85 px-3 py-1.5 text-xs font-mono text-(--slate-300)">
-              <Icon name="spinner" class="text-xs text-(--radar-400) motion-safe:animate-spin" />
-              <span>{m.previewLoading}</span>
-            </span>
-          {/if}
-        {/if}
+        <button type="button" aria-pressed={style === 'card'} onclick={() => (style = 'card')} class={segBtnClass(style === 'card')}>
+          {styleCardShort}
+        </button>
+        <button type="button" aria-pressed={style === 'compact'} onclick={() => (style = 'compact')} class={segBtnClass(style === 'compact')}>
+          {styleCompactShort}
+        </button>
       </div>
 
-      <p class="mt-2.5 text-xs text-(--slate-400) leading-relaxed">{m.previewNote}</p>
-    </div>
-
-    <div class="lg:col-span-5 lg:row-span-2 min-w-0 space-y-4 rounded-xl bg-slate-900/45 border border-slate-800/80 p-4 sm:p-5">
-      <div>
-        <p class="text-xs font-mono text-(--slate-400) mb-2">{m.themeLabel}</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick={() => (theme = 'dark')} class={optionBtnClass(theme === 'dark')}>
-            {m.themeDark}
-          </button>
-          <button type="button" onclick={() => (theme = 'light')} class={optionBtnClass(theme === 'light')}>
-            {m.themeLight}
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <p class="text-xs font-mono text-(--slate-400) mb-2">{m.styleLabel}</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" onclick={() => (style = 'card')} class={optionBtnClass(style === 'card')}>
-            {m.styleCard}
-          </button>
-          <button type="button" onclick={() => (style = 'compact')} class={optionBtnClass(style === 'compact')}>
-            {m.styleCompact}
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <p class="text-xs font-mono text-(--slate-400) mb-2">{m.langLabel}</p>
-        <div class="grid grid-cols-2 gap-2">
+      <label class="inline-flex items-center">
+        <span class="sr-only">{m.langLabel}</span>
+        <select
+          bind:value={cardLocale}
+          aria-label={m.langLabel}
+          class="h-8 rounded-lg border border-white/[0.08] bg-slate-950/75 px-2.5 pr-7 text-xs font-medium text-(--slate-200) hover:border-white/20 focus:outline-none focus:border-emerald-500/50 transition-colors cursor-pointer"
+        >
           {#each SUPPORTED_LOCALES as code}
-            <button type="button" onclick={() => (cardLocale = code)} class={optionBtnClass(cardLocale === code)}>
-              {LOCALE_CONFIGS[code].nativeLabel}
-            </button>
+            <option value={code} class="bg-slate-950 text-white">{LOCALE_CONFIGS[code].nativeLabel}</option>
           {/each}
-        </div>
-      </div>
-
-      <div>
-        <p class="text-xs font-mono text-(--slate-400) mb-2">{m.maskLabel}</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick={() => (mask = false)} class={optionBtnClass(!mask)}>
-            {m.maskFull}
-          </button>
-          <button type="button" onclick={() => (mask = true)} class={optionBtnClass(mask)}>
-            {m.maskHidden}
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <p class="text-xs font-mono text-(--slate-400) mb-2">{m.fieldsLabel}</p>
-        <div class="flex flex-wrap gap-2">
-          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-950/60 text-xs text-(--slate-200) cursor-pointer select-none">
-            <input type="checkbox" bind:checked={showRadar} class="accent-emerald-400" />
-            <span>{m.fieldRadar}</span>
-          </label>
-          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-950/60 text-xs text-(--slate-200) cursor-pointer select-none">
-            <input type="checkbox" bind:checked={showMtu} class="accent-emerald-400" />
-            <span>{m.fieldMtu}</span>
-          </label>
-        </div>
-      </div>
+        </select>
+      </label>
     </div>
 
-    <div class="lg:col-span-7 min-w-0 pt-5 lg:pt-0 border-t lg:border-t-0 border-slate-800/80">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <p class="text-xs font-mono uppercase tracking-wider text-(--slate-400)">{m.embedLabel}</p>
-        <div class="flex flex-wrap gap-1.5" role="tablist" aria-label={m.embedLabel}>
-          {#each [
-            ['markdown', m.tabMarkdown],
-            ['bbcode', m.tabBBCode],
-            ['html', m.tabHtml],
-            ['url', m.tabUrl],
-          ] as [id, label]}
-            <button
-              type="button"
-              id={`card-tab-${id}`}
-              role="tab"
-              aria-selected={activeTab === id}
-              aria-controls="card-embed-panel"
-              onclick={() => (activeTab = id as SnippetTab)}
-              class={tabBtnClass(activeTab === id)}
-            >
-              {label}
-            </button>
-          {/each}
-        </div>
-      </div>
-
-      <div
-        id="card-embed-panel"
-        role="tabpanel"
-        aria-labelledby={`card-tab-${activeTab}`}
-        class="rounded-xl bg-[#050b18] border border-slate-800/90 p-3.5"
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={mask}
+        onclick={() => (mask = !mask)}
+        class={toggleChipClass(mask)}
       >
-        <pre class="text-xs font-mono text-(--slate-200) overflow-x-auto whitespace-pre-wrap break-all leading-relaxed m-0"><code>{snippet}</code></pre>
+        <span>{m.maskHidden}</span>
+      </button>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={showRadar}
+        onclick={() => (showRadar = !showRadar)}
+        class={toggleChipClass(showRadar)}
+      >
+        <span>{m.fieldRadar}</span>
+      </button>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={showMtu}
+        onclick={() => (showMtu = !showMtu)}
+        class={toggleChipClass(showMtu)}
+      >
+        <span>{m.fieldMtu}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-slate-950/45 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div
+        class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/80 p-1 border border-white/[0.07] max-w-full overflow-x-auto"
+        role="tablist"
+        aria-label={m.embedLabel}
+      >
+        {#each [
+          ['markdown', m.tabMarkdown],
+          ['bbcode', m.tabBBCode],
+          ['html', m.tabHtml],
+          ['url', m.tabUrl],
+        ] as [id, label]}
+          <button
+            type="button"
+            id={`card-tab-${id}`}
+            role="tab"
+            aria-selected={activeTab === id}
+            aria-controls="card-embed-panel"
+            onclick={() => (activeTab = id as SnippetTab)}
+            class={tabBtnClass(activeTab === id)}
+          >
+            {label}
+          </button>
+        {/each}
       </div>
 
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onclick={handleCopy}
-          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer border"
-          style:background={copied ? 'rgba(74, 222, 128, 0.18)' : 'rgba(74, 222, 128, 0.12)'}
-          style:border-color="rgba(74, 222, 128, 0.35)"
-          style:color="var(--radar-400)"
-        >
-          <Icon name={copied ? 'check' : 'copy'} class="text-xs" />
-          <span>{copied ? m.copiedBtn : m.copyBtn}</span>
-        </button>
-        <a
-          href={svgPublicUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 text-xs font-mono text-(--slate-400) hover:text-white underline decoration-slate-700 underline-offset-4"
-        >
-          <span>{m.openSvg}</span>
-          <Icon name="arrow-up-right-from-square" class="text-[10px]" />
-        </a>
-      </div>
+      <button
+        type="button"
+        onclick={handleCopy}
+        class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 {copied
+          ? 'bg-emerald-500/20 text-(--radar-400) border border-emerald-500/45'
+          : 'bg-(--radar-400) text-(--space-950) hover:bg-[#5ee890]'}"
+      >
+        <Icon name={copied ? 'check' : 'copy'} class="text-[11px]" />
+        <span>{copied ? m.copiedBtn : m.copyBtn}</span>
+      </button>
+    </div>
+
+    <div
+      id="card-embed-panel"
+      role="tabpanel"
+      aria-labelledby={`card-tab-${activeTab}`}
+      class="rounded-lg bg-[#050b18]/90 border border-white/[0.07] px-3.5 py-2.5"
+    >
+      <pre class="text-xs font-mono text-(--slate-200) overflow-x-auto whitespace-pre-wrap break-all leading-relaxed m-0 select-all"><code>{snippet}</code></pre>
     </div>
   </div>
 </section>

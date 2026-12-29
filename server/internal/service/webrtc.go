@@ -217,7 +217,7 @@ func classifyWebRTCCandidate(exitAddr netip.Addr, exitIntel *model.IPIntel, cand
 		return "leak"
 	}
 
-	if !exitProxyRisk && !candProxyRisk && sameGeo && sameASN {
+	if !exitProxyRisk && !candProxyRisk && sameGeo && (sameASN || sameCarrier) {
 		return "same-network"
 	}
 	return "leak"

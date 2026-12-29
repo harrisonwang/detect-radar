@@ -300,3 +300,48 @@ func TestNetworkCatalog_SyncIfChangedSQLiteAuthoritativeAndEmptyVersion(t *testi
 		t.Fatalf("empty db version triggered redundant Redis snapshot GET (%d -> %d)", beforeSnapGets, afterSnapGets)
 	}
 }
+
+func TestNetworkCatalog_CarrierGroupGuardsCloudAndBroadnet(t *testing.T) {
+	cat := DefaultCatalog()
+	if cat == nil {
+		t.Fatal("DefaultCatalog is nil")
+	}
+
+	cases := []struct {
+		name  string
+		intel *model.IPIntel
+		want  string
+	}{
+		{
+			name:  "ctyun telecom node",
+			intel: &model.IPIntel{Country: "CN", ISP: "天翼云电信节点", Org: "China Telecom Cloud"},
+			want:  "",
+		},
+		{
+			name:  "mobile cloud",
+			intel: &model.IPIntel{Country: "CN", ISP: "移动云", Org: "China Mobile Cloud"},
+			want:  "",
+		},
+		{
+			name:  "unicom idc",
+			intel: &model.IPIntel{Country: "CN", ISP: "联通政企IDC"},
+			want:  "",
+		},
+		{
+			name:  "china broadnet mobile",
+			intel: &model.IPIntel{Country: "CN", ISP: "中国广电移动网络"},
+			want:  "china-broadnet",
+		},
+		{
+			name:  "heilongjiang mobile",
+			intel: &model.IPIntel{Country: "CN", Org: "HeiLongJiang Mobile Communications Co.,Ltd"},
+			want:  "china-mobile",
+		},
+	}
+
+	for _, tc := range cases {
+		if got := cat.CarrierGroup(tc.intel); got != tc.want {
+			t.Errorf("%s: CarrierGroup(%+v) = %q, want %q", tc.name, tc.intel, got, tc.want)
+		}
+	}
+}

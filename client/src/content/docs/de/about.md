@@ -11,7 +11,7 @@ dateModified: "2026-12-17"
 hasFaqs: true
 ---
 
-DetectRadar prüft deine aktuelle Verbindung direkt im Browser: Exit-IP (Privatanschluss vs. Rechenzentrum), ASN und 30-Tage-ASN-Menschanteil, Zeitzone und Sprache, DNS-/WebRTC-/IPv6-Leaks, Verbindungsmerkmale und Browser-Konsistenz. Vertiefende Anleitungen (auf Englisch) findest du in den [Anleitungen](/en/guides/), einbettbare SVG-Karten und die offene Read-Only-API unter [IP-Karte & API](/en/card/).
+DetectRadar prüft deine aktuelle Verbindung direkt im Browser: Exit-IP (Privatanschluss vs. Rechenzentrum), ASN und 30-Tage-ASN-Menschanteil, Zeitzone und Sprache, DNS-/WebRTC-/IPv6-Leaks, Verbindungsmerkmale und Browser-Konsistenz. Vertiefende Anleitungen (auf Englisch) findest du in den [Anleitungen](/en/guides/), einbettbare Live-SVG-Karten unter [Besucher-IP-Karte](/en/card/) und die Read-Only-API samt CLI und AI-Agent-Anbindung unter [Offene API & CLI](/en/developers/).
 
 ## Was geprüft wird
 
@@ -70,4 +70,4 @@ curl -sSL "https://6.detectradar.com/?lang=de"
 curl -sSL "https://detectradar.com/?lang=de&format=md"
 ```
 
-Für strukturiertes JSON steht `/api/v1/ip?lang=de` (`Cache-Control: no-store`, `usage_type` strikt `isp` | `hosting` | `unknown`, optional `ip_origin` mit RIR-Herkunftsstatus) zur Verfügung. Mit **Terminal prüfen** auf der [Startseite](/de/) oder im [Split-Routing-Test](/de/split-routing-test/) lässt sich ein 5-Minuten-Einmalcode für `curl -sS https://detectradar.com/c/<code>` erzeugen, um Browser- und Terminal-Exit direkt abzugleichen.
+Für strukturiertes JSON steht `/api/v1/ip?lang=de` (`Cache-Control: no-store`, `usage_type` strikt `isp` | `hosting` | `unknown`, optional `ip_origin` mit RIR-Herkunftsstatus) zur Verfügung. Mit **Terminal prüfen** auf der [Startseite](/de/) oder im [Split-Routing-Test](/de/split-routing-test/) lässt sich ein 15-Minuten-Einmalcode für `curl -sS https://detectradar.com/c/<code>` erzeugen, um Browser- und Terminal-Exit direkt abzugleichen.

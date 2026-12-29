@@ -288,4 +288,23 @@ func TestEvaluateDNSObservations(t *testing.T) {
 	if enWithCNASN.Resolvers[0].ISP != "中国电信" {
 		t.Fatalf("AS4812 in zh = %q, want 中国电信", enWithCNASN.Resolvers[0].ISP)
 	}
+
+	hostingAndPCH := EvaluateWithCatalog(Input{
+		Exit: &Exit{IP: "203.0.113.10", Country: "US", Network: "DMIT", ASN: "AS906", Type: "hosting"},
+		Resolvers: []Resolver{
+			{IP: "198.51.100.1", Country: "JP", ISP: "xTom Japan Corporation", ASN: "AS3258"},
+			{IP: "198.51.100.2", Country: "US", ISP: "Packet Clearing House Inc.", ASN: "AS3856"},
+			{IP: "198.51.100.3", Country: "US", ISP: "Eons Data Communications Limited", ASN: "AS138997"},
+			{IP: "198.51.100.4", Country: "JP", ISP: "Misaka Network Inc.", ASN: "AS57695"},
+			{IP: "198.51.100.5", Country: "US", ISP: "Level 3 Parent LLC", ASN: "AS3356"},
+		},
+		ObservedRounds: 3,
+		TotalRounds:    3,
+	}, cat, "en")
+	if hostingAndPCH.Verdict.State != "clear" || hostingAndPCH.Verdict.Reason != "public-or-hosting-only" {
+		t.Fatalf("hosting/PCH resolvers got %+v, want clear/public-or-hosting-only", hostingAndPCH.Verdict)
+	}
+	if hostingAndPCH.Resolvers[1].NetworkType != "public" || hostingAndPCH.Resolvers[1].ISP != "Quad9" {
+		t.Fatalf("PCH AS3856 normalized = %+v, want public/Quad9", hostingAndPCH.Resolvers[1])
+	}
 }

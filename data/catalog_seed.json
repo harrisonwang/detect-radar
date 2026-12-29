@@ -191,6 +191,66 @@
       "source": "seed"
     },
     {
+      "asn": 24360,
+      "role": "access",
+      "network_kind": "education",
+      "country": "CN",
+      "name_en": "CERNET2",
+      "name_zh": "中国下一代教育网",
+      "carrier_group": "cernet",
+      "source": "seed"
+    },
+    {
+      "asn": 4808,
+      "role": "access",
+      "network_kind": "residential",
+      "country": "CN",
+      "name_en": "China Unicom",
+      "name_zh": "中国联通",
+      "carrier_group": "china-unicom",
+      "source": "seed"
+    },
+    {
+      "asn": 132525,
+      "role": "access",
+      "network_kind": "mobile",
+      "country": "CN",
+      "name_en": "China Mobile",
+      "name_zh": "中国移动",
+      "carrier_group": "china-mobile",
+      "source": "seed"
+    },
+    {
+      "asn": 134767,
+      "role": "access",
+      "network_kind": "residential",
+      "country": "CN",
+      "name_en": "China Telecom",
+      "name_zh": "中国电信",
+      "carrier_group": "china-telecom",
+      "source": "seed"
+    },
+    {
+      "asn": 140292,
+      "role": "access",
+      "network_kind": "residential",
+      "country": "CN",
+      "name_en": "China Telecom",
+      "name_zh": "中国电信",
+      "carrier_group": "china-telecom",
+      "source": "seed"
+    },
+    {
+      "asn": 140485,
+      "role": "access",
+      "network_kind": "residential",
+      "country": "CN",
+      "name_en": "China Telecom",
+      "name_zh": "中国电信",
+      "carrier_group": "china-telecom",
+      "source": "seed"
+    },
+    {
       "asn": 7497,
       "role": "access",
       "network_kind": "residential",
@@ -1211,6 +1271,16 @@
       "source": "seed"
     },
     {
+      "asn": 3856,
+      "role": "public_dns",
+      "network_kind": "",
+      "country": "",
+      "name_en": "Quad9",
+      "name_zh": "Quad9",
+      "carrier_group": "quad9",
+      "source": "seed"
+    },
+    {
       "asn": 36692,
       "role": "public_dns",
       "network_kind": "",
@@ -1258,6 +1328,86 @@
       "name_en": "Mullvad DNS",
       "name_zh": "Mullvad DNS",
       "carrier_group": "mullvad-dns",
+      "source": "seed"
+    },
+    {
+      "asn": 3258,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "JP",
+      "name_en": "xTom",
+      "name_zh": "xTom",
+      "carrier_group": "xtom",
+      "source": "seed"
+    },
+    {
+      "asn": 9312,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "HK",
+      "name_en": "xTom",
+      "name_zh": "xTom",
+      "carrier_group": "xtom",
+      "source": "seed"
+    },
+    {
+      "asn": 4785,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "AU",
+      "name_en": "xTom",
+      "name_zh": "xTom",
+      "carrier_group": "xtom",
+      "source": "seed"
+    },
+    {
+      "asn": 63473,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "US",
+      "name_en": "HostHatch",
+      "name_zh": "HostHatch",
+      "carrier_group": "hosthatch",
+      "source": "seed"
+    },
+    {
+      "asn": 60539,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "HK",
+      "name_en": "Huicast",
+      "name_zh": "Huicast",
+      "carrier_group": "huicast",
+      "source": "seed"
+    },
+    {
+      "asn": 138997,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "",
+      "name_en": "Eons Data",
+      "name_zh": "Eons Data",
+      "carrier_group": "eons-data",
+      "source": "seed"
+    },
+    {
+      "asn": 57695,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "",
+      "name_en": "Misaka Network",
+      "name_zh": "Misaka Network",
+      "carrier_group": "misaka",
+      "source": "seed"
+    },
+    {
+      "asn": 979,
+      "role": "hosting",
+      "network_kind": "datacenter",
+      "country": "US",
+      "name_en": "NetLab Global",
+      "name_zh": "NetLab Global",
+      "carrier_group": "netlab-global",
       "source": "seed"
     }
   ],
@@ -3493,6 +3643,94 @@
       "canonical_key": "bt",
       "name_en": "EE",
       "name_zh": "EE",
+      "source": "seed"
+    },
+    {
+      "alias_key": "packet clearing house",
+      "match_mode": "contains",
+      "priority": 25,
+      "asn": 3856,
+      "role": "public_dns",
+      "canonical_key": "quad9",
+      "name_en": "Quad9",
+      "name_zh": "Quad9",
+      "source": "seed"
+    },
+    {
+      "alias_key": "pch as3856",
+      "match_mode": "exact",
+      "priority": 15,
+      "asn": 3856,
+      "role": "public_dns",
+      "canonical_key": "quad9",
+      "name_en": "Quad9",
+      "name_zh": "Quad9",
+      "source": "seed"
+    },
+    {
+      "alias_key": "xtom",
+      "match_mode": "contains",
+      "priority": 35,
+      "asn": 0,
+      "role": "hosting",
+      "canonical_key": "xtom",
+      "name_en": "xTom",
+      "name_zh": "xTom",
+      "source": "seed"
+    },
+    {
+      "alias_key": "eons data",
+      "match_mode": "contains",
+      "priority": 35,
+      "asn": 138997,
+      "role": "hosting",
+      "canonical_key": "eons-data",
+      "name_en": "Eons Data",
+      "name_zh": "Eons Data",
+      "source": "seed"
+    },
+    {
+      "alias_key": "misaka network",
+      "match_mode": "contains",
+      "priority": 35,
+      "asn": 57695,
+      "role": "hosting",
+      "canonical_key": "misaka",
+      "name_en": "Misaka Network",
+      "name_zh": "Misaka Network",
+      "source": "seed"
+    },
+    {
+      "alias_key": "netlab global",
+      "match_mode": "contains",
+      "priority": 35,
+      "asn": 979,
+      "role": "hosting",
+      "canonical_key": "netlab-global",
+      "name_en": "NetLab Global",
+      "name_zh": "NetLab Global",
+      "source": "seed"
+    },
+    {
+      "alias_key": "level 3",
+      "match_mode": "contains",
+      "priority": 40,
+      "asn": 3356,
+      "role": "hosting",
+      "canonical_key": "level3",
+      "name_en": "Level 3",
+      "name_zh": "Level 3",
+      "source": "seed"
+    },
+    {
+      "alias_key": "cernet2",
+      "match_mode": "contains",
+      "priority": 35,
+      "asn": 24360,
+      "role": "access",
+      "canonical_key": "cernet",
+      "name_en": "CERNET",
+      "name_zh": "中国教育网",
       "source": "seed"
     }
   ],

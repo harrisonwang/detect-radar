@@ -330,6 +330,26 @@ func (d *HostingDetector) detect(ipStr string, allowNetwork bool) (*HostingResul
 		}
 	}
 
+	if d.catalog != nil && result.ASN > 0 {
+		if row, ok := d.catalog.LookupASNRow(result.ASN); ok && row.Role == "hosting" {
+			result.IsHosting = true
+			result.Confidence = 90
+			if result.Org == "" {
+				if row.NameEN != "" {
+					result.Org = row.NameEN
+				} else {
+					result.Org = row.NameZH
+				}
+			}
+			if result.ASNStale {
+				result.Method = "catalog_hosting_cymru"
+			} else {
+				result.Method = "catalog_hosting"
+			}
+			return result, nil
+		}
+	}
+
 	if !result.ASNStale && d.catalog != nil && result.ASN > 0 {
 		if access, ok := d.catalog.LookupAccessASN(result.ASN); ok {
 			hasHostingKW := false

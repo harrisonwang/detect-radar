@@ -12,12 +12,22 @@ locale: "en"
 order: 1
 ogImage: "/og-split-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-14"
+dateModified: "2026-12-28"
 toolHref: "/en/split-routing-test/"
 toolLabel: "Open Split Routing Test"
 relatedSlugs:
   - "multiple-exit-ips-split-routing"
   - "datacenter-vs-residential-ip"
+  - "ip-quality-score-explained"
+faqs:
+  - question: "Why does Claude Code or Codex time out in my terminal when the web app works in Chrome?"
+    answer: "Desktop proxy apps usually turn on a System Proxy or PAC auto-config, which browsers inherit automatically while terminal tools (Claude Code, Codex, Antigravity CLI, curl, git, Node.js) ignore by default. Enable TUN mode in your proxy client or export HTTP_PROXY and HTTPS_PROXY pointing to your local mixed port."
+  - question: "Should I set HTTP_PROXY / HTTPS_PROXY or ALL_PROXY=socks5:// for Node.js AI CLIs?"
+    answer: "Set both HTTP_PROXY and HTTPS_PROXY to your proxy client's local HTTP/mixed port (for example, http://127.0.0.1:7890). Some Node.js and undici-based CLI tools handle HTTP/HTTPS proxy variables much more reliably than socks5:// ALL_PROXY values; if you also set ALL_PROXY, prefer socks5h:// so DNS resolves remotely."
+  - question: "How can I check which exit IP Claude Code or my terminal is actually using?"
+    answer: "Run curl -sS https://detectradar.com/en/ in the exact terminal shell to see your terminal exit IP, ASN, and blocklist status, or use Split Routing Test → Compare Terminal → +AI Connectivity to compare browser vs. terminal exits, local proxy mode (TUN / Proxy / Direct), and reachability across Claude, OpenAI/Codex, and Gemini/Antigravity endpoints."
+  - question: "What should NO_PROXY include when proxying terminal AI tools?"
+    answer: "Keep localhost,127.0.0.1,::1 (plus any local LAN or private registry domains you use) in NO_PROXY so local dev servers, MCP stdio/HTTP servers, and loopback callbacks do not loop through your external proxy."
 ---
 
 ## Why Your Browser Works While CLI Tools or AI APIs Fail
@@ -36,7 +46,7 @@ Three patterns cover most failures:
 
 ### 1. Side-by-Side Comparison + AI Connectivity
 
-1. Open the [Split Routing Test](/en/split-routing-test/) (or [DetectRadar Home](/en/) for exit IP only) and click **Compare Terminal** to generate a 5-minute pairing code.
+1. Open the [Split Routing Test](/en/split-routing-test/) (or [DetectRadar Home](/en/) for exit IP only) and click **Compare Terminal** to generate a 15-minute pairing code.
 2. When troubleshooting AI tools or APIs, switch the popover to **`+AI Connectivity`** (you can inspect the read-only script source first) and run it in the affected terminal:
 
 ```bash
@@ -65,7 +75,7 @@ Results render directly inside the `>_ Terminal` branch of the split-routing for
 # Default exit, ASN, human traffic ratio, and blocklist check
 curl -sS https://detectradar.com/en/
 
-# Separate IPv4-only and IPv6-only probes (JSON format: /en/card/#api)
+# Separate IPv4-only and IPv6-only probes (JSON format: /en/developers/)
 curl -sS "https://4.detectradar.com/?lang=en"
 curl -sS "https://6.detectradar.com/?lang=en"
 ```
@@ -116,7 +126,7 @@ Run the [Split Routing Test](/en/split-routing-test/) to compare all 34 browser 
 ### Case 3: Quick macOS Checks or AI Agent Self-Check
 
 - **macOS menu bar quick check**: On macOS, [DetectRadar for macOS](/en/macos/) (`DetectRadarBar`) displays your live local routing mode (`TUN`, `PAC`, `System Proxy`, or `Direct`) and includes an on-demand **AI Connectivity** check for Claude, OpenAI, and Gemini (explicitly labeling partial reachability such as `API only`, `Codex only`, or `Antigravity only`; press `⌘R` to refresh exit and AI probes concurrently).
-- **AI agent self-check**: Share [SKILL.md](/en/SKILL.md) with Antigravity CLI, Claude Code, or Codex to automate redacted env checks, dual-stack probes, authoritative DNS checks, and native TLS AI endpoint checks (with optional `/c/<code>` web sync); for script integrations, see the [Open Read-Only API](/en/card/#api).
+- **AI agent self-check**: Share [SKILL.md](/en/SKILL.md) with Antigravity CLI, Claude Code, or Codex to automate redacted env checks, dual-stack probes, authoritative DNS checks, and native TLS AI endpoint checks (with optional `/c/<code>` web sync); for script integrations, see the [Open Read-Only API](/en/developers/).
 
 ## Step 3: Verify
 

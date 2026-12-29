@@ -19,7 +19,6 @@ const MACOS_RELEASE_TAG = `macos-v${MACOS_VERSION}`;
 const MACOS_DMG_FILENAME = `DetectRadarBar-v${MACOS_VERSION}-macos-universal.dmg`;
 
 const GITHUB_RELEASES_URL = 'https://github.com/harrisonwang/detect-radar/releases';
-const MACOS_SOURCE_URL = 'https://github.com/harrisonwang/detect-radar/tree/main/macos';
 const R2_DIRECT_DOWNLOAD_URL = `https://dl.detectradar.com/macos/releases/${MACOS_RELEASE_TAG}/${MACOS_DMG_FILENAME}`;
 
 const ACTIVE_DOWNLOAD_CHANNEL = 'r2' as 'github' | 'r2';
@@ -50,35 +49,6 @@ const primaryDownload = DOWNLOAD_CHANNELS[ACTIVE_DOWNLOAD_CHANNEL];
 const BREW_CMD = 'brew install --cask harrisonwang/tap/detectradar-bar';
 const XATTR_CMD = 'xattr -cr /Applications/DetectRadarBar.app';
 const localeCfg = getLocaleConfig(locale);
-const SKILL_PATH = localeCfg.skillPath;
-const SKILL_URL = `https://detectradar.com${SKILL_PATH}`;
-const AGENT_PROMPT = `${m.macos.agentPromptBefore}${SKILL_URL}${m.macos.agentPromptAfter}`;
-const MODULES_REPO_URL = 'https://github.com/harrisonwang/detect-radar/tree/main/modules';
-const MODULE_BASE_URL = 'https://detectradar.com/modules';
-const MODULE_SUFFIX = localeCfg.assetSuffix;
-const SURGE_URL = `${MODULE_BASE_URL}/surge/detectradar${MODULE_SUFFIX}.sgmodule`;
-const STASH_URL = `${MODULE_BASE_URL}/stash/detectradar${MODULE_SUFFIX}.stoverride`;
-const LOON_URL = `${MODULE_BASE_URL}/loon/detectradar${MODULE_SUFFIX}.plugin`;
-const PROXY_MODULES = [
-  {
-    name: 'Surge',
-    ext: '.sgmodule',
-    url: SURGE_URL,
-    installUrl: `surge:///install-module?url=${encodeURIComponent(SURGE_URL)}`,
-  },
-  {
-    name: 'Stash',
-    ext: '.stoverride',
-    url: STASH_URL,
-    installUrl: `stash://install-override?url=${encodeURIComponent(STASH_URL)}`,
-  },
-  {
-    name: 'Loon',
-    ext: '.plugin',
-    url: LOON_URL,
-    installUrl: `loon://import?plugin=${encodeURIComponent(LOON_URL)}`,
-  },
-] as const;
 
 const PREVIEW_LANG_SUFFIX = localeCfg.assetSuffix;
 const PREVIEWS = [
@@ -89,7 +59,6 @@ const PREVIEWS = [
     width: 672,
     height: 502,
     alt: m.macos.previews.cleanAlt,
-    alertDot: false,
   },
   {
     id: 'alert-dark',
@@ -98,7 +67,6 @@ const PREVIEWS = [
     width: 672,
     height: 502,
     alt: m.macos.previews.alertAlt,
-    alertDot: true,
   },
 ] as const;
 
@@ -110,16 +78,17 @@ const copiedFallback = m.macos.copiedFallback;
   canonical={canonical}
   locale={locale}
   description={m.seo.macos.description}
-  ogImage={ogImagePath('macos', locale)}
+  ogImage={`${ogImagePath('macos', locale)}?v=2`}
   pageType="software"
-  dateModified="2026-12-14"
+  dateModified="2026-12-28"
+  faqs={m.macos.faqs}
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
-    { name: 'DetectRadar for macOS', href: canonical },
+    { name: 'DetectRadarBar', href: canonical },
   ]}
   software={{
-    name: 'DetectRadar for macOS',
-    alternateName: 'DetectRadarBar',
+    name: 'DetectRadarBar',
+    alternateName: 'DetectRadar for macOS',
     operatingSystem: 'macOS 13.0 or later',
     applicationCategory: 'UtilitiesApplication',
     softwareVersion: MACOS_VERSION,
@@ -130,44 +99,34 @@ const copiedFallback = m.macos.copiedFallback;
     screenshots: PREVIEWS.map((p) => p.src),
   }}
 >
-  <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
+  <div class="min-h-screen flex flex-col relative">
     <ReportBackdrop />
     <AppHeader page="static" {locale} currentPath={canonical} />
 
-    <main class="relative z-10 flex-1 mx-auto w-full max-w-[1104px] px-4 sm:px-6 lg:px-8 pt-8 pb-14 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-20 min-w-0">
-      <div data-nosnippet class="lg:hidden mb-6">
-        <a
-          href="#modules"
-          class="flex items-center justify-between gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3.5 py-2.5 text-xs text-(--slate-200) hover:border-emerald-500/45 hover:text-white transition-colors"
-        >
-          <span class="min-w-0 leading-snug">{m.macos.mobileModulesJump}</span>
-          <Icon name="arrow-down" class="text-[11px] text-(--radar-400) shrink-0" />
-        </a>
+    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
+      <div class="mb-4" data-nosnippet>
+        <nav aria-label="Breadcrumb" class="text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition-colors shrink-0">{m.seo.guides.homeCrumb}</a>
+          <span aria-hidden="true" class="shrink-0">/</span>
+          <span class="text-(--slate-300) min-w-0 truncate">{m.footer.macos}</span>
+        </nav>
       </div>
 
       <section
+        id="macos-app"
         aria-label={m.macos.heroAria}
-        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] gap-10 lg:gap-14 items-start"
+        class="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
       >
-        <div class="min-w-0 lg:pt-5">
-          <p class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-(--slate-400)">
-            <Icon name="apple" class="text-[13px] text-(--slate-300) shrink-0" />
-            <span>macOS 13+</span>
-            <span aria-hidden="true" class="text-slate-600">·</span>
-            <span>Apple Silicon / Intel</span>
-            <span aria-hidden="true" class="text-slate-600">·</span>
-            <span class="text-(--slate-300)">v{MACOS_VERSION}</span>
-          </p>
-
-          <h1 class="mt-3.5 text-3xl sm:text-[2.375rem] font-bold text-white tracking-[-0.025em] leading-[1.15]">
-            DetectRadar for macOS
+        <div class="lg:col-span-7 lg:pt-2 min-w-0">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white text-balance">
+            DetectRadarBar
           </h1>
 
-          <p class="mt-4 text-[15px] leading-[1.7] text-(--slate-300) max-w-lg">
+          <p class="mt-3 text-sm sm:text-[15px] leading-relaxed text-(--slate-400) max-w-xl">
             {m.macos.subtitle}
           </p>
 
-          <div class="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
             <a
               href={primaryDownload.href}
               target={primaryDownload.external ? '_blank' : undefined}
@@ -178,52 +137,25 @@ const copiedFallback = m.macos.copiedFallback;
               data-umami-event-channel={ACTIVE_DOWNLOAD_CHANNEL}
               data-umami-event-version={MACOS_VERSION}
               data-umami-event-locale={locale}
-              class="primary-cta inline-flex items-center justify-center gap-2 w-full sm:w-auto h-11 px-5 rounded-xl bg-(--radar-400) text-(--space-950) text-sm font-semibold tracking-[-0.01em] hover:bg-[#5ee890] active:translate-y-[0.5px] transition-all"
+              class="primary-cta shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-2 w-full sm:w-auto h-10 px-5 rounded-lg bg-(--radar-400) text-(--space-950) text-sm font-semibold hover:bg-[#5ee890] active:scale-[0.98] transition-[background-color,transform]"
             >
-              <Icon name="download" class="text-xs" />
+              <Icon name="download" class="text-xs shrink-0" />
               <span>{primaryDownload.label}</span>
               {primaryDownload.ext && (
                 <span class="font-mono text-xs opacity-70">{primaryDownload.ext}</span>
               )}
             </a>
 
-            {ACTIVE_DOWNLOAD_CHANNEL === 'r2' && (
-              <div class="flex items-center justify-center sm:justify-start gap-2.5 sm:ml-1 text-xs text-(--slate-400)">
-                <a
-                  href={GITHUB_RELEASES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-umami-event="macos-releases"
-                  data-umami-event-locale={locale}
-                  class="hover:text-white transition-colors"
-                >
-                  {m.macos.releaseHistory} ↗
-                </a>
-                <span aria-hidden="true" class="text-slate-600">·</span>
-                <a
-                  href={MACOS_SOURCE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="hover:text-white transition-colors"
-                >
-                  {m.macos.sourceLabel} ↗
-                </a>
-              </div>
-            )}
+            <span class="text-xs font-mono text-(--slate-400) text-center sm:text-left sm:ml-1">
+              {m.macos.platformNote}{MACOS_VERSION}
+            </span>
           </div>
 
-          <p class="mt-3.5 text-xs text-(--slate-400)" data-nosnippet>
-            <span>{m.macos.nonMacCueLead}</span>{' '}
-            <a href="#agent" class="text-(--radar-400) hover:underline underline-offset-4 transition-colors">
-              {m.macos.nonMacCueAction}
-            </a>
-          </p>
-
-          <div class="mt-6">
+          <div class="mt-6 max-w-xl">
             <p class="text-xs text-(--slate-400) mb-2">{m.macos.brewLead}</p>
-            <div class="cmd-strip flex items-center gap-2.5 rounded-xl border border-slate-800/90 bg-[#070d1b]/85 px-3.5 py-2.5">
-              <span aria-hidden="true" class="font-mono text-xs text-slate-500 select-none shrink-0">$</span>
-              <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12.5px] sm:text-[13px] text-(--slate-200) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
+            <div class="cmd-strip flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-slate-950/65 px-3.5 py-2">
+              <span aria-hidden="true" class="font-mono text-xs text-(--slate-500) select-none shrink-0">$</span>
+              <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs sm:text-[13px] text-(--slate-200) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
                 {BREW_CMD}
               </code>
               <button
@@ -232,49 +164,49 @@ const copiedFallback = m.macos.copiedFallback;
                 data-copy-announce={m.macos.brewCopied}
                 data-track-event="brew-copy"
                 data-track-target="homebrew"
-                class="copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
+                class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
                 title={m.macos.brewCopyTitle}
                 aria-label={m.macos.brewCopyTitle}
               >
-                <Icon name="copy" class="copy-icon-idle text-[13px]" />
-                <Icon name="check" class="copy-icon-done text-[13px]" />
+                <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                <Icon name="check" class="copy-icon-done text-[12px]" />
               </button>
             </div>
-          </div>
 
-          <details class="gatekeeper-tip group mt-3.5">
-            <summary class="inline-flex items-center gap-1.5 text-xs text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer list-none select-none">
-              <Icon name="chevron-right" class="tip-chevron text-[9px] text-slate-500 transition-transform duration-150" />
-              <span>{m.macos.gatekeeperSummary}</span>
-            </summary>
-            <div class="mt-2.5 pl-3.5 border-l border-slate-800 space-y-2">
-              <p class="text-xs leading-6 text-(--slate-400)">
-                {m.macos.gatekeeperBody}
-              </p>
-              <div class="cmd-strip flex items-center gap-2 rounded-lg border border-slate-800/90 bg-[#070d1b]/80 px-3 py-2">
-                <span aria-hidden="true" class="font-mono text-xs text-slate-500 select-none shrink-0">$</span>
-                <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-(--slate-300) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
-                  {XATTR_CMD}
-                </code>
-                <button
-                  type="button"
-                  data-copy-cmd={XATTR_CMD}
-                  data-copy-announce={m.macos.gatekeeperCopied}
-                  data-track-event="gatekeeper-copy"
-                  data-track-target="xattr"
-                  class="copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-md border border-slate-800 bg-slate-900/90 text-(--slate-400) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
-                  title={m.macos.gatekeeperCopyTitle}
-                  aria-label={m.macos.gatekeeperCopyTitle}
-                >
-                  <Icon name="copy" class="copy-icon-idle text-[12px]" />
-                  <Icon name="check" class="copy-icon-done text-[12px]" />
-                </button>
+            <details class="gatekeeper-tip group mt-3.5">
+              <summary class="inline-flex items-center gap-1.5 text-sm text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer list-none select-none">
+                <Icon name="chevron-right" class="tip-chevron text-[9px] text-(--slate-400) transition-transform duration-150" />
+                <span>{m.macos.gatekeeperSummary}</span>
+              </summary>
+              <div class="mt-2.5 pl-3.5 border-l border-white/[0.08] space-y-2">
+                <p class="text-sm leading-6 text-(--slate-300)">
+                  {m.macos.gatekeeperBody}
+                </p>
+                <div class="cmd-strip flex items-center gap-2 rounded-lg border border-white/[0.08] bg-slate-950/65 px-3 py-1.5">
+                  <span aria-hidden="true" class="font-mono text-xs text-(--slate-500) select-none shrink-0">$</span>
+                  <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--slate-300) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
+                    {XATTR_CMD}
+                  </code>
+                  <button
+                    type="button"
+                    data-copy-cmd={XATTR_CMD}
+                    data-copy-announce={m.macos.gatekeeperCopied}
+                    data-track-event="gatekeeper-copy"
+                    data-track-target="xattr"
+                    class="copy-btn shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    title={m.macos.gatekeeperCopyTitle}
+                    aria-label={m.macos.gatekeeperCopyTitle}
+                  >
+                    <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                    <Icon name="check" class="copy-icon-done text-[12px]" />
+                  </button>
+                </div>
               </div>
-            </div>
-          </details>
+            </details>
+          </div>
         </div>
 
-        <figure class="min-w-0 w-full max-w-[440px] mx-auto lg:mx-0">
+        <figure class="lg:col-span-5 min-w-0 w-full max-w-[440px] mx-auto lg:mx-0">
           <div
             id="macos-preview-stage"
             data-state="clean-dark"
@@ -299,11 +231,11 @@ const copiedFallback = m.macos.copiedFallback;
             ))}
           </div>
 
-          <div class="mt-4 flex justify-center" data-nosnippet>
+          <div class="mt-3.5 flex justify-center" data-nosnippet>
             <div
               role="group"
               aria-label={m.macos.previewGroupAria}
-              class="inline-flex items-center gap-0.5 rounded-xl border border-white/[0.08] bg-[#0a1120]/90 p-1 backdrop-blur-sm max-w-full"
+              class="inline-flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-slate-900/80 p-1 max-w-full"
             >
               {PREVIEWS.map((item, idx) => (
                 <button
@@ -311,13 +243,10 @@ const copiedFallback = m.macos.copiedFallback;
                   data-stage-tab={item.id}
                   aria-pressed={idx === 0 ? 'true' : 'false'}
                   class:list={[
-                    'stage-tab inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-8 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                    'stage-tab inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 min-h-7 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
                     idx === 0 && 'is-active',
                   ]}
                 >
-                  {item.alertDot && (
-                    <span aria-hidden="true" class="w-1.5 h-1.5 rounded-full bg-(--warn) shrink-0"></span>
-                  )}
                   <span>{item.label}</span>
                 </button>
               ))}
@@ -327,120 +256,73 @@ const copiedFallback = m.macos.copiedFallback;
       </section>
 
       <section
-        aria-labelledby="agent"
-        class="mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-5 lg:gap-12 items-center"
+        id="specs"
+        aria-labelledby="specs-heading"
+        class="scroll-mt-20 mt-14 sm:mt-16 pt-10 border-t border-white/[0.08] space-y-5"
       >
-        <div class="min-w-0">
-          <p class="inline-flex items-center gap-2 text-xs text-(--slate-400)">
-            <span class="dot bg-(--radar-400)" style="--_soft: var(--sig-soft);" aria-hidden="true"></span>
-            <span>{m.macos.agentTag}</span>
-            <span aria-hidden="true" class="text-slate-700">·</span>
-            <a
-              href={SKILL_PATH}
-              target="_blank"
-              rel="noopener"
-              data-umami-event="skill-doc-open"
-              data-umami-event-locale={locale}
-              class="font-mono text-[11px] text-(--slate-400) hover:text-white transition-colors"
-            >SKILL.md ↗</a>
-          </p>
-          <h2 id="agent" class="mt-2 text-lg font-semibold text-white tracking-[-0.01em]">
-            {m.macos.agentHeading}
+        <div>
+          <h2 id="specs-heading" class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">
+            {m.macos.specsHeading}
           </h2>
-          <p class="mt-1.5 text-[13.5px] leading-6 text-(--slate-400)">
-            {m.macos.agentDesc}
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">
+            {m.macos.specsIntro}
           </p>
         </div>
 
-        <div class="min-w-0">
-          <div class="cmd-strip flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-slate-800/90 bg-[#070d1b]/85 px-4 py-3">
-            <div class="flex items-start gap-2.5 flex-1 min-w-0">
-              <span aria-hidden="true" class="font-mono text-xs text-(--radar-400) select-none shrink-0 mt-1">&gt;</span>
-              <p class="flex-1 min-w-0 text-[13.5px] leading-6 text-(--slate-200) break-words select-all">
-                {m.macos.agentPromptBefore}<span class="inline font-mono text-[12.5px] sm:text-[13px] text-(--radar-400) break-all sm:break-normal">{SKILL_URL}</span>{m.macos.agentPromptAfter}
-              </p>
+        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {m.macos.specs.map((item) => (
+            <div class="py-4 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1.5">
+              <dt class="text-sm font-medium text-white leading-relaxed">{item.label}</dt>
+              <dd class="text-sm text-(--slate-300) leading-relaxed">{item.detail}</dd>
             </div>
-            <button
-              type="button"
-              data-copy-cmd={AGENT_PROMPT}
-              data-copy-announce={m.macos.agentCopied}
-              data-track-event="agent-prompt-copy"
-              data-track-target="skill-md"
-              class="copy-btn self-end sm:self-center shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
-              title={m.macos.agentCopyTitle}
-              aria-label={m.macos.agentCopyTitle}
-            >
-              <Icon name="copy" class="copy-icon-idle text-[13px]" />
-              <Icon name="check" class="copy-icon-done text-[13px]" />
-            </button>
-          </div>
-        </div>
+          ))}
+        </dl>
       </section>
 
       <section
-        id="modules"
-        aria-labelledby="proxy-modules"
-        class="scroll-mt-20 mt-10 sm:mt-12 pt-8 sm:pt-10 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-5 lg:gap-12 items-start lg:items-center"
+        id="faq"
+        aria-labelledby="macos-faq-heading"
+        class="scroll-mt-20 mt-12 pt-10 border-t border-white/[0.08] space-y-5"
       >
-        <div class="min-w-0">
-          <p class="inline-flex items-center gap-2 text-xs text-(--slate-400)">
-            <span class="dot bg-(--slate-400)" style="--_soft: var(--unknown-soft);" aria-hidden="true"></span>
-            <span>{m.macos.modulesTag}</span>
-            <span aria-hidden="true" class="text-slate-700">·</span>
-            <a
-              href={MODULES_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-mono text-[11px] text-(--slate-400) hover:text-white transition-colors"
-            >
-              modules/ ↗
-            </a>
-          </p>
-          <h2 id="proxy-modules" class="mt-2 text-lg font-semibold text-white tracking-[-0.01em]">
-            {m.macos.modulesHeading}
-          </h2>
-          <p class="mt-1.5 text-[13.5px] leading-6 text-(--slate-400)">
-            {m.macos.modulesDesc}
-          </p>
-        </div>
+        <h2 id="macos-faq-heading" class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">
+          {m.macos.faqHeading}
+        </h2>
 
-        <div class="min-w-0 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {PROXY_MODULES.map((mod) => (
-            <div class="cmd-strip flex items-center justify-between gap-2.5 rounded-xl border border-slate-800/90 bg-[#070d1b]/85 px-3.5 py-2.5 min-w-0">
-              <div class="min-w-0">
-                <p class="text-[13px] font-medium text-(--slate-200) leading-tight">{mod.name}</p>
-                <p class="mt-0.5 font-mono text-[11px] text-(--slate-500) truncate">{mod.ext}</p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <a
-                  href={mod.installUrl}
-                  data-umami-event="module-install"
-                  data-umami-event-target={mod.name.toLowerCase()}
-                  data-umami-event-locale={locale}
-                  class="inline-flex items-center justify-center h-8 px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-(--radar-400) text-xs font-medium whitespace-nowrap hover:border-emerald-500/55 hover:bg-emerald-500/15 hover:text-[#86efac] transition-colors"
-                  title={m.macos.moduleInstallTitle(mod.name)}
-                  aria-label={m.macos.moduleInstallTitle(mod.name)}
-                >
-                  {m.macos.moduleInstallLabel}
-                </a>
-                <button
-                  type="button"
-                  data-copy-cmd={mod.url}
-                  data-copy-announce={m.macos.moduleCopied(mod.name)}
-                  data-track-event="module-copy"
-                  data-track-target={mod.name.toLowerCase()}
-                  class="copy-btn shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-800 bg-slate-900/90 text-(--slate-300) hover:text-white hover:border-slate-600 transition-colors cursor-pointer"
-                  title={m.macos.moduleCopyTitle(mod.name)}
-                  aria-label={m.macos.moduleCopyTitle(mod.name)}
-                >
-                  <Icon name="copy" class="copy-icon-idle text-[13px]" />
-                  <Icon name="check" class="copy-icon-done text-[13px]" />
-                </button>
-              </div>
+        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {m.macos.faqs.map((item) => (
+            <div class="py-4 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-2">
+              <dt class="text-sm font-medium text-white leading-relaxed">{item.question}</dt>
+              <dd class="text-sm text-(--slate-300) leading-7">{item.answer}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
+
+      <p class="mt-8 text-sm text-(--slate-400) flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>{m.macos.otherLinkLead}</span>
+        <a
+          href={localePath('/panels/', locale)}
+          class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+        >
+          {m.macos.panelsLinkLabel}
+        </a>
+        <span aria-hidden="true" class="text-(--slate-600)">·</span>
+        <a
+          href={localePath('/developers/', locale)}
+          class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+        >
+          {m.macos.devLinkLabel}
+        </a>
+        <span aria-hidden="true" class="text-(--slate-600)">·</span>
+        <a
+          href={GITHUB_RELEASES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-(--slate-300) hover:text-white transition-colors"
+        >
+          {m.macos.releasesLabel} ↗
+        </a>
+      </p>
 
       <span class="sr-only" aria-live="polite" data-copy-status data-nosnippet></span>
     </main>
@@ -449,11 +331,6 @@ const copiedFallback = m.macos.copiedFallback;
   </div>
 
   <style>
-    .primary-cta {
-      box-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.28) inset,
-        0 10px 28px -8px rgba(74, 222, 128, 0.42);
-    }
     .primary-cta:focus-visible,
     .copy-btn:focus-visible,
     .stage-tab:focus-visible,
@@ -462,17 +339,17 @@ const copiedFallback = m.macos.copiedFallback;
       outline-offset: 2px;
     }
     .cmd-strip {
-      transition: border-color 160ms ease;
+      transition: border-color 160ms var(--ease-out);
     }
     .cmd-strip:hover {
-      border-color: rgba(71, 85, 105, 0.9);
+      border-color: rgba(148, 163, 184, 0.25);
     }
     .copy-btn :global(.copy-icon-done) {
       display: none;
     }
     .copy-btn.is-copied {
       border-color: rgba(74, 222, 128, 0.42);
-      background: rgba(74, 222, 128, 0.1);
+      background: rgba(74, 222, 128, 0.12);
       color: var(--radar-400);
     }
     .copy-btn.is-copied :global(.copy-icon-idle) {
@@ -492,30 +369,21 @@ const copiedFallback = m.macos.copiedFallback;
       position: relative;
       width: 100%;
       aspect-ratio: 672 / 502;
-      border-radius: 1rem;
+      border-radius: 0.75rem;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       background: #0e1420;
-      box-shadow:
-        0 24px 60px -16px rgba(2, 6, 23, 0.85),
-        0 0 44px -18px rgba(74, 222, 128, 0.15);
-      transition:
-        background-color 180ms ease,
-        border-color 180ms ease,
-        box-shadow 180ms ease;
+      box-shadow: 0 20px 50px -16px rgba(2, 6, 23, 0.85);
+      transition: border-color 180ms var(--ease-out);
     }
     .preview-stage[data-state='alert-dark'] {
-      background: #0e1420;
-      border-color: rgba(251, 191, 36, 0.28);
-      box-shadow:
-        0 24px 60px -16px rgba(2, 6, 23, 0.85),
-        0 0 48px -16px rgba(251, 191, 36, 0.2);
+      border-color: rgba(251, 191, 36, 0.32);
     }
 
     .preview-layer {
       opacity: 0;
       pointer-events: none;
-      transition: opacity 180ms ease;
+      transition: opacity 180ms var(--ease-out);
     }
     .preview-layer.is-active {
       opacity: 1;

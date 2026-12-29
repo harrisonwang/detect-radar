@@ -223,6 +223,46 @@ func TestReputation_SingleflightAndEarlyCallerTimeout(t *testing.T) {
 	}
 }
 
+func TestReputation_EarlyTimeoutPreservesAlreadyCompletedHit(t *testing.T) {
+	svc := NewReputationService(config.ReputationConfig{Enabled: true})
+	defer svc.Close()
+
+	svc.lookupHostFunc = func(ctx context.Context, host string) ([]string, error) {
+		if strings.HasSuffix(host, ".zen.spamhaus.org") {
+			time.Sleep(20 * time.Millisecond)
+			return []string{"127.0.0.2"}, nil
+		}
+		if strings.HasSuffix(host, ".dnsbl.dronebl.org") {
+			time.Sleep(350 * time.Millisecond)
+			return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+		}
+		return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+	}
+
+	callerCtx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	res := svc.Check(callerCtx, "203.0.113.88")
+	if !res.BlacklistHit || res.Level != "exposed" {
+		t.Fatalf("early timeout result = %+v, want BlacklistHit=true and Level=exposed from fast zone", res)
+	}
+	if len(res.BlacklistSources) != 1 || res.BlacklistSources[0] != "zen.spamhaus.org" {
+		t.Fatalf("BlacklistSources = %v, want [zen.spamhaus.org]", res.BlacklistSources)
+	}
+
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if _, ok := svc.cache.Load("203.0.113.88"); ok {
+			break
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
+	cached := svc.Check(context.Background(), "203.0.113.88")
+	if !cached.BlacklistHit || !hasCheckedSource(cached.CheckedSources, "dnsbl") {
+		t.Fatalf("warmed cache = %+v, want complete exposed result", cached)
+	}
+}
+
 func TestReputation_CustomDNSBLZonesAndDQSKeyMasked(t *testing.T) {
 	svc := NewReputationService(config.ReputationConfig{
 		Enabled:    true,

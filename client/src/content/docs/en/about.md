@@ -11,7 +11,7 @@ dateModified: "2026-12-28"
 hasFaqs: true
 ---
 
-Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human share, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check; for step-by-step fixes by symptom, visit [Troubleshooting Guides](/en/guides/), and for embeddable live visitor SVG cards and open read-only API docs, see [Visitor IP Card & API](/en/card/).
+Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human share, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check; for step-by-step fixes by symptom, visit [Troubleshooting Guides](/en/guides/), for embeddable live visitor SVG badges see [Visitor IP Card](/en/card/), and for the read-only JSON API, CLI commands, and AI agent integration see [Open API & CLI](/en/developers/).
 
 ## What Is Checked
 
@@ -27,9 +27,9 @@ Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter
 - **Timezone & Language**: Checks whether your browser timezone and preferred language align with the exit IP region. Hardware specs (CPU cores, RAM, touch points) are shown for context only and are never penalized.
 - **Network Leaks**: Tests whether DNS lookups, WebRTC ICE candidates, or IPv6 traffic bypass your current exit.
 - **Browser Fingerprint**: Checks whether native Canvas or Audio APIs appear overridden (hooked), checks `navigator.webdriver`, and verifies that the WebGL GPU renderer matches your declared OS (checked against OS only, never exit country).
-- **SS–D Pure-Color Grading, Strict vs. Daily Mode & Local Node Comparison**:
+- **SS–D Pure-Color Grading, Strict vs. Daily Mode & Local Before/After Diff**:
   - The home page grades environments from `SS` to `D` (or `?` when limited) using a 4-quadrant, 3-ring anomaly scanner with zero opaque 0–100 weights. Strict mode audits exit type, low-human ASN (datacenter `< 10%`), timezone, language, fingerprint hooks, and connection traits, and is the only mode eligible for `SS`. Daily mode focuses on active leaks, multiple blocklists, proxy/Tor flags, and WebGL/`webdriver` contradictions while exempting timezone, language, hooks, low-human ASN, and connection hints (keeping datacenter exits as a non-penalizing outer hint) and capping at `S` (see [SS–D Grading & Strict vs. Daily Mode](/en/guides/understanding-score-and-modes/)).
-  - Recent checks are stored locally in your browser only (up to 12 exits), showing an inline before/after diff (`vs. previous`) and a Node Comparison drawer with custom node notes, a pinned baseline, side-by-side 7-metric comparison (SS–D grade, IP type, fraud score, blocklists, leaks, HTTP RTT, est. MTU), and masked Markdown export.
+  - Recent check snapshots stay strictly inside your browser (`localStorage`), automatically showing an inline before/after diff (`vs. previous`) and faint prior-run radar markers whenever you switch nodes or change settings — and flagging persistent leaks that survive an exit change as likely local client issues.
 
 <h2 id="dns">How DNS Leak Detection Works</h2>
 
@@ -99,7 +99,7 @@ CLI requests return a short plain-text summary including public blocklist status
 
 ### 2. Compare Browser vs. Terminal Egress (with Split Page `+AI & Region`)
 
-When troubleshooting why your browser and terminal route through different exits, click **Compare Terminal** in the Network Identity card on the [home page](/en/) or on [Split Routing Test](/en/split-routing-test/) to generate a 5-minute one-time pairing code and run:
+When troubleshooting why your browser and terminal route through different exits, click **Compare Terminal** in the Network Identity card on the [home page](/en/) or on [Split Routing Test](/en/split-routing-test/) to generate a 15-minute one-time pairing code and run:
 
 ```bash
 # Exit IP and estimated MTU comparison only

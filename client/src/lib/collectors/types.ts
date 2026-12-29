@@ -70,6 +70,8 @@ export interface WebRTCLeakData {
 export interface DNSLeakData {
   test_id?: string;
   resolvers: string[];
+  /** Client-only observed public DNS provider names (without suspect ECS) kept in memory for mixed-DNS diagnostics */
+  public_providers?: string[];
 }
 
 export interface IPv6LeakData {

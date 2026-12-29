@@ -3,15 +3,21 @@
   import { fade, scale } from 'svelte/transition';
   import { getMessages, type Locale } from '../../i18n';
   import { submitScanFeedback, type FeedbackCategory } from '../../lib/api';
+  import { trackEvent } from '../../lib/analytics';
   import Icon from '../Icon.svelte';
 
   interface Props {
     locale?: Locale;
     scanId: string;
+    open: boolean;
+    onClose: () => void;
   }
-  let { locale = 'zh-CN', scanId }: Props = $props();
+  let { locale = 'zh-CN', scanId, open, onClose }: Props = $props();
 
   let fb = $derived(getMessages(locale).home.feedback);
+  let reduceMotion = $derived(
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
 
   let options = $derived<{ value: FeedbackCategory; label: string }[]>([
     { value: 'false_positive', label: fb.options.false_positive },
@@ -20,41 +26,45 @@
     { value: 'other', label: fb.options.other },
   ]);
 
-  let isOpen = $state(false);
   let submitting = $state(false);
   let submitted = $state(false);
   let selected = $state<FeedbackCategory | null>(null);
+  let showDetails = $state(false);
   let note = $state('');
   let replyEmail = $state('');
   let submitFailed = $state(false);
+  let lastScanId = '';
 
-  let triggerEl: HTMLButtonElement | undefined = $state();
   let dialogEl: HTMLDivElement | undefined = $state();
 
-  async function openModal() {
-    isOpen = true;
-    submitFailed = false;
-    await tick();
-    dialogEl?.focus();
-  }
+  $effect(() => {
+    if (scanId && scanId !== lastScanId) {
+      lastScanId = scanId;
+      submitted = false;
+      selected = null;
+      showDetails = false;
+      note = '';
+      submitFailed = false;
+    }
+  });
 
   function closeModal() {
     if (submitting) return;
-    isOpen = false;
     submitFailed = false;
-    triggerEl?.focus();
+    onClose();
   }
 
   function onKeydown(e: KeyboardEvent) {
-    if (!isOpen) return;
+    if (!open) return;
     if (e.key === 'Escape') {
+      e.preventDefault();
       closeModal();
       return;
     }
     if (e.key === 'Tab' && dialogEl) {
-      const focusables = dialogEl.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
+      const focusables = [...dialogEl.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+      )].filter((el) => el.offsetParent !== null);
       if (focusables.length === 0) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
@@ -71,13 +81,16 @@
   }
 
   $effect(() => {
-    if (isOpen) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prev;
-      };
-    }
+    if (!open) return;
+    submitFailed = false;
+    const prevActive = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    void tick().then(() => dialogEl?.focus());
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      prevActive?.focus?.();
+    };
   });
 
   async function submit() {
@@ -86,6 +99,7 @@
     submitFailed = false;
     try {
       await submitScanFeedback(scanId, selected, note.trim() || undefined, replyEmail.trim() || undefined, locale);
+      trackEvent('feedback-submit', { category: selected, has_note: Boolean(note.trim()), locale });
       submitted = true;
     } catch {
       submitFailed = true;
@@ -97,23 +111,14 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="text-center">
-  <button
-    bind:this={triggerEl}
-    onclick={openModal}
-    class="min-h-8 px-2 text-xs text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer inline-flex items-center gap-1.5 rounded-md"
-  >
-    <Icon name="flag" /> {fb.trigger}
-  </button>
-</div>
-
-{#if isOpen}
+{#if open}
   <div class="fixed inset-0 z-50 flex items-center justify-center">
     <div
       class="absolute inset-0 backdrop-blur-sm"
       style="background:rgba(2, 6, 23, 0.72)"
-      transition:fade={{ duration: 150 }}
+      transition:fade={{ duration: reduceMotion ? 0 : 150 }}
       onclick={closeModal}
+      aria-hidden="true"
     ></div>
 
     <div
@@ -123,7 +128,7 @@
       aria-labelledby="feedback-modal-title"
       tabindex="-1"
       class="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto mx-4 rounded-xl bg-[#111822] border border-white/10 p-5 text-(--slate-200) shadow-2xl focus:outline-none"
-      transition:scale={{ duration: 180, start: 0.96 }}
+      transition:scale={{ duration: reduceMotion ? 0 : 180, start: 0.96 }}
     >
       {#if submitted}
         <div class="text-center py-4">
@@ -132,6 +137,7 @@
             {fb.received}
           </p>
           <button
+            type="button"
             onclick={closeModal}
             class="mt-4 text-xs px-4 py-1.5 rounded-lg text-(--slate-400) hover:text-white transition-colors cursor-pointer"
           >
@@ -140,16 +146,21 @@
         </div>
       {:else}
         <form onsubmit={(event) => { event.preventDefault(); submit(); }}>
-          <div class="flex items-center justify-between mb-4">
-            <p id="feedback-modal-title" class="text-base font-semibold text-white">
-              {fb.title}
-            </p>
+          <div class="flex items-start justify-between gap-3 mb-3.5">
+            <div class="min-w-0">
+              <p id="feedback-modal-title" class="text-base font-semibold text-white">
+                {fb.title}
+              </p>
+              <p class="mt-1 text-xs text-(--slate-400) leading-relaxed">
+                {fb.subtitle}
+              </p>
+            </div>
             <button
               type="button"
               onclick={closeModal}
               disabled={submitting}
               aria-label={fb.close}
-              class="inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/5 transition-colors cursor-pointer shrink-0"
             >
               ✕
             </button>
@@ -162,7 +173,7 @@
                 type="button"
                 aria-pressed={active}
                 onclick={() => (selected = opt.value)}
-                class="px-3 py-2.5 rounded-lg border text-xs text-left transition cursor-pointer {active
+                class="px-3 py-2.5 rounded-lg border text-xs text-left transition-colors cursor-pointer {active
                   ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-medium'
                   : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05] text-(--slate-300)'}"
               >
@@ -171,27 +182,41 @@
             {/each}
           </div>
 
-          <div class="rounded-lg bg-black/25 border border-white/10 overflow-hidden focus-within:border-emerald-500/45 transition-colors">
-            <textarea
-              bind:value={note}
-              maxlength="500"
-              rows="3"
-              aria-label={fb.notePlaceholder}
-              placeholder={fb.notePlaceholder}
-              class="w-full bg-transparent px-3 py-2.5 text-xs leading-relaxed text-(--slate-200) placeholder:text-(--slate-500) focus:outline-none resize-none block"
-            ></textarea>
-            <div class="border-t border-white/[0.06] bg-white/[0.015] px-3 py-2 flex items-center gap-2">
-              <Icon name="envelope" class="text-xs text-(--slate-500) shrink-0" />
-              <input
-                type="email"
-                autocomplete="email"
-                maxlength="254"
-                bind:value={replyEmail}
-                aria-label={fb.emailPlaceholder}
-                placeholder={fb.emailPlaceholder}
-                class="w-full bg-transparent text-xs text-(--slate-200) placeholder:text-(--slate-500) focus:outline-none"
-              />
-            </div>
+          <div class="mb-1">
+            <button
+              type="button"
+              aria-expanded={showDetails}
+              onclick={() => (showDetails = !showDetails)}
+              class="inline-flex items-center gap-1.5 text-xs text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer py-1"
+            >
+              <Icon name="chevron-right" class={`text-[9px] transition-transform duration-150${showDetails ? ' rotate-90' : ''}`} />
+              <span>{fb.detailsToggle}</span>
+            </button>
+
+            {#if showDetails}
+              <div class="mt-2 rounded-lg bg-black/25 border border-white/10 overflow-hidden focus-within:border-emerald-500/45 transition-colors">
+                <textarea
+                  bind:value={note}
+                  maxlength="500"
+                  rows="3"
+                  aria-label={fb.notePlaceholder}
+                  placeholder={fb.notePlaceholder}
+                  class="w-full bg-transparent px-3 py-2.5 text-xs leading-relaxed text-(--slate-200) placeholder:text-(--slate-500) focus:outline-none resize-none block"
+                ></textarea>
+                <div class="border-t border-white/[0.06] bg-white/[0.015] px-3 py-2 flex items-center gap-2">
+                  <Icon name="envelope" class="text-xs text-(--slate-400) shrink-0" />
+                  <input
+                    type="email"
+                    autocomplete="email"
+                    maxlength="254"
+                    bind:value={replyEmail}
+                    aria-label={fb.emailPlaceholder}
+                    placeholder={fb.emailPlaceholder}
+                    class="w-full bg-transparent text-xs text-(--slate-200) placeholder:text-(--slate-500) focus:outline-none"
+                  />
+                </div>
+              </div>
+            {/if}
           </div>
 
           {#if submitFailed}

@@ -5,12 +5,14 @@
   import AppHeader from './report/AppHeader.svelte';
   import DNSFlowStage from './report/DNSFlowStage.svelte';
   import ExitIPAddress from './report/ExitIPAddress.svelte';
+  import InAppWebviewNotice from './report/InAppWebviewNotice.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
   import { compareDNS, DNSCheckError, dnsNetworks, dnsProviderGroups, measureDNS, withDNSAssessment, type DNSProgress } from '../lib/dnsCheck';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
+  import { detectInAppWebview } from '../lib/inAppWebview';
   import { compactIPv6, displayIP, displayIPsInText } from '../lib/ipDisplay';
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../lib/dnsHistory';
@@ -39,6 +41,7 @@
   let pendingExit = $state.raw<DNSExit | null>(null);
   let liveProgress = $state.raw<DNSProgress | null>(null);
   let revealExit = $derived(ipPrivacy.revealed);
+  let inAppWebview = $state<string | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
   const share = createShareController({
@@ -64,16 +67,40 @@
       providers.every((p) => p.type === 'public') &&
       providers.some((p) => p.regions.some((r) => r.country && r.country !== current?.exit?.country)),
   );
+  let mixedPublicAndIsp = $derived.by(() => {
+    const reason = current?.verdict?.reason;
+    if (
+      verdictState !== 'suspected' ||
+      (reason !== 'cross-region-isp' && reason !== 'mainland-carrier' && reason !== 'proxy-isp-bypass')
+    ) {
+      return null;
+    }
+    const pubNames = providers
+      .filter((p) => p.type === 'public' && !p.suspect)
+      .map((p) => p.name)
+      .filter(Boolean);
+    const ispNames = providers
+      .filter((p) => p.suspect)
+      .map((p) => p.name)
+      .filter(Boolean);
+    if (pubNames.length === 0 || ispNames.length === 0) return null;
+    return {
+      pub: joinList(pubNames.slice(0, 2), locale),
+      isp: joinList(ispNames.slice(0, 2), locale),
+    };
+  });
   let error = $derived(failure ? failures[failure] : null);
   let note = $derived(
     publicDNSAbroad
       ? m.dns.publicDNSAbroadNote
-      : dnsVerdictNote(
-          current?.verdict,
-          busy || error ? 'previous' : 'current',
-          locale,
-          current?.exit?.type,
-        ),
+      : mixedPublicAndIsp
+        ? m.dns.verdictNote.mixedPublicAndIsp(mixedPublicAndIsp.pub, mixedPublicAndIsp.isp)
+        : dnsVerdictNote(
+            current?.verdict,
+            busy || error ? 'previous' : 'current',
+            locale,
+            current?.exit?.type,
+          ),
   );
   let flowProviders = $derived(
     providers.map((p) => ({
@@ -113,6 +140,7 @@
       ready = true;
       return;
     }
+    inAppWebview = detectInAppWebview();
     async function restore() {
       try {
         const stored = await dnsHistory();
@@ -271,7 +299,6 @@
   {locale}
   onCopyText={handleCopyText}
   onScreenshot={handleScreenshot}
-  onRescan={() => run('retest')}
   isScanning={!ready || busy}
   ready={!!current}
 />
@@ -284,6 +311,16 @@
   <div role="status" class="sr-only" data-nosnippet>
     {busy ? (current ? m.dns.page.srRetesting : m.dns.page.srTesting) : error?.title ?? (current ? status.title : '')}
   </div>
+
+  {#if inAppWebview && !busy && ((current && (verdictState === 'suspected' || verdictState === 'unobserved' || verdictState === 'unknown')) || Boolean(error))}
+    <InAppWebviewNotice
+      {locale}
+      app={inAppWebview}
+      page="dns"
+      onFeedback={(msg, tone) => toast?.show(msg, tone)}
+      class="mb-4"
+    />
+  {/if}
 
   <div class="diagnostic-layout">
     {#if current}
@@ -350,7 +387,7 @@
             <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
               {#if !busy && verdictState === 'suspected'}
                 <a
-                  href={localePath('/guides/fix-dns-leak/', locale)}
+                  href={`${localePath('/guides/fix-dns-leak/', locale)}${mixedPublicAndIsp ? '#mixed-dns' : ''}`}
                   onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'verdict' })}
                   class="font-medium text-(--radar-400) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
                 >{m.dns.page.fixGuideCta}</a>
@@ -474,7 +511,6 @@
             capturing={share.capturing}
             disabled={busy}
             onSaveImage={() => handleScreenshot('bar')}
-            onCopyText={() => handleCopyText('bar')}
           />
         </div>
       </section>

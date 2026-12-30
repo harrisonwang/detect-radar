@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"detect-radar/internal/reputation"
+	"detect-radar/internal/scoring"
 	"fmt"
 	"math"
 	"net"
@@ -8,11 +10,11 @@ import (
 
 	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
+	"detect-radar/internal/util"
 )
 
 func formatTCPConnectionCharacteristic(code, lang string) string {
-	if code != service.ConnCharSuspectedTunneling {
+	if code != model.ConnCharSuspectedTunneling {
 		return ""
 	}
 	return i18n.T(lang, "conn.suspected_vpn")
@@ -65,7 +67,7 @@ func formatBlocklistSummary(rep *model.ReputationResult, lang string) string {
 	if rep == nil {
 		return ""
 	}
-	sources := service.NormalizeDNSBLHits(rep.BlacklistSources)
+	sources := reputation.NormalizeDNSBLHits(rep.BlacklistSources)
 	if len(sources) == 0 {
 		return i18n.T(lang, "blocklist.clean")
 	}
@@ -91,7 +93,7 @@ func formatIPIntelText(intel *model.IPIntel, rep *model.ReputationResult, lang s
 		operator = i18n.T(lang, "common.unknown")
 	}
 	opVal := operator
-	if asn := normalizeASN(intel.ASN); asn != "" {
+	if asn := util.FormatDisplayASN(intel.ASN); asn != "" {
 		opVal = fmt.Sprintf("%s (%s)", operator, asn)
 	}
 
@@ -131,7 +133,7 @@ func formatIPIntelMarkdown(intel *model.IPIntel, rep *model.ReputationResult, la
 		operator = i18n.T(lang, "common.unknown")
 	}
 	ispVal := mdCell(operator)
-	if asn := normalizeASN(intel.ASN); asn != "" {
+	if asn := util.FormatDisplayASN(intel.ASN); asn != "" {
 		ispVal = fmt.Sprintf("%s (`%s`)", mdCell(operator), mdCell(asn))
 	}
 	loc := formatIntelLocation(intel, lang)
@@ -170,7 +172,7 @@ func formatIPIntelBBCode(intel *model.IPIntel, rep *model.ReputationResult, lang
 		operator = i18n.T(lang, "common.unknown")
 	}
 	ispVal := operator
-	if asn := normalizeASN(intel.ASN); asn != "" {
+	if asn := util.FormatDisplayASN(intel.ASN); asn != "" {
 		ispVal = fmt.Sprintf("%s (%s)", operator, asn)
 	}
 	loc := formatIntelLocation(intel, lang)
@@ -226,29 +228,8 @@ func formatIntelLocation(intel *model.IPIntel, lang string) string {
 	return loc
 }
 
-func normalizeASN(raw string) string {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return ""
-	}
-	allDigits := true
-	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			allDigits = false
-			break
-		}
-	}
-	if allDigits {
-		return "AS" + s
-	}
-	if len(s) > 2 && strings.EqualFold(s[:2], "as") {
-		return "AS" + s[2:]
-	}
-	return s
-}
-
 func formatIntelTypeLine(intel *model.IPIntel, lang string) string {
-	base := service.FormatIPTypeLabel(intel.EffectiveIPType(), lang)
+	base := scoring.FormatIPTypeLabel(intel.EffectiveIPType(), lang)
 
 	var tags []string
 	if intel.IsVPN {

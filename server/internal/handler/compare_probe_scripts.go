@@ -6,8 +6,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"detect-radar/internal/compare"
 	"detect-radar/internal/i18n"
-	"detect-radar/internal/service"
 )
 
 const (
@@ -46,7 +46,7 @@ func (h *CompareHandler) ServeProbeScriptPS1(c *fiber.Ctx) error {
 
 func (h *CompareHandler) ServeBoundProbeScript(c *fiber.Ctx, rawCode string, ext string) error {
 	code := strings.ToLower(strings.TrimSpace(rawCode))
-	if !service.IsValidCompareCode(code) {
+	if !compare.IsValidCompareCode(code) {
 		return sendCompareNotFound(c, i18n.Match(strings.TrimSpace(c.Query("lang"))), false)
 	}
 	tmpl := probeScriptSHTemplate

@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/netprobe"
 	"encoding/xml"
 	"io"
 	"net/http/httptest"
@@ -11,10 +13,9 @@ import (
 
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
 )
 
-func newCardTestApp(t *testing.T, localIntel model.IPIntel, tcpMeta *service.TCPConnMeta) (*fiber.App, *stubAdapter) {
+func newCardTestApp(t *testing.T, localIntel model.IPIntel, tcpMeta *netprobe.TCPConnMeta) (*fiber.App, *stubAdapter) {
 	t.Helper()
 	local := &stubAdapter{
 		name:  "local",
@@ -35,10 +36,10 @@ func newCardTestApp(t *testing.T, localIntel model.IPIntel, tcpMeta *service.TCP
 	reg.SetLocal(local)
 	reg.AddRemote(remote)
 
-	svc := service.NewIPIntelService(reg, nil, nil, nil, nil)
+	svc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
 	svc.SetL3DailyLimit(10)
 	h := NewIPIntelHandler(svc)
-	h.inspectTCP = func(*fiber.Ctx) *service.TCPConnMeta {
+	h.inspectTCP = func(*fiber.Ctx) *netprobe.TCPConnMeta {
 		return tcpMeta
 	}
 
@@ -78,7 +79,7 @@ func TestGetMyIPCardSVG_LocalOnlyAndHeaders(t *testing.T) {
 		HumanRatio:   &ratio,
 		Source:       "local",
 		Tier:         "L1+L2",
-	}, &service.TCPConnMeta{
+	}, &netprobe.TCPConnMeta{
 		PeerMSS:   1460,
 		EstMTU:    1500,
 		ServerMTU: 1500,
@@ -147,7 +148,7 @@ func TestGetMyIPCardSVG_CompactLightMaskedEN(t *testing.T) {
 		HumanRatio:   &ratio,
 		Source:       "local",
 		Tier:         "L1",
-	}, &service.TCPConnMeta{
+	}, &netprobe.TCPConnMeta{
 		PeerMSS:   1452,
 		EstMTU:    1492,
 		ServerMTU: 1500,

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"log"
 	"os"
 	"os/signal"
@@ -13,35 +12,39 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 
-	"detect-radar/internal/adapter"
 	"detect-radar/internal/cache"
+	"detect-radar/internal/compare"
 	"detect-radar/internal/config"
+	"detect-radar/internal/dnsleak"
 	"detect-radar/internal/handler"
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/journal"
 	"detect-radar/internal/middleware"
-	"detect-radar/internal/repository"
-	"detect-radar/internal/service"
-	"detect-radar/internal/telemetry"
+	"detect-radar/internal/netcatalog"
+	"detect-radar/internal/netprobe"
+	"detect-radar/internal/reputation"
+	"detect-radar/internal/scan"
 	"detect-radar/internal/util"
 )
 
 type Services struct {
-	IPIntel     *service.IPIntelService
-	IPLookup    *service.IPLookupService
-	Serving     *service.ServingReader
-	Scan        *service.ScanService
-	Consistency *service.ConsistencyService
-	DNS         *service.DNSService
-	DNSTap      *service.DNSTapService
-	STUN        *service.STUNService
-	Reputation  *service.ReputationService
-	RTTProbes   *service.RTTProbeStore
-	Compare     *service.CompareService
-	Journal     *service.Journal
+	IPIntel     *ipintel.IPIntelService
+	IPLookup    *ipintel.IPLookupService
+	Serving     *ipintel.ServingReader
+	Scan        *scan.ScanService
+	Consistency *scan.ConsistencyService
+	DNS         *dnsleak.DNSService
+	DNSTap      *dnsleak.DNSTapService
+	STUN        *netprobe.STUNService
+	Reputation  *reputation.ReputationService
+	RTTProbes   *netprobe.RTTProbeStore
+	Compare     *compare.CompareService
+	Journal     *journal.Journal
 }
 
 type Infrastructure struct {
 	RedisCache *cache.RedisCache
-	Catalog    *service.NetworkCatalog
+	Catalog    *netcatalog.NetworkCatalog
 }
 
 func main() {
@@ -53,106 +56,25 @@ func main() {
 	infra := initInfrastructure(cfg)
 	defer cleanupInfrastructure(infra)
 
-	var servingReader *service.ServingReader
-	if strings.TrimSpace(cfg.IPIntel.ServingDBPath) != "" {
-		sr, err := service.OpenServingReader(cfg.IPIntel.ServingDBPath)
-		if err != nil {
-			log.Fatalf("加载离线 Schema 5 IP 库失败（%s）：%v", cfg.IPIntel.ServingDBPath, err)
-		}
-		servingReader = sr
+	servingReader := openServingReader(cfg, infra)
+	if servingReader != nil {
 		defer servingReader.Close()
-		meta := sr.Meta()
-		log.Printf("已加载离线 IP Serving 库：%s（schema=%d，L1=%d，L2=%d，ASN=%d，version=%s）",
-			cfg.IPIntel.ServingDBPath, meta.SchemaVersion, meta.L1RangeCount, meta.L2OverlayCount, meta.ASNDictCount, sr.VersionKey())
-		if infra.RedisCache != nil {
-			infra.RedisCache.SetNamespace(sr.VersionKey())
-			log.Printf("Redis 缓存命名空间已绑定 Serving 版本：%s", sr.VersionKey())
-		}
 	}
 
 	ipIntelService := initIPIntelService(cfg, infra, servingReader)
+	_, j, stopTelemetry := startTelemetry(cfg)
+	defer stopTelemetry()
 
-	store, err := telemetry.Open(telemetry.Options{
-		Path: cfg.Telemetry.Path, RetentionEnabled: cfg.Telemetry.RetentionEnabled,
-		ScanRetention:     time.Duration(cfg.Telemetry.ScanRetentionDays) * 24 * time.Hour,
-		FeedbackRetention: time.Duration(cfg.Telemetry.FeedbackRetentionDays) * 24 * time.Hour,
-	})
-	if err != nil {
-		log.Fatal("打开遥测数据库失败：", err)
-	}
-	defer store.Close()
-	var mailer *service.Mailer
-	if cfg.Mail.Enabled() {
-		outbox, err := repository.NewMailOutbox(store.DB())
-		if err != nil {
-			log.Fatal("初始化邮件队列失败：", err)
-		}
-		mailer = service.NewMailer(outbox, cfg.Mail)
-		mailCtx, cancelMail := context.WithCancel(context.Background())
-		mailDone := make(chan struct{})
-		go func() {
-			defer close(mailDone)
-			mailer.Run(mailCtx)
-		}()
-		defer func() { cancelMail(); <-mailDone }()
-		log.Println("[邮件] Cloudflare 发信已启用")
-	}
-	journal := service.NewJournal(store, mailer)
-	if cfg.Telemetry.RetentionEnabled {
-		cleanupCtx, cancelCleanup := context.WithCancel(context.Background())
-		cleanupDone := make(chan struct{})
-		go func() {
-			defer close(cleanupDone)
-			cleanupTelemetry(cleanupCtx, store, cfg.Telemetry.CleanupInterval)
-		}()
-		defer func() { cancelCleanup(); <-cleanupDone }()
-	}
-
-	consistencyService := service.NewConsistencyService()
-	reputationService := service.NewReputationService(cfg.Reputation)
-
-	var ipLookupService *service.IPLookupService
-	if servingReader != nil {
-		ipLookupService = service.NewIPLookupService(servingReader, ipIntelService, reputationService)
-	}
-
-	dnsService := service.NewDNSService(cfg.DNS, ipIntelService, journal)
-	dnsService.SetCatalog(infra.Catalog)
-	dnsTapService := service.NewDNSTapService(cfg.DNS.Domain, dnsService)
-	stunService := service.NewSTUNService()
-	rttProbes := service.NewRTTProbeStore()
-	compareService := service.NewCompareService()
-
-	services := &Services{
-		IPIntel:     ipIntelService,
-		IPLookup:    ipLookupService,
-		Serving:     servingReader,
-		Consistency: consistencyService,
-		Reputation:  reputationService,
-		DNS:         dnsService,
-		DNSTap:      dnsTapService,
-		STUN:        stunService,
-		RTTProbes:   rttProbes,
-		Compare:     compareService,
-		Scan:        service.NewScanService(ipIntelService, consistencyService, reputationService, cfg.RTT.ServerLat, cfg.RTT.ServerLon, journal),
-		Journal:     journal,
-	}
-
-	dnsService.SetScanService(services.Scan)
-	services.Scan.SetRTTProbeStore(rttProbes)
-	defer compareService.Close()
-	defer rttProbes.Close()
-	defer dnsService.Close()
-	defer reputationService.Close()
-	defer services.Scan.Close()
+	services, stopServices := buildServices(cfg, infra, servingReader, ipIntelService, j)
+	defer stopServices()
 
 	if cfg.DNS.DNSTapAddr != "" {
-		if err := dnsTapService.Start(cfg.DNS.DNSTapAddr); err != nil {
+		if err := services.DNSTap.Start(cfg.DNS.DNSTapAddr); err != nil {
 			log.Printf("警告：启动 DNSTap 服务失败：%v", err)
 		}
 	}
 	if cfg.STUN.Addr != "" {
-		if err := stunService.Start(cfg.STUN.Addr); err != nil {
+		if err := services.STUN.Start(cfg.STUN.Addr); err != nil {
 			log.Printf("警告：启动 STUN 服务失败：%v", err)
 		}
 	}
@@ -202,30 +124,6 @@ func main() {
 	log.Println("服务已退出")
 }
 
-func cleanupTelemetry(ctx context.Context, store *telemetry.Store, interval time.Duration) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
-	for {
-		for ctx.Err() == nil {
-			n, err := store.Prune(ctx, time.Now())
-			if err != nil {
-				if ctx.Err() == nil {
-					log.Printf("[遥测] 清理过期数据失败：%v", err)
-				}
-				break
-			}
-			if n < 1000 {
-				break
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
-}
-
 func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 	api := app.Group("/api/v1")
 
@@ -251,13 +149,13 @@ func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 	api.Get("/ping", func(c *fiber.Ctx) error {
 		if services.RTTProbes != nil && c.IsProxyTrusted() {
 			if probeID := c.Query("probe_id"); probeID != "" {
-				var metaPtr *service.TCPConnMeta
+				var metaPtr *netprobe.TCPConnMeta
 				if !services.RTTProbes.HasMeta(probeID) {
 					clientIP := strings.TrimSpace(c.Get("X-Real-IP"))
 					if clientIP == "" {
 						clientIP = c.IP()
 					}
-					if meta, ok := service.InspectTCPConnection(clientIP, c.Get("X-Client-Port"), c.Get("X-Server-Addr"), c.Get("X-Server-Port")); ok {
+					if meta, ok := netprobe.InspectTCPConnection(clientIP, c.Get("X-Client-Port"), c.Get("X-Server-Addr"), c.Get("X-Server-Port")); ok {
 						metaPtr = &meta
 					}
 				}
@@ -318,115 +216,4 @@ func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 	app.Get("/c/probe.ps1", compareHandler.ServeProbeScriptPS1)
 	app.Get("/c/:code", compareHandler.SubmitTerminal)
 	app.Post("/c/:code", compareHandler.SubmitTerminal)
-}
-
-func initInfrastructure(cfg *config.Config) *Infrastructure {
-	infra := &Infrastructure{}
-
-	redisCache, err := cache.NewRedisCache(cache.RedisConfig{
-		Addr:     cfg.Redis.Addr,
-		Password: cfg.Redis.Password,
-		DB:       cfg.Redis.DB,
-	}, cfg.IPIntel.CacheTTL)
-	if err != nil {
-		log.Printf("警告：连接 Redis 失败：%v（已禁用缓存）", err)
-	} else {
-		infra.RedisCache = redisCache
-		log.Printf("已连接 Redis：%s", cfg.Redis.Addr)
-	}
-
-	catalog, err := service.NewNetworkCatalogFromSeedFile(cfg.Catalog.SeedPath)
-	if err != nil {
-		log.Printf("警告：初始化网络目录失败：%v", err)
-	} else {
-		infra.Catalog = catalog
-		service.SetDefaultCatalog(catalog)
-		cstats := catalog.Stats()
-		log.Printf("已从种子文件加载只读内存网络目录（ASN：%d，接入网：%d，别名：%d，公共 DNS：%d，地名：%d）",
-			cstats["asn_count"], cstats["access_asn_count"], cstats["alias_count"], cstats["public_dns_count"], cstats["geo_name_count"])
-	}
-
-	return infra
-}
-
-func cleanupInfrastructure(infra *Infrastructure) {
-	if infra.RedisCache != nil {
-		infra.RedisCache.Close()
-	}
-}
-
-func initIPIntelService(cfg *config.Config, infra *Infrastructure, serving *service.ServingReader) *service.IPIntelService {
-	registry := adapter.NewRegistry()
-
-	if cfg.IPIntel.CityDBPath != "" || cfg.IPIntel.ASNDBPath != "" {
-		local, err := adapter.NewLocalAdapter(cfg.IPIntel.CityDBPath, cfg.IPIntel.ASNDBPath)
-		if err != nil {
-			log.Printf("警告：加载本地地理数据库失败：%v", err)
-		} else {
-			registry.SetLocal(local)
-			log.Printf("已加载本地地理数据库：城市库=%s，ASN 回退库=%s", cfg.IPIntel.CityDBPath, cfg.IPIntel.ASNDBPath)
-		}
-	}
-
-	var cnGeo *adapter.IP2RegionCN
-	if cfg.IPIntel.CNV4DBPath != "" || cfg.IPIntel.CNV6DBPath != "" {
-		cn, err := adapter.NewIP2RegionCN(cfg.IPIntel.CNV4DBPath, cfg.IPIntel.CNV6DBPath)
-		if err != nil {
-			log.Printf("警告：加载 ip2region 中国地理数据库失败：%v", err)
-		} else if cn != nil {
-			cnGeo = cn
-			log.Printf("已加载 ip2region 中国地理数据库：IPv4=%s，IPv6=%s", cfg.IPIntel.CNV4DBPath, cfg.IPIntel.CNV6DBPath)
-		}
-	}
-
-	if cfg.IPIntel.IP2LocationKey != "" {
-		registry.AddRemote(adapter.NewIP2LocationAdapter(cfg.IPIntel.IP2LocationKey))
-		log.Println("已添加 IP2Location 适配器（仅用于离线未覆盖 deep 回退）")
-	}
-
-	if cfg.IPIntel.IPAPIISKey != "" {
-		registry.AddRemote(adapter.NewIPAPIISAdapter(cfg.IPIntel.IPAPIISKey))
-		log.Println("已添加 ipapi.is 适配器（仅用于离线未覆盖 deep 回退）")
-	}
-
-	if cfg.IPIntel.BigDataCloudKey != "" {
-		registry.AddRemote(adapter.NewBigDataCloudAdapter(cfg.IPIntel.BigDataCloudKey))
-		log.Println("已添加 BigDataCloud 适配器（仅用于离线未覆盖 deep 回退）")
-	}
-
-	if cfg.IPIntel.IPRegistryKey != "" {
-		registry.AddRemote(adapter.NewIPRegistryAdapter(cfg.IPIntel.IPRegistryKey))
-		log.Println("已添加 IPRegistry 适配器（仅用于离线未覆盖 deep 回退）")
-	}
-
-	var radarService *service.RadarService
-	if cfg.IPIntel.CloudflareRadarToken != "" {
-		if infra.RedisCache != nil {
-			radarService = service.NewRadarService(service.RadarConfig{
-				Token:    cfg.IPIntel.CloudflareRadarToken,
-				CacheTTL: 24 * time.Hour,
-			}, infra.RedisCache.Client())
-			log.Println("已初始化 Cloudflare Radar 服务")
-		} else {
-			log.Printf("警告：Cloudflare Radar 服务依赖 Redis 缓存，已跳过初始化")
-		}
-	}
-
-	var cnCal *adapter.CNGeoCalibrator
-	if cfg.IPIntel.CNGeoDBPath != "" {
-		cal, err := adapter.NewCNGeoCalibrator(cfg.IPIntel.CNGeoDBPath)
-		if err != nil {
-			log.Printf("警告：加载中国地理校准库失败：%v", err)
-		} else if cal != nil {
-			cnCal = cal
-		}
-	}
-
-	svc := service.NewIPIntelService(registry, infra.RedisCache, serving, radarService, cnGeo)
-	svc.SetCNGeoCalibrator(cnCal)
-	svc.SetL3DailyLimit(cfg.IPIntel.L3DailyLimit)
-	if cfg.IPIntel.L3DailyLimit > 0 {
-		log.Printf("已启用 L3 远程 API 每日熔断保护：上限 %d 次/天", cfg.IPIntel.L3DailyLimit)
-	}
-	return svc
 }

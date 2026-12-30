@@ -3,6 +3,8 @@ package handler
 import (
 	"bytes"
 	"context"
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/netprobe"
 	"encoding/json"
 	"io"
 	"net/http/httptest"
@@ -13,8 +15,8 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	"detect-radar/internal/adapter"
+	"detect-radar/internal/compare"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
 )
 
 type mapStubAdapter struct {
@@ -67,17 +69,17 @@ func TestCompareHandler_EndToEndFlowZHAndEN(t *testing.T) {
 
 	reg := adapter.NewRegistry()
 	reg.SetLocal(local)
-	ipSvc := service.NewIPIntelService(reg, nil, nil, nil, nil)
-	compareSvc := service.NewCompareService()
+	ipSvc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
+	compareSvc := compare.NewCompareService()
 	defer compareSvc.Close()
 
 	h := NewCompareHandler(compareSvc, ipSvc, nil)
-	h.inspectTCP = func(c *fiber.Ctx) *service.TCPConnMeta {
+	h.inspectTCP = func(c *fiber.Ctx) *netprobe.TCPConnMeta {
 		switch c.IP() {
 		case "45.83.220.11":
-			return &service.TCPConnMeta{PeerMSS: 1340, EstMTU: 1380, ServerMTU: 1500, IPVersion: 4}
+			return &netprobe.TCPConnMeta{PeerMSS: 1340, EstMTU: 1380, ServerMTU: 1500, IPVersion: 4}
 		case "113.87.12.34":
-			return &service.TCPConnMeta{PeerMSS: 1452, EstMTU: 1492, ServerMTU: 1500, IPVersion: 4}
+			return &netprobe.TCPConnMeta{PeerMSS: 1452, EstMTU: 1492, ServerMTU: 1500, IPVersion: 4}
 		default:
 			return nil
 		}
@@ -117,7 +119,7 @@ func TestCompareHandler_EndToEndFlowZHAndEN(t *testing.T) {
 		Status  string                   `json:"status"`
 		Command string                   `json:"command"`
 		URL     string                   `json:"url"`
-		Browser *service.CompareEndpoint `json:"browser"`
+		Browser *compare.CompareEndpoint `json:"browser"`
 	}
 	if err := json.NewDecoder(createResp.Body).Decode(&created); err != nil {
 		t.Fatal(err)
@@ -175,7 +177,7 @@ func TestCompareHandler_EndToEndFlowZHAndEN(t *testing.T) {
 	if pollResp.StatusCode != fiber.StatusOK {
 		t.Fatalf("poll status = %d, want 200", pollResp.StatusCode)
 	}
-	var polled service.CompareSession
+	var polled compare.CompareSession
 	if err := json.NewDecoder(pollResp.Body).Decode(&polled); err != nil {
 		t.Fatal(err)
 	}
@@ -233,8 +235,8 @@ func TestCompareHandler_PostDiagnosticsAndProbeScripts(t *testing.T) {
 
 	reg := adapter.NewRegistry()
 	reg.SetLocal(local)
-	ipSvc := service.NewIPIntelService(reg, nil, nil, nil, nil)
-	compareSvc := service.NewCompareService()
+	ipSvc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
+	compareSvc := compare.NewCompareService()
 	defer compareSvc.Close()
 
 	h := NewCompareHandler(compareSvc, ipSvc, nil)
@@ -306,7 +308,7 @@ func TestCompareHandler_PostDiagnosticsAndProbeScripts(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pollResp.Body.Close()
-	var sess service.CompareSession
+	var sess compare.CompareSession
 	if err := json.NewDecoder(pollResp.Body).Decode(&sess); err != nil {
 		t.Fatal(err)
 	}
@@ -454,7 +456,7 @@ func TestCompareHandler_PostDiagnosticsAndProbeScripts(t *testing.T) {
 		if runErr != nil {
 			t.Fatalf("shell helper execution failed: %v\n%s", runErr, string(out))
 		}
-		var item service.AIProbeItem
+		var item compare.AIProbeItem
 		if err := json.Unmarshal(out, &item); err != nil {
 			t.Fatalf("probe_json emitted invalid JSON for 000/empty latency: %v\nraw=%s", err, string(out))
 		}

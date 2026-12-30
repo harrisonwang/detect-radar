@@ -2,6 +2,9 @@ package handler
 
 import (
 	"context"
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/netprobe"
+	"detect-radar/internal/reputation"
 	"errors"
 	"log"
 	"strings"
@@ -12,31 +15,30 @@ import (
 
 	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
 	"detect-radar/internal/util"
 )
 
 const cliReputationTimeout = 1500 * time.Millisecond
 
 type IPIntelHandler struct {
-	svc             *service.IPIntelService
-	lookupSvc       *service.IPLookupService
-	inspectTCP      func(*fiber.Ctx) *service.TCPConnMeta
+	svc             *ipintel.IPIntelService
+	lookupSvc       *ipintel.IPLookupService
+	inspectTCP      func(*fiber.Ctx) *netprobe.TCPConnMeta
 	reputationCheck func(context.Context, string) *model.ReputationResult
 }
 
-func NewIPIntelHandler(svc *service.IPIntelService) *IPIntelHandler {
+func NewIPIntelHandler(svc *ipintel.IPIntelService) *IPIntelHandler {
 	return &IPIntelHandler{
 		svc:        svc,
 		inspectTCP: inspectRequestTCPConnection,
 	}
 }
 
-func (h *IPIntelHandler) SetLookupService(lookup *service.IPLookupService) {
+func (h *IPIntelHandler) SetLookupService(lookup *ipintel.IPLookupService) {
 	h.lookupSvc = lookup
 }
 
-func (h *IPIntelHandler) SetReputationService(rep *service.ReputationService) {
+func (h *IPIntelHandler) SetReputationService(rep *reputation.ReputationService) {
 	if rep == nil {
 		h.reputationCheck = nil
 		return
@@ -44,7 +46,7 @@ func (h *IPIntelHandler) SetReputationService(rep *service.ReputationService) {
 	h.reputationCheck = rep.Check
 }
 
-func inspectRequestTCPConnection(c *fiber.Ctx) *service.TCPConnMeta {
+func inspectRequestTCPConnection(c *fiber.Ctx) *netprobe.TCPConnMeta {
 	if !c.IsProxyTrusted() {
 		return nil
 	}
@@ -52,7 +54,7 @@ func inspectRequestTCPConnection(c *fiber.Ctx) *service.TCPConnMeta {
 	if clientIP == "" {
 		clientIP = c.IP()
 	}
-	if meta, ok := service.InspectTCPConnection(clientIP, c.Get("X-Client-Port"), c.Get("X-Server-Addr"), c.Get("X-Server-Port")); ok {
+	if meta, ok := netprobe.InspectTCPConnection(clientIP, c.Get("X-Client-Port"), c.Get("X-Server-Addr"), c.Get("X-Server-Port")); ok {
 		return &meta
 	}
 	return nil
@@ -66,7 +68,7 @@ func (h *IPIntelHandler) inspectConnection(c *fiber.Ctx, intel *model.IPIntel) *
 	if fn == nil {
 		fn = inspectRequestTCPConnection
 	}
-	return service.BuildTCPConnectionInfo(fn(c), intel)
+	return netprobe.BuildTCPConnectionInfo(fn(c), intel)
 }
 
 func privateIPResponse(ip string) *model.IPIntel {
@@ -101,14 +103,14 @@ func (h *IPIntelHandler) resolveClientIPIntel(c *fiber.Ctx, radarWait time.Durat
 	}
 
 	deepScan := c.QueryBool("deep", false)
-	opts := service.LookupOptions{
+	opts := ipintel.LookupOptions{
 		DeepScan:  deepScan,
 		LocalOnly: !deepScan,
 	}
 	if !c.QueryBool("radar", true) {
-		opts.RadarMode = service.RadarSkip
+		opts.RadarMode = ipintel.RadarSkip
 	} else {
-		opts.RadarMode = service.RadarDefault
+		opts.RadarMode = ipintel.RadarDefault
 		opts.RadarWait = radarWait
 	}
 	if deepScan {
@@ -127,7 +129,7 @@ func (h *IPIntelHandler) GetMyIPIntel(c *fiber.Ctx) error {
 
 	setNoStoreHeaders(c)
 
-	projected := service.ProjectIPIntel(intel, i18n.Resolve(c))
+	projected := ipintel.ProjectIPIntel(intel, i18n.Resolve(c))
 	projected.Connection = h.inspectConnection(c, intel)
 	return c.JSON(projected)
 }
@@ -160,7 +162,7 @@ func (h *IPIntelHandler) LookupIP(c *fiber.Ctx) error {
 
 	res, err := h.lookupSvc.Lookup(c.Context(), targetIP, i18n.Resolve(c), isSelf)
 	if err != nil {
-		if errors.Is(err, service.ErrServingInvalidIP) || errors.Is(err, service.ErrServingNonPublicIP) {
+		if errors.Is(err, ipintel.ErrServingInvalidIP) || errors.Is(err, ipintel.ErrServingNonPublicIP) {
 			return util.InvalidParameter(c, err.Error())
 		}
 		log.Printf("[IPLookup] lookup failed for %q: %v", targetIP, err)
@@ -217,7 +219,7 @@ func (h *IPIntelHandler) GetMyIPText(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).SendString(i18n.T(lang, "err.lookup_failed") + "\n")
 	}
 
-	projected := service.ProjectIPIntel(intel, lang)
+	projected := ipintel.ProjectIPIntel(intel, lang)
 	projected.Connection = h.inspectConnection(c, intel)
 	if rep != nil && rep.IsTorExit {
 		projected.IsTor = true

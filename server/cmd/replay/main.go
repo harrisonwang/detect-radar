@@ -8,14 +8,14 @@ import (
 	"os"
 	"sort"
 
-	"detect-radar/internal/service"
+	"detect-radar/internal/scoring"
 	"detect-radar/internal/telemetry"
 )
 
 var skipReasonLabel = map[string]string{
-	service.SkipMalformedJSON: "非法 JSON",
-	service.SkipNotScanEvent:  "非扫描事件(如 DNS 观测)",
-	service.SkipOldFormat:     "旧格式(缺 analysis,不可回放)",
+	scoring.SkipMalformedJSON: "非法 JSON",
+	scoring.SkipNotScanEvent:  "非扫描事件(如 DNS 观测)",
+	scoring.SkipOldFormat:     "旧格式(缺 analysis,不可回放)",
 }
 
 type report struct {
@@ -27,7 +27,7 @@ type report struct {
 	ChangedCount int                    `json:"changed_count"`
 	OldGradeDist map[string]int         `json:"old_grade_dist"`
 	NewGradeDist map[string]int         `json:"new_grade_dist"`
-	Flips        []service.ReplayResult `json:"flips"`
+	Flips        []scoring.ReplayResult `json:"flips"`
 }
 
 func main() {
@@ -72,7 +72,7 @@ func run(dbPath string) (*report, error) {
 
 	visit := func(event []byte) error {
 		rep.TotalEvents++
-		res := service.ReplayLine(event)
+		res := scoring.ReplayLine(event)
 		if !res.Replayable {
 			rep.Skipped++
 			rep.SkipReasons[res.SkipReason]++
@@ -99,24 +99,24 @@ func run(dbPath string) (*report, error) {
 }
 
 var gradeOrder = []string{
-	service.GradeSS,
-	service.GradeS,
-	service.GradeA,
-	service.GradeB,
-	service.GradeC,
-	service.GradeD,
-	service.GradeLimited,
+	scoring.GradeSS,
+	scoring.GradeS,
+	scoring.GradeA,
+	scoring.GradeB,
+	scoring.GradeC,
+	scoring.GradeD,
+	scoring.GradeLimited,
 }
 
 func printReport(w *os.File, rep *report) {
 	gradeLabels := map[string]string{
-		service.GradeSS:      "SS 极度纯净",
-		service.GradeS:       "S 纯净",
-		service.GradeA:       "A 基本纯净",
-		service.GradeB:       "B 微瑕",
-		service.GradeC:       "C 高危风险",
-		service.GradeD:       "D 极度高危",
-		service.GradeLimited: "? 检测受限",
+		scoring.GradeSS:      "SS 极度纯净",
+		scoring.GradeS:       "S 纯净",
+		scoring.GradeA:       "A 基本纯净",
+		scoring.GradeB:       "B 微瑕",
+		scoring.GradeC:       "C 高危风险",
+		scoring.GradeD:       "D 极度高危",
+		scoring.GradeLimited: "? 检测受限",
 	}
 	displayGrade := func(g string) string {
 		if label, ok := gradeLabels[g]; ok {

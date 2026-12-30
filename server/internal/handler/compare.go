@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/netprobe"
 	"encoding/json"
 	"errors"
 	"log"
@@ -11,23 +13,24 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"detect-radar/internal/compare"
 	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
+	"detect-radar/internal/scan"
 	"detect-radar/internal/util"
 )
 
 const maxCompareDiagnosticsBodyBytes = 16 * 1024
 
 type CompareHandler struct {
-	compare        *service.CompareService
-	ipIntel        *service.IPIntelService
-	scans          *service.ScanService
-	inspectTCP     func(*fiber.Ctx) *service.TCPConnMeta
+	compare        *compare.CompareService
+	ipIntel        *ipintel.IPIntelService
+	scans          *scan.ScanService
+	inspectTCP     func(*fiber.Ctx) *netprobe.TCPConnMeta
 	allowedOrigins map[string]struct{}
 }
 
-func NewCompareHandler(compare *service.CompareService, ipIntel *service.IPIntelService, scans *service.ScanService) *CompareHandler {
+func NewCompareHandler(compare *compare.CompareService, ipIntel *ipintel.IPIntelService, scans *scan.ScanService) *CompareHandler {
 	return &CompareHandler{
 		compare:    compare,
 		ipIntel:    ipIntel,
@@ -57,7 +60,7 @@ type createCompareRequest struct {
 }
 
 type createCompareResponse struct {
-	*service.CompareSession
+	*compare.CompareSession
 	URL     string `json:"url"`
 	Command string `json:"command"`
 }
@@ -67,9 +70,9 @@ func (h *CompareHandler) resolveLocalIPIntel(c *fiber.Ctx) (*model.IPIntel, erro
 	if util.IsPrivateIP(clientIP) {
 		return privateIPResponse(clientIP), nil
 	}
-	return h.ipIntel.Lookup(c.Context(), clientIP, service.LookupOptions{
+	return h.ipIntel.Lookup(c.Context(), clientIP, ipintel.LookupOptions{
 		LocalOnly: true,
-		RadarMode: service.RadarSkip,
+		RadarMode: ipintel.RadarSkip,
 	})
 }
 
@@ -81,7 +84,7 @@ func (h *CompareHandler) inspectConn(c *fiber.Ctx, intel *model.IPIntel) *model.
 	if fn == nil {
 		fn = inspectRequestTCPConnection
 	}
-	return service.BuildTCPConnectionInfo(fn(c), intel)
+	return netprobe.BuildTCPConnectionInfo(fn(c), intel)
 }
 
 func (h *CompareHandler) fallbackConnFromScan(scanID string, clientIP string, intel *model.IPIntel) *model.TCPConnectionInfo {
@@ -99,14 +102,14 @@ func (h *CompareHandler) fallbackConnFromScan(scanID string, clientIP string, in
 	if rtt.PeerMSS <= 0 || rtt.EstMTU <= 0 {
 		return nil
 	}
-	meta := &service.TCPConnMeta{
+	meta := &netprobe.TCPConnMeta{
 		PeerMSS:    rtt.PeerMSS,
 		EstMTU:     rtt.EstMTU,
 		ServerMTU:  rtt.ServerMTU,
 		MTUClamped: rtt.MTUClamped,
 		IPVersion:  rtt.IPVersion,
 	}
-	return service.BuildTCPConnectionInfo(meta, intel)
+	return netprobe.BuildTCPConnectionInfo(meta, intel)
 }
 
 func isSafeLocalHost(raw string) bool {
@@ -208,7 +211,7 @@ func (h *CompareHandler) CreateSession(c *fiber.Ctx) error {
 
 func (h *CompareHandler) GetSession(c *fiber.Ctx) error {
 	code := strings.ToLower(strings.TrimSpace(c.Params("code")))
-	if !service.IsValidCompareCode(code) {
+	if !compare.IsValidCompareCode(code) {
 		return util.ResourceNotFound(c, i18n.TC(c, "err.compare_not_found"))
 	}
 
@@ -232,15 +235,15 @@ func wantsCompareJSON(c *fiber.Ctx) bool {
 }
 
 type submitDiagnosticsEnvelope struct {
-	Diagnostics     *service.TerminalDiagnostics `json:"diagnostics"`
+	Diagnostics     *compare.TerminalDiagnostics `json:"diagnostics"`
 	Source          string                       `json:"source"`
 	OS              string                       `json:"os"`
-	Proxy           *service.TerminalProxyInfo   `json:"proxy"`
-	AIProbes        []service.AIProbeItem        `json:"ai_probes"`
-	PlatformRegions []service.PlatformRegionItem `json:"platform_regions"`
+	Proxy           *compare.TerminalProxyInfo   `json:"proxy"`
+	AIProbes        []compare.AIProbeItem        `json:"ai_probes"`
+	PlatformRegions []compare.PlatformRegionItem `json:"platform_regions"`
 }
 
-func parseSubmitDiagnostics(c *fiber.Ctx) (*service.TerminalDiagnostics, int, string) {
+func parseSubmitDiagnostics(c *fiber.Ctx) (*compare.TerminalDiagnostics, int, string) {
 	if c.Method() != fiber.MethodPost || len(c.Body()) == 0 {
 		return nil, 0, ""
 	}
@@ -256,7 +259,7 @@ func parseSubmitDiagnostics(c *fiber.Ctx) (*service.TerminalDiagnostics, int, st
 		return env.Diagnostics, 0, ""
 	}
 	if env.Proxy != nil || len(env.AIProbes) > 0 || len(env.PlatformRegions) > 0 {
-		return &service.TerminalDiagnostics{
+		return &compare.TerminalDiagnostics{
 			Source:          env.Source,
 			OS:              env.OS,
 			Proxy:           env.Proxy,
@@ -286,7 +289,7 @@ func (h *CompareHandler) SubmitTerminal(c *fiber.Ctx) error {
 	c.Set("X-Robots-Tag", "noindex, nofollow")
 	c.Set("Vary", "Accept")
 
-	if !service.IsValidCompareCode(code) {
+	if !compare.IsValidCompareCode(code) {
 		return sendCompareNotFound(c, reqLang, wantJSON)
 	}
 
@@ -312,10 +315,10 @@ func (h *CompareHandler) SubmitTerminal(c *fiber.Ctx) error {
 	conn := h.inspectConn(c, intel)
 	sess, err := h.compare.RecordTerminalWithDiagnostics(code, intel, conn, diag, langOverride)
 	if err != nil {
-		if errors.Is(err, service.ErrCompareNotFound) {
+		if errors.Is(err, compare.ErrCompareNotFound) {
 			return sendCompareNotFound(c, reqLang, wantJSON)
 		}
-		if errors.Is(err, service.ErrCompareUpdateLimit) {
+		if errors.Is(err, compare.ErrCompareUpdateLimit) {
 			if wantJSON {
 				return util.Error(c, fiber.StatusTooManyRequests, i18n.T(reqLang, "err.title.compare_limit"), i18n.T(reqLang, "err.compare_limit_detail"))
 			}

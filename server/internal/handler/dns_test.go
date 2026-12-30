@@ -2,6 +2,8 @@ package handler
 
 import (
 	"bytes"
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/journal"
 	"encoding/json"
 	"net/http/httptest"
 	"os"
@@ -15,16 +17,15 @@ import (
 	"detect-radar/dnsassessment"
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/config"
+	"detect-radar/internal/dnsleak"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
+	"detect-radar/internal/scan"
 	"detect-radar/internal/telemetry"
+	"detect-radar/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
-	cat, err := service.NewNetworkCatalogFromSeedFile("")
-	if err == nil && cat != nil {
-		service.SetDefaultCatalog(cat)
-	}
+	testutil.InitDefaultCatalog()
 	os.Exit(m.Run())
 }
 
@@ -86,7 +87,7 @@ func TestCreateScanWithDNSTestAndLongPollIncludeScan(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	journal := service.NewJournal(store, nil)
+	journal := journal.NewJournal(store, nil)
 
 	reg := adapter.NewRegistry()
 	reg.SetLocal(&mapStubAdapter{
@@ -116,12 +117,12 @@ func TestCreateScanWithDNSTestAndLongPollIncludeScan(t *testing.T) {
 			},
 		},
 	})
-	ipSvc := service.NewIPIntelService(reg, nil, nil, nil, nil)
-	consistencySvc := service.NewConsistencyService()
-	scanSvc := service.NewScanService(ipSvc, consistencySvc, nil, 0, 0, journal)
+	ipSvc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
+	consistencySvc := scan.NewConsistencyService()
+	scanSvc := scan.NewScanService(ipSvc, consistencySvc, nil, 0, 0, journal)
 	defer scanSvc.Close()
 
-	dnsSvc := service.NewDNSService(config.DNSConfig{Domain: "leak.example.com", TTL: time.Minute}, ipSvc, journal)
+	dnsSvc := dnsleak.NewDNSService(config.DNSConfig{Domain: "leak.example.com", TTL: time.Minute}, ipSvc, journal)
 	defer dnsSvc.Close()
 	dnsSvc.SetScanService(scanSvc)
 

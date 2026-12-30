@@ -30,7 +30,7 @@ function renderTuple(name, values) {
 
 export function parseGoContracts(rootDir = ROOT) {
   const modelPath = path.join(rootDir, 'server/internal/model/ipintel.go');
-  const lookupPath = path.join(rootDir, 'server/internal/service/ip_lookup.go');
+  const lookupPath = path.join(rootDir, 'server/internal/model/ip_lookup.go');
   if (!existsSync(modelPath) || !existsSync(lookupPath)) return null;
 
   const modelSrc = readFileSync(modelPath, 'utf8');

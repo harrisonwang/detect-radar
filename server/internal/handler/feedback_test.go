@@ -3,6 +3,7 @@ package handler
 import (
 	"bytes"
 	"context"
+	"detect-radar/internal/journal"
 	"encoding/json"
 	"net/http/httptest"
 	"path/filepath"
@@ -12,7 +13,7 @@ import (
 
 	"detect-radar/internal/config"
 	"detect-radar/internal/repository"
-	"detect-radar/internal/service"
+	"detect-radar/internal/scan"
 	"detect-radar/internal/telemetry"
 	"github.com/gofiber/fiber/v2"
 )
@@ -41,8 +42,8 @@ func TestFeedbackReplyEmailAndOptionalSubmission(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			mailer := service.NewMailer(outbox, config.MailConfig{From: "noreply@detectradar.com", To: "feedback@detectradar.com"})
-			h := NewScanHandler(&service.ScanService{}, service.NewJournal(store, mailer))
+			mailer := journal.NewMailer(outbox, config.MailConfig{From: "noreply@detectradar.com", To: "feedback@detectradar.com"})
+			h := NewScanHandler(&scan.ScanService{}, journal.NewJournal(store, mailer))
 			app := fiber.New()
 			app.Post("/scans/:id/feedback", h.SubmitFeedback)
 			body, _ := json.Marshal(map[string]string{"category": "other", "note": tc.note, "reply_email": tc.reply})

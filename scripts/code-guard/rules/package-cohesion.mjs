@@ -5,7 +5,7 @@ export const meta = {
   id: 'package-cohesion',
   title: 'Go 包内聚度与超长函数控制',
   campaigns: ['3'],
-  mode: 'ratchet',
+  mode: 'enforce',
   unit: 'count',
   why: '扁平大杂烩包让所有私有符号互相裸露，缺乏编译器强制边界；超长函数难以单次读懂与测试。',
   fixHint: '按业务域拆分为内聚子包（如 internal/ipintel、internal/scan），并拆分超长函数。',

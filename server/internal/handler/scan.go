@@ -1,33 +1,33 @@
 package handler
 
 import (
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/journal"
+	"detect-radar/internal/netprobe"
 	"log"
 	"strings"
 
+	"detect-radar/internal/dnsleak"
 	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
+	"detect-radar/internal/scan"
 	"detect-radar/internal/util"
 
 	"github.com/gofiber/fiber/v2"
 )
 
 type ScanHandler struct {
-	service *service.ScanService
-	journal *service.Journal
-	dns     *service.DNSService
+	service *scan.ScanService
+	journal *journal.Journal
+	dns     *dnsleak.DNSService
 }
 
-func NewScanHandler(s *service.ScanService, journal *service.Journal) *ScanHandler {
+func NewScanHandler(s *scan.ScanService, journal *journal.Journal) *ScanHandler {
 	return &ScanHandler{service: s, journal: journal}
 }
 
-func (h *ScanHandler) SetDNSService(dns *service.DNSService) {
+func (h *ScanHandler) SetDNSService(dns *dnsleak.DNSService) {
 	h.dns = dns
-}
-
-func projectScanResponse(resp *model.ScanResponse, lang string) *model.ScanResponse {
-	return service.ProjectScanResponse(resp, lang)
 }
 
 func (h *ScanHandler) CreateScan(c *fiber.Ctx) error {
@@ -43,14 +43,14 @@ func (h *ScanHandler) CreateScan(c *fiber.Ctx) error {
 	ip := c.IP()
 
 	var tcpRTT, tcpRTTVar string
-	var connMeta *service.TCPConnMeta
+	var connMeta *netprobe.TCPConnMeta
 	if c.IsProxyTrusted() {
 		tcpRTT, tcpRTTVar = c.Get("X-TCP-RTT"), c.Get("X-TCP-RTTVAR")
 		clientIP := strings.TrimSpace(c.Get("X-Real-IP"))
 		if clientIP == "" {
 			clientIP = ip
 		}
-		if meta, ok := service.InspectTCPConnection(clientIP, c.Get("X-Client-Port"), c.Get("X-Server-Addr"), c.Get("X-Server-Port")); ok {
+		if meta, ok := netprobe.InspectTCPConnection(clientIP, c.Get("X-Client-Port"), c.Get("X-Server-Addr"), c.Get("X-Server-Port")); ok {
 			connMeta = &meta
 		}
 	}
@@ -59,7 +59,7 @@ func (h *ScanHandler) CreateScan(c *fiber.Ctx) error {
 		return storageUnavailable(c, err)
 	}
 	setNoStoreHeaders(c)
-	projected := projectScanResponse(result, i18n.Resolve(c))
+	projected := ipintel.ProjectScanResponse(result, i18n.Resolve(c))
 	if req.CreateDNSTest && h.dns != nil {
 		if dnsTest, dnsErr := h.dns.CreateLeakTest(c.Context(), result.ScanID); dnsErr == nil {
 			projected.DNSTest = dnsTest
@@ -78,7 +78,7 @@ func (h *ScanHandler) GetScan(c *fiber.Ctx) error {
 		return util.ResourceNotFound(c, i18n.TC(c, "err.scan_not_found", "id", id))
 	}
 	setNoStoreHeaders(c)
-	return c.JSON(projectScanResponse(result, i18n.Resolve(c)))
+	return c.JSON(ipintel.ProjectScanResponse(result, i18n.Resolve(c)))
 }
 
 func ambiguousScan(c *fiber.Ctx) error {
@@ -106,10 +106,10 @@ func (h *ScanHandler) SubmitFeedback(c *fiber.Ctx) error {
 	if err := c.BodyParser(&body); err != nil {
 		return util.InvalidParameter(c, i18n.TC(c, "err.invalid_body"))
 	}
-	if !service.ValidFeedbackCategory(body.Category) {
+	if !journal.ValidFeedbackCategory(body.Category) {
 		return util.InvalidParameter(c, i18n.TC(c, "err.invalid_feedback_category"))
 	}
-	note, ok := service.NormalizeFeedbackNote(body.Note)
+	note, ok := journal.NormalizeFeedbackNote(body.Note)
 	if !ok {
 		return util.InvalidParameter(c, i18n.TC(c, "err.feedback_note_too_long"))
 	}

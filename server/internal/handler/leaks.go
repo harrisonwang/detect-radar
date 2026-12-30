@@ -1,24 +1,27 @@
 package handler
 
 import (
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/netcatalog"
 	"errors"
 	"strings"
 	"time"
 
 	"detect-radar/dnsassessment"
+	"detect-radar/internal/dnsleak"
 	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
+	"detect-radar/internal/scan"
 	"detect-radar/internal/util"
 
 	"github.com/gofiber/fiber/v2"
 )
 
 type DNSHandler struct {
-	service *service.DNSService
+	service *dnsleak.DNSService
 }
 
-func NewDNSHandler(s *service.DNSService) *DNSHandler {
+func NewDNSHandler(s *dnsleak.DNSService) *DNSHandler {
 	return &DNSHandler{service: s}
 }
 
@@ -44,7 +47,7 @@ func (h *DNSHandler) Assess(c *fiber.Ctx) error {
 		}
 	}
 	if cat == nil {
-		if nc := service.DefaultCatalog(); nc != nil {
+		if nc := netcatalog.DefaultCatalog(); nc != nil {
 			cat = nc
 		}
 	}
@@ -59,7 +62,7 @@ func (h *DNSHandler) CreateLeakTest(c *fiber.Ctx) error {
 	}
 
 	response, err := h.service.CreateLeakTest(c.Context(), req.ScanID)
-	if errors.Is(err, service.ErrAmbiguousScan) {
+	if errors.Is(err, scan.ErrAmbiguousScan) {
 		return ambiguousScan(c)
 	}
 	if err != nil {
@@ -111,7 +114,7 @@ func (h *DNSHandler) GetLeakResult(c *fiber.Ctx) error {
 			scenario,
 		)
 	}
-	if errors.Is(err, service.ErrDNSTestNotFound) {
+	if errors.Is(err, dnsleak.ErrDNSTestNotFound) {
 		return util.ResourceNotFound(c, i18n.TC(c, "err.dns_not_found", "id", testID))
 	}
 	if err != nil {
@@ -121,7 +124,7 @@ func (h *DNSHandler) GetLeakResult(c *fiber.Ctx) error {
 	lang := i18n.Resolve(c)
 	projected := h.service.ProjectLeakResult(result, lang)
 	if scanResp != nil {
-		projected.Scan = service.ProjectScanResponse(scanResp, lang)
+		projected.Scan = ipintel.ProjectScanResponse(scanResp, lang)
 	}
 	return c.JSON(projected)
 }
@@ -129,20 +132,20 @@ func (h *DNSHandler) GetLeakResult(c *fiber.Ctx) error {
 const maxWebRTCAssessInputIPs = 16
 
 type WebRTCHandler struct {
-	ipIntel *service.IPIntelService
+	ipIntel *ipintel.IPIntelService
 }
 
-func NewWebRTCHandler(ipIntel *service.IPIntelService) *WebRTCHandler {
+func NewWebRTCHandler(ipIntel *ipintel.IPIntelService) *WebRTCHandler {
 	return &WebRTCHandler{ipIntel: ipIntel}
 }
 
 func (h *WebRTCHandler) Assess(c *fiber.Ctx) error {
-	var req service.WebRTCAssessmentRequest
+	var req scan.WebRTCAssessmentRequest
 	if err := c.BodyParser(&req); err != nil || len(req.PublicIPs) > maxWebRTCAssessInputIPs {
 		return util.InvalidParameter(c, i18n.TC(c, "err.webrtc_invalid_payload"))
 	}
 	clientIP := util.CanonicalIP(c.IP())
-	result := service.AssessWebRTCWithLang(c.Context(), h.ipIntel, clientIP, nil, req.PublicIPs, i18n.Resolve(c))
+	result := scan.AssessWebRTCWithLang(c.Context(), h.ipIntel, clientIP, nil, req.PublicIPs, i18n.Resolve(c))
 	setNoStoreHeaders(c)
 	return c.JSON(result)
 }

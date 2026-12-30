@@ -40,8 +40,8 @@ export default {
     '3': {
       id: '3',
       title: '战役3：后端领域拆包与内聚',
-      rules: ['package-cohesion', 'no-swallowed-error', 'file-budget'],
-      scopes: ['server/'],
+      rules: ['go-arch-dag', 'package-cohesion', 'no-swallowed-error', 'file-budget'],
+      scopes: ['server/', 'crawler/'],
     },
     '4': {
       id: '4',
@@ -112,6 +112,22 @@ export default {
     ipPrivacyFields: {
       goFile: 'server/internal/model/ipintel.go',
       tsFile: 'client/src/lib/types.ts',
+    },
+  },
+
+  goArchDag: {
+    modulePrefix: 'detect-radar/',
+    retiredPackages: ['internal/service'],
+    testOnlyPackages: ['internal/testutil'],
+    noSiblingImportsAtLayers: [2, 4],
+    layers: {
+      dnsassessment: 0, 'internal/model': 0, 'internal/util': 0, 'internal/i18n': 0, 'internal/config': 0,
+      'internal/scoring': 1, 'internal/netcatalog': 1, 'internal/cache': 1, 'internal/adapter': 1,
+      'internal/telemetry': 1, 'internal/mail': 1, 'internal/repository': 1, 'internal/middleware': 1,
+      'internal/netprobe': 2, 'internal/reputation': 2, 'internal/journal': 2,
+      'internal/ipintel': 3,
+      'internal/scan': 4, 'internal/dnsleak': 4, 'internal/compare': 4,
+      'internal/handler': 5, 'cmd/server': 6, 'cmd/replay': 6,
     },
   },
 };

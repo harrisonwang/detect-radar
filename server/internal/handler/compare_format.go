@@ -1,15 +1,16 @@
 package handler
 
 import (
+	"detect-radar/internal/scoring"
 	"fmt"
 	"strings"
 
+	"detect-radar/internal/compare"
 	"detect-radar/internal/i18n"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
 )
 
-func formatCompareEndpointLine(ep *service.CompareEndpoint, lang string) string {
+func formatCompareEndpointLine(ep *compare.CompareEndpoint, lang string) string {
 	if ep == nil {
 		return i18n.T(lang, "common.unavailable")
 	}
@@ -41,7 +42,7 @@ func formatCompareEndpointLine(ep *service.CompareEndpoint, lang string) string 
 	return strings.Join(parts, " · ")
 }
 
-func formatCompareLocation(ep *service.CompareEndpoint, lang string) string {
+func formatCompareLocation(ep *compare.CompareEndpoint, lang string) string {
 	if ep.UsageType == "private" || ep.Country == "LOCAL" {
 		return i18n.T(lang, "common.private_network")
 	}
@@ -69,9 +70,9 @@ func formatCompareLocation(ep *service.CompareEndpoint, lang string) string {
 	return loc
 }
 
-func formatCompareTypeShort(ep *service.CompareEndpoint, lang string) string {
+func formatCompareTypeShort(ep *compare.CompareEndpoint, lang string) string {
 	if ep == nil {
-		return service.FormatIPTypeLabel("unknown", lang)
+		return scoring.FormatIPTypeLabel("unknown", lang)
 	}
 	synthetic := &model.IPIntel{
 		Country:      ep.Country,
@@ -80,10 +81,10 @@ func formatCompareTypeShort(ep *service.CompareEndpoint, lang string) string {
 		IsHosting:    ep.IsHosting,
 		IsMobile:     ep.IsMobile,
 	}
-	return service.FormatIPTypeLabel(synthetic.EffectiveIPType(), lang)
+	return scoring.FormatIPTypeLabel(synthetic.EffectiveIPType(), lang)
 }
 
-func formatCompareVerdictAndHint(diff *service.CompareDiff, lang string) (string, string) {
+func formatCompareVerdictAndHint(diff *compare.CompareDiff, lang string) (string, string) {
 	if diff == nil {
 		return i18n.T(lang, "compare.waiting"), ""
 	}
@@ -125,7 +126,7 @@ func formatAIProbeStatus(status, lang string) string {
 	return i18n.T(lang, key)
 }
 
-func formatProxyModeText(p *service.TerminalProxyInfo, lang string) string {
+func formatProxyModeText(p *compare.TerminalProxyInfo, lang string) string {
 	if p == nil {
 		return ""
 	}
@@ -163,7 +164,7 @@ func formatPlatformRegionName(id string) string {
 	}
 }
 
-func formatCompareText(sess *service.CompareSession) string {
+func formatCompareText(sess *compare.CompareSession) string {
 	lang := sess.Lang
 	verdict, hint := formatCompareVerdictAndHint(sess.Comparison, lang)
 	var b strings.Builder

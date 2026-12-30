@@ -3,6 +3,7 @@ package handler
 import (
 	"bytes"
 	"context"
+	"detect-radar/internal/ipintel"
 	"encoding/json"
 	"net/http/httptest"
 	"strings"
@@ -12,7 +13,7 @@ import (
 
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
+	"detect-radar/internal/scan"
 )
 
 type mapIntelAdapter struct {
@@ -44,7 +45,7 @@ func TestWebRTCHandler_Assess(t *testing.T) {
 	}
 	reg := adapter.NewRegistry()
 	reg.SetLocal(local)
-	ipSvc := service.NewIPIntelService(reg, nil, nil, nil, nil)
+	ipSvc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
 	h := NewWebRTCHandler(ipSvc)
 
 	app := fiber.New(fiber.Config{
@@ -72,7 +73,7 @@ func TestWebRTCHandler_Assess(t *testing.T) {
 			t.Fatalf("Cache-Control = %q, want no-store", cc)
 		}
 
-		var got service.WebRTCAssessmentResult
+		var got scan.WebRTCAssessmentResult
 		if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
 			t.Fatalf("decode: %v", err)
 		}

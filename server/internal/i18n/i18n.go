@@ -159,3 +159,10 @@ func T(lang, key string, kv ...any) string {
 func TC(c *fiber.Ctx, key string, kv ...any) string {
 	return T(Resolve(c), key, kv...)
 }
+
+func ScriptLang(lang string) string {
+	if IsChinese(lang) {
+		return "zh"
+	}
+	return "en"
+}

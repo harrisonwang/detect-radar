@@ -69,7 +69,6 @@
     "client/src/styles/radar.css": 505,
     "client/src/styles/split-route.css": 782,
     "client/src/styles/terminal-compare.css": 458,
-    "crawler/cn-geo/internal/builder/build.go": 568,
     "macos/Sources/DetectRadarBar/StatusBarController.swift": 1602,
     "macos/Sources/DetectRadarCore/Models.swift": 664,
     "macos/Tests/DetectRadarCoreTests/DetectRadarCoreTests.swift": 588,
@@ -77,34 +76,9 @@
     "scripts/check-contracts.mjs": 1328,
     "scripts/check-overflow.mjs": 280,
     "scripts/gsc-check.mjs": 654,
-    "scripts/seo-research.mjs": 459,
-    "server/dnsassessment/assessment.go": 488,
-    "server/internal/handler/card.go": 467,
-    "server/internal/handler/ipintel_test.go": 664,
-    "server/internal/service/compare.go": 765,
-    "server/internal/service/dns.go": 579,
-    "server/internal/service/ipintel.go": 681,
-    "server/internal/service/reputation.go": 561,
-    "server/internal/service/rtt_test.go": 828,
-    "server/internal/service/scan.go": 741,
-    "server/internal/service/serving_reader.go": 726,
-    "server/internal/telemetry/store.go": 535
+    "scripts/seo-research.mjs": 459
   },
   "layer-boundaries": {
     "client/src/components/report/FeedbackCard.svelte": 1
-  },
-  "package-cohesion": {
-    "crawler/cn-geo/cmd/cn-geo-builder/main.go": 1,
-    "crawler/cn-geo/internal/builder/build.go": 1,
-    "server/cmd/server/main.go": 1,
-    "server/internal/service/PACKAGE_COHESION": 31,
-    "server/internal/service/compare.go": 1,
-    "server/internal/service/dns.go": 1,
-    "server/internal/service/ip_lookup.go": 1,
-    "server/internal/service/ipintel.go": 1,
-    "server/internal/service/ipintel_merge.go": 1,
-    "server/internal/service/rules.go": 1,
-    "server/internal/service/serving_reader.go": 1,
-    "server/internal/service/webrtc.go": 1
   }
 }

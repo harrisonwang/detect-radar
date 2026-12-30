@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"detect-radar/internal/ipintel"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +10,6 @@ import (
 
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -30,7 +30,7 @@ func TestSplitHandler_LookupExits(t *testing.T) {
 			},
 		},
 	})
-	svc := service.NewIPIntelService(reg, nil, nil, nil, nil)
+	svc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
 	h := NewSplitHandler(svc)
 
 	app := fiber.New()
@@ -48,7 +48,7 @@ func TestSplitHandler_LookupExits(t *testing.T) {
 	if cc := resp.Header.Get("Cache-Control"); cc == "" {
 		t.Fatal("expected Cache-Control no-store header")
 	}
-	var out service.SplitExitLookupResponse
+	var out ipintel.SplitExitLookupResponse
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode failed: %v", err)
 	}

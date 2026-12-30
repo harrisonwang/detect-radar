@@ -3,6 +3,9 @@ package handler
 import (
 	"bytes"
 	"context"
+	"detect-radar/internal/ipintel"
+	"detect-radar/internal/journal"
+	"detect-radar/internal/reputation"
 	"encoding/json"
 	"go/ast"
 	"go/parser"
@@ -20,7 +23,7 @@ import (
 	"detect-radar/internal/config"
 	"detect-radar/internal/middleware"
 	"detect-radar/internal/model"
-	"detect-radar/internal/service"
+	"detect-radar/internal/scan"
 	"detect-radar/internal/telemetry"
 	"detect-radar/internal/util"
 	"time"
@@ -80,10 +83,10 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 	reg.SetLocal(local)
 	reg.AddRemote(remote)
 
-	ipSvc := service.NewIPIntelService(reg, nil, nil, nil, nil)
+	ipSvc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
 	ipSvc.SetL3DailyLimit(1)
 
-	repSvc := service.NewReputationService(config.ReputationConfig{Enabled: false})
+	repSvc := reputation.NewReputationService(config.ReputationConfig{Enabled: false})
 	defer repSvc.Close()
 
 	store, err := telemetry.Open(telemetry.Options{Path: filepath.Join(t.TempDir(), "scans.db")})
@@ -91,10 +94,10 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	journal := service.NewJournal(store, nil)
+	journal := journal.NewJournal(store, nil)
 
-	consistencySvc := service.NewConsistencyService()
-	scanSvc := service.NewScanService(ipSvc, consistencySvc, repSvc, 34.0522, -118.2437, journal)
+	consistencySvc := scan.NewConsistencyService()
+	scanSvc := scan.NewScanService(ipSvc, consistencySvc, repSvc, 34.0522, -118.2437, journal)
 	defer scanSvc.Close()
 
 	ipHandler := NewIPIntelHandler(ipSvc)

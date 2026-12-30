@@ -1,0 +1,371 @@
+package reputation
+
+import (
+	"context"
+	"log"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"detect-radar/internal/config"
+	"detect-radar/internal/model"
+)
+
+const (
+	defaultReputationCacheTTL     = time.Hour
+	defaultReputationMaxCacheSize = 10000
+	reputationCleanupInterval     = 15 * time.Minute
+	defaultReputationTorTimeout   = 15 * time.Second
+	defaultReputationFetchTimeout = 3 * time.Second
+)
+
+type reputationInflight struct {
+	done   chan struct{}
+	mu     sync.Mutex
+	res    *model.ReputationResult
+	result *model.ReputationResult
+}
+
+type ReputationService struct {
+	cfg       config.ReputationConfig
+	torClient *http.Client
+
+	torExits map[string]struct{}
+	torMu    sync.RWMutex
+
+	cache           sync.Map
+	cacheCount      atomic.Int64
+	cacheTTL        time.Duration
+	maxCacheEntries int
+	dnsblZones      []string
+	dnsblResolver   *net.Resolver
+	lookupHostFunc  func(ctx context.Context, host string) ([]string, error)
+	nowFunc         func() time.Time
+
+	inflightMu sync.Mutex
+	inflight   map[string]*reputationInflight
+
+	stop       chan struct{}
+	stopCtx    context.Context
+	stopCancel context.CancelFunc
+	closeOnce  sync.Once
+}
+
+type cachedReputation struct {
+	result    *model.ReputationResult
+	createdAt time.Time
+}
+
+func NewReputationService(cfg config.ReputationConfig) *ReputationService {
+	stopCtx, stopCancel := context.WithCancel(context.Background())
+	s := &ReputationService{
+		cfg:             cfg,
+		torClient:       &http.Client{Timeout: defaultReputationTorTimeout},
+		torExits:        map[string]struct{}{},
+		cacheTTL:        defaultReputationCacheTTL,
+		maxCacheEntries: defaultReputationMaxCacheSize,
+		dnsblZones:      resolveDNSBLZones(cfg.DNSBLZones),
+		dnsblResolver:   newDNSBLResolver(cfg.DNSBLResolver),
+		inflight:        make(map[string]*reputationInflight),
+		stop:            make(chan struct{}),
+		stopCtx:         stopCtx,
+		stopCancel:      stopCancel,
+	}
+	if cfg.Enabled && cfg.TorListURL != "" {
+		go s.refreshTorLoop()
+	}
+	go s.cleanupCacheLoop()
+	return s
+}
+
+func (s *ReputationService) Close() {
+	s.closeOnce.Do(func() {
+		if s.stopCancel != nil {
+			s.stopCancel()
+		}
+		if s.stop != nil {
+			close(s.stop)
+		}
+	})
+}
+
+func (s *ReputationService) now() time.Time {
+	if s.nowFunc != nil {
+		return s.nowFunc()
+	}
+	return time.Now()
+}
+
+func (s *ReputationService) effectiveCacheTTL() time.Duration {
+	if s.cacheTTL > 0 {
+		return s.cacheTTL
+	}
+	return defaultReputationCacheTTL
+}
+
+func (s *ReputationService) effectiveMaxCacheEntries() int {
+	if s.maxCacheEntries > 0 {
+		return s.maxCacheEntries
+	}
+	return defaultReputationMaxCacheSize
+}
+
+func (s *ReputationService) cleanupCacheLoop() {
+	ticker := time.NewTicker(reputationCleanupInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ticker.C:
+			s.pruneCache(false)
+		case <-s.stop:
+			return
+		}
+	}
+}
+
+func (s *ReputationService) pruneCache(enforceLimit bool) {
+	now := s.now()
+	ttl := s.effectiveCacheTTL()
+	var remaining int64
+	s.cache.Range(func(k, v any) bool {
+		c, ok := v.(cachedReputation)
+		if !ok || now.Sub(c.createdAt) >= ttl {
+			s.cache.Delete(k)
+			return true
+		}
+		remaining++
+		return true
+	})
+	limit := int64(s.effectiveMaxCacheEntries())
+	if enforceLimit && remaining >= limit {
+		toDrop := remaining - limit + 1
+		s.cache.Range(func(k, _ any) bool {
+			if toDrop <= 0 {
+				return false
+			}
+			s.cache.Delete(k)
+			remaining--
+			toDrop--
+			return true
+		})
+	}
+	s.cacheCount.Store(remaining)
+}
+
+func (s *ReputationService) storeCache(ip string, res *model.ReputationResult) {
+	if s.cacheCount.Load() >= int64(s.effectiveMaxCacheEntries()) {
+		s.pruneCache(true)
+	}
+	if _, loaded := s.cache.Swap(ip, cachedReputation{result: res, createdAt: s.now()}); !loaded {
+		s.cacheCount.Add(1)
+	}
+}
+
+func newEmptyReputationResult(ip string) *model.ReputationResult {
+	return &model.ReputationResult{
+		IP:               ip,
+		Level:            "clean",
+		BlacklistSources: []string{},
+		CheckedSources:   []string{},
+	}
+}
+
+func cloneReputation(src *model.ReputationResult) *model.ReputationResult {
+	if src == nil {
+		return nil
+	}
+	cp := *src
+	cp.BlacklistSources = append([]string{}, src.BlacklistSources...)
+	if cp.BlacklistSources == nil {
+		cp.BlacklistSources = []string{}
+	}
+	cp.CheckedSources = append([]string{}, src.CheckedSources...)
+	if cp.CheckedSources == nil {
+		cp.CheckedSources = []string{}
+	}
+	return &cp
+}
+
+func hasCheckedSource(sources []string, target string) bool {
+	for _, s := range sources {
+		if s == target {
+			return true
+		}
+	}
+	return false
+}
+
+func finalizeReputation(res *model.ReputationResult) {
+	if res.BlacklistHit || res.IsTorExit {
+		res.Level = "exposed"
+	} else {
+		res.Level = "clean"
+	}
+}
+
+func (s *ReputationService) Check(ctx context.Context, ip string) *model.ReputationResult {
+	if !s.cfg.Enabled || net.ParseIP(ip) == nil {
+		return newEmptyReputationResult(ip)
+	}
+
+	if v, ok := s.cache.Load(ip); ok {
+		c := v.(cachedReputation)
+		if s.now().Sub(c.createdAt) < s.effectiveCacheTTL() {
+			return cloneReputation(c.result)
+		}
+		if _, deleted := s.cache.LoadAndDelete(ip); deleted {
+			s.cacheCount.Add(-1)
+		}
+	}
+
+	s.inflightMu.Lock()
+	if s.inflight == nil {
+		s.inflight = make(map[string]*reputationInflight)
+	}
+	call, exists := s.inflight[ip]
+	if !exists {
+		call = &reputationInflight{
+			done: make(chan struct{}),
+			res:  newEmptyReputationResult(ip),
+		}
+		s.inflight[ip] = call
+		go s.runCheck(ip, call)
+	}
+	s.inflightMu.Unlock()
+
+	select {
+	case <-call.done:
+		return cloneReputation(call.result)
+	case <-ctx.Done():
+		call.mu.Lock()
+		snap := cloneReputation(call.res)
+		call.mu.Unlock()
+		if !hasCheckedSource(snap.CheckedSources, "tor") {
+			if s.isTorExit(ip) {
+				snap.IsTorExit = true
+			}
+			snap.CheckedSources = append(snap.CheckedSources, "tor")
+		}
+		finalizeReputation(snap)
+		return snap
+	}
+}
+
+func (s *ReputationService) runCheck(ip string, call *reputationInflight) {
+	baseCtx := s.stopCtx
+	if baseCtx == nil {
+		baseCtx = context.Background()
+	}
+	bgCtx, cancel := context.WithTimeout(baseCtx, defaultReputationFetchTimeout)
+	defer cancel()
+
+	isTor := s.isTorExit(ip)
+	call.mu.Lock()
+	call.res.CheckedSources = append(call.res.CheckedSources, "tor")
+	if isTor {
+		call.res.IsTorExit = true
+	}
+	call.mu.Unlock()
+
+	sources, dnsblComplete := s.checkDNSBLWithCallback(bgCtx, ip, func(partialSources []string) {
+		call.mu.Lock()
+		call.res.BlacklistHit = true
+		call.res.BlacklistSources = partialSources
+		call.mu.Unlock()
+	})
+	call.mu.Lock()
+	if dnsblComplete {
+		call.res.CheckedSources = append(call.res.CheckedSources, "dnsbl")
+	}
+	if len(sources) > 0 {
+		call.res.BlacklistHit = true
+		call.res.BlacklistSources = sources
+	}
+	final := cloneReputation(call.res)
+	call.mu.Unlock()
+	finalizeReputation(final)
+
+	if dnsblComplete && baseCtx.Err() == nil {
+		s.storeCache(ip, cloneReputation(final))
+	}
+
+	call.result = final
+	close(call.done)
+
+	s.inflightMu.Lock()
+	if cur, ok := s.inflight[ip]; ok && cur == call {
+		delete(s.inflight, ip)
+	}
+	s.inflightMu.Unlock()
+}
+
+func (s *ReputationService) isTorExit(ip string) bool {
+	s.torMu.RLock()
+	defer s.torMu.RUnlock()
+	_, ok := s.torExits[ip]
+	return ok
+}
+
+func (s *ReputationService) refreshTorLoop() {
+	s.refreshTorList()
+	ticker := time.NewTicker(6 * time.Hour)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ticker.C:
+			s.refreshTorList()
+		case <-s.stop:
+			return
+		}
+	}
+}
+
+func (s *ReputationService) refreshTorList() {
+	client := s.torClient
+	if client == nil {
+		client = &http.Client{Timeout: defaultReputationTorTimeout}
+	}
+	resp, err := client.Get(s.cfg.TorListURL)
+	if err != nil {
+		log.Printf("[Reputation] Tor list fetch failed: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return
+	}
+
+	buf := make([]byte, 0, 1<<20)
+	tmp := make([]byte, 32*1024)
+	for {
+		n, err := resp.Body.Read(tmp)
+		if n > 0 {
+			buf = append(buf, tmp[:n]...)
+		}
+		if err != nil {
+			break
+		}
+	}
+
+	exits := map[string]struct{}{}
+	for _, line := range strings.Split(string(buf), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if net.ParseIP(line) != nil {
+			exits[line] = struct{}{}
+		}
+	}
+	if len(exits) == 0 {
+		return
+	}
+
+	s.torMu.Lock()
+	s.torExits = exits
+	s.torMu.Unlock()
+	log.Printf("[Reputation] Loaded %d Tor exit nodes", len(exits))
+}

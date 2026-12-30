@@ -7,8 +7,6 @@ import (
 	"net"
 	"time"
 
-	"github.com/oschwald/maxminddb-golang"
-
 	"detect-radar/internal/model"
 )
 
@@ -61,31 +59,29 @@ type ASNRecord struct {
 }
 
 type LocalAdapter struct {
-	cityDB *maxminddb.Reader
-	asnDB  *maxminddb.Reader
+	cityDB *mmdbHolder
+	asnDB  *mmdbHolder
 }
 
 func NewLocalAdapter(cityPath, asnPath string) (*LocalAdapter, error) {
-	var cityDB, asnDB *maxminddb.Reader
+	var cityDB, asnDB *mmdbHolder
 	var err error
 
 	if cityPath != "" {
-		cityDB, err = maxminddb.Open(cityPath)
+		cityDB, err = newMMDBHolder("LocalAdapter", "城市数据库", cityPath, false)
 		if err != nil {
 			return nil, fmt.Errorf("failed to open city database: %w", err)
 		}
-		log.Printf("[LocalAdapter] 已加载城市数据库: %s", cityPath)
 	}
 
 	if asnPath != "" {
-		asnDB, err = maxminddb.Open(asnPath)
+		asnDB, err = newMMDBHolder("LocalAdapter", "ASN 数据库", asnPath, false)
 		if err != nil {
 			if cityDB != nil {
-				cityDB.Close()
+				_ = cityDB.close()
 			}
 			return nil, fmt.Errorf("failed to open ASN database: %w", err)
 		}
-		log.Printf("[LocalAdapter] 已加载 ASN 数据库: %s", asnPath)
 	}
 
 	if cityDB == nil && asnDB == nil {
@@ -101,6 +97,27 @@ func NewLocalAdapter(cityPath, asnPath string) (*LocalAdapter, error) {
 func (a *LocalAdapter) Name() string { return "local" }
 
 func (a *LocalAdapter) Tier() string { return "L1" }
+
+func (a *LocalAdapter) Reload() error {
+	if a == nil {
+		return nil
+	}
+	var errs []error
+	if a.cityDB != nil {
+		if err := a.cityDB.reload(true); err != nil {
+			errs = append(errs, fmt.Errorf("city db: %w", err))
+		}
+	}
+	if a.asnDB != nil {
+		if err := a.asnDB.reload(true); err != nil {
+			errs = append(errs, fmt.Errorf("asn db: %w", err))
+		}
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("reload local adapter: %v", errs)
+	}
+	return nil
+}
 
 func (a *LocalAdapter) Lookup(ctx context.Context, ip string) (*model.IPIntel, error) {
 	parsedIP := net.ParseIP(ip)
@@ -132,8 +149,8 @@ func (a *LocalAdapter) Lookup(ctx context.Context, ip string) (*model.IPIntel, e
 
 func (a *LocalAdapter) lookupCity(ip net.IP, intel *model.IPIntel) error {
 	var record CityRecord
-	err := a.cityDB.Lookup(ip, &record)
-	if err != nil {
+	ok, err := a.cityDB.lookup(ip, &record)
+	if err != nil || !ok {
 		return err
 	}
 
@@ -197,8 +214,8 @@ func firstNonEmpty(vals ...string) string {
 
 func (a *LocalAdapter) lookupASN(ip net.IP, intel *model.IPIntel) error {
 	var record ASNRecord
-	err := a.asnDB.Lookup(ip, &record)
-	if err != nil {
+	ok, err := a.asnDB.lookup(ip, &record)
+	if err != nil || !ok {
 		return err
 	}
 
@@ -216,13 +233,13 @@ func (a *LocalAdapter) Close() error {
 	var errs []error
 
 	if a.cityDB != nil {
-		if err := a.cityDB.Close(); err != nil {
+		if err := a.cityDB.close(); err != nil {
 			errs = append(errs, err)
 		}
 	}
 
 	if a.asnDB != nil {
-		if err := a.asnDB.Close(); err != nil {
+		if err := a.asnDB.close(); err != nil {
 			errs = append(errs, err)
 		}
 	}

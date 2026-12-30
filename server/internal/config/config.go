@@ -84,8 +84,10 @@ type TelemetryConfig struct {
 type IPIntelConfig struct {
 	ServingDBPath string `mapstructure:"serving_db_path"`
 
-	CityDBPath string `mapstructure:"city_db_path"`
-	ASNDBPath  string `mapstructure:"asn_db_path"`
+	CityDBPath       string `mapstructure:"city_db_path"`
+	ASNDBPath        string `mapstructure:"asn_db_path"`
+	IPInfoLiteDBPath string `mapstructure:"ipinfo_lite_db_path"`
+	GlobalGeoDBPath  string `mapstructure:"global_geo_db_path"`
 
 	CNV4DBPath  string `mapstructure:"cn_v4_db_path"`
 	CNV6DBPath  string `mapstructure:"cn_v6_db_path"`
@@ -187,6 +189,8 @@ func setDefaults() {
 
 	viper.SetDefault("ipintel.city_db_path", "./data/dbip-city-lite.mmdb")
 	viper.SetDefault("ipintel.asn_db_path", "./data/dbip-asn-lite.mmdb")
+	viper.SetDefault("ipintel.ipinfo_lite_db_path", "./data/ipinfo/ipinfo_lite.mmdb")
+	viper.SetDefault("ipintel.global_geo_db_path", "./data/global-geo/global-geo.mmdb")
 	viper.SetDefault("ipintel.cn_v4_db_path", "./data/ip2region-cn/ip2region_v4.xdb")
 	viper.SetDefault("ipintel.cn_v6_db_path", "./data/ip2region-cn/ip2region_v6.xdb")
 	viper.SetDefault("ipintel.cn_geo_db_path", "./data/cn-geo/cn-geo.mmdb")

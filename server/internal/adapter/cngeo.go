@@ -1,13 +1,8 @@
 package adapter
 
 import (
-	"errors"
 	"fmt"
-	"log"
 	"net"
-	"os"
-
-	"github.com/oschwald/maxminddb-golang"
 )
 
 type CNGeoCalibration struct {
@@ -24,29 +19,29 @@ type CNGeoCalibration struct {
 }
 
 type CNGeoCalibrator struct {
-	db *maxminddb.Reader
+	mmdb *mmdbHolder
 }
 
 func NewCNGeoCalibrator(path string) (*CNGeoCalibrator, error) {
-	if path == "" {
-		return nil, nil
-	}
-	if _, err := os.Stat(path); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("stat cn geo calibration db: %w", err)
-	}
-	r, err := maxminddb.Open(path)
+	h, err := newMMDBHolder("CNGeoCalibrator", "中国地理校准库", path, true)
 	if err != nil {
 		return nil, fmt.Errorf("open cn geo calibration db: %w", err)
 	}
-	log.Printf("[CNGeoCalibrator] 已加载中国地理校准库: %s", path)
-	return &CNGeoCalibrator{db: r}, nil
+	if h == nil {
+		return nil, nil
+	}
+	return &CNGeoCalibrator{mmdb: h}, nil
+}
+
+func (c *CNGeoCalibrator) Reload() error {
+	if c == nil {
+		return nil
+	}
+	return c.mmdb.reload(true)
 }
 
 func (c *CNGeoCalibrator) Lookup(ip string) (*CNGeoCalibration, bool) {
-	if c == nil || c.db == nil {
+	if c == nil {
 		return nil, false
 	}
 	parsed := net.ParseIP(ip)
@@ -54,7 +49,8 @@ func (c *CNGeoCalibrator) Lookup(ip string) (*CNGeoCalibration, bool) {
 		return nil, false
 	}
 	var rec CNGeoCalibration
-	if err := c.db.Lookup(parsed, &rec); err != nil {
+	ok, err := c.mmdb.lookup(parsed, &rec)
+	if err != nil || !ok {
 		return nil, false
 	}
 	if rec.Country == "" && rec.Province == "" && rec.ISP == "" && !rec.OverrideGeo && !rec.HQGuard && !rec.LockProvince {
@@ -64,8 +60,8 @@ func (c *CNGeoCalibrator) Lookup(ip string) (*CNGeoCalibration, bool) {
 }
 
 func (c *CNGeoCalibrator) Close() error {
-	if c == nil || c.db == nil {
+	if c == nil {
 		return nil
 	}
-	return c.db.Close()
+	return c.mmdb.close()
 }

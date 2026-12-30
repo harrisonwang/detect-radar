@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"strings"
+	"sync"
 	"time"
 
 	"detect-radar/internal/adapter"
@@ -20,6 +21,61 @@ import (
 	"detect-radar/internal/scan"
 	"detect-radar/internal/telemetry"
 )
+
+type geoReloader struct {
+	name   string
+	reload func() error
+	close  func() error
+}
+
+type GeoManager struct {
+	mu        sync.Mutex
+	reloaders []geoReloader
+}
+
+func (m *GeoManager) add(name string, reload func() error, closeFn func() error) {
+	m.reloaders = append(m.reloaders, geoReloader{
+		name:   name,
+		reload: reload,
+		close:  closeFn,
+	})
+}
+
+func (m *GeoManager) ReloadAll() {
+	if m == nil {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	log.Println("[GeoReload] 收到 SIGHUP，开始检查并热重载离线地理库……")
+	var failed int
+	for _, r := range m.reloaders {
+		if err := r.reload(); err != nil {
+			failed++
+			log.Printf("[GeoReload] 警告：%s 热重载失败（已保留旧库继续服务）：%v", r.name, err)
+		}
+	}
+	if failed == 0 {
+		log.Println("[GeoReload] 地理库热重载检查完成")
+	} else {
+		log.Printf("[GeoReload] 地理库热重载完成（%d 项失败，已回退保留旧库）", failed)
+	}
+}
+
+func (m *GeoManager) Close() {
+	if m == nil {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i := len(m.reloaders) - 1; i >= 0; i-- {
+		if m.reloaders[i].close != nil {
+			if err := m.reloaders[i].close(); err != nil {
+				log.Printf("[GeoReload] 关闭 %s 失败：%v", m.reloaders[i].name, err)
+			}
+		}
+	}
+}
 
 func initInfrastructure(cfg *config.Config) *Infrastructure {
 	infra := &Infrastructure{}
@@ -74,8 +130,28 @@ func openServingReader(cfg *config.Config, infra *Infrastructure) *ipintel.Servi
 	return sr
 }
 
-func initIPIntelService(cfg *config.Config, infra *Infrastructure, serving *ipintel.ServingReader) *ipintel.IPIntelService {
+func registerRemoteAdapters(cfg *config.Config, registry *adapter.Registry) {
+	if cfg.IPIntel.IP2LocationKey != "" {
+		registry.AddRemote(adapter.NewIP2LocationAdapter(cfg.IPIntel.IP2LocationKey))
+		log.Println("已启用远程适配器：IP2Location（仅用于离线未覆盖段补全）")
+	}
+	if cfg.IPIntel.IPAPIISKey != "" {
+		registry.AddRemote(adapter.NewIPAPIISAdapter(cfg.IPIntel.IPAPIISKey))
+		log.Println("已启用远程适配器：ipapi.is（仅用于离线未覆盖段补全）")
+	}
+	if cfg.IPIntel.BigDataCloudKey != "" {
+		registry.AddRemote(adapter.NewBigDataCloudAdapter(cfg.IPIntel.BigDataCloudKey))
+		log.Println("已启用远程适配器：BigDataCloud（仅用于离线未覆盖段补全）")
+	}
+	if cfg.IPIntel.IPRegistryKey != "" {
+		registry.AddRemote(adapter.NewIPRegistryAdapter(cfg.IPIntel.IPRegistryKey))
+		log.Println("已启用远程适配器：IPRegistry（仅用于离线未覆盖段补全）")
+	}
+}
+
+func initIPIntelService(cfg *config.Config, infra *Infrastructure, serving *ipintel.ServingReader) (*ipintel.IPIntelService, *GeoManager) {
 	registry := adapter.NewRegistry()
+	geoMgr := &GeoManager{}
 
 	if cfg.IPIntel.CityDBPath != "" || cfg.IPIntel.ASNDBPath != "" {
 		local, err := adapter.NewLocalAdapter(cfg.IPIntel.CityDBPath, cfg.IPIntel.ASNDBPath)
@@ -83,7 +159,7 @@ func initIPIntelService(cfg *config.Config, infra *Infrastructure, serving *ipin
 			log.Printf("警告：加载本地地理数据库失败：%v", err)
 		} else {
 			registry.SetLocal(local)
-			log.Printf("已加载本地地理数据库：城市库=%s，ASN 回退库=%s", cfg.IPIntel.CityDBPath, cfg.IPIntel.ASNDBPath)
+			geoMgr.add("LocalAdapter", local.Reload, local.Close)
 		}
 	}
 
@@ -94,26 +170,11 @@ func initIPIntelService(cfg *config.Config, infra *Infrastructure, serving *ipin
 			log.Printf("警告：加载 ip2region 中国地理数据库失败：%v", err)
 		} else if cn != nil {
 			cnGeo = cn
-			log.Printf("已加载 ip2region 中国地理数据库：IPv4=%s，IPv6=%s", cfg.IPIntel.CNV4DBPath, cfg.IPIntel.CNV6DBPath)
+			geoMgr.add("IP2RegionCN", cn.Reload, cn.Close)
 		}
 	}
 
-	if cfg.IPIntel.IP2LocationKey != "" {
-		registry.AddRemote(adapter.NewIP2LocationAdapter(cfg.IPIntel.IP2LocationKey))
-		log.Println("已添加 IP2Location 适配器（仅用于离线未覆盖 deep 回退）")
-	}
-	if cfg.IPIntel.IPAPIISKey != "" {
-		registry.AddRemote(adapter.NewIPAPIISAdapter(cfg.IPIntel.IPAPIISKey))
-		log.Println("已添加 ipapi.is 适配器（仅用于离线未覆盖 deep 回退）")
-	}
-	if cfg.IPIntel.BigDataCloudKey != "" {
-		registry.AddRemote(adapter.NewBigDataCloudAdapter(cfg.IPIntel.BigDataCloudKey))
-		log.Println("已添加 BigDataCloud 适配器（仅用于离线未覆盖 deep 回退）")
-	}
-	if cfg.IPIntel.IPRegistryKey != "" {
-		registry.AddRemote(adapter.NewIPRegistryAdapter(cfg.IPIntel.IPRegistryKey))
-		log.Println("已添加 IPRegistry 适配器（仅用于离线未覆盖 deep 回退）")
-	}
+	registerRemoteAdapters(cfg, registry)
 
 	var radarService *ipintel.RadarService
 	if cfg.IPIntel.CloudflareRadarToken != "" {
@@ -135,16 +196,45 @@ func initIPIntelService(cfg *config.Config, infra *Infrastructure, serving *ipin
 			log.Printf("警告：加载中国地理校准库失败：%v", err)
 		} else if cal != nil {
 			cnCal = cal
+			geoMgr.add("CNGeoCalibrator", cal.Reload, cal.Close)
+		}
+	}
+
+	var globalGeo *adapter.GlobalGeoReader
+	if cfg.IPIntel.GlobalGeoDBPath != "" {
+		gg, err := adapter.NewGlobalGeoReader(cfg.IPIntel.GlobalGeoDBPath)
+		if err != nil {
+			log.Printf("警告：加载海外官方 Geofeed 地理库失败：%v", err)
+		} else if gg != nil {
+			globalGeo = gg
+			geoMgr.add("GlobalGeo", gg.Reload, gg.Close)
+		}
+	}
+
+	var ipinfoLite *adapter.IPInfoLiteReader
+	if cfg.IPIntel.IPInfoLiteDBPath != "" {
+		ii, err := adapter.NewIPInfoLiteReader(cfg.IPIntel.IPInfoLiteDBPath)
+		if err != nil {
+			log.Printf("警告：加载 IPinfo Lite 地理库失败：%v", err)
+		} else if ii != nil {
+			ipinfoLite = ii
+			geoMgr.add("IPInfoLite", ii.Reload, ii.Close)
 		}
 	}
 
 	svc := ipintel.NewIPIntelService(registry, infra.RedisCache, serving, radarService, cnGeo)
 	svc.SetCNGeoCalibrator(cnCal)
+	if globalGeo != nil {
+		svc.SetGlobalGeo(globalGeo)
+	}
+	if ipinfoLite != nil {
+		svc.SetIPInfoLite(ipinfoLite)
+	}
 	svc.SetL3DailyLimit(cfg.IPIntel.L3DailyLimit)
 	if cfg.IPIntel.L3DailyLimit > 0 {
-		log.Printf("已启用 L3 远程 API 每日熔断保护：上限 %d 次/天", cfg.IPIntel.L3DailyLimit)
+		log.Printf("已启用远程 API 每日熔断保护：上限 %d 次/天", cfg.IPIntel.L3DailyLimit)
 	}
-	return svc
+	return svc, geoMgr
 }
 
 func startTelemetry(cfg *config.Config) (*telemetry.Store, *journal.Journal, func()) {

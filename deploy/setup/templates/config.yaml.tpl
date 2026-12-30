@@ -38,6 +38,8 @@ ipintel:
   serving_db_path: "./data/ip_intel_serving.sqlite"
   city_db_path: "./data/dbip-city-lite.mmdb"
   asn_db_path: "./data/dbip-asn-lite.mmdb"
+  ipinfo_lite_db_path: "./data/ipinfo/ipinfo_lite.mmdb"
+  global_geo_db_path: "./data/global-geo/global-geo.mmdb"
   cn_v4_db_path: "./data/ip2region-cn/ip2region_v4.xdb"
   cn_v6_db_path: "./data/ip2region-cn/ip2region_v6.xdb"
   cn_geo_db_path: "./data/cn-geo/cn-geo.mmdb"

@@ -1,9 +1,13 @@
 package adapter
 
 import (
+	"errors"
+	"fmt"
 	"log"
 	"net"
+	"os"
 	"strings"
+	"sync"
 
 	"github.com/lionsoul2014/ip2region/binding/golang/xdb"
 )
@@ -43,29 +47,38 @@ func parseCNRegion(raw string) CNGeoResult {
 }
 
 type IP2RegionCN struct {
-	v4 *xdb.Searcher
-	v6 *xdb.Searcher
+	v4Path string
+	v6Path string
+	mu     sync.RWMutex
+	v4     *xdb.Searcher
+	v6     *xdb.Searcher
+	v4Info os.FileInfo
+	v6Info os.FileInfo
 }
 
 func NewIP2RegionCN(v4Path, v6Path string) (*IP2RegionCN, error) {
+	v4Path = strings.TrimSpace(v4Path)
+	v6Path = strings.TrimSpace(v6Path)
 	if v4Path == "" && v6Path == "" {
 		return nil, nil
 	}
 
-	cn := &IP2RegionCN{}
+	cn := &IP2RegionCN{v4Path: v4Path, v6Path: v6Path}
 	if v4Path != "" {
-		if s, err := loadCNSearcher(xdb.IPv4, v4Path); err != nil {
+		if s, fi, err := loadCNSearcher(xdb.IPv4, v4Path); err != nil {
 			log.Printf("[IP2RegionCN] v4 库加载失败，IPv4 CN 层关闭: %v", err)
 		} else {
 			cn.v4 = s
+			cn.v4Info = fi
 			log.Printf("[IP2RegionCN] 已加载 CN v4 库: %s", v4Path)
 		}
 	}
 	if v6Path != "" {
-		if s, err := loadCNSearcher(xdb.IPv6, v6Path); err != nil {
+		if s, fi, err := loadCNSearcher(xdb.IPv6, v6Path); err != nil {
 			log.Printf("[IP2RegionCN] v6 库加载失败，IPv6 CN 层关闭: %v", err)
 		} else {
 			cn.v6 = s
+			cn.v6Info = fi
 			log.Printf("[IP2RegionCN] 已加载 CN v6 库: %s", v6Path)
 		}
 	}
@@ -75,12 +88,87 @@ func NewIP2RegionCN(v4Path, v6Path string) (*IP2RegionCN, error) {
 	return cn, nil
 }
 
-func loadCNSearcher(version *xdb.Version, path string) (*xdb.Searcher, error) {
+func loadCNSearcher(version *xdb.Version, path string) (*xdb.Searcher, os.FileInfo, error) {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return nil, nil, err
+	}
 	buf, err := xdb.LoadContentFromFile(path)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return xdb.NewWithBuffer(version, buf)
+	s, err := xdb.NewWithBuffer(version, buf)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s, fi, nil
+}
+
+func (c *IP2RegionCN) Reload() error {
+	if c == nil {
+		return nil
+	}
+	var errs []error
+	if err := c.reloadSlot(xdb.IPv4, c.v4Path, "v4", true); err != nil {
+		errs = append(errs, err)
+	}
+	if err := c.reloadSlot(xdb.IPv6, c.v6Path, "v6", false); err != nil {
+		errs = append(errs, err)
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("reload ip2region: %v", errs)
+	}
+	return nil
+}
+
+func (c *IP2RegionCN) reloadSlot(version *xdb.Version, path, label string, isV4 bool) error {
+	if path == "" {
+		return nil
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			c.mu.RLock()
+			hasSearcher := (isV4 && c.v4 != nil) || (!isV4 && c.v6 != nil)
+			c.mu.RUnlock()
+			if !hasSearcher {
+				return nil
+			}
+			return fmt.Errorf("%s missing at %s; keeping existing searcher", label, path)
+		}
+		return fmt.Errorf("%s stat: %w", label, err)
+	}
+	c.mu.RLock()
+	var unchanged bool
+	if isV4 {
+		unchanged = c.v4 != nil && sameFileState(c.v4Info, fi)
+	} else {
+		unchanged = c.v6 != nil && sameFileState(c.v6Info, fi)
+	}
+	c.mu.RUnlock()
+	if unchanged {
+		return nil
+	}
+
+	next, fi2, err := loadCNSearcher(version, path)
+	if err != nil {
+		return fmt.Errorf("%s open: %w", label, err)
+	}
+
+	c.mu.Lock()
+	var old *xdb.Searcher
+	if isV4 {
+		old, c.v4, c.v4Info = c.v4, next, fi2
+	} else {
+		old, c.v6, c.v6Info = c.v6, next, fi2
+	}
+	c.mu.Unlock()
+
+	if old != nil {
+		old.Close()
+	}
+	log.Printf("[IP2RegionCN] 已热重载 CN %s 库: %s", label, path)
+	return nil
 }
 
 func (c *IP2RegionCN) Lookup(ip string) (*CNGeoResult, bool) {
@@ -91,6 +179,8 @@ func (c *IP2RegionCN) Lookup(ip string) (*CNGeoResult, bool) {
 	if parsed == nil {
 		return nil, false
 	}
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	searcher := c.v4
 	if parsed.To4() == nil {
 		searcher = c.v6
@@ -113,11 +203,16 @@ func (c *IP2RegionCN) Close() error {
 	if c == nil {
 		return nil
 	}
-	if c.v4 != nil {
-		c.v4.Close()
+	c.mu.Lock()
+	v4, v6 := c.v4, c.v6
+	c.v4, c.v6 = nil, nil
+	c.v4Info, c.v6Info = nil, nil
+	c.mu.Unlock()
+	if v4 != nil {
+		v4.Close()
 	}
-	if c.v6 != nil {
-		c.v6.Close()
+	if v6 != nil {
+		v6.Close()
 	}
 	return nil
 }

@@ -34,19 +34,21 @@ dns:
 stun:
   addr: ":3478"
 
-# IP 信息配置（三层架构）
+# IP 情报配置（离线身份库 + 离线地理/爬虫库 + 远程 API 补全源）
 ipintel:
-  # 离线 Schema 5 IP 情报库（全站出口分类、归属与 /ip/ 查询核心数据源，留空则降级）
+  # 离线身份库（全站出口分类、归属与 /ip/ 查询核心数据源，留空则降级）
   serving_db_path: "./data/ip_intel_serving.sqlite"
 
-  # L1: 本地数据库路径（可选，留空则跳过）
+  # 离线地理/爬虫库（可选，文件不存在自动跳过；所有地理库均支持 SIGHUP 无感热重载）
   city_db_path: "./data/dbip-city-lite.mmdb"
   asn_db_path: "./data/dbip-asn-lite.mmdb"
+  ipinfo_lite_db_path: "./data/ipinfo/ipinfo_lite.mmdb"
+  global_geo_db_path: "./data/global-geo/global-geo.mmdb"
   cn_v4_db_path: "./data/ip2region-cn/ip2region_v4.xdb"
   cn_v6_db_path: "./data/ip2region-cn/ip2region_v6.xdb"
   cn_geo_db_path: "./data/cn-geo/cn-geo.mmdb"
 
-  # L3: 远程 API Keys（按优先级排序，留空则跳过）
+  # 远程 API 补全与反哺源（按优先级排序，留空则跳过）
   # 优先级: ipapi.is > BigDataCloud > IPRegistry > IP2Location
   ipapiis_key: "your-api-key"       # 每天免费 1,000 次
   bigdatacloud_key: "your-api-key"   # 每月免费 10,000 次
@@ -55,7 +57,7 @@ ipintel:
 
   # 缓存与配额保护
   cache_ttl: 24h
-  l3_daily_limit: 800              # 每日全局 L3 远程 API 调用上限（超限自动降级为本地离线库，0=不限）
+  l3_daily_limit: 800              # 每日全局远程 API 调用上限（超限自动降级为纯离线库，0=不限）
 
   # Cloudflare Radar API Token（用于获取近 30 天网段真人占比）
   cloudflare_radar_token: "your-api-key"

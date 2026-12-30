@@ -61,7 +61,8 @@ func main() {
 		defer servingReader.Close()
 	}
 
-	ipIntelService := initIPIntelService(cfg, infra, servingReader)
+	ipIntelService, geoMgr := initIPIntelService(cfg, infra, servingReader)
+	defer geoMgr.Close()
 	_, j, stopTelemetry := startTelemetry(cfg)
 	defer stopTelemetry()
 
@@ -104,11 +105,31 @@ func main() {
 		}
 	}()
 
-	log.Printf("服务已启动，监听端口：%s", cfg.Server.Port)
+	log.Printf("服务已启动，监听端口：%s（支持 SIGHUP 无感热重载离线地理库）", cfg.Server.Port)
+
+	reloadCh := make(chan os.Signal, 1)
+	signal.Notify(reloadCh, syscall.SIGHUP)
+	reloadStop := make(chan struct{})
+	reloadDone := make(chan struct{})
+	go func() {
+		defer close(reloadDone)
+		for {
+			select {
+			case <-reloadCh:
+				geoMgr.ReloadAll()
+			case <-reloadStop:
+				return
+			}
+		}
+	}()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	<-quit
+
+	signal.Stop(reloadCh)
+	close(reloadStop)
+	<-reloadDone
 
 	log.Println("正在关闭服务……")
 	if services.DNSTap != nil {

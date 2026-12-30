@@ -55,6 +55,8 @@ type IPIntelService struct {
 	radarService *RadarService
 	cnGeo        cnGeoLookup
 	cnCal        cnGeoCalibrator
+	globalGeo    globalGeoLookup
+	ipinfoLite   ipinfoLiteLookup
 
 	l3DailyLimit   int
 	l3QuotaMu      sync.Mutex
@@ -110,6 +112,14 @@ func (s *IPIntelService) SetCNGeoCalibrator(cal *adapter.CNGeoCalibrator) {
 		return
 	}
 	s.cnCal = cal
+}
+
+func (s *IPIntelService) SetGlobalGeo(g globalGeoLookup) {
+	s.globalGeo = g
+}
+
+func (s *IPIntelService) SetIPInfoLite(r ipinfoLiteLookup) {
+	s.ipinfoLite = r
 }
 
 func (s *IPIntelService) now() time.Time {
@@ -198,24 +208,18 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 	return s.lookupUncached(ctx, ip, opts)
 }
 
-// LookupOfflineGeo resolves strictly offline geographic display fields (City MMDB
-// + ip2region-cn + CNGeoCalibrator) and enriches ASN/Org from Schema 5 serving
-// when available. Never makes network calls or overwrites offline usage verdicts.
+// LookupOfflineGeo resolves strictly offline geographic display fields
+// (City MMDB + ip2region-cn + CNGeoCalibrator + GlobalGeo Geofeed + IPinfo Lite
+// country arbitration) and enriches ASN/Org from the offline serving DB when
+// available. Never makes network calls or overwrites offline usage verdicts.
 func (s *IPIntelService) LookupOfflineGeo(ctx context.Context, rawIP string) *model.IPIntel {
 	ip := util.CanonicalIP(rawIP)
 	if !util.IsGlobalPublicIP(ip) {
 		return nil
 	}
 
-	var intel *model.IPIntel
-	if s.registry != nil && s.registry.HasLocal() {
-		if res, err := s.registry.Local().Lookup(ctx, ip); err == nil && res != nil {
-			intel = res
-		}
-	}
-	if intel == nil {
-		intel = &model.IPIntel{IP: ip}
-	}
+	intel := &model.IPIntel{IP: ip}
+	intel, _ = s.enrichLocalAndCNGeo(ctx, ip, intel)
 
 	if s.serving != nil {
 		if rec, err := s.serving.Lookup(ip); err == nil && rec != nil && rec.ASN != nil && rec.ASN.Number > 0 {
@@ -233,23 +237,6 @@ func (s *IPIntelService) LookupOfflineGeo(ctx context.Context, rawIP string) *mo
 		}
 	}
 
-	l1Region := intel.Region
-	if l1Region == "" && intel.GeoEN != nil {
-		l1Region = intel.GeoEN.Region
-	}
-
-	if s.cnGeo != nil {
-		if res, ok := s.cnGeo.Lookup(ip); ok {
-			applyCNGeo(intel, res)
-		}
-	}
-	if s.cnCal != nil {
-		if cal, ok := s.cnCal.Lookup(ip); ok {
-			applyCNCalibration(intel, cal, l1Region)
-		}
-	}
-
-	HealGreaterChinaTimezone(intel)
 	intel.IP = ip
 	return intel
 }

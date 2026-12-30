@@ -12,19 +12,20 @@ import (
 )
 
 func (s *IPIntelService) enrichLocalAndCNGeo(ctx context.Context, ip string, intel *model.IPIntel) (*model.IPIntel, bool) {
-	// 1. Offline geographic base (City MMDB + ip2region-cn + CN calibrator).
+	// Offline geographic stack: City MMDB -> CN authority (ip2region + cn-geo)
+	// -> Overseas calibration (global-geo Geofeed + IPinfo Lite country arbitration).
 	// Strictly geographic display & localized CN ISP labels; never sets usage.
 	if s.registry != nil && s.registry.HasLocal() {
 		if geoRes, err := s.registry.Local().Lookup(ctx, ip); err == nil && geoRes != nil {
 			intel = geoRes
 		} else if err != nil {
-			log.Printf("[IPIntel] L1 geo lookup failed for %s: %v", ip, err)
+			log.Printf("[IPIntel] 本地地理库查询失败 IP=%s: %v", ip, err)
 		}
 	}
 
-	l1Region := intel.Region
-	if l1Region == "" && intel.GeoEN != nil {
-		l1Region = intel.GeoEN.Region
+	baseRegion := intel.Region
+	if baseRegion == "" && intel.GeoEN != nil {
+		baseRegion = intel.GeoEN.Region
 	}
 
 	cnGeoApplied := false
@@ -36,10 +37,12 @@ func (s *IPIntelService) enrichLocalAndCNGeo(ctx context.Context, ip string, int
 	}
 	if s.cnCal != nil {
 		if cal, ok := s.cnCal.Lookup(ip); ok {
-			applyCNCalibration(intel, cal, l1Region)
+			applyCNCalibration(intel, cal, baseRegion)
 			cnGeoApplied = true
 		}
 	}
+
+	s.applyOverseasGeo(intel, ip)
 	HealGreaterChinaTimezone(intel)
 	return intel, cnGeoApplied
 }

@@ -346,14 +346,15 @@ export const zhPages = {
       keyFieldsHeading: '核心返回字段',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip', desc: '获取当前出口 JSON（地区、ASN、线路类型、网段真人占比与估算 MTU）' },
+        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1', desc: '查询任意公网 IPv4 / IPv6 的网络属性、路由归属与公开黑名单（40 次/分钟）' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip', desc: '强制走纯 IPv4，排查双栈或只测 IPv4 节点时用' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip', desc: '强制走纯 IPv6，检查 IPv6 是否走代理或直连本地宽带' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg', desc: '实时访客 SVG 卡片（支持 theme / style / mask / lang 参数）' },
       ],
       fields: [
-        { name: 'usage_type', value: 'isp | hosting | unknown', note: '稳定枚举值：宽带接入网（isp）、机房（hosting）或未知' },
-        { name: 'usage_type_raw', value: 'residential | mobile | hosting | …', note: '细分网络类型（住宅、移动流量、商业、教育等，有标注时返回）' },
-        { name: 'is_hosting', value: 'boolean', note: '属于云服务器、托管机房网段时为 true' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: '标准网络用途枚举（统一使用 hosting，不再输出 datacenter）' },
+        { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: '接入形态（固网宽带、移动蜂窝、卫星宽带等）' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: '基于 RIR 与 BGP/RPKI 的注册归属与部署状态' },
         { name: 'human_ratio', value: 'number (0–100，可选)', note: '所属运营商 ASN 近 30 天真人流量占比（参考整个网段，非单 IP 打分）' },
         { name: 'connection.est_mtu', value: 'integer（可选）', note: '按当前连接估算的链路 MTU，辅助判断是否存在代理或隧道封装' },
       ],

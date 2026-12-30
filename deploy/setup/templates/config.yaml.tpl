@@ -35,6 +35,7 @@ stun:
   addr: ":3478"
 
 ipintel:
+  serving_db_path: "./data/ip_intel_serving.sqlite"
   city_db_path: "./data/dbip-city-lite.mmdb"
   asn_db_path: "./data/dbip-asn-lite.mmdb"
   cn_v4_db_path: "./data/ip2region-cn/ip2region_v4.xdb"

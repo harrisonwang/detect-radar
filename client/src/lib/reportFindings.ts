@@ -87,7 +87,7 @@ export function buildFindings(
         ? browserExit(intel).type
         : id.flags.length > 0 || id.isICloudRelay
           ? 'proxy'
-          : id.ipType === 'datacenter'
+          : id.ipType === 'hosting' || id.ipType === 'datacenter'
             ? 'hosting'
             : undefined;
       const rawDnsFact = dnsVerdictNote(pv.dns.assessment, 'current', locale, dnsExitType);
@@ -115,7 +115,12 @@ export function buildFindings(
   }
 
   if (id.blacklist.length > 0) {
-    const isMobile = Boolean(intel?.is_mobile || id.ipType === 'mobile');
+    const isMobile = Boolean(
+      intel?.is_mobile ||
+        intel?.usage_type === 'cellular' ||
+        id.ipType === 'cellular' ||
+        id.ipType === 'mobile',
+    );
     const blIsYellow = isMobile || (scenario === 'daily' && id.blacklist.length === 1);
     const listText = joinList(id.blacklist, locale);
     push({
@@ -157,7 +162,7 @@ export function buildFindings(
   if (
     scenario === 'strict' &&
     !id.isICloudRelay &&
-    (a.identity.verdict === 'datacenter_fail' || id.ipType === 'datacenter')
+    (a.identity.verdict === 'datacenter_fail' || id.ipType === 'hosting' || id.ipType === 'datacenter')
   ) {
     const dcTag =
       id.exitTag?.kind === 'warp'

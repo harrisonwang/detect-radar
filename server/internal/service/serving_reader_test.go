@@ -57,36 +57,48 @@ func buildTestServingDB(t *testing.T, schemaVersion string) string {
 	_, err = db.Exec(`
 		INSERT INTO ip_intel_meta (key, value) VALUES
 		('schema_version', ?), ('built_at', '1798552598'),
-		('l1_range_count', '3'), ('l2_overlay_count', '1'),
-		('asn_dict_count', '3'), ('org_dict_count', '1');
-		INSERT INTO ip_intel_providers (provider_id, provider_key, display_name) VALUES (1, 'cloudflare_warp', 'Cloudflare WARP');
+		('l1_range_count', '6'), ('l2_overlay_count', '1'),
+		('asn_dict_count', '4'), ('org_dict_count', '1');
+		INSERT INTO ip_intel_providers (provider_id, provider_key, display_name) VALUES
+		(1, 'cloudflare_warp', 'Cloudflare WARP'),
+		(2, 'icloud_private_relay', 'iCloud Private Relay');
 		INSERT INTO ip_intel_asns VALUES
 		(7018, 'ATT-INTERNET4', 'AT&T Enterprises, LLC', 'att.com', 'US', 'arin', 'isp', 'access', 0, 'att', 2304, 620, 14),
 		(197213, '91TELECOM', '91TELECOM LTD', '', 'GB', 'ripencc', 'isp', 'mixed', 1, '', 0, 14, 2),
-		(24400, 'CMNET-SH', 'China Mobile', 'chinamobile.com', 'CN', 'apnic', 'isp', 'access', 0, 'china_mobile', 0, 88, 12);
+		(24400, 'CMNET-SH', 'China Mobile', 'chinamobile.com', 'CN', 'apnic', 'isp', 'access', 0, 'china_mobile', 0, 88, 12),
+		(13335, 'CLOUDFLARENET', 'Cloudflare, Inc.', 'cloudflare.com', 'US', 'arin', 'hosting', 'content', 0, 'cloudflare', 0, 1200, 900);
 		INSERT INTO ip_intel_orgs VALUES (10, 'CloudLease Hosting Ltd', 'cloudlease.uk', 'GB', 'hosting');
 	`, schemaVersion)
 	if err != nil {
 		t.Fatalf("seed meta/dict: %v", err)
 	}
 
-	insertRange := func(startStr, endStr string, asn, regID, provID int, rir uint8, regCC string, usage, access uint8, traits int, flags, sideTags uint8) {
+	insertRangeFull := func(startStr, endStr string, asn, regID, provID int, rir uint8, regCC string, usage, access, status uint8, traits int, flags, fallback, sideTags, conf uint8) {
 		sBlob, ver := addrToBlob(netip.MustParseAddr(startStr))
 		eBlob, _ := addrToBlob(netip.MustParseAddr(endStr))
 		_, err := db.Exec(`
-			INSERT INTO ip_intel_ranges VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 3, 0, ?, 95, 1)
-		`, ver, sBlob, eBlob, asn, regID, provID, rir, regCC, usage, access, traits, flags, sideTags)
+			INSERT INTO ip_intel_ranges VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 3, ?, ?, ?, 1)
+		`, ver, sBlob, eBlob, asn, regID, provID, rir, regCC, usage, access, status, traits, flags, fallback, sideTags, conf)
 		if err != nil {
 			t.Fatalf("insert range %s-%s: %v", startStr, endStr, err)
 		}
+	}
+	insertRange := func(startStr, endStr string, asn, regID, provID int, rir uint8, regCC string, usage, access uint8, traits int, flags, sideTags uint8) {
+		insertRangeFull(startStr, endStr, asn, regID, provID, rir, regCC, usage, access, servingStatusResolved, traits, flags, 0, sideTags, 95)
 	}
 
 	// 1. Exact CIDR /24 residential dual-ISP (same-as-ASN registrant)
 	insertRange("107.207.102.0", "107.207.102.255", 7018, 0, 0, servingRIRARIN, "US", servingNetUsageResidential, servingAccessFixed, 0, servingFlagBothRegistryISP, servingSideTagDualISP)
 	// 2. Leased hosting /24 with distinct registrant org
-	insertRange("82.108.61.0", "82.108.61.255", 197213, 10, 0, servingRIRRIPE, "GB", servingNetUsageHosting, servingAccessUnknown, 0, servingFlagIsLeased, servingSideTagSingleISP)
+	insertRange("82.108.61.0", "82.108.61.255", 197213, 10, 0, servingRIRRIPE, "GB", servingNetUsageHosting, servingAccessUnknown, 0, servingFlagIsLeased|servingFlagIsLeasedRPKI, servingSideTagSingleISP)
 	// 3. Cellular range with raw is_leased flag that MUST be suppressed by cellular guard
 	insertRange("223.104.210.0", "223.104.213.255", 24400, 0, 0, servingRIRAPNIC, "CN", servingNetUsageCellular, servingAccessMobile, 0, servingFlagIsLeased, 0)
+	// 4. Unresolved fallback /24 (NeedsDeepScan = true)
+	insertRangeFull("185.50.11.0", "185.50.11.255", 197213, 0, 0, servingRIRRIPE, "GB", servingNetUsageUnknown, servingAccessUnknown, servingStatusFallback, 0, 0, 1, 0, 45)
+	// 5. Apple iCloud Private Relay /24
+	insertRange("172.224.226.0", "172.224.226.255", 13335, 0, 2, servingRIRARIN, "US", servingNetUsageUnknown, servingAccessUnknown, servingTraitPrivacyRelay, servingFlagIsAnycast, servingSideTagICloudRelay)
+	// 6. Cloudflare IPv6 /32 hosting CDN
+	insertRange("2400:cb00::", "2400:cb00:ffff:ffff:ffff:ffff:ffff:ffff", 13335, 0, 0, servingRIRARIN, "US", servingNetUsageHosting, servingAccessUnknown, servingTraitCDN, servingFlagIsAnycast, servingSideTagCDN)
 
 	// L2 overlay Tor exit on 82.108.61.80
 	ovBlob, ovVer := addrToBlob(netip.MustParseAddr("82.108.61.80"))

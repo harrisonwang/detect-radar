@@ -7,7 +7,7 @@ locale: "ja"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-29"
+dateModified: "2026-12-30"
 hasFaqs: true
 ---
 
@@ -49,13 +49,13 @@ DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 /
 
 <h2 id="boundaries">診断範囲とプライバシー</h2>
 
-- 呼び出し元の現在の接続のみを診断し、任意の第三者 IP の検索機能は提供しません。
+- ブラウザ環境・接続特徴・リーク検査は呼び出し元の現在の接続のみを対象とし、任意の公開 IPv4 / IPv6 アドレスの回線種別・RIR 帰属・公開ブラックリスト確認には専用の [IP チェック](/ja/ip/)（`GET /api/v1/ip/lookup?ip=<ip>`、公開アドレスのみ対象）を利用できます。
 - 「明らかな異常なし」は今回の計測で矛盾やリークが観測されなかったことを示すものであり、外部サイトのアカウント審査やリスク判定の通過を保証するものではありません。
 - Canvas 描画結果はブラウザ内で不可逆ハッシュ化してから送信され、生ピクセルはアップロードされません。共有テキストや PNG カードもブラウザ内で生成し、IP アドレスは自動マスクされます。詳細は [プライバシーポリシー（英語）](/en/privacy/)・[利用規約（英語）](/en/terms/) を参照してください。
 
 <h2 id="sources">データソースとオープンソース</h2>
 
-- **地域・ASN**：オフライン IP2Location / DB-IP、ip2region、5 大 RIR 公式 `delegated` 登録情報（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）、Apple 公式 iCloud プライベートリレー帯域、PeeringDB、Team Cymru BGP、rDNS ヒューリスティクスを組み合わせて判定します。
+- **地域・ASN**：オフライン集計した BGP・RPKI・5 大 RIR（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）・PeeringDB ネットワークデータベース、IP2Location / DB-IP・ip2region 地域 DB、Apple 公式 iCloud プライベートリレーおよび Cloudflare WARP 帯域を組み合わせて判定します。
 - **レピュテーション**：公開 DNSBL（Spamhaus・SpamCop・Barracuda・DroneBL）および公式 Tor 出口リスト。
 - **ASN 人間比率**：Cloudflare Radar 30 日間 ASN HTTP 人間トラフィック統計（24 時間キャッシュ）。
 - **オープンソース**：無料・登録不要・MIT ライセンスで <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a> に公開しています。
@@ -70,4 +70,4 @@ curl -sSL "https://6.detectradar.com/?lang=ja"
 curl -sSL "https://detectradar.com/?lang=ja&format=md"
 ```
 
-JSON が必要な場合は `/api/v1/ip?lang=ja`（`Cache-Control: no-store`、`usage_type` は `isp` | `hosting` | `unknown` 固定、任意の `ip_origin` で RIR ベースのネイティブ/ブロードキャスト帰属を返却）を利用できます。[トップページ](/ja/) の **ターミナル比較** または [スプリットルーティング確認](/ja/split-routing-test/) の **端末・AI 疎通確認** から 15 分間有効のワンタイムコードを発行し、`curl -sS https://detectradar.com/c/<code>`（`+AI・地域判定` は macOS/Linux で `curl -fsSL https://detectradar.com/c/<code>.sh | sh`、Windows で `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`）を実行するとブラウザとターミナルの出口・MTU 差分や AI 疎通を同画面で確認できます。
+JSON が必要な場合は現在の出口を返す `/api/v1/ip?lang=ja` および任意の公開 IPv4/IPv6 を調べる `/api/v1/ip/lookup?ip=<ip>&lang=ja`（`Cache-Control: no-store`、正規化 `usage_type` は `residential` | `hosting` | `cellular` | `business` | `education` | `government` | `traveler` | `unknown` 等、`datacenter` は返却せず `access_type`・`side_tags`・`privacy`・`ip_origin` を返却）を利用できます。[トップページ](/ja/) の **ターミナル比較** または [スプリットルーティング確認](/ja/split-routing-test/) の **端末・AI 疎通確認** から 15 分間有効のワンタイムコードを発行し、`curl -sS https://detectradar.com/c/<code>`（`+AI・地域判定` は macOS/Linux で `curl -fsSL https://detectradar.com/c/<code>.sh | sh`、Windows で `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`）を実行するとブラウザとターミナルの出口・MTU 差分や AI 疎通を同画面で確認できます。

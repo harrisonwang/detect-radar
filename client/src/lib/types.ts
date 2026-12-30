@@ -164,12 +164,15 @@ export interface NetworkIdentity {
 export type IPUsageKind =
   | 'residential'
   | 'isp'
+  | 'cellular'
   | 'mobile'
+  | 'hosting'
   | 'datacenter'
   | 'business'
   | 'education'
   | 'government'
   | 'satellite'
+  | 'traveler'
   | 'relay'
   | 'unknown';
 

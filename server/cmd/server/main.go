@@ -56,7 +56,24 @@ func main() {
 	infra := initInfrastructure(cfg)
 	defer cleanupInfrastructure(infra)
 
-	ipIntelService := initIPIntelService(cfg, infra)
+	var servingReader *service.ServingReader
+	if strings.TrimSpace(cfg.IPIntel.ServingDBPath) != "" {
+		sr, err := service.OpenServingReader(cfg.IPIntel.ServingDBPath)
+		if err != nil {
+			log.Fatalf("加载离线 Schema 5 IP 库失败（%s）：%v", cfg.IPIntel.ServingDBPath, err)
+		}
+		servingReader = sr
+		defer servingReader.Close()
+		meta := sr.Meta()
+		log.Printf("已加载离线 IP Serving 库：%s（schema=%d，L1=%d，L2=%d，ASN=%d，version=%s）",
+			cfg.IPIntel.ServingDBPath, meta.SchemaVersion, meta.L1RangeCount, meta.L2OverlayCount, meta.ASNDictCount, sr.VersionKey())
+		if infra.RedisCache != nil {
+			infra.RedisCache.SetNamespace(sr.VersionKey())
+			log.Printf("Redis 缓存命名空间已绑定 Serving 版本：%s", sr.VersionKey())
+		}
+	}
+
+	ipIntelService := initIPIntelService(cfg, infra, servingReader)
 
 	store, err := telemetry.Open(telemetry.Options{
 		Path: cfg.Telemetry.Path, RetentionEnabled: cfg.Telemetry.RetentionEnabled,
@@ -97,18 +114,6 @@ func main() {
 	consistencyService := service.NewConsistencyService()
 	reputationService := service.NewReputationService(cfg.Reputation)
 
-	var servingReader *service.ServingReader
-	if strings.TrimSpace(cfg.IPIntel.ServingDBPath) != "" {
-		sr, err := service.OpenServingReader(cfg.IPIntel.ServingDBPath)
-		if err != nil {
-			log.Printf("警告：加载离线 Schema 5 IP 库失败（%s）：%v", cfg.IPIntel.ServingDBPath, err)
-		} else {
-			servingReader = sr
-			meta := sr.Meta()
-			log.Printf("已加载离线 IP Serving 库：%s（schema=%d，L1=%d，L2=%d，ASN=%d，version=%s）",
-				cfg.IPIntel.ServingDBPath, meta.SchemaVersion, meta.L1RangeCount, meta.L2OverlayCount, meta.ASNDictCount, sr.VersionKey())
-		}
-	}
 	var ipLookupService *service.IPLookupService
 	if servingReader != nil {
 		ipLookupService = service.NewIPLookupService(servingReader, ipIntelService, reputationService)
@@ -143,9 +148,6 @@ func main() {
 	defer dnsService.Close()
 	defer reputationService.Close()
 	defer services.Scan.Close()
-	if servingReader != nil {
-		defer servingReader.Close()
-	}
 
 	if cfg.DNS.DNSTapAddr != "" {
 		if err := dnsTapService.Start(cfg.DNS.DNSTapAddr); err != nil {
@@ -344,8 +346,8 @@ func initInfrastructure(cfg *config.Config) *Infrastructure {
 	} else {
 		infra.SQLiteDB = sqliteDB
 		stats, _ := sqliteDB.Stats()
-		log.Printf("已打开 SQLite 数据库：%s（服务商：%d，关键词：%d）",
-			cfg.SQLite.Path, stats["hosting_providers"], stats["hosting_keywords"])
+		log.Printf("已打开网络目录 SQLite：%s（ASN 目录：%d，公共 DNS：%d）",
+			cfg.SQLite.Path, stats["asn_catalog"], stats["public_dns_ips"])
 	}
 
 	var catalogRepo *repository.CatalogRepository
@@ -383,16 +385,16 @@ func cleanupInfrastructure(infra *Infrastructure) {
 	}
 }
 
-func initIPIntelService(cfg *config.Config, infra *Infrastructure) *service.IPIntelService {
+func initIPIntelService(cfg *config.Config, infra *Infrastructure, serving *service.ServingReader) *service.IPIntelService {
 	registry := adapter.NewRegistry()
 
 	if cfg.IPIntel.CityDBPath != "" || cfg.IPIntel.ASNDBPath != "" {
 		local, err := adapter.NewLocalAdapter(cfg.IPIntel.CityDBPath, cfg.IPIntel.ASNDBPath)
 		if err != nil {
-			log.Printf("警告：加载本地 IP 数据库失败：%v", err)
+			log.Printf("警告：加载本地地理数据库失败：%v", err)
 		} else {
 			registry.SetLocal(local)
-			log.Printf("已加载本地 IP 数据库：城市库=%s，ASN 库=%s", cfg.IPIntel.CityDBPath, cfg.IPIntel.ASNDBPath)
+			log.Printf("已加载本地地理数据库：城市库=%s，ASN 回退库=%s", cfg.IPIntel.CityDBPath, cfg.IPIntel.ASNDBPath)
 		}
 	}
 
@@ -409,46 +411,22 @@ func initIPIntelService(cfg *config.Config, infra *Infrastructure) *service.IPIn
 
 	if cfg.IPIntel.IP2LocationKey != "" {
 		registry.AddRemote(adapter.NewIP2LocationAdapter(cfg.IPIntel.IP2LocationKey))
-		log.Println("已添加 IP2Location 适配器")
+		log.Println("已添加 IP2Location 适配器（仅用于离线未覆盖 deep 回退）")
 	}
 
 	if cfg.IPIntel.IPAPIISKey != "" {
 		registry.AddRemote(adapter.NewIPAPIISAdapter(cfg.IPIntel.IPAPIISKey))
-		log.Println("已添加 ipapi.is 适配器")
+		log.Println("已添加 ipapi.is 适配器（仅用于离线未覆盖 deep 回退）")
 	}
 
 	if cfg.IPIntel.BigDataCloudKey != "" {
 		registry.AddRemote(adapter.NewBigDataCloudAdapter(cfg.IPIntel.BigDataCloudKey))
-		log.Println("已添加 BigDataCloud 适配器")
+		log.Println("已添加 BigDataCloud 适配器（仅用于离线未覆盖 deep 回退）")
 	}
 
 	if cfg.IPIntel.IPRegistryKey != "" {
 		registry.AddRemote(adapter.NewIPRegistryAdapter(cfg.IPIntel.IPRegistryKey))
-		log.Println("已添加 IPRegistry 适配器")
-	}
-
-	var hostingDetector *service.HostingDetector
-	if infra.SQLiteDB != nil && cfg.IPIntel.ASNDBPath != "" {
-		db := infra.SQLiteDB.DB()
-		cloudIPRepo := repository.NewCloudIPRangeRepository(db)
-		providerRepo := repository.NewHostingProviderRepository(db)
-		keywordRepo := repository.NewHostingKeywordRepository(db)
-
-		var err error
-		hostingDetector, err = service.NewHostingDetector(
-			cfg.IPIntel.ASNDBPath,
-			cloudIPRepo,
-			providerRepo,
-			keywordRepo,
-		)
-		if err != nil {
-			log.Printf("警告：创建机房检测器失败：%v", err)
-		} else {
-			hostingDetector.SetCatalog(infra.Catalog)
-			stats := hostingDetector.GetStats()
-			log.Printf("已初始化机房检测器（服务商：%v，关键词：%v，接入网 ASN：%v）",
-				stats["provider_count"], stats["keyword_count"], stats["access_asn_count"])
-		}
+		log.Println("已添加 IPRegistry 适配器（仅用于离线未覆盖 deep 回退）")
 	}
 
 	var radarService *service.RadarService
@@ -474,10 +452,7 @@ func initIPIntelService(cfg *config.Config, infra *Infrastructure) *service.IPIn
 		}
 	}
 
-	svc := service.NewIPIntelService(registry, infra.RedisCache, hostingDetector, radarService, cnGeo)
-	if infra.SQLiteDB != nil {
-		svc.SetRIRRepository(repository.NewRIRRepository(infra.SQLiteDB.DB()))
-	}
+	svc := service.NewIPIntelService(registry, infra.RedisCache, serving, radarService, cnGeo)
 	svc.SetCNGeoCalibrator(cnCal)
 	svc.SetL3DailyLimit(cfg.IPIntel.L3DailyLimit)
 	if cfg.IPIntel.L3DailyLimit > 0 {

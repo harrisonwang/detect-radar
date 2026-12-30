@@ -303,14 +303,15 @@ export const dePages = {
       keyFieldsHeading: 'Wichtige Felder',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=de', desc: 'Aktueller Exit als JSON (ASN, Netztyp, 30T-ASN-Menschanteil, gesch. MTU)' },
+        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1&lang=de', desc: 'Beliebige öffentliche IPv4/IPv6 (Netztyp, RIR-Herkunft, BGP & Sperrlisten, 40/Min.)' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=de', desc: 'Reines IPv4-Exit-JSON für Dual-Stack-Skripte' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=de', desc: 'Reines IPv6-Exit-JSON für Dual-Stack-Prüfungen' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=de', desc: 'Dynamische Besucher-SVG-Karte (theme, style, mask)' },
       ],
       fields: [
-        { name: 'usage_type', value: 'isp | hosting | unknown', note: 'Stabile normalisierte Exit-Klasse' },
-        { name: 'usage_type_raw', value: 'residential | mobile | hosting | …', note: 'Optionale feinere internationale Einordnung' },
-        { name: 'is_hosting', value: 'boolean', note: 'True bei Cloud-IP-Bereichen, Hosting-ASN oder Rechenzentrum-Signalen' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: 'Kanonischer Netztyp (immer hosting, kein datacenter)' },
+        { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: 'Zugangsart (Festnetz, Mobilfunk, Satellit usw.)' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'RIR- & BGP/RPKI-Herkunft im Abgleich mit dem Standort' },
         { name: 'human_ratio', value: 'number (0–100, optional)', note: 'Cloudflare Radar 30-Tage-ASN-Menschanteil (netzweiter HTTP-Kontext)' },
         { name: 'connection.est_mtu', value: 'integer (optional)', note: 'Geschätzte Pfad-MTU aus der Peer-TCP-MSS der aktiven Verbindung' },
       ],

@@ -122,50 +122,11 @@ func applyCNGeo(intel *model.IPIntel, cn *adapter.CNGeoResult) {
 	intel.Postal = ""
 	intel.Latitude = 0
 	intel.Longitude = 0
-	intel.Source = "ip2region-cn"
+	if intel.Source == "" || intel.Source == "local" {
+		intel.Source = "ip2region-cn"
+	}
 	if !strings.Contains(intel.Tier, "CN") {
 		intel.Tier = appendTier(intel.Tier, "CN")
-	}
-
-	if cn.CloudProvider() != "" {
-		if !intel.IsHosting {
-			intel.IsHosting = true
-			intel.UsageTypeRaw = "hosting"
-			intel.DetectMethod = "ip2region_cn_cloud"
-		}
-		if intel.Confidence < 95 {
-			intel.Confidence = 95
-		}
-		intel.NeedsDeepScan = false
-		return
-	}
-
-	if intel.IsHosting {
-		if intel.Confidence < 95 {
-			intel.Confidence = 95
-		}
-		return
-	}
-
-	if usage := cn.ConsumerUsageRaw(); usage != "" {
-		if intel.UsageTypeRaw == "" || (usage == "education" && intel.UsageTypeRaw != "education") || (usage == "mobile" && intel.UsageTypeRaw == "isp") {
-			intel.UsageTypeRaw = usage
-		}
-		if usage == "mobile" && intel.UsageTypeRaw == "mobile" {
-			intel.IsMobile = true
-		}
-		if intel.DetectMethod == "" || intel.NeedsDeepScan {
-			intel.DetectMethod = "ip2region_cn_isp"
-		}
-		if intel.Confidence < 95 {
-			intel.Confidence = 95
-		}
-		intel.NeedsDeepScan = false
-		return
-	}
-
-	if intel.InferUsageType() != model.UsageTypeUnknown && intel.Confidence < 95 {
-		intel.Confidence = 95
 	}
 }
 
@@ -274,47 +235,6 @@ func applyCNCalibration(intel *model.IPIntel, cal *adapter.CNGeoCalibration, l1R
 		}
 	}
 
-	if cal.NetworkType == "idc" {
-		intel.IsHosting = true
-		intel.IsMobile = false
-		intel.UsageTypeRaw = "hosting"
-		intel.NeedsDeepScan = false
-		if intel.DetectMethod == "" || intel.DetectMethod == "ip2region_cn_isp" || intel.DetectMethod == "access_asn" {
-			intel.DetectMethod = "cn_geo_idc"
-		}
-	} else if !intel.IsHosting {
-		switch cal.NetworkType {
-		case "mobile":
-			intel.IsMobile = true
-			intel.UsageTypeRaw = "mobile"
-			intel.NeedsDeepScan = false
-			if intel.DetectMethod == "" || intel.DetectMethod == "ip2region_cn_isp" {
-				intel.DetectMethod = "cn_geo_mobile"
-			}
-		case "broadband":
-			intel.IsMobile = false
-			intel.UsageTypeRaw = "residential"
-			intel.NeedsDeepScan = false
-			if intel.DetectMethod == "" || intel.DetectMethod == "ip2region_cn_isp" || intel.DetectMethod == "access_asn" {
-				intel.DetectMethod = "cn_geo_broadband"
-			}
-		case "business":
-			intel.IsMobile = false
-			intel.UsageTypeRaw = "business"
-			intel.NeedsDeepScan = false
-			if intel.DetectMethod == "" || intel.DetectMethod == "ip2region_cn_isp" || intel.DetectMethod == "access_asn" {
-				intel.DetectMethod = "cn_geo_business"
-			}
-		case "education":
-			intel.IsMobile = false
-			intel.UsageTypeRaw = "education"
-			intel.NeedsDeepScan = false
-			if intel.DetectMethod == "" || intel.DetectMethod == "ip2region_cn_isp" || intel.DetectMethod == "access_asn" {
-				intel.DetectMethod = "cn_geo_education"
-			}
-		}
-	}
-
 	if geoModified || intel.Region != prevRegion || intel.City != prevCity || intel.GeoZH == nil || intel.GeoEN == nil {
 		zhGeo := &model.LocalizedGeo{
 			CountryName: intel.CountryName,
@@ -347,9 +267,6 @@ func applyCNCalibration(intel *model.IPIntel, cal *adapter.CNGeoCalibration, l1R
 
 	if !isValidGreaterChinaTimezone("CN", intel.Timezone) {
 		intel.Timezone = "Asia/Shanghai"
-	}
-	if (cal.NetworkType != "" || intel.IsHosting || intel.InferUsageType() != model.UsageTypeUnknown) && intel.Confidence < 95 {
-		intel.Confidence = 95
 	}
 	if !strings.Contains(intel.Tier, "CN") {
 		intel.Tier = appendTier(intel.Tier, "CN")

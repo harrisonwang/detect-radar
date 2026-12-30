@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-29"
+dateModified: "2026-12-30"
 hasFaqs: true
 ---
 
@@ -15,10 +15,12 @@ DetectRadar（中文名：检测雷达）是一款免费、免注册的开源 IP
 
 ## 检测哪些内容
 
-- **出口 IP、原生 / 广播归属与线路类型**：
-  - 查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并在标题行标注 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅 IP）、云服务器/机房 IP 与 Apple 官方发布的 `iCloud 专用代理`（归为独立的 `隐私中继` 类型：严格模式下仅落中圈黄、日常模式转为外圈蓝提示，不按恶意代理/VPN 判红，也不触发低真人网段扣档）。
-  - 对照五大区域互联网注册管理机构（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表与当前地理定位判断 `原生 IP`、`广播 IP`（含云厂商跨区部署）、`全球节点`（Anycast 共享边缘网络豁免）或 `归属待确认`（国家/地区经统一归一化，中国大陆与港澳台严格独立，多源定位冲突时不强下结论）。
+- **出口 IP、原生 / 广播 / 租借归属与线路类型**：
+  - 查看出口地区、运营商与 ASN（双栈连通时同时列出 IPv4 与 IPv6 出口并在标题行标注 `IPv4 优先` / `IPv6 优先`），区分普通家庭或办公宽带（住宅固网 / 移动蜂窝 / 企业 / 教育等）、云服务器/数据中心（`hosting`）与 Apple 官方发布的 `iCloud 专用代理`（归为独立的 `隐私中继` 类型：严格模式下仅落中圈黄、日常模式转为外圈蓝提示，不按恶意代理/VPN 判红，也不触发低真人网段扣档）。
+  - 对照五大区域互联网注册管理机构（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方注册表、BGP/RPKI 路由归属与当前地理定位判断 `原生 IP`、`广播 IP`（含云厂商跨区部署）、`租借段`（检出跨组织租借特征）、`全球节点`（Anycast 共享边缘网络豁免）或 `归属待确认`（国家/地区经统一归一化，中国大陆与港澳台严格独立）。
   - 展示 Cloudflare Radar 近 30 天所属 ASN 的网段真人占比（HTTP 人类流量占比，仅作网段背景参考，非单 IP 评分），并核对公开黑名单与 Tor 出口节点（绝不主动扫描或评估用户开放端口）。
+- **[IP 检测](/ip/)**：
+  - 支持核验本机当前出口及任意公网 IPv4 / IPv6 地址（`GET /api/v1/ip/lookup?ip=<ip>`，亦支持 `/ip/?q=<ip>` 直链分享）：基于离线编译的 BGP/RIR/ASN 情报库与实时公开黑名单 / Tor 列表，展示网络属性、注册归属（原生 / 广播 / 租借 / 全球节点）、所在网段与 BGP 规模、地理定位与 6 项公开信誉核验矩阵，并可在当前浏览器会话内对比多个已查 IP。
 - **连接特征**：在同一探测窗口对比浏览器应用延迟与服务端 TCP 延迟（延迟差），并通过服务端只读内核查询对端 TCP MSS 换算估算 MTU（IPv4 按 MSS+40、IPv6 按 MSS+60）。输出非互斥标签（`未见明显异常`、`疑似 VPN`、`疑似代理`、`无法判断`；两项正向特征同时命中时合并标为 `疑似代理 / VPN`）。在严格模式下，连接特征提示与跨区广播 IP 均作为外圈蓝提示，封顶 `S` 级（不降级至 `B/C/D`），只有均无提示且连接特征正常时才会评为 `SS`；日常模式下免评。
 - **[出口分流检测](/split-routing-test/)**：
   - 独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 34 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并在 Cloudflare 节点出口自动标注 `WARP` 标签。
@@ -69,13 +71,13 @@ WebRTC 是浏览器自带的音视频直连功能，有时会绕开代理透出�
 
 <h2 id="boundaries">局限性与隐私保护</h2>
 
-- 只检测你当前这一条网络连线，不支持输入任意第三方 IP 来查。
+- 首页综合环境、连接特征与 DNS / WebRTC / IPv6 泄露检测仅针对你当前这一条网络连线；如需核查任意公网 IPv4 / IPv6 的网络属性、注册归属与公开黑名单，请使用独立的[IP 检测](/ip/)页面（仅接受全球公网地址，拒绝内网与保留网段）。
 - 结果写着「未见明显异常」，只代表这次各项信息彼此对得上、没发现泄露，不保证目标网站不会风控；DetectRadar 只做检测，不提供代理或改指纹功能。
 - Canvas 绘图结果在浏览器本地算成不可逆哈希后再提交（不上传原始画面），Audio 仅核对原生接口是否被改写，WebGL 仅提交显卡渲染器型号用于核对操作系统；分享文字与截图也在本地生成并自动隐藏完整 IP。详情见[隐私政策](/privacy/)和[服务条款](/terms/)。
 
 <h2 id="sources">数据来源与项目背景</h2>
 
-- **地理与 ASN 归属**：综合 IP2Location / DB-IP 离线库、ip2region（中国大陆省市与运营商）、五大 RIR（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）官方 `delegated` 注册表、Apple 官方 `iCloud Private Relay` 出口段列表、Cloudflare 官方 `WARP` 出口段列表、PeeringDB 全球接入网 ASN、Team Cymru 实时 BGP 路由校准及 rDNS 反向解析。
+- **地理与 ASN 归属**：综合离线编译的 BGP / RPKI / RIR（ARIN / RIPE NCC / APNIC / LACNIC / AFRINIC）与 PeeringDB 网络情报库、IP2Location / DB-IP 离线地理库、ip2region（中国大陆省市与运营商）、Apple 官方 `iCloud Private Relay` 出口段列表与 Cloudflare 官方 `WARP` 出口段列表；离线未高置信覆盖的少数网段按需触发受每日配额保护的远程补全，且绝不覆盖已确定的离线结论。
 - **公开信誉**：核对 Spamhaus、SpamCop、Barracuda、DroneBL 公开黑名单与 Tor 官方出口列表（绝不主动扫描或探测用户端口）。
 - **网段真人占比**：来自 Cloudflare Radar 近 30 天 ASN 维度 HTTP 人类流量统计（经服务端 Redis 缓存 24 小时），仅反映所属网段整体构成；严格模式下机房出口且占比 `< 10%` 会触发中圈提示（低真人网段）。
 - **DNS、STUN 与双栈实测**：基于自建权威 DNS（CoreDNS + DNSTap）、同域 RFC 5389 UDP STUN 服务（`3478/udp`）与独立纯 IPv4 / 纯 IPv6 接入点（`4.detectradar.com` / `6.detectradar.com`）直接观测。
@@ -95,7 +97,7 @@ curl -sS https://6.detectradar.com
 curl -sL "https://detectradar.com/?format=md"
 ```
 
-命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），包含黑名单状态与服务端观测到的 TCP 估算 MTU（无应用层延迟差）；需要发到论坛或贴进笔记时，加 `?format=md` 或 `?format=bbcode` 可直接输出 Markdown 表格或 BBCode（默认自动隐藏完整 IP，需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时可请求 `/api/v1/ip`（同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征，可选 `ip_origin` 字段返回基于五大 RIR 注册表的原生/广播归属 `status`、`rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`）。返回内容包含当前连接的地区、运营商、网络编号（ASN）和线路类型（`usage_type` 固定枚举 `isp` / `hosting` / `unknown`，细分国际类型见可选字段 `usage_type_raw`，如 `residential` / `mobile` / `business` / `education` / `datacenter`，iCloud 专用代理返回 `is_relay: true` 与 `relay_provider: "icloud_private_relay"`，Cloudflare WARP / CDN 出口分别返回可选 `is_warp` / `is_cdn`，当确凿取得双侧归属时返回 `asn_type` / `company_type` 与确定性 `isp_class`: `"dual_isp"` | `"single_isp"`，住宅代理命中见可选 `is_residential_proxy`），响应不走客户端缓存，切换代理后再查会立刻看到新出口。默认仅查本地库；想进一步核查是否属于已知代理可附加 `?deep=true`（受全站每日配额限制，超限自动回退本地结果）。
+命令行直接请求根路径会返回纯文本出口摘要（英文输出可访问 `https://detectradar.com/en/` 或加 `?lang=en`），包含黑名单状态与服务端观测到的 TCP 估算 MTU（无应用层延迟差）；需要发到论坛或贴进笔记时，加 `?format=md` 或 `?format=bbcode` 可直接输出 Markdown 表格或 BBCode（默认自动隐藏完整 IP，需要显示完整地址可再加 `&mask=0`）。需要 JSON 结构化字段时可请求 `/api/v1/ip`（查当前连接，同样支持 `4.detectradar.com` 与 `6.detectradar.com`，可选 `connection` 字段返回 `peer_mss`、`est_mtu` 与单链路特征）或 `/api/v1/ip/lookup?ip=<公网IP>`（查任意公网 IPv4 / IPv6，按 IP 限流 40 次/分钟）。返回内容包含地区、运营商、ASN、路由归属 `ip_origin`（`native` / `broadcast` / `cloud_region` / `leased` / `anycast` / `unknown`）、标准网络用途 `usage_type`（`residential` / `hosting` / `cellular` / `business` / `education` / `government` / `traveler` / `isp` / `unknown`，统一使用 `hosting` 而不再返回 `datacenter`）、接入形态 `access_type`（`fixed` / `mobile` / `satellite` / `dialup` / `unknown`）、辅助标签 `side_tags`（如 `dual_isp` / `single_isp` / `warp` / `icloud_private_relay` / `cdn`）与三态匿名标记 `privacy`（`true` / `false` / `null`）。响应固定不走客户端缓存，切换代理后再查会立刻看到新出口。
 
 ### 2. 浏览器与终端双端出口对比（含分流页 `+AI 与平台地区`）
 

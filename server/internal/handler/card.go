@@ -223,7 +223,7 @@ func cardStatusColor(intel *model.IPIntel, pal cardPalette) string {
 	switch intel.EffectiveIPType() {
 	case "datacenter", "hosting", "relay":
 		return pal.DotAmber
-	case "residential", "isp", "mobile", "education", "business", "government", "satellite":
+	case "residential", "isp", "cellular", "mobile", "education", "business", "government", "satellite", "traveler":
 		return pal.DotGreen
 	default:
 		return pal.DotSlate

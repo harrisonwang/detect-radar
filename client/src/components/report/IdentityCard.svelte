@@ -321,14 +321,17 @@
 
   function typeIcon(ipType: IdentityReadout['ipType']): IconName {
     switch (ipType) {
+      case 'hosting':
       case 'datacenter': return 'server';
       case 'residential': return 'house';
       case 'isp': return 'globe';
+      case 'cellular':
       case 'mobile': return 'mobile-screen';
       case 'business': return 'briefcase';
       case 'education': return 'graduation-cap';
       case 'government': return 'landmark';
       case 'satellite': return 'satellite-dish';
+      case 'traveler': return 'globe';
       case 'relay': return 'shield-halved';
       default: return 'circle-question';
     }

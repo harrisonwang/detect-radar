@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"strings"
 	"sync"
@@ -11,7 +12,6 @@ import (
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/cache"
 	"detect-radar/internal/model"
-	"detect-radar/internal/repository"
 	"detect-radar/internal/util"
 )
 
@@ -50,13 +50,12 @@ type cnGeoLookup interface {
 }
 
 type IPIntelService struct {
-	registry        *adapter.Registry
-	cache           ipIntelCache
-	hostingDetector *HostingDetector
-	radarService    *RadarService
-	cnGeo           cnGeoLookup
-	cnCal           cnGeoCalibrator
-	rirRepo         rirLookup
+	registry     *adapter.Registry
+	cache        ipIntelCache
+	serving      *ServingReader
+	radarService *RadarService
+	cnGeo        cnGeoLookup
+	cnCal        cnGeoCalibrator
 
 	l3DailyLimit   int
 	l3QuotaMu      sync.Mutex
@@ -74,7 +73,7 @@ type IPIntelService struct {
 	nowFunc func() time.Time
 }
 
-func NewIPIntelService(registry *adapter.Registry, redisCache *cache.RedisCache, hostingDetector *HostingDetector, radarService *RadarService, cnGeo *adapter.IP2RegionCN) *IPIntelService {
+func NewIPIntelService(registry *adapter.Registry, redisCache *cache.RedisCache, serving *ServingReader, radarService *RadarService, cnGeo *adapter.IP2RegionCN) *IPIntelService {
 	var intelCache ipIntelCache
 	if redisCache != nil {
 		intelCache = redisCache
@@ -84,15 +83,15 @@ func NewIPIntelService(registry *adapter.Registry, redisCache *cache.RedisCache,
 		cnLookup = cnGeo
 	}
 	return &IPIntelService{
-		registry:        registry,
-		cache:           intelCache,
-		hostingDetector: hostingDetector,
-		radarService:    radarService,
-		cnGeo:           cnLookup,
-		inflight:        make(map[string]*inflightLookup),
-		remoteHealth:    make(map[string]*remoteSourceState),
-		remoteTimeout:   defaultRemoteTimeout,
-		nowFunc:         time.Now,
+		registry:      registry,
+		cache:         intelCache,
+		serving:       serving,
+		radarService:  radarService,
+		cnGeo:         cnLookup,
+		inflight:      make(map[string]*inflightLookup),
+		remoteHealth:  make(map[string]*remoteSourceState),
+		remoteTimeout: defaultRemoteTimeout,
+		nowFunc:       time.Now,
 	}
 }
 
@@ -108,14 +107,6 @@ func (s *IPIntelService) SetCNGeoCalibrator(cal *adapter.CNGeoCalibrator) {
 		return
 	}
 	s.cnCal = cal
-}
-
-func (s *IPIntelService) SetRIRRepository(repo *repository.RIRRepository) {
-	if repo == nil {
-		s.rirRepo = nil
-		return
-	}
-	s.rirRepo = repo
 }
 
 func (s *IPIntelService) now() time.Time {
@@ -134,12 +125,11 @@ const (
 )
 
 type LookupOptions struct {
-	DeepScan       bool
-	LocalOnly      bool
-	SkipNetworkDNS bool
-	PreferSource   string
-	RadarMode      RadarMode
-	RadarWait      time.Duration
+	DeepScan     bool
+	LocalOnly    bool
+	PreferSource string
+	RadarMode    RadarMode
+	RadarWait    time.Duration
 }
 
 func (s *IPIntelService) lookupRadar(ctx context.Context, asn string, opts LookupOptions) *float64 {
@@ -179,14 +169,6 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 					dirty = true
 				}
 			}
-			if cp.IPOrigin == nil && s.rirRepo != nil && s.rirRepo.HasData() {
-				if orig := ResolveIPOrigin(s.rirRepo, ip, cp, ipOriginMeta{
-					cnGeoApplied: cp.Source == "ip2region-cn",
-				}); orig != nil {
-					cp.IPOrigin = orig
-					dirty = true
-				}
-			}
 			if healGreaterChinaTimezone(cp) {
 				dirty = true
 			}
@@ -213,6 +195,9 @@ func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptio
 	return s.lookupUncached(ctx, ip, opts)
 }
 
+// LookupOfflineGeo resolves strictly offline geographic display fields (City MMDB
+// + ip2region-cn + CNGeoCalibrator) and enriches ASN/Org from Schema 5 serving
+// when available. Never makes network calls or overwrites offline usage verdicts.
 func (s *IPIntelService) LookupOfflineGeo(ctx context.Context, rawIP string) *model.IPIntel {
 	ip := util.CanonicalIP(rawIP)
 	if !util.IsGlobalPublicIP(ip) {
@@ -229,31 +214,40 @@ func (s *IPIntelService) LookupOfflineGeo(ctx context.Context, rawIP string) *mo
 		intel = &model.IPIntel{IP: ip}
 	}
 
+	if s.serving != nil {
+		if rec, err := s.serving.Lookup(ip); err == nil && rec != nil && rec.ASN != nil && rec.ASN.Number > 0 {
+			intel.ASN = fmt.Sprintf("AS%d", rec.ASN.Number)
+			org := strings.TrimSpace(rec.ASN.OrgName)
+			if org == "" {
+				org = strings.TrimSpace(rec.ASN.ASName)
+			}
+			if org != "" {
+				intel.Org = org
+				if cleanNetworkLabel(intel.ISP) == "" {
+					intel.ISP = org
+				}
+			}
+		}
+	}
+
 	l1Region := intel.Region
 	if l1Region == "" && intel.GeoEN != nil {
 		l1Region = intel.GeoEN.Region
 	}
 
-	cnGeoApplied := false
 	if s.cnGeo != nil {
 		if res, ok := s.cnGeo.Lookup(ip); ok {
 			applyCNGeo(intel, res)
-			cnGeoApplied = true
 		}
 	}
-
 	if s.cnCal != nil {
 		if cal, ok := s.cnCal.Lookup(ip); ok {
 			applyCNCalibration(intel, cal, l1Region)
 		}
 	}
 
+	healGreaterChinaTimezone(intel)
 	intel.IP = ip
-	if s.rirRepo != nil {
-		intel.IPOrigin = ResolveIPOrigin(s.rirRepo, ip, intel, ipOriginMeta{
-			cnGeoApplied: cnGeoApplied,
-		})
-	}
 	return intel
 }
 
@@ -268,8 +262,6 @@ func (s *IPIntelService) lookupCoalesced(ctx context.Context, ip string, opts Lo
 	key := "basic:" + mode + ":" + ip
 	if opts.DeepScan {
 		key = "deep:" + mode + ":" + ip
-	} else if opts.LocalOnly && opts.SkipNetworkDNS {
-		key = "localfast:" + mode + ":" + ip
 	} else if opts.LocalOnly {
 		key = "local:" + mode + ":" + ip
 	}
@@ -314,41 +306,20 @@ func (s *IPIntelService) lookupCoalesced(ctx context.Context, ip string, opts Lo
 }
 
 func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts LookupOptions) (*model.IPIntel, error) {
-	var intel *model.IPIntel
-	var err error
-
-	if s.registry.HasLocal() {
-		intel, err = s.registry.Local().Lookup(ctx, ip)
-		if err != nil {
-			log.Printf("[IPIntel] L1 lookup failed for %s: %v", ip, err)
-			intel = &model.IPIntel{IP: ip}
-		}
-	} else {
-		intel = &model.IPIntel{IP: ip}
+	intel := &model.IPIntel{
+		IP:        ip,
+		UsageType: model.UsageTypeUnknown,
+		Source:    "local",
+		Tier:      "L1",
 	}
 
-	l1Country := NormalizeOriginCountry(intel.Country, intel.Region, intel.City)
-
-	var asnStale bool
-	var cloudProvider string
-	if s.hostingDetector != nil {
-		var (
-			result *HostingResult
-			err    error
-		)
-		if opts.SkipNetworkDNS {
-			result, err = s.hostingDetector.DetectLocal(ip)
-		} else {
-			result, err = s.hostingDetector.Detect(ip)
-		}
-		if err == nil {
-			localASN := intel.ASN
-			cloudProvider = result.CloudProvider
-			asnStale = applyHostingResult(intel, result)
-			intel.Tier = appendTier(intel.Tier, "L2")
-			if asnStale {
-				log.Printf("[IPIntel] Local ASN db stale for %s: %s -> %s (BGP via Cymru)", ip, localASN, intel.ASN)
-			}
+	// 1. Offline geographic base (City MMDB + ip2region-cn + CN calibrator).
+	// Strictly geographic display & localized CN ISP labels; never sets usage.
+	if s.registry != nil && s.registry.HasLocal() {
+		if geoRes, err := s.registry.Local().Lookup(ctx, ip); err == nil && geoRes != nil {
+			intel = geoRes
+		} else if err != nil {
+			log.Printf("[IPIntel] L1 geo lookup failed for %s: %v", ip, err)
 		}
 	}
 
@@ -357,42 +328,53 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		l1Region = intel.GeoEN.Region
 	}
 
-	var cnGeo *adapter.CNGeoResult
-	var cnCal *adapter.CNGeoCalibration
-	cnConsumerISP := false
+	cnGeoApplied := false
 	if s.cnGeo != nil {
 		if res, ok := s.cnGeo.Lookup(ip); ok {
-			cnGeo = res
 			applyCNGeo(intel, res)
-			cnConsumerISP = res.IsConsumerISP() && !intel.IsHosting
+			cnGeoApplied = true
 		}
 	}
 	if s.cnCal != nil {
 		if cal, ok := s.cnCal.Lookup(ip); ok {
-			cnCal = cal
 			applyCNCalibration(intel, cal, l1Region)
-			if !intel.IsHosting && (cal.NetworkType == "mobile" || cal.NetworkType == "broadband" || cal.NetworkType == "education" || cal.NetworkType == "business") {
-				cnConsumerISP = true
-			}
+			cnGeoApplied = true
 		}
 	}
+	healGreaterChinaTimezone(intel)
 
-	allowL3 := !opts.LocalOnly && s.registry.RemoteCount() > 0
-	shouldDeepScan := opts.DeepScan
-
-	if allowL3 && !shouldDeepScan && !cnConsumerISP && (asnStale || (intel.NeedsDeepScan && !intel.IsHosting && intel.UsageTypeRaw == "")) {
-		log.Printf("[IPIntel] Auto deep scan triggered for %s (method=%s, asn_stale=%v)", ip, intel.DetectMethod, asnStale)
-		shouldDeepScan = true
+	// 2. Authoritative offline Schema 5 Serving DB lookup.
+	var rec *ServingRecord
+	if s.serving != nil {
+		var err error
+		rec, err = s.serving.Lookup(ip)
+		if err != nil {
+			if !errors.Is(err, ErrServingNonPublicIP) && !errors.Is(err, ErrServingInvalidIP) {
+				log.Printf("[IPIntel] Schema 5 serving lookup failed for %s: %v", ip, err)
+			}
+		} else if rec != nil {
+			applyServingRecord(intel, rec)
+		}
+	} else {
+		intel.NeedsDeepScan = true
 	}
 
-	l3QuotaBlocked := false
-	remoteSucceeded := false
+	// 3. Authoritative IP Origin from Schema 5 (RIR + reg_country + leased/anycast flags) vs offline geo.
+	if rec != nil {
+		intel.IPOrigin = resolveServingIPOrigin(rec, intel)
+	}
+
+	// 4. Optional Remote L3 deep fallback: ONLY serves offline deep/unresolved IPs,
+	// NEVER overrides an already-resolved offline Schema 5 verdict.
+	allowL3 := !opts.LocalOnly && s.registry != nil && s.registry.RemoteCount() > 0
+	shouldRunDeep := allowL3 && intel.NeedsDeepScan && !intel.IsICloudPrivateRelay()
+
 	var (
 		radarPrefetchASN string
 		radarPrefetchCh  chan *float64
 	)
-	if opts.RadarMode == RadarDefault && s.radarService != nil && s.radarService.IsEnabled() {
-		if formattedASN := formatDisplayASN(intel.ASN); formattedASN != "" && allowL3 && (shouldDeepScan || (intel.InferUsageType() == "unknown" && !intel.IsICloudPrivateRelay())) {
+	if shouldRunDeep && opts.RadarMode == RadarDefault && s.radarService != nil && s.radarService.IsEnabled() {
+		if formattedASN := formatDisplayASN(intel.ASN); formattedASN != "" {
 			radarPrefetchASN = formattedASN
 			radarPrefetchCh = make(chan *float64, 1)
 			go func(asn string) {
@@ -400,10 +382,11 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 			}(radarPrefetchASN)
 		}
 	}
-	var remoteGeoCountry string
-	attemptedFirstL3 := allowL3 && shouldDeepScan
+
+	l3QuotaBlocked := false
+	remoteSucceeded := false
 	firstRemoteSource := ""
-	if attemptedFirstL3 {
+	if shouldRunDeep {
 		remoteIntel, blocked := s.lookupRemote(ctx, ip, opts.PreferSource)
 		if blocked {
 			l3QuotaBlocked = true
@@ -411,85 +394,31 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		if remoteIntel != nil {
 			remoteSucceeded = true
 			firstRemoteSource = remoteIntel.Source
-			remoteGeoCountry = NormalizeOriginCountry(remoteIntel.Country, remoteIntel.Region, remoteIntel.City)
-			intel = s.merge(intel, remoteIntel)
-			if cnGeo != nil {
-				applyCNGeo(intel, cnGeo)
+			intel = s.mergeDeepRemote(intel, remoteIntel, cnGeoApplied)
+		}
+
+		// Secondary remote confirmation if first remote still returned unknown.
+		if !l3QuotaBlocked && intel.UsageType == model.UsageTypeUnknown && s.registry.RemoteCount() > 1 && firstRemoteSource != "" {
+			secondIntel, blocked := s.lookupRemoteExcluding(ctx, ip, firstRemoteSource)
+			if blocked {
+				l3QuotaBlocked = true
 			}
-			if cnCal != nil {
-				applyCNCalibration(intel, cnCal, l1Region)
+			if secondIntel != nil {
+				remoteSucceeded = true
+				intel = s.mergeDeepRemote(intel, secondIntel, cnGeoApplied)
 			}
+		}
+
+		// Recompute IPOrigin if remote filled a previously missing country.
+		if rec != nil && (intel.IPOrigin == nil || intel.IPOrigin.Status == model.IPOriginUnknown) {
+			intel.IPOrigin = resolveServingIPOrigin(rec, intel)
 		}
 	}
 
 	intel.FetchedAt = s.now()
-	intel.UsageType = intel.InferUsageType()
-
-	if allowL3 && !l3QuotaBlocked && intel.UsageType == "unknown" && !intel.IsICloudPrivateRelay() && s.registry.RemoteCount() > 1 && (!attemptedFirstL3 || firstRemoteSource != "") {
-		secondIntel, blocked := s.lookupRemoteExcluding(ctx, ip, firstRemoteSource)
-		if blocked {
-			l3QuotaBlocked = true
-		}
-		if secondIntel != nil {
-			remoteSucceeded = true
-			if intel.ASN == "" && secondIntel.ASN != "" {
-				intel.ASN = secondIntel.ASN
-			}
-			if intel.Org == "" && secondIntel.Org != "" {
-				intel.Org = secondIntel.Org
-			}
-			if intel.ASNType == "" && secondIntel.ASNType != "" {
-				intel.ASNType = secondIntel.ASNType
-			}
-			if intel.CompanyType == "" && secondIntel.CompanyType != "" {
-				intel.CompanyType = secondIntel.CompanyType
-			}
-			if intel.ISPClass == "" && secondIntel.ISPClass != "" {
-				intel.ISPClass = secondIntel.ISPClass
-			}
-			if secondIntel.IsVPN {
-				intel.IsVPN = true
-			}
-			if secondIntel.IsProxy {
-				intel.IsProxy = true
-			}
-			if secondIntel.IsTor {
-				intel.IsTor = true
-			}
-			if secondIntel.IsResidentialProxy {
-				intel.IsResidentialProxy = true
-				intel.IsProxy = true
-			}
-			if intel.IsVPN || intel.IsProxy || intel.IsTor {
-				intel.IsAnonymous = true
-			}
-			secondUsage := secondIntel.InferUsageType()
-			if secondIntel.IsHosting || secondUsage == "hosting" {
-				intel.IsHosting = true
-				intel.UsageType = "hosting"
-				intel.UsageTypeRaw = "hosting"
-				intel.DetectMethod = intel.DetectMethod + "+confirmed"
-				log.Printf("[IPIntel] Unknown confirmed as hosting by %s for %s", secondIntel.Source, ip)
-			} else if secondUsage == "isp" {
-				intel.UsageType = "isp"
-				if secondIntel.UsageTypeRaw != "" {
-					intel.UsageTypeRaw = secondIntel.UsageTypeRaw
-				}
-				if secondIntel.IsMobile {
-					intel.IsMobile = true
-				}
-				intel.DetectMethod = intel.DetectMethod + "+confirmed"
-				log.Printf("[IPIntel] Unknown confirmed as isp by %s for %s", secondIntel.Source, ip)
-			}
-			if intel.UsageType != "unknown" {
-				intel.Confidence = 90
-				if !strings.Contains(intel.Tier, "L3") {
-					intel.Tier = appendTier(intel.Tier, "L3")
-				}
-			}
-		}
+	if intel.UsageType == "" {
+		intel.UsageType = intel.InferUsageType()
 	}
-
 	intel.ASN = formatDisplayASN(intel.ASN)
 
 	if opts.RadarMode != RadarSkip && s.radarService != nil && s.radarService.IsEnabled() && intel.ASN != "" {
@@ -508,19 +437,10 @@ func (s *IPIntelService) lookupUncached(ctx context.Context, ip string, opts Loo
 		intel.IP = ip
 	}
 
-	if s.rirRepo != nil {
-		intel.IPOrigin = ResolveIPOrigin(s.rirRepo, intel.IP, intel, ipOriginMeta{
-			cloudProvider:    cloudProvider,
-			localGeoCountry:  l1Country,
-			remoteGeoCountry: remoteGeoCountry,
-			cnGeoApplied:     cnGeo != nil,
-		})
-	}
-
 	PopulateExitTraits(intel)
 
-	if s.cache != nil && !opts.SkipNetworkDNS {
-		writeDeep := (shouldDeepScan || remoteSucceeded) && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
+	if s.cache != nil {
+		writeDeep := (shouldRunDeep || remoteSucceeded) && !l3QuotaBlocked && (!allowL3 || remoteSucceeded)
 		s.setCache(ctx, ip, intel, writeDeep)
 	}
 
@@ -558,7 +478,7 @@ func (s *IPIntelService) tryConsumeL3Quota(ctx context.Context) bool {
 	if s.l3QuotaUsed >= limit {
 		if s.l3QuotaWarnDay != day {
 			s.l3QuotaWarnDay = day
-			log.Printf("[IPIntel] L3 daily quota reached (%d/%d) on %s, degrading to L1+L2", s.l3QuotaUsed, limit, day)
+			log.Printf("[IPIntel] L3 daily quota reached (%d/%d) on %s, degrading to offline S5", s.l3QuotaUsed, limit, day)
 		}
 		return false
 	}
@@ -571,7 +491,7 @@ func (s *IPIntelService) warnL3QuotaOnce(day string, current, limit int) {
 	defer s.l3QuotaMu.Unlock()
 	if s.l3QuotaWarnDay != day {
 		s.l3QuotaWarnDay = day
-		log.Printf("[IPIntel] L3 daily quota reached (%d/%d) on %s, degrading to L1+L2", current, limit, day)
+		log.Printf("[IPIntel] L3 daily quota reached (%d/%d) on %s, degrading to offline S5", current, limit, day)
 	}
 }
 
@@ -716,7 +636,7 @@ func (s *IPIntelService) shouldBypassBasicCache(cached *model.IPIntel, opts Look
 	if cached.IsICloudPrivateRelay() {
 		return false
 	}
-	return cached.NeedsDeepScan || cached.InferUsageType() == model.UsageTypeUnknown
+	return cached.NeedsDeepScan
 }
 
 func (s *IPIntelService) getCache(ctx context.Context, ip string, opts LookupOptions) (*model.IPIntel, bool) {

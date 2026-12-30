@@ -199,9 +199,9 @@ func dnsExit(intel *model.IPIntel) *dnsassessment.Exit {
 	switch {
 	case intel.HasProxy() || intel.IsRelay:
 		exit.Type = "proxy"
-	case intel.IsHosting || intel.InferUsageType() == "hosting":
+	case intel.IsHosting || intel.InferUsageType() == model.UsageTypeHosting:
 		exit.Type = "hosting"
-	case intel.IsMobile || intel.UsageTypeRaw == "mobile" || intel.UsageTypeRaw == "residential" || intel.InferUsageType() == "isp":
+	case intel.IsAccessUsage():
 		exit.Type = "access"
 	}
 	return exit

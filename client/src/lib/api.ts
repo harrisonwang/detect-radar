@@ -16,12 +16,7 @@ import type {
 } from './types';
 
 const ENV = (import.meta as unknown as { env?: Record<string, string | boolean> }).env ?? {};
-const RAW_BASE =
-  typeof ENV.PUBLIC_API_BASE === 'string'
-    ? ENV.PUBLIC_API_BASE
-    : ENV.DEV
-      ? 'http://127.0.0.1:8080'
-      : '';
+const RAW_BASE = typeof ENV.PUBLIC_API_BASE === 'string' ? ENV.PUBLIC_API_BASE : '';
 
 export const API_BASE = RAW_BASE ? `${RAW_BASE.replace(/\/+$/, '')}/api/v1` : '/api/v1';
 

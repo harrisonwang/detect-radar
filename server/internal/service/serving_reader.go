@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	_ "modernc.org/sqlite"
+
+	"detect-radar/internal/model"
 )
 
 const expectedServingSchemaVersion = "5"
@@ -73,6 +75,17 @@ const (
 )
 
 const (
+	servingStatusFallback    uint8 = 0
+	servingStatusResolved    uint8 = 1
+	servingStatusISPFallback uint8 = 2
+	servingStatusConflict    uint8 = 3
+)
+
+const (
+	servingFallbackNone uint8 = 0
+)
+
+const (
 	servingFlagIsLeased        uint8 = 1 << 0
 	servingFlagIsAnycast       uint8 = 1 << 1
 	servingFlagIsLeasedRPKI    uint8 = 1 << 2
@@ -114,15 +127,7 @@ type ServingRegistrant struct {
 	SameAsASN bool   `json:"same_as_asn"`
 }
 
-type ServingPrivacy struct {
-	IsVPN              *bool   `json:"is_vpn"`
-	IsProxy            *bool   `json:"is_proxy"`
-	IsResidentialProxy *bool   `json:"is_residential_proxy"`
-	IsTor              *bool   `json:"is_tor"`
-	IsTorExit          *bool   `json:"is_tor_exit"`
-	IsRelay            *bool   `json:"is_relay"`
-	Service            *string `json:"service"`
-}
+type ServingPrivacy = model.IPPrivacy
 
 type ServingRecord struct {
 	IP              string
@@ -132,6 +137,9 @@ type ServingRecord struct {
 	UsageType       string
 	AccessType      string
 	SideTags        []string
+	StatusCode      uint8
+	FallbackReason  uint8
+	Confidence      uint8
 	RIR             string
 	RegistryCountry string
 	ProviderKey     string
@@ -142,9 +150,22 @@ type ServingRecord struct {
 	IsCDN           bool
 	IsWARP          bool
 	BothRegistryISP bool
-	Privacy         ServingPrivacy
+	Privacy         model.IPPrivacy
 	ASN             *ServingASN
 	Registrant      *ServingRegistrant
+}
+
+// NeedsDeepScan mirrors ip-intel-lab's ComputeNeedsDeepScan: fast-resolved
+// Schema 5 records with confidence >= 80 and no fallback reason never trigger
+// remote L3 API calls.
+func (r *ServingRecord) NeedsDeepScan() bool {
+	if r == nil || !r.Routed {
+		return true
+	}
+	if r.StatusCode != servingStatusResolved || r.FallbackReason != servingFallbackNone {
+		return true
+	}
+	return r.Confidence < 80
 }
 
 type ServingReader struct {
@@ -242,31 +263,34 @@ func (r *ServingReader) Lookup(rawIP string) (*ServingRecord, error) {
 	ipBlob, ipVer := addrToBlob(addr)
 
 	var (
-		sBlob, eBlob    []byte
-		asnNum          uint32
-		registrantID    uint32
-		providerID      uint16
-		rirCode         uint8
-		regCountry      string
-		netUsage        uint8
-		accessCode      uint8
-		traitMask       int
-		flagsMask       uint8
-		sideTagMask     uint8
+		sBlob, eBlob   []byte
+		asnNum         uint32
+		registrantID   uint32
+		providerID     uint16
+		rirCode        uint8
+		regCountry     string
+		netUsage       uint8
+		accessCode     uint8
+		statusCode     uint8
+		traitMask      int
+		flagsMask      uint8
+		fallbackReason uint8
+		sideTagMask    uint8
+		confidence     uint8
 	)
 
 	err = r.db.QueryRow(`
 		SELECT ip_start, ip_end, asn, registrant_id, provider_id,
-		       rir_id, reg_country, network_usage, access_type,
-		       trait_mask, flags_mask, side_tag_mask
+		       rir_id, reg_country, network_usage, access_type, status_code,
+		       trait_mask, flags_mask, fallback_reason, side_tag_mask, confidence
 		FROM ip_intel_ranges
 		WHERE ip_version = ? AND ip_start <= ?
 		ORDER BY ip_start DESC
 		LIMIT 1
 	`, ipVer, ipBlob).Scan(
 		&sBlob, &eBlob, &asnNum, &registrantID, &providerID,
-		&rirCode, &regCountry, &netUsage, &accessCode,
-		&traitMask, &flagsMask, &sideTagMask,
+		&rirCode, &regCountry, &netUsage, &accessCode, &statusCode,
+		&traitMask, &flagsMask, &fallbackReason, &sideTagMask, &confidence,
 	)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
@@ -301,6 +325,9 @@ func (r *ServingReader) Lookup(rawIP string) (*ServingRecord, error) {
 		providerKey = r.providers[providerID]
 		rec.UsageType = decodeServingUsage(netUsage)
 		rec.AccessType = decodeServingAccess(accessCode)
+		rec.StatusCode = statusCode
+		rec.FallbackReason = fallbackReason
+		rec.Confidence = confidence
 		rec.RIR = decodeServingRIR(rirCode)
 		rec.RegistryCountry = strings.ToUpper(strings.TrimSpace(regCountry))
 		rec.IsAnycast = (flagsMask & servingFlagIsAnycast) != 0
@@ -309,6 +336,8 @@ func (r *ServingReader) Lookup(rawIP string) (*ServingRecord, error) {
 	} else {
 		rec.UsageType = "hosting"
 		rec.AccessType = "unknown"
+		rec.StatusCode = servingStatusResolved
+		rec.Confidence = 95
 	}
 
 	if ovTraits != 0 {

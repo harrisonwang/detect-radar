@@ -90,7 +90,7 @@ export function classifyHumanTraffic(
   humanRatio?: number,
 ): HumanTrafficTier | undefined {
   if (typeof humanRatio !== 'number' || !Number.isFinite(humanRatio)) return undefined;
-  if (ipType === 'datacenter' && humanRatio < 10) return 'high_auto_cloud';
+  if ((ipType === 'hosting' || ipType === 'datacenter') && humanRatio < 10) return 'high_auto_cloud';
   if (humanRatio >= 60) return 'high_human';
   return 'neutral';
 }
@@ -211,7 +211,12 @@ export function projectRadar(opts: {
   //    (Open port probing intentionally excluded per site principles)
   // ---------------------------------------------------------------------------
   let d2State: ChannelState = 'coherent';
-  const isMobile = Boolean(intel?.is_mobile || identity.ipType === 'mobile');
+  const isMobile = Boolean(
+    intel?.is_mobile ||
+      intel?.usage_type === 'cellular' ||
+      identity.ipType === 'cellular' ||
+      identity.ipType === 'mobile',
+  );
   const blCount = identity.blacklist.length;
   const hasProxyOrTor =
     identity.flags.length > 0 ||

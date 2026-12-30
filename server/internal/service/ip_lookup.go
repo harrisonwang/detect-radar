@@ -57,13 +57,13 @@ type cachedRDNS struct {
 }
 
 type IPLookupService struct {
-	serving     *ServingReader
-	intel       *IPIntelService
-	reputation  *ReputationService
-	lookupAddr  func(ctx context.Context, ip string) ([]string, error)
-	rdnsMu      sync.RWMutex
-	rdnsCache   map[string]cachedRDNS
-	nowFunc     func() time.Time
+	serving    *ServingReader
+	intel      *IPIntelService
+	reputation *ReputationService
+	lookupAddr func(ctx context.Context, ip string) ([]string, error)
+	rdnsMu     sync.RWMutex
+	rdnsCache  map[string]cachedRDNS
+	nowFunc    func() time.Time
 }
 
 func NewIPLookupService(serving *ServingReader, intel *IPIntelService, rep *ReputationService) *IPLookupService {
@@ -135,10 +135,10 @@ func (s *IPLookupService) Lookup(ctx context.Context, rawIP, lang string, isSelf
 	}
 
 	var (
-		rep     *model.ReputationResult
-		ratio   *float64
-		rdns    string
-		wg      sync.WaitGroup
+		rep   *model.ReputationResult
+		ratio *float64
+		rdns  string
+		wg    sync.WaitGroup
 	)
 
 	if s.reputation != nil {
@@ -231,7 +231,7 @@ func (s *IPLookupService) Lookup(ctx context.Context, rawIP, lang string, isSelf
 		out.ReputationUnavailable = s.reputation == nil
 	} else {
 		if len(rep.BlacklistSources) > 0 {
-			out.BlacklistHits = normalizeDNSBLHits(rep.BlacklistSources)
+			out.BlacklistHits = NormalizeDNSBLHits(rep.BlacklistSources)
 		}
 		if rep.IsTorExit {
 			t := true
@@ -263,7 +263,7 @@ func normalizeDNSBLName(zone string) string {
 	}
 }
 
-func normalizeDNSBLHits(sources []string) []string {
+func NormalizeDNSBLHits(sources []string) []string {
 	if len(sources) == 0 {
 		return []string{}
 	}
@@ -281,70 +281,6 @@ func normalizeDNSBLHits(sources []string) []string {
 		seen[key] = struct{}{}
 		out = append(out, label)
 	}
-	return out
-}
-
-func resolveServingIPOrigin(rec *ServingRecord, geo *model.IPIntel) *model.IPOrigin {
-	if rec == nil {
-		return nil
-	}
-	var asnNum uint64
-	asnCountry := ""
-	if rec.ASN != nil {
-		asnNum = uint64(rec.ASN.Number)
-		asnCountry = NormalizeOriginCountry(rec.ASN.Country, "", "")
-	}
-	regCC := NormalizeOriginCountry(rec.RegistryCountry, "", "")
-	geoCC := ""
-	if geo != nil {
-		geoCC = NormalizeOriginCountry(geo.Country, geo.Region, geo.City)
-	}
-	rir := strings.ToLower(strings.TrimSpace(rec.RIR))
-	if rir == "" && rec.ASN != nil {
-		rir = strings.ToLower(strings.TrimSpace(rec.ASN.RIR))
-	}
-
-	out := &model.IPOrigin{
-		RIR:             rir,
-		RegistryCountry: regCC,
-		GeoCountry:      geoCC,
-		ASNCountry:      asnCountry,
-	}
-
-	if rec.IsAnycast || rec.IsWARP || isAnycastNetwork(rec.IP, asnNum, rec.ProviderKey) {
-		out.Status = model.IPOriginAnycast
-		return out
-	}
-
-	// Major global cloud providers frequently announce transferred/cross-RIR pools
-	// across regions; only classify them as leased when an active current RPKI
-	// cross-organization sublease flag is present (not historical CAIDA-only inference).
-	isCloudNet := isCloudRegionNetwork(asnNum, rec.ProviderKey)
-	if rec.IsLeased && (!isCloudNet || rec.IsLeasedRPKI) {
-		out.Status = model.IPOriginLeased
-		if regCC != "" && geoCC != "" && !originCountriesEquivalent(regCC, geoCC) {
-			out.CrossRIR = isCrossRIR(rir, geoCC)
-		}
-		return out
-	}
-
-	if regCC == "" || geoCC == "" {
-		out.Status = model.IPOriginUnknown
-		return out
-	}
-
-	if originCountriesEquivalent(regCC, geoCC) {
-		out.Status = model.IPOriginNative
-		return out
-	}
-
-	out.CrossRIR = isCrossRIR(rir, geoCC)
-	if isCloudNet {
-		out.Status = model.IPOriginCloudRegion
-		return out
-	}
-
-	out.Status = model.IPOriginBroadcast
 	return out
 }
 

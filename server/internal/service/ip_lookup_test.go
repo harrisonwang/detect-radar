@@ -78,7 +78,7 @@ func TestIPLookupService_Schema5AndNoMoatLeak(t *testing.T) {
 }
 
 func TestNormalizeDNSBLHits(t *testing.T) {
-	got := normalizeDNSBLHits([]string{
+	got := NormalizeDNSBLHits([]string{
 		"b.barracudacentral.org",
 		"zen.spamhaus.org",
 		"bl.spamcop.net",

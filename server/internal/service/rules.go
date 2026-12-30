@@ -321,7 +321,8 @@ func hasProxyIntel(a model.ScanAnalysis, intel *model.IPIntel) bool {
 }
 
 func isMobileExit(a model.ScanAnalysis, intel *model.IPIntel) bool {
-	return (intel != nil && intel.IsMobile) || a.Identity.IPType == "mobile"
+	return (intel != nil && (intel.IsMobile || intel.UsageType == model.UsageTypeCellular)) ||
+		a.Identity.IPType == "mobile" || a.Identity.IPType == "cellular"
 }
 
 func effectiveFraudScore(a model.ScanAnalysis, intel *model.IPIntel) int {
@@ -343,7 +344,7 @@ func effectiveHumanRatio(a model.ScanAnalysis, intel *model.IPIntel) *float64 {
 }
 
 func isHighAutoCloud(a model.ScanAnalysis, intel *model.IPIntel) bool {
-	if a.Identity.IPType != "datacenter" {
+	if a.Identity.IPType != "hosting" && a.Identity.IPType != "datacenter" {
 		return false
 	}
 	hr := effectiveHumanRatio(a, intel)
@@ -409,7 +410,7 @@ func FormatIPTypeLabel(ipType, lang string) string {
 		return i18n.T(lang, "ip_type.residential")
 	case "isp":
 		return i18n.T(lang, "ip_type.isp")
-	case "mobile":
+	case "mobile", "cellular":
 		return i18n.T(lang, "ip_type.mobile")
 	case "business":
 		return i18n.T(lang, "ip_type.business")
@@ -419,6 +420,8 @@ func FormatIPTypeLabel(ipType, lang string) string {
 		return i18n.T(lang, "ip_type.government")
 	case "satellite":
 		return i18n.T(lang, "ip_type.satellite")
+	case "traveler":
+		return i18n.T(lang, "ip_type.traveler")
 	case "relay":
 		return i18n.T(lang, "ip_type.relay")
 	default:

@@ -154,19 +154,16 @@ func TestApplyCNGeo_ClearsStaleCityAndNormalizesHK(t *testing.T) {
 	}
 }
 
-func TestMerge_PreventsCrossCountryAndStaleGeoZH(t *testing.T) {
+func TestMergeDeepRemote_PreservesOfflineGeoAndFillsMissingFields(t *testing.T) {
 	svc := &IPIntelService{}
-	local := &model.IPIntel{
+	base := &model.IPIntel{
 		IP:          "1.2.3.4",
 		Country:     "US",
 		CountryName: "美国",
 		Region:      "新泽西",
-		City:        "马塔万",
-		Timezone:    "America/New_York",
-		Latitude:    40.4,
-		Longitude:   -74.2,
-		GeoZH:       &model.LocalizedGeo{CountryName: "美国", Region: "新泽西", City: "马塔万"},
-		GeoEN:       &model.LocalizedGeo{CountryName: "United States", Region: "New Jersey", City: "Matawan"},
+		City:        "",
+		Timezone:    "",
+		UsageType:   model.UsageTypeUnknown,
 	}
 	remote := &model.IPIntel{
 		IP:          "1.2.3.4",
@@ -175,22 +172,22 @@ func TestMerge_PreventsCrossCountryAndStaleGeoZH(t *testing.T) {
 		Region:      "California",
 		City:        "Los Angeles",
 		Timezone:    "America/Los_Angeles",
+		UsageType:   model.UsageTypeResidential,
 	}
-	merged := svc.merge(local, remote)
-	zh := ProjectIPIntel(merged, "zh")
-	if zh.City == "马塔万" {
-		t.Fatalf("stale local ZH city survived L3 city override: %+v", zh)
+	merged := svc.mergeDeepRemote(base, remote, false)
+	if merged.City != "Los Angeles" || merged.Timezone != "America/Los_Angeles" || merged.UsageType != model.UsageTypeResidential {
+		t.Fatalf("same-country missing fields should fill from remote: %+v", merged)
 	}
 
-	crossLocal := &model.IPIntel{
-		IP: "5.6.7.8", Country: "BR", City: "Rio", Region: "RJ", Timezone: "America/Sao_Paulo", Latitude: -22.9, Longitude: -43.1,
+	crossBase := &model.IPIntel{
+		IP: "5.6.7.8", Country: "BR", City: "", Timezone: "", UsageType: model.UsageTypeUnknown,
 	}
 	crossRemote := &model.IPIntel{
-		IP: "5.6.7.8", Country: "JP", CountryName: "Japan",
+		IP: "5.6.7.8", Country: "JP", CountryName: "Japan", City: "Tokyo", Timezone: "Asia/Tokyo",
 	}
-	crossMerged := svc.merge(crossLocal, crossRemote)
-	if crossMerged.City != "" || crossMerged.Timezone != "" || crossMerged.Latitude != 0 {
-		t.Fatalf("cross-country local geo contaminated remote: %+v", crossMerged)
+	crossMerged := svc.mergeDeepRemote(crossBase, crossRemote, false)
+	if crossMerged.City != "" || crossMerged.Timezone != "" {
+		t.Fatalf("cross-country remote geo must not contaminate offline geo: %+v", crossMerged)
 	}
 }
 

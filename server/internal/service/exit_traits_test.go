@@ -33,8 +33,8 @@ func TestPopulateExitTraits_PriorityAndExclusivity(t *testing.T) {
 			IsHosting: true,
 		}
 		PopulateExitTraits(intel)
-		if !intel.IsWARP || intel.IsCDN || intel.ISPClass != "" || intel.EffectiveIPType() != "datacenter" {
-			t.Fatalf("expected WARP on datacenter without CDN/ISPClass, got %+v", intel)
+		if !intel.IsWARP || intel.IsCDN || intel.ISPClass != "" || intel.EffectiveIPType() != "hosting" {
+			t.Fatalf("expected WARP on hosting without CDN/ISPClass, got %+v", intel)
 		}
 	})
 

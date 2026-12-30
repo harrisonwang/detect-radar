@@ -8,10 +8,6 @@ import (
 	"github.com/lionsoul2014/ip2region/binding/golang/xdb"
 )
 
-var cnCloudISPKeywords = []string{
-	"阿里", "腾讯", "华为", "百度", "金山云", "天翼云", "UCLOUD", "优刻得", "青云",
-}
-
 type CNGeoResult struct {
 	Country  string
 	Province string
@@ -23,33 +19,6 @@ type CNGeoResult struct {
 
 func (r CNGeoResult) IsChina() bool {
 	return strings.Contains(r.Country, "中国")
-}
-
-func (r CNGeoResult) CloudProvider() string {
-	for _, kw := range cnCloudISPKeywords {
-		if strings.Contains(r.ISP, kw) {
-			return kw
-		}
-	}
-	return ""
-}
-
-func (r CNGeoResult) ConsumerUsageRaw() string {
-	isp := r.ISP
-	switch {
-	case strings.Contains(isp, "移动"):
-		return "mobile"
-	case strings.Contains(isp, "教育网"), strings.Contains(isp, "科技网"):
-		return "education"
-	case strings.Contains(isp, "电信"), strings.Contains(isp, "联通"),
-		strings.Contains(isp, "广电"), strings.Contains(isp, "铁通"):
-		return "isp"
-	}
-	return ""
-}
-
-func (r CNGeoResult) IsConsumerISP() bool {
-	return r.ConsumerUsageRaw() != ""
 }
 
 func parseCNRegion(raw string) CNGeoResult {

@@ -8,8 +8,8 @@ description: 用 DetectRadar（检测雷达）免费接口排查终端出口 IP�
 给具备终端执行能力的 AI 助手（Antigravity、Claude Code、Codex、OpenClaw 等）直接照着跑，不用装任何客户端，全接口免鉴权。
 English version: https://detectradar.com/en/SKILL.md
 
-- **能测什么**：当前终端的出口 IP（IPv4 / IPv6）、地区/运营商/ASN、基于五大 RIR 的原生/广播 IP 归属、宽带还是机房、所属 ASN 近 30 天网段真人占比、TCP 估算 MTU 链路特征、实际使用的 DNS 服务器，以及配合网页端一次性短码（`/c/<code>`）对比浏览器与终端出口差异。
-- **测不到什么**：不能查任意第三方 IP；也测不到网页端多站点出口分流视图、应用层延迟差、浏览器 WebRTC、时区/语言一致性和指纹。
+- **能测什么**：当前终端的出口 IP（IPv4 / IPv6）、任意指定公网 IPv4 / IPv6 的网络属性与公开信誉（`/api/v1/ip/lookup?ip=<ip>`）、地区/运营商/ASN、基于五大 RIR 与 BGP/RPKI 的原生/广播/租借 IP 归属、住宅/数据中心/移动蜂窝等网络属性、所属 ASN 近 30 天网段真人占比、TCP 估算 MTU 链路特征、实际使用的 DNS 服务器，以及配合网页端一次性短码（`/c/<code>`）对比浏览器与终端出口差异。
+- **测不到什么**：拒绝私网/保留地址；也测不到网页端多站点出口分流视图、应用层延迟差、浏览器 WebRTC、时区/语言一致性和指纹。
 
 ---
 
@@ -32,6 +32,9 @@ curl -sS -m 5 https://detectradar.com/api/v1/ip
 # 分别测纯 IPv4 / 纯 IPv6（排查 IPv6 绕过代理直连）
 curl -sS -m 5 https://4.detectradar.com/api/v1/ip
 curl -sS -m 4 https://6.detectradar.com/api/v1/ip || echo "(无 IPv6 连通)"
+
+# 查任意指定公网 IPv4 / IPv6（限流 40 次/分钟；网页直链：https://detectradar.com/ip/?q=<ip>）
+curl -sS -m 5 "https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1"
 
 # 需要直接输出发帖用的脱敏表格时，可拉取 Markdown 或 BBCode（加 &mask=0 显示完整 IP）
 curl -sS -m 5 "https://detectradar.com/?format=md"
@@ -84,11 +87,11 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 | 项目 | 准确含义 / 判定口径 |
 | --- | --- |
-| `usage_type` | 只有三个值：`isp`（接入网运营商）、`hosting`（数据中心/机房，DCH）、`unknown`（未知）；**没有** `datacenter`；细分国际标准类型见可选字段 `usage_type_raw`（`residential`/`isp`/`mobile`/`business`/`education`/`government`/`satellite`/`hosting`）；命中 Apple iCloud 专用代理时返回 `is_relay: true` 与 `relay_provider: "icloud_private_relay"`；Cloudflare WARP / CDN 出口返回可选 `is_warp` / `is_cdn`；具备确定性双侧归属证据时返回 `isp_class`（`"dual_isp"` / `"single_isp"`）及 `asn_type` / `company_type` |
-| `ip_origin` | 可选，基于五大 RIR 官方 `delegated` 注册表与定位比对得出的归属对象：`status` 为 `native`（原生 IP）、`broadcast`（跨区广播）、`cloud_region`（云跨区部署）、`anycast`（全球节点）或 `unknown`（归属待确认），附 `rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`；RIR 数据未加载时省略；不保证流媒体解锁或绕过风控 |
+| `usage_type` | 标准 Schema 5 枚举：`residential`（住宅）、`hosting`（数据中心/机房）、`cellular`（移动蜂窝）、`business`（商业）、`education`（教育）、`government`（政府）、`traveler`（出行热点）、`isp`（综合运营商）、`unknown`（未知）；统一使用 `hosting` 而**没有** `datacenter`；搭配 `access_type`（`fixed`/`mobile`/`satellite`/`dialup`/`unknown`）、`side_tags`（`dual_isp`/`single_isp`/`warp`/`icloud_private_relay`/`cdn`）与三态 `privacy` 对象（`true`/`false`/`null`） |
+| `ip_origin` | 可选，基于五大 RIR 与 BGP/RPKI 注册归属及离线定位比对得出的归属对象：`status` 为 `native`（原生 IP）、`broadcast`（跨区广播）、`cloud_region`（云跨区部署）、`leased`（租借段）、`anycast`（全球节点）或 `unknown`（归属待确认），附 `rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`；不保证流媒体解锁或绕过风控 |
 | `human_ratio` | Cloudflare Radar 近 30 天**所属 ASN 网段**的网段真人占比（HTTP 人类流量百分比，`0–100`）；只作网段参考，**不是单个 IP 的评分**；没返回说明该网段暂无数据 |
 | `connection` | 可选，当前单次 TCP 连接观测到的 `peer_mss`、`est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、`mtu_clamped` 与链路特征（`suspected_tunneling` 疑似 VPN）；无应用层延迟差，未触发异常不证明未走代理 |
-| `is_vpn` / `is_proxy` | 默认走本地快查 `L1+L2`（或复用 24h 内同 IP 深扫缓存），值为 `false` 只表示本地未标记，别说成“绝对不是代理”。确需深查再加 `?deep=true`（受全站每日配额限制，超限自动回退本地） |
+| `is_vpn` / `is_proxy` / `privacy` | 默认由离线 Schema 5 情报库直接判定；三态字段 `privacy.*` 为 `null` 表示未标记，别说成“绝对不是代理”。仅离线未覆盖的少数回退网段才在 `?deep=true` / 首页扫描时触发受每日配额保护的远程补全 |
 | **DNS 泄露** | **判泄露条件（Policy v3）**：抓到与出口不同地区（大陆与港澳台分开算）的接入网运营商 DNS（`network_type == "access"`），**或**当前为机房/代理出口却抓到不同 ASN 的同地区接入网运营商 DNS，**或**递归 DNS 附带的公网 EDNS Client Subnet（`ecs`）暴露了跨区/旁路本地接入网（`ecs-cross-region-isp` / `ecs-proxy-isp-bypass`）。同地区直连，以及未暴露本地接入网 ECS 的 Cloudflare/Google/Quad9/OpenDNS/NextDNS/Control D/AdGuard/Mullvad/阿里/DNSPod 等公共 DNS 和常规机房 DNS，**均不算泄露** |
 | **IPv6 泄露** | **判泄露条件**：IPv6 经跨地区（大陆与港澳台分开算）接入网运营商直连，**或** IPv4 为机房/代理出口而 IPv6 经不同 ASN 的同地区接入网运营商直连。仅 IPv4、仅 IPv6、同地区直连双栈以及机房/WARP 双栈分流**均不算泄露** |
 
@@ -101,6 +104,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 3. **别刷接口**：禁止循环或后台轮询；默认优先使用不消耗深扫配额的接口。
 4. **浏览器问题引导去网页复测**：别把“未见明显异常”说成“保证不被风控”；涉及连接特征（延迟差与估算 MTU）、网页风控、WebRTC、时区/语言或指纹时，在结尾给对应直达链接：
    - 综合检测：https://detectradar.com/
+   - IP 检测（查任意公网 IP）：https://detectradar.com/ip/
    - 出口分流检测：https://detectradar.com/split-routing-test/
    - DNS 泄露：https://detectradar.com/dns-leak-test/
    - WebRTC 泄露：https://detectradar.com/webrtc-leak-test/

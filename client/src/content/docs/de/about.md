@@ -7,7 +7,7 @@ locale: "de"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-29"
+dateModified: "2026-12-30"
 hasFaqs: true
 ---
 
@@ -49,13 +49,13 @@ Der [IPv6 Leak Test](/de/ipv6-leak-test/) und die Startseite prüfen dedizierte 
 
 <h2 id="boundaries">Grenzen & Datenschutz</h2>
 
-- DetectRadar prüft ausschließlich die aktuelle Verbindung des Aufrufers; Abfragen beliebiger Fremd-IPs sind deaktiviert.
+- **Grenzen & Datenschutz**: Browser-Umgebungs-, Verbindungs- und Leak-Tests prüfen ausschließlich deine aktuelle Verbindung; für beliebige öffentliche IPv4-/IPv6-Adressen steht der separate [IP-Check](/de/ip/) (`GET /api/v1/ip/lookup?ip=<ip>`, nur öffentliche Adressen) zur Verfügung.
 - „Keine Auffälligkeiten“ bedeutet lediglich, dass in diesem Lauf keine Widersprüche oder Leaks gemessen wurden — keine Garantie gegenüber fremden Risiko- oder Anti-Bot-Systemen.
 - Canvas-Ausgaben werden lokal im Browser in einen nicht umkehrbaren Hash umgewandelt (keine Rohpixel übertragen). Teilen-Karten und Textberichte werden lokal erzeugt und maskieren vollständige IP-Adressen automatisch. Details in [Datenschutz](/en/privacy/) und [Nutzungsbedingungen](/en/terms/).
 
 <h2 id="sources">Datenquellen & Open Source</h2>
 
-- **Standort & ASN**: Offline-Datenbanken IP2Location / DB-IP, ip2region, offizielle RIR-Delegated-Register (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC), Apples offizielle iCloud-Private-Relay-Liste, PeeringDB, Team-Cymru-BGP und rDNS-Heuristiken.
+- **Standort & ASN**: Offline kompiliertes BGP-/RPKI-/5-RIR- & PeeringDB-Netzintelligenz-Verzeichnis, Offline-Geodatenbanken IP2Location / DB-IP und ip2region sowie Apples offizielle iCloud-Private-Relay- und Cloudflares WARP-Bereiche.
 - **Reputation**: Öffentliche DNSBLs (Spamhaus, SpamCop, Barracuda, DroneBL) sowie die offizielle Tor-Exit-Liste.
 - **ASN-Menschanteil**: Cloudflare Radar 30-Tage-ASN-HTTP-Menschanteil (24 Std. zwischengespeichert).
 - **Open Source**: Kostenlos, ohne Anmeldung, MIT-lizenziert auf <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a>.
@@ -70,4 +70,4 @@ curl -sSL "https://6.detectradar.com/?lang=de"
 curl -sSL "https://detectradar.com/?lang=de&format=md"
 ```
 
-Für strukturiertes JSON steht `/api/v1/ip?lang=de` (`Cache-Control: no-store`, `usage_type` strikt `isp` | `hosting` | `unknown`, optional `ip_origin` mit RIR-Herkunftsstatus) zur Verfügung. Mit **Terminal prüfen** auf der [Startseite](/de/) oder **Terminal & KI prüfen** im [Split-Routing-Test](/de/split-routing-test/) lässt sich ein 15-Minuten-Einmalcode für `curl -sS https://detectradar.com/c/<code>` (bzw. `curl -fsSL https://detectradar.com/c/<code>.sh | sh` unter macOS/Linux und `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"` unter Windows für `+AI & Region`) erzeugen, um Browser- und Terminal-Exit direkt abzugleichen.
+Für strukturiertes JSON stehen `/api/v1/ip?lang=de` (aktuelle Verbindung) sowie `/api/v1/ip/lookup?ip=<ip>&lang=de` (beliebige öffentliche IPv4/IPv6, `Cache-Control: no-store`, kanonisches `usage_type` inkl. `residential` | `hosting` | `cellular` | `business` | `education` | `government` | `traveler` | `unknown` ohne `datacenter`, plus `access_type`, `side_tags`, `privacy` und `ip_origin`) zur Verfügung. Mit **Terminal prüfen** auf der [Startseite](/de/) oder **Terminal & KI prüfen** im [Split-Routing-Test](/de/split-routing-test/) lässt sich ein 15-Minuten-Einmalcode für `curl -sS https://detectradar.com/c/<code>` (bzw. `curl -fsSL https://detectradar.com/c/<code>.sh | sh` unter macOS/Linux und `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"` unter Windows für `+AI & Region`) erzeugen, um Browser- und Terminal-Exit direkt abzugleichen.

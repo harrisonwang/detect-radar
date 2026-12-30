@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -14,6 +16,9 @@ import (
 type RedisCache struct {
 	client *redis.Client
 	ttl    time.Duration
+
+	nsMu      sync.RWMutex
+	namespace string
 }
 
 type RedisConfig struct {
@@ -42,14 +47,43 @@ func NewRedisCache(cfg RedisConfig, ttl time.Duration) (*RedisCache, error) {
 	}, nil
 }
 
-const keyPrefix = "ipintel:v2:"
+const keyPrefix = "ipintel:v3:"
+
+// SetNamespace scopes basic/deep IP cache keys to the active offline serving
+// database version so swaps and rollbacks isolate cached verdicts immediately
+// without flushing Redis or resetting daily L3 counters.
+func (c *RedisCache) SetNamespace(ns string) {
+	if c == nil {
+		return
+	}
+	c.nsMu.Lock()
+	c.namespace = strings.TrimSpace(ns)
+	c.nsMu.Unlock()
+}
+
+func (c *RedisCache) Namespace() string {
+	if c == nil {
+		return ""
+	}
+	c.nsMu.RLock()
+	ns := c.namespace
+	c.nsMu.RUnlock()
+	return ns
+}
+
+func (c *RedisCache) versionedPrefix() string {
+	if ns := c.Namespace(); ns != "" {
+		return keyPrefix + ns + ":"
+	}
+	return keyPrefix
+}
 
 func (c *RedisCache) basicKey(ip string) string {
-	return keyPrefix + "basic:" + ip
+	return c.versionedPrefix() + "basic:" + ip
 }
 
 func (c *RedisCache) deepKey(ip string) string {
-	return keyPrefix + "deep:" + ip
+	return c.versionedPrefix() + "deep:" + ip
 }
 
 func (c *RedisCache) GetBasic(ctx context.Context, ip string) (*model.IPIntel, error) {

@@ -48,8 +48,8 @@ func TestApplyCNCalibration_SuppressesTelecomMobileIPv6HQPoisoning(t *testing.T)
 	if intel.Region != "" || intel.City != "" || intel.Postal != "" || intel.Latitude != 0 {
 		t.Fatalf("poisoned Beijing/Hainan fields survived: %+v", intel)
 	}
-	if !intel.IsMobile || intel.UsageTypeRaw != "mobile" {
-		t.Fatalf("expected mobile classification, got IsMobile=%v UsageTypeRaw=%q", intel.IsMobile, intel.UsageTypeRaw)
+	if intel.ISP != "中国电信" {
+		t.Fatalf("expected localized CN ISP 中国电信, got %q", intel.ISP)
 	}
 
 	zh := ProjectIPIntel(intel, "zh")
@@ -174,8 +174,8 @@ func TestLookupOfflineGeo_AppliesCNCalibrationAndLeavesHKOverseasUntouched(t *te
 
 	got := svc.LookupOfflineGeo(context.Background(), v6Mobile)
 	zh := ProjectIPIntel(got, "zh")
-	if zh.Region != "湖南省" || zh.City != "" || zh.ISP != "中国电信" || !zh.IsMobile {
-		t.Fatalf("LookupOfflineGeo zh = %+v, want 湖南省 / empty city / 中国电信 / mobile", zh)
+	if zh.Region != "湖南省" || zh.City != "" || zh.ISP != "中国电信" {
+		t.Fatalf("LookupOfflineGeo zh = %+v, want 湖南省 / empty city / 中国电信", zh)
 	}
 	en := ProjectIPIntel(got, "en")
 	if en.Region != "Hunan" || en.City != "" || en.ISP != "China Telecom" {
@@ -190,66 +190,28 @@ func TestLookupOfflineGeo_AppliesCNCalibrationAndLeavesHKOverseasUntouched(t *te
 	_ = hkIP
 }
 
-func TestApplyCNCalibration_BroadbandOverridesMobileAndHandlesIDCAndBusiness(t *testing.T) {
-	cmccBroadband := &model.IPIntel{
-		IP:           "2409:8a55:1::1",
-		Country:      "CN",
-		CountryName:  "中国",
-		ISP:          "移动",
-		IsMobile:     true,
-		UsageTypeRaw: "mobile",
-		DetectMethod: "ip2region_cn_isp",
+func TestApplyCNCalibration_DoesNotOverrideAuthoritativeSchema5Usage(t *testing.T) {
+	// Schema 5 usage verdicts (hosting/residential/cellular) must never be mutated by CN geo calibration.
+	hosting := &model.IPIntel{
+		IP:          "240e:97c::1",
+		Country:     "CN",
+		CountryName: "中国",
+		UsageType:   model.UsageTypeHosting,
+		IsHosting:   true,
 	}
-	applyCNCalibration(cmccBroadband, &adapter.CNGeoCalibration{
+	applyCNCalibration(hosting, &adapter.CNGeoCalibration{
 		Country:      "CN",
 		Province:     "广东省",
-		ISP:          "中国移动",
+		ISP:          "中国电信",
 		NetworkType:  "broadband",
 		LockProvince: true,
 		Source:       "zx_ipv6",
 	}, "")
-	if cmccBroadband.IsMobile || cmccBroadband.UsageTypeRaw != "residential" || cmccBroadband.EffectiveIPType() != "residential" {
-		t.Fatalf("CMCC broadband IPv6 must override mobile to residential, got %+v", cmccBroadband)
+	if !hosting.IsHosting || hosting.UsageType != model.UsageTypeHosting || hosting.EffectiveIPType() != "hosting" {
+		t.Fatalf("CN geo calibration must preserve Schema 5 hosting verdict, got %+v", hosting)
 	}
-
-	carrierIDC := &model.IPIntel{
-		IP:           "240e:97c::1",
-		Country:      "CN",
-		CountryName:  "中国",
-		ISP:          "电信",
-		UsageTypeRaw: "isp",
-		DetectMethod: "ip2region_cn_isp",
-	}
-	applyCNCalibration(carrierIDC, &adapter.CNGeoCalibration{
-		Country:      "CN",
-		Province:     "广东省",
-		ISP:          "中国电信",
-		NetworkType:  "idc",
-		LockProvince: true,
-		Source:       "zx_ipv6",
-	}, "")
-	if !carrierIDC.IsHosting || carrierIDC.UsageTypeRaw != "hosting" || carrierIDC.InferUsageType() != "hosting" || carrierIDC.EffectiveIPType() != "datacenter" {
-		t.Fatalf("CN carrier IDC IPv6 must classify as hosting/datacenter, got %+v", carrierIDC)
-	}
-
-	leasedLine := &model.IPIntel{
-		IP:           "240e:123::1",
-		Country:      "CN",
-		CountryName:  "中国",
-		ISP:          "电信",
-		UsageTypeRaw: "isp",
-		DetectMethod: "ip2region_cn_isp",
-	}
-	applyCNCalibration(leasedLine, &adapter.CNGeoCalibration{
-		Country:      "CN",
-		Province:     "浙江省",
-		ISP:          "中国电信",
-		NetworkType:  "business",
-		LockProvince: true,
-		Source:       "zx_ipv6",
-	}, "")
-	if leasedLine.IsHosting || leasedLine.IsMobile || leasedLine.UsageTypeRaw != "business" || leasedLine.EffectiveIPType() != "business" || leasedLine.InferUsageType() != "isp" {
-		t.Fatalf("CN business IPv6 must classify as business/isp, got %+v", leasedLine)
+	if hosting.Region != "广东省" {
+		t.Fatalf("CN geo calibration should still enrich province, got %q", hosting.Region)
 	}
 }
 

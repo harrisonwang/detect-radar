@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import { access, copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -53,13 +54,13 @@ const SITEMAP_META = {
   '/guides/dnsbl-ip-blacklist-check-explained/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/guides/webrtc-leak-after-switching-proxy/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/card/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/developers/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-29' },
+  '/developers/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-30' },
   '/panels/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/en/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/de/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/ja/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
+  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/en/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/de/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/ja/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
   '/contact/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
   '/privacy/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-12-29' },
   '/terms/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-12-14' },
@@ -68,6 +69,9 @@ const SITEMAP_META = {
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL ?? 'https://detectradar.com',
   trailingSlash: 'always',
+  server: {
+    allowedHosts: true,
+  },
   i18n: {
     defaultLocale: 'zh',
     locales: ['zh', 'en', 'de', 'ja'],
@@ -253,6 +257,53 @@ export default defineConfig({
   ],
 
   vite: {
-    plugins: [tailwindcss()]
-  }
+    plugins: [
+      tailwindcss(),
+      {
+        name: 'detectradar-dev-api-proxy',
+        enforce: 'post',
+        configureServer(server) {
+          const proxyHandler = (
+            /** @type {import('node:http').IncomingMessage} */ req,
+            /** @type {import('node:http').ServerResponse} */ res,
+            /** @type {() => void} */ next,
+          ) => {
+            const url = req.url ?? '';
+            if (!url.startsWith('/api/') && !url.startsWith('/c/')) {
+              return next();
+            }
+            const headers = {
+              ...req.headers,
+              host: '127.0.0.1:8080',
+              ...(req.headers.host ? { 'x-forwarded-host': req.headers.host } : {}),
+            };
+            const upstream = http.request(
+              {
+                hostname: '127.0.0.1',
+                port: 8080,
+                path: url,
+                method: req.method,
+                headers,
+              },
+              (upRes) => {
+                res.writeHead(upRes.statusCode ?? 502, upRes.headers);
+                upRes.pipe(res);
+              },
+            );
+            upstream.on('error', () => {
+              if (!res.headersSent) {
+                res.writeHead(502, { 'content-type': 'application/json' });
+                res.end(JSON.stringify({ error: 'dev API backend (:8080) unreachable' }));
+              }
+            });
+            req.pipe(upstream);
+          };
+          // Post-hook runs after Astro's vite-plugin-astro-server post-hook, placing proxy ahead of trailingSlashMiddleware.
+          return () => {
+            server.middlewares.stack.unshift({ route: '', handle: proxyHandler });
+          };
+        },
+      },
+    ],
+  },
 });

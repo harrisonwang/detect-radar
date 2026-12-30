@@ -348,14 +348,15 @@ export const enPages = {
       keyFieldsHeading: 'Key fields',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=en', desc: 'Current exit JSON (ASN, network type, 30d ASN human share, Est. MTU)' },
+        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1&lang=en', desc: 'Any public IPv4/IPv6 network type, RIR origin, BGP footprint & blocklists (40/min)' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv4-only exit JSON for dual-stack scripts' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv6-only exit JSON for dual-stack checks' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=en', desc: 'Dynamic visitor SVG card (theme=dark|light, style=card|compact, mask=0|1)' },
       ],
       fields: [
-        { name: 'usage_type', value: 'isp | hosting | unknown', note: 'Stable normalized exit class (no datacenter alias)' },
-        { name: 'usage_type_raw', value: 'residential | mobile | hosting | …', note: 'Optional granular international classification when available' },
-        { name: 'is_hosting', value: 'boolean', note: 'True when matched by cloud IP ranges, hosting ASN, or datacenter signals' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: 'Canonical network usage enum (always hosting, never datacenter)' },
+        { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: 'Access medium (fixed broadband, cellular, satellite, etc.)' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'RIR & BGP/RPKI registration vs. observed deployment origin' },
         { name: 'human_ratio', value: 'number (0–100, optional)', note: 'Cloudflare Radar 30-day ASN human share (ASN-wide HTTP human traffic percentage)' },
         { name: 'connection.est_mtu', value: 'integer (optional)', note: 'Estimated path MTU derived from peer TCP MSS on the active connection' },
       ],

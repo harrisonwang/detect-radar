@@ -31,15 +31,21 @@ const sampleJson = `{
   "isp": "Example Cloud Services",
   "is_hosting": true,
   "usage_type": "hosting",
-  "usage_type_raw": "hosting",
+  "access_type": "unknown",
+  "ip_origin": {
+    "status": "native",
+    "rir": "arin",
+    "registry_country": "US",
+    "geo_country": "US"
+  },
   "human_ratio": 29.0,
   "connection": {
     "peer_mss": 1460,
     "est_mtu": 1500,
     "ip_version": 4
   },
-  "source": "local",
-  "tier": "L1+L2"
+  "source": "serving-s5",
+  "tier": "S5"
 }`;
 ---
 
@@ -54,7 +60,7 @@ const sampleJson = `{
   applicationCategory="DeveloperApplication"
   featureList={d.features}
   datePublished="2026-12-28"
-  dateModified="2026-12-29"
+  dateModified="2026-12-30"
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: d.crumbLabel, href: canonical },

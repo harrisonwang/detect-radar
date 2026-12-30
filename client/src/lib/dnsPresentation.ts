@@ -44,7 +44,7 @@ export function exitTypeLabel(type: DNSExit['type'], locale: Locale = 'zh-CN'): 
 }
 
 export function resolveUsageKind(
-  info: Pick<IPIntel, 'usage_type' | 'usage_type_raw' | 'is_hosting' | 'is_mobile' | 'relay_provider'>,
+  info: Pick<IPIntel, 'usage_type' | 'usage_type_raw' | 'access_type' | 'is_hosting' | 'is_mobile' | 'relay_provider'>,
 ): IPUsageKind {
   if (info.relay_provider === 'icloud_private_relay' || info.usage_type_raw === 'relay') {
     return 'relay';
@@ -55,26 +55,30 @@ export function resolveUsageKind(
     info.usage_type_raw === 'hosting' ||
     info.usage_type_raw === 'datacenter'
   ) {
-    return 'datacenter';
+    return 'hosting';
   }
-  switch (info.usage_type_raw) {
+  if (info.access_type === 'satellite' || info.usage_type_raw === 'satellite') {
+    return 'satellite';
+  }
+  const tok = (info.usage_type_raw || info.usage_type || '').toLowerCase();
+  switch (tok) {
     case 'residential':
       return 'residential';
+    case 'cellular':
     case 'mobile':
-      return 'mobile';
+      return 'cellular';
     case 'business':
       return 'business';
     case 'education':
       return 'education';
     case 'government':
       return 'government';
-    case 'satellite':
-      return 'satellite';
+    case 'traveler':
+      return 'traveler';
     case 'isp':
-      return info.is_mobile ? 'mobile' : 'isp';
+      return info.is_mobile ? 'cellular' : 'isp';
   }
-  if (info.is_mobile) return 'mobile';
-  if (info.usage_type === 'isp') return 'isp';
+  if (info.is_mobile || info.access_type === 'mobile') return 'cellular';
   return 'unknown';
 }
 
@@ -184,11 +188,11 @@ export function browserExit(info: IPIntel): DNSExit {
   ) {
     type = 'proxy';
   }
-  else if (info.is_mobile) type = info.is_hosting ? 'hosting' : 'access';
+  else if (info.is_mobile || info.usage_type === 'cellular') type = info.is_hosting ? 'hosting' : 'access';
   else if (info.is_hosting || ['hosting', 'datacenter'].includes(info.usage_type_raw || info.usage_type)) type = 'hosting';
   else if (
-    info.usage_type === 'isp' ||
-    ['residential', 'mobile', 'isp', 'business', 'education', 'government', 'satellite'].includes(info.usage_type_raw ?? '')
+    ['isp', 'residential', 'cellular', 'business', 'education', 'government', 'traveler'].includes(info.usage_type) ||
+    ['residential', 'cellular', 'mobile', 'isp', 'business', 'education', 'government', 'satellite', 'traveler'].includes(info.usage_type_raw ?? '')
   ) type = 'access';
   const usageKind = resolveUsageKind(info);
   return {

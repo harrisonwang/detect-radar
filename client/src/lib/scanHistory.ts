@@ -120,13 +120,13 @@ export function snapshotBlips(s: ScanSnapshot, scenario?: ScanScenario): Snapsho
 
   if (mode === 'daily') {
     if (s.ipType === 'relay') push('icloud_relay', 'BL', 'outer_hint');
-    else if (s.ipType === 'datacenter') push('datacenter', 'BL', 'outer_hint');
+    else if (s.ipType === 'hosting' || s.ipType === 'datacenter') push('datacenter', 'BL', 'outer_hint');
   } else {
     if (fset.has('icloud-relay')) push('icloud_relay', 'BL', 'middle');
     else if (fset.has('datacenter')) push('datacenter', 'BL', 'middle');
   }
   if (fset.has('blacklist')) {
-    const yellow = s.ipType === 'mobile' || (mode === 'daily' && s.blacklistCount === 1);
+    const yellow = s.ipType === 'cellular' || s.ipType === 'mobile' || (mode === 'daily' && s.blacklistCount === 1);
     push('blacklist', 'TR', yellow ? 'middle' : 'inner');
   }
   if (fset.has('proxy-flag') || fset.has('tor-exit')) push('proxy_flag', 'TR', 'inner');
@@ -466,7 +466,7 @@ function leakCount(s: ScanSnapshot): number {
 }
 
 function ipTypeRank(t: ScanSnapshot['ipType']): number {
-  if (t === 'datacenter' || t === 'relay') return 2;
+  if (t === 'hosting' || t === 'datacenter' || t === 'relay') return 2;
   if (t === 'unknown') return 1;
   return 0;
 }

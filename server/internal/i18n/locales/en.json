@@ -48,6 +48,7 @@
   "ip_type.education": "Education",
   "ip_type.government": "Government",
   "ip_type.satellite": "Satellite",
+  "ip_type.traveler": "Travel Wi-Fi",
   "ip_type.relay": "Privacy Relay",
   "ip_type.unknown": "Unknown",
 

@@ -8,19 +8,79 @@ import (
 type UsageType string
 
 const (
-	UsageTypeISP     UsageType = "isp"
-	UsageTypeHosting UsageType = "hosting"
-	UsageTypeUnknown UsageType = "unknown"
-	UsageTypePrivate UsageType = "private"
+	UsageTypeResidential UsageType = "residential"
+	UsageTypeHosting     UsageType = "hosting"
+	UsageTypeCellular    UsageType = "cellular"
+	UsageTypeBusiness    UsageType = "business"
+	UsageTypeEducation   UsageType = "education"
+	UsageTypeGovernment  UsageType = "government"
+	UsageTypeTraveler    UsageType = "traveler"
+	UsageTypeISP         UsageType = "isp"
+	UsageTypeUnknown     UsageType = "unknown"
+	UsageTypePrivate     UsageType = "private"
 )
 
 func (u UsageType) IsValidPublic() bool {
 	switch u {
-	case UsageTypeISP, UsageTypeHosting, UsageTypeUnknown:
+	case UsageTypeResidential,
+		UsageTypeHosting,
+		UsageTypeCellular,
+		UsageTypeBusiness,
+		UsageTypeEducation,
+		UsageTypeGovernment,
+		UsageTypeTraveler,
+		UsageTypeISP,
+		UsageTypeUnknown:
 		return true
 	default:
 		return false
 	}
+}
+
+type IPPrivacy struct {
+	IsVPN              *bool   `json:"is_vpn"`
+	IsProxy            *bool   `json:"is_proxy"`
+	IsResidentialProxy *bool   `json:"is_residential_proxy"`
+	IsTor              *bool   `json:"is_tor"`
+	IsTorExit          *bool   `json:"is_tor_exit"`
+	IsRelay            *bool   `json:"is_relay"`
+	Service            *string `json:"service"`
+}
+
+func (p *IPPrivacy) Clone() *IPPrivacy {
+	if p == nil {
+		return nil
+	}
+	cp := &IPPrivacy{}
+	if p.IsVPN != nil {
+		v := *p.IsVPN
+		cp.IsVPN = &v
+	}
+	if p.IsProxy != nil {
+		v := *p.IsProxy
+		cp.IsProxy = &v
+	}
+	if p.IsResidentialProxy != nil {
+		v := *p.IsResidentialProxy
+		cp.IsResidentialProxy = &v
+	}
+	if p.IsTor != nil {
+		v := *p.IsTor
+		cp.IsTor = &v
+	}
+	if p.IsTorExit != nil {
+		v := *p.IsTorExit
+		cp.IsTorExit = &v
+	}
+	if p.IsRelay != nil {
+		v := *p.IsRelay
+		cp.IsRelay = &v
+	}
+	if p.Service != nil {
+		s := *p.Service
+		cp.Service = &s
+	}
+	return cp
 }
 
 type LocalizedGeo struct {
@@ -90,10 +150,14 @@ type IPIntel struct {
 	IsAnonymous        bool   `json:"is_anonymous"`
 
 	UsageType       UsageType          `json:"usage_type"`
+	AccessType      string             `json:"access_type,omitempty"`
+	SideTags        []string           `json:"side_tags,omitempty"`
 	UsageTypeRaw    string             `json:"usage_type_raw,omitempty"`
 	ASNType         string             `json:"asn_type,omitempty"`
+	ASNRole         string             `json:"asn_role,omitempty"`
 	CompanyType     string             `json:"company_type,omitempty"`
 	ISPClass        string             `json:"isp_class,omitempty"`
+	Privacy         *IPPrivacy         `json:"privacy,omitempty"`
 	Confidence      int                `json:"confidence,omitempty"`
 	DetectMethod    string             `json:"detect_method,omitempty"`
 	NeedsDeepScan   bool               `json:"needs_deep_scan,omitempty"`
@@ -126,74 +190,111 @@ func (i *IPIntel) HasProxy() bool {
 	return i.IsRelay || i.IsAnonymous
 }
 
+func normalizeCanonicalUsageToken(raw string) UsageType {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "hosting", "datacenter":
+		return UsageTypeHosting
+	case "residential", "satellite":
+		return UsageTypeResidential
+	case "cellular", "mobile":
+		return UsageTypeCellular
+	case "business", "commercial":
+		return UsageTypeBusiness
+	case "education":
+		return UsageTypeEducation
+	case "government":
+		return UsageTypeGovernment
+	case "traveler":
+		return UsageTypeTraveler
+	case "isp":
+		return UsageTypeISP
+	default:
+		return UsageTypeUnknown
+	}
+}
+
 func (i *IPIntel) InferUsageType() UsageType {
+	if i == nil {
+		return UsageTypeUnknown
+	}
 	if i.IsHosting {
 		return UsageTypeHosting
 	}
+	if u := normalizeCanonicalUsageToken(i.UsageTypeRaw); u != UsageTypeUnknown {
+		return u
+	}
+	if u := normalizeCanonicalUsageToken(string(i.UsageType)); u != UsageTypeUnknown {
+		return u
+	}
 	if i.IsMobile {
-		return UsageTypeISP
+		return UsageTypeCellular
 	}
-
-	if i.UsageTypeRaw != "" {
-		switch i.UsageTypeRaw {
-		case "isp", "mobile", "residential", "satellite", "business", "education", "government":
-			return UsageTypeISP
-		case "hosting", "datacenter":
-			return UsageTypeHosting
-		}
-	}
-
-	if i.UsageType != "" {
-		switch i.UsageType {
-		case UsageTypeISP, "mobile", "residential", "satellite", "business", "education", "government":
-			return UsageTypeISP
-		case UsageTypeHosting, "datacenter":
-			return UsageTypeHosting
-		}
-	}
-
 	return UsageTypeUnknown
+}
+
+func (i *IPIntel) IsAccessUsage() bool {
+	if i == nil || i.HasProxy() || i.IsHosting || i.IsICloudPrivateRelay() {
+		return false
+	}
+	if i.IsMobile {
+		return true
+	}
+	switch i.InferUsageType() {
+	case UsageTypeResidential,
+		UsageTypeCellular,
+		UsageTypeISP,
+		UsageTypeBusiness,
+		UsageTypeEducation,
+		UsageTypeGovernment,
+		UsageTypeTraveler:
+		return true
+	default:
+		return false
+	}
 }
 
 func (i *IPIntel) EffectiveIPType() string {
 	if i == nil {
 		return "unknown"
 	}
-	if i.UsageType == "private" || i.UsageTypeRaw == "private" || i.Country == "LOCAL" {
+	if i.UsageType == UsageTypePrivate || i.UsageTypeRaw == "private" || i.Country == "LOCAL" {
 		return "private"
 	}
-	if i.IsICloudPrivateRelay() {
+	if i.IsICloudPrivateRelay() || strings.EqualFold(strings.TrimSpace(i.UsageTypeRaw), "relay") {
 		return "relay"
 	}
-	if i.IsHosting || i.UsageType == "hosting" || i.UsageTypeRaw == "hosting" || i.UsageTypeRaw == "datacenter" {
-		return "datacenter"
+	if i.IsHosting ||
+		i.UsageType == UsageTypeHosting ||
+		i.UsageType == "datacenter" ||
+		i.UsageTypeRaw == "hosting" ||
+		i.UsageTypeRaw == "datacenter" {
+		return "hosting"
 	}
-	switch i.UsageTypeRaw {
-	case "relay":
-		return "relay"
-	case "residential":
-		return "residential"
-	case "mobile":
-		return "mobile"
-	case "business":
-		return "business"
-	case "education":
-		return "education"
-	case "government":
-		return "government"
-	case "satellite":
+	if strings.EqualFold(strings.TrimSpace(i.AccessType), "satellite") || strings.EqualFold(strings.TrimSpace(i.UsageTypeRaw), "satellite") {
 		return "satellite"
-	case "isp":
+	}
+	switch i.InferUsageType() {
+	case UsageTypeResidential:
+		return "residential"
+	case UsageTypeCellular:
+		return "cellular"
+	case UsageTypeBusiness:
+		return "business"
+	case UsageTypeEducation:
+		return "education"
+	case UsageTypeGovernment:
+		return "government"
+	case UsageTypeTraveler:
+		return "traveler"
+	case UsageTypeISP:
 		if i.IsMobile {
-			return "mobile"
+			return "cellular"
 		}
 		return "isp"
+	default:
+		if i.IsMobile {
+			return "cellular"
+		}
+		return "unknown"
 	}
-	if i.IsMobile {
-		return "mobile"
-	}
-	if i.InferUsageType() == "isp" {
-		return "isp"
-	}
-	return "unknown"
 }

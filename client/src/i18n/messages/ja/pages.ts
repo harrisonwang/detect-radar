@@ -303,14 +303,15 @@ export const jaPages = {
       keyFieldsHeading: '主なフィールド',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=ja', desc: '現在出口の JSON（ASN・回線種別・30日 ASN 人間比・推定 MTU）' },
+        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1&lang=ja', desc: '任意の公開 IPv4 / IPv6 の回線種別・RIR 帰属・公開ブラックリスト照会（40回/分）' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=ja', desc: 'IPv4 専用出口 JSON（デュアルスタックスクリプト向け）' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=ja', desc: 'IPv6 専用出口 JSON（デュアルスタック検証向け）' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=ja', desc: '動的訪問者 SVG カード（theme / style / mask 指定可）' },
       ],
       fields: [
-        { name: 'usage_type', value: 'isp | hosting | unknown', note: '安定した正規化出口クラス' },
-        { name: 'usage_type_raw', value: 'residential | mobile | hosting | …', note: '利用可能な場合の細分類' },
-        { name: 'is_hosting', value: 'boolean', note: 'クラウド IP 帯域・ホスティング ASN 等に該当する場合 true' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: '標準ネットワーク種別（hosting に統一、datacenter なし）' },
+        { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: '接続種別（固定回線・モバイル・衛星など）' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'RIR / BGP・RPKI 登録情報と現在地の照合結果' },
         { name: 'human_ratio', value: 'number (0–100, 任意)', note: 'Cloudflare Radar 30日 ASN 人間トラフィック比（ASN 全体統計）' },
         { name: 'connection.est_mtu', value: 'integer (任意)', note: '接続中 TCP MSS から推定した経路 MTU' },
       ],

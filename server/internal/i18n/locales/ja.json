@@ -48,6 +48,7 @@
   "ip_type.education": "教育機関",
   "ip_type.government": "政府機関",
   "ip_type.satellite": "衛星回線",
+  "ip_type.traveler": "旅行先Wi-Fi",
   "ip_type.relay": "プライバシーリレー",
   "ip_type.unknown": "不明",
 

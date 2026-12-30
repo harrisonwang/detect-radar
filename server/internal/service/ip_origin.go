@@ -1,27 +1,11 @@
 package service
 
 import (
-	"net"
 	"strconv"
 	"strings"
 
 	"detect-radar/internal/model"
-	"detect-radar/internal/repository"
-	"detect-radar/internal/util"
 )
-
-type rirLookup interface {
-	HasData() bool
-	FindIP(ip net.IP) (*repository.RIRIPRecord, error)
-	FindASN(asn uint64) (*repository.RIRASNRecord, error)
-}
-
-type ipOriginMeta struct {
-	cloudProvider    string
-	localGeoCountry  string
-	remoteGeoCountry string
-	cnGeoApplied     bool
-}
 
 var invalidOriginCountryCodes = map[string]struct{}{
 	"":   {},
@@ -253,83 +237,66 @@ func isCrossRIR(rir, geoCountry string) bool {
 	return expected != r
 }
 
-func ResolveIPOrigin(rirRepo rirLookup, ip string, intel *model.IPIntel, meta ipOriginMeta) *model.IPOrigin {
-	if intel == nil || rirRepo == nil || !rirRepo.HasData() {
+func resolveServingIPOrigin(rec *ServingRecord, geo *model.IPIntel) *model.IPOrigin {
+	if rec == nil {
 		return nil
 	}
-	canonical := util.CanonicalIP(ip)
-	if canonical == "" {
-		canonical = util.CanonicalIP(intel.IP)
+	var asnNum uint64
+	asnCountry := ""
+	if rec.ASN != nil {
+		asnNum = uint64(rec.ASN.Number)
+		asnCountry = NormalizeOriginCountry(rec.ASN.Country, "", "")
 	}
-	if !util.IsGlobalPublicIP(canonical) || strings.EqualFold(intel.Country, "LOCAL") || intel.UsageType == model.UsageTypePrivate {
-		return nil
+	regCC := NormalizeOriginCountry(rec.RegistryCountry, "", "")
+	geoCC := ""
+	if geo != nil {
+		geoCC = NormalizeOriginCountry(geo.Country, geo.Region, geo.City)
 	}
-
-	parsedIP := net.ParseIP(canonical)
-	if parsedIP == nil {
-		return nil
-	}
-
-	asnNum := parseOriginASN(intel.ASN)
-	var rir, regCode, asnCode string
-	if ipRec, err := rirRepo.FindIP(parsedIP); err == nil && ipRec != nil {
-		rir = strings.ToLower(strings.TrimSpace(ipRec.RIR))
-		regCode = NormalizeOriginCountry(ipRec.RegCountry, "", "")
-	}
-	if asnNum > 0 {
-		if asnRec, err := rirRepo.FindASN(asnNum); err == nil && asnRec != nil {
-			asnCode = NormalizeOriginCountry(asnRec.ASNCountry, "", "")
-		}
+	rir := strings.ToLower(strings.TrimSpace(rec.RIR))
+	if rir == "" && rec.ASN != nil {
+		rir = strings.ToLower(strings.TrimSpace(rec.ASN.RIR))
 	}
 
-	geoCode := NormalizeOriginCountry(intel.Country, intel.Region, intel.City)
 	out := &model.IPOrigin{
 		RIR:             rir,
-		RegistryCountry: regCode,
-		GeoCountry:      geoCode,
-		ASNCountry:      asnCode,
+		RegistryCountry: regCC,
+		GeoCountry:      geoCC,
+		ASNCountry:      asnCountry,
 	}
 
-	// 1. Anycast CDN / public DNS networks are shared global edge infrastructure,
-	//    not broadcast proxies.
-	if isAnycastNetwork(canonical, asnNum, meta.cloudProvider) {
+	if rec.IsAnycast || rec.IsWARP || isAnycastNetwork(rec.IP, asnNum, rec.ProviderKey) {
 		out.Status = model.IPOriginAnycast
 		return out
 	}
 
-	// 2. Unknown when registration or geolocation is missing, when local vs remote
-	//    GeoIP disagree on country, or when ip2region-cn asserts CN on a non-CN
-	//    RIR block without remote confirmation.
-	if regCode == "" || geoCode == "" {
-		out.Status = model.IPOriginUnknown
+	// Major global cloud providers frequently announce transferred/cross-RIR pools
+	// across regions; only classify them as leased when an active current RPKI
+	// cross-organization sublease flag is present (not historical CAIDA-only inference).
+	isCloudNet := isCloudRegionNetwork(asnNum, rec.ProviderKey)
+	if rec.IsLeased && (!isCloudNet || rec.IsLeasedRPKI) {
+		out.Status = model.IPOriginLeased
+		if regCC != "" && geoCC != "" && !originCountriesEquivalent(regCC, geoCC) {
+			out.CrossRIR = isCrossRIR(rir, geoCC)
+		}
 		return out
 	}
-	if meta.localGeoCountry != "" && meta.remoteGeoCountry != "" && !originCountriesEquivalent(meta.localGeoCountry, meta.remoteGeoCountry) {
-		out.Status = model.IPOriginUnknown
-		return out
-	}
-	if meta.cnGeoApplied && geoCode == "CN" && regCode != "CN" && meta.remoteGeoCountry != "CN" {
+
+	if regCC == "" || geoCC == "" {
 		out.Status = model.IPOriginUnknown
 		return out
 	}
 
-	// 3. Native when IP registration country matches current geolocation country
-	//    (including domestic administrative territories). ASN country is reported
-	//    independently and never turns a locally registered IP into broadcast.
-	if originCountriesEquivalent(regCode, geoCode) {
+	if originCountriesEquivalent(regCC, geoCC) {
 		out.Status = model.IPOriginNative
 		return out
 	}
 
-	out.CrossRIR = isCrossRIR(rir, geoCode)
-
-	// 4. Hyperscaler / cloud provider cross-region deployment.
-	if isCloudRegionNetwork(asnNum, meta.cloudProvider) {
+	out.CrossRIR = isCrossRIR(rir, geoCC)
+	if isCloudNet {
 		out.Status = model.IPOriginCloudRegion
 		return out
 	}
 
-	// 5. General cross-border broadcast IP.
 	out.Status = model.IPOriginBroadcast
 	return out
 }

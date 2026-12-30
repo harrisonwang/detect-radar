@@ -65,15 +65,16 @@ func formatBlocklistSummary(rep *model.ReputationResult, lang string) string {
 	if rep == nil {
 		return ""
 	}
-	if len(rep.BlacklistSources) == 0 {
+	sources := service.NormalizeDNSBLHits(rep.BlacklistSources)
+	if len(sources) == 0 {
 		return i18n.T(lang, "blocklist.clean")
 	}
 	key := "blocklist.hit_many"
-	if len(rep.BlacklistSources) == 1 {
+	if len(sources) == 1 {
 		key = "blocklist.hit_one"
 	}
 	sep := i18n.T(lang, "blocklist.sep")
-	return i18n.T(lang, key, "count", len(rep.BlacklistSources), "sources", strings.Join(rep.BlacklistSources, sep))
+	return i18n.T(lang, key, "count", len(sources), "sources", strings.Join(sources, sep))
 }
 
 func mdCell(s string) string {

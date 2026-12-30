@@ -151,9 +151,9 @@ func webrtcNetworkInfo(ip string, intel *model.IPIntel, relation string, lang st
 	switch {
 	case intel.HasProxy():
 		info.Type = "proxy"
-	case intel.IsHosting || intel.InferUsageType() == "hosting":
+	case intel.IsHosting || intel.InferUsageType() == model.UsageTypeHosting:
 		info.Type = "hosting"
-	case intel.IsMobile || intel.UsageTypeRaw == "mobile" || intel.UsageTypeRaw == "residential" || intel.InferUsageType() == "isp":
+	case intel.IsAccessUsage():
 		info.Type = "access"
 	}
 	return info

@@ -71,61 +71,6 @@ func TestIsChina(t *testing.T) {
 	}
 }
 
-// TestConsumerUsageRaw 校验消费级 ISP 分类（家宽/移动/教育网）。
-func TestConsumerUsageRaw(t *testing.T) {
-	cases := []struct {
-		isp  string
-		want string
-	}{
-		{"电信", "isp"},
-		{"中国电信", "isp"}, // 包含匹配变体
-		{"中华电信", "isp"}, // 台湾运营商，含"电信"
-		{"联通", "isp"},
-		{"广电", "isp"},
-		{"铁通", "isp"},
-		{"移动", "mobile"},
-		{"中国移动通信", "mobile"},
-		{"教育网", "education"},
-		{"科技网", "education"},
-		{"阿里", ""},   // 云厂商不算消费级
-		{"腾讯", ""},   // 云厂商
-		{"电讯盈科", ""}, // 含"电讯"非"电信"，不匹配
-		{"", ""},     // 空
-		{"鹏博视", ""},  // 未收录的宽带商
-	}
-	for _, c := range cases {
-		got := (CNGeoResult{ISP: c.isp}).ConsumerUsageRaw()
-		if got != c.want {
-			t.Errorf("ConsumerUsageRaw(isp=%q) = %q, want %q", c.isp, got, c.want)
-		}
-	}
-}
-
-// TestCloudProvider 校验国内云厂商识别（ip2region 用简称）。
-func TestCloudProvider(t *testing.T) {
-	hits := map[string]string{
-		"阿里":     "阿里",
-		"腾讯":     "腾讯",
-		"华为":     "华为",
-		"金山云":    "金山云",
-		"百度":     "百度",
-		"天翼云":    "天翼云",
-		"UCLOUD": "UCLOUD",
-		"青云":     "青云",
-	}
-	for isp, want := range hits {
-		if got := (CNGeoResult{ISP: isp}).CloudProvider(); got != want {
-			t.Errorf("CloudProvider(isp=%q) = %q, want %q", isp, got, want)
-		}
-	}
-	misses := []string{"电信", "联通", "移动", "教育网", "天翼", "", "鹏博视"}
-	for _, isp := range misses {
-		if got := (CNGeoResult{ISP: isp}).CloudProvider(); got != "" {
-			t.Errorf("CloudProvider(isp=%q) = %q, want \"\"", isp, got)
-		}
-	}
-}
-
 // TestIP2RegionCNLookup 集成测试：仅当 xdb 数据文件就位时运行，否则优雅跳过
 // （无数据的 CI 照样绿）。断言 1.80.1.1 → 陕西省/西安市/电信。
 func TestIP2RegionCNLookup(t *testing.T) {
@@ -152,9 +97,6 @@ func TestIP2RegionCNLookup(t *testing.T) {
 	}
 	if res.Province != "陕西省" || res.City != "西安市" || res.ISP != "电信" {
 		t.Errorf("Lookup(1.80.1.1) = %s/%s/%s, want 陕西省/西安市/电信", res.Province, res.City, res.ISP)
-	}
-	if !res.IsConsumerISP() {
-		t.Errorf("1.80.1.1 电信 应判为消费级 ISP")
 	}
 
 	// 非中国 IP 视为未命中

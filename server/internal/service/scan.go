@@ -105,7 +105,7 @@ func (s *ScanService) Analyze(ctx context.Context, req *model.ScanRequest, clien
 	resp.Analysis.Identity = buildIdentity(intel)
 
 	if rep != nil {
-		resp.Analysis.Identity.BlacklistHits = rep.BlacklistSources
+		resp.Analysis.Identity.BlacklistHits = NormalizeDNSBLHits(rep.BlacklistSources)
 		resp.Analysis.Identity.IsTorExit = rep.IsTorExit
 	}
 
@@ -338,10 +338,10 @@ func buildIdentity(intel *model.IPIntel) model.IdentityAnalysis {
 	case "relay":
 		ia.IPType = "relay"
 		ia.Verdict = "relay_notice"
-	case "datacenter":
-		ia.IPType = "datacenter"
+	case "hosting", "datacenter":
+		ia.IPType = "hosting"
 		ia.Verdict = "datacenter_fail"
-	case "residential", "isp", "mobile", "business", "education", "government", "satellite":
+	case "residential", "isp", "cellular", "mobile", "business", "education", "government", "satellite", "traveler":
 		ia.IPType = ipType
 		ia.Verdict = "residential_pass"
 	default:
@@ -530,7 +530,7 @@ func isAccessIntel(intel *model.IPIntel) bool {
 	if intel == nil || isHostingOrProxyIntel(intel) {
 		return false
 	}
-	return intel.IsMobile || intel.UsageTypeRaw == "residential" || intel.UsageTypeRaw == "mobile" || intel.InferUsageType() == "isp"
+	return intel.IsAccessUsage()
 }
 
 func (s *ScanService) refineIPv6Privacy(

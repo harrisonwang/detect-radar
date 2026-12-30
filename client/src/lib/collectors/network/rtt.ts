@@ -93,6 +93,7 @@ export async function collectRTT(options?: CollectRTTOptions): Promise<Collector
         probeUrls.push(url);
         if (i >= WARMUP_DISCARD) samples.push(round1(dt));
       } catch {
+        /* code-guard: allow-empty-catch -- skip aborted/failed RTT probe sample */
       } finally {
         clearTimeout(timer);
       }

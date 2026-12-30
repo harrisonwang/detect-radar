@@ -92,6 +92,7 @@ export function formatTimezoneZone(tz: string, locale: Locale = DEFAULT_LOCALE):
     }
     if (name === 'GMT') return offsetToZone(0, locale);
   } catch {
+    /* code-guard: allow-empty-catch -- Intl rejects unknown IANA timezone, return raw string */
   }
   return tz;
 }

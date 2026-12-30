@@ -50,6 +50,7 @@ function flushPendingEvents(): void {
       try {
         track(next.event, next.payload);
       } catch {
+        /* code-guard: allow-empty-catch -- third-party analytics failures must never affect UX */
       }
     }
     return;
@@ -88,6 +89,7 @@ export function trackEvent(event: string, data?: UmamiProps): void {
     pendingEvents.push({ event, payload });
     ensureFlushWatcher();
   } catch {
+    /* code-guard: allow-empty-catch -- third-party analytics failures must never affect UX */
   }
 }
 

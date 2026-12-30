@@ -2,6 +2,7 @@ import { getMessages, type Locale } from '../i18n';
 import * as api from './api';
 import { trackEvent } from './analytics';
 import { buildCompareCommand, getProbeScriptUrl } from './compareCommand';
+import { writeClipboardText } from './shareSummaryFormat';
 import type { CompareCmdMode, CompareSession, CompareUIStatus } from './types';
 
 function detectDefaultCmdOS(): 'unix' | 'windows' {
@@ -13,15 +14,6 @@ function resolveCompareUrl(created: { code: string; url: string }): string {
   return typeof window !== 'undefined' && !api.API_BASE.startsWith('http')
     ? `${window.location.origin}/c/${created.code}`
     : created.url;
-}
-
-async function copyClipboardText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 interface CompareControllerOptions {
@@ -231,7 +223,7 @@ class CompareController {
         copiedViaItem = await clipboardWritePromise;
       }
       if (!copiedViaItem) {
-        copiedViaItem = await copyClipboardText(buildCompareCommand(url, this.cmdOS, this.cmdMode));
+        copiedViaItem = await writeClipboardText(buildCompareCommand(url, this.cmdOS, this.cmdMode));
       }
       if (token !== this.#token) return;
 
@@ -279,7 +271,15 @@ class CompareController {
         this.#startCountdown(token, sess.ttl_seconds);
         this.#schedulePoll(sess.code, token);
       }
-    } catch {
+    } catch (err) {
+      if (token !== this.#token) return;
+      const tcCopy = getMessages(this.#opts.getLocale()).home.identity.terminalCompare;
+      this.status = 'error';
+      this.error =
+        err instanceof api.ApiError && err.status === 429
+          ? tcCopy.limited
+          : tcCopy.failed;
+      this.#opts.onFeedback(this.error, 'error');
     }
   }
 
@@ -291,7 +291,7 @@ class CompareController {
   async copyCommand(): Promise<void> {
     if (!this.url) return;
     const m = getMessages(this.#opts.getLocale());
-    const ok = await copyClipboardText(buildCompareCommand(this.url, this.cmdOS, this.cmdMode));
+    const ok = await writeClipboardText(buildCompareCommand(this.url, this.cmdOS, this.cmdMode));
     this.autoCopied = ok;
     if (ok) this.#pulseCopiedFeedback();
     this.#opts.onFeedback(
@@ -304,7 +304,7 @@ class CompareController {
     if (this.cmdOS === next) return;
     this.cmdOS = next;
     if (this.url) {
-      const ok = await copyClipboardText(buildCompareCommand(this.url, next, this.cmdMode));
+      const ok = await writeClipboardText(buildCompareCommand(this.url, next, this.cmdMode));
       this.autoCopied = ok;
       if (ok) {
         this.#pulseCopiedFeedback();
@@ -317,7 +317,7 @@ class CompareController {
     if (this.cmdMode === next) return;
     this.cmdMode = next;
     if (this.url) {
-      const ok = await copyClipboardText(buildCompareCommand(this.url, this.cmdOS, next));
+      const ok = await writeClipboardText(buildCompareCommand(this.url, this.cmdOS, next));
       this.autoCopied = ok;
       if (ok) {
         this.#pulseCopiedFeedback();

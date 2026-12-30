@@ -1,6 +1,7 @@
 import type { CollectorResult, RTTData } from './collectors/types';
+import type { IPOriginStatus, PublicUsageType, UsageType } from './generated/apiContracts';
 
-export type { CollectorResult };
+export type { CollectorResult, IPOriginStatus, PublicUsageType, UsageType };
 export type ScanScenario = 'strict' | 'daily';
 
 export interface TCPConnectionInfo {
@@ -12,18 +13,14 @@ export interface TCPConnectionInfo {
   characteristic?: ConnectionCharacteristic;
 }
 
-export type PublicUsageType =
-  | 'isp'
-  | 'hosting'
-  | 'residential'
-  | 'cellular'
-  | 'business'
-  | 'education'
-  | 'government'
-  | 'traveler'
-  | 'unknown';
-export type UsageType = PublicUsageType | 'private';
 export type AccessType = 'fixed' | 'mobile' | 'satellite' | 'dialup' | 'unknown';
+
+export interface LocalizedGeo {
+  country_name?: string;
+  region?: string;
+  city?: string;
+  isp?: string;
+}
 
 export interface IPPrivacyFlags {
   is_vpn?: boolean | null;
@@ -67,8 +64,6 @@ export interface IPBgpDetail {
   customers?: number;
 }
 
-export type IPOriginStatus = 'native' | 'broadcast' | 'cloud_region' | 'leased' | 'anycast' | 'unknown';
-
 export interface IPLookupResponse {
   ip: string;
   ip_version: number;
@@ -110,6 +105,7 @@ export interface IPOrigin {
 
 export interface NetworkIdentity {
   ip: string;
+  hostname?: string;
   country: string;
   country_name?: string;
   city?: string;
@@ -118,12 +114,16 @@ export interface NetworkIdentity {
   timezone?: string;
   latitude?: number;
   longitude?: number;
+  geo_zh?: LocalizedGeo;
+  geo_en?: LocalizedGeo;
   cidr?: string;
   rir?: string;
   asn: string;
   asn_domain?: string;
   org?: string;
   isp?: string;
+  rdns?: string;
+  needs_deep_scan?: boolean;
   registrant?: IPRegistrantDetail;
   bgp?: IPBgpDetail;
   blacklist_hits?: string[];

@@ -67,6 +67,8 @@ export default {
     defensiveNullish: {
       boundaryAllowlist: [
         'client/src/lib/api.ts',
+        'client/src/lib/apiNormalize.ts',
+        'client/src/lib/safeBrowser.ts',
         'client/src/lib/scanHistory.ts',
         'client/src/lib/collectors/',
         'client/src/lib/devDemo.ts',
@@ -88,7 +90,10 @@ export default {
 
   deadExports: {
     includePrefixes: ['client/src/lib/'],
-    excludeFiles: ['client/src/lib/types.ts', 'client/src/lib/devDemo.ts'],
+    excludeFiles: [
+      'client/src/lib/types.ts',
+      'client/src/lib/devDemo.ts',
+    ],
     searchRoots: ['client/src/', 'scripts/'],
   },
 

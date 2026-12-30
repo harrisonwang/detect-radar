@@ -1,4 +1,11 @@
 import { apiLang, detectClientLocale, getMessages, type Locale } from '../i18n';
+import {
+  normalizeIPIntel,
+  normalizeIPLookupResponse,
+  normalizeScanResponse,
+  type NormalizedIPIntel,
+  type NormalizedIPLookupResponse,
+} from './apiNormalize';
 import type {
   ScanRequest,
   ScanResponse,
@@ -75,12 +82,16 @@ async function request<T>(
   }
 }
 
-export const createScan = (req: ScanRequest, locale?: Locale) =>
-  request<ScanResponse>('/scans', { method: 'POST', body: JSON.stringify(req) }, 20_000, locale);
+export const createScan = async (req: ScanRequest, locale?: Locale) =>
+  normalizeScanResponse(
+    await request<ScanResponse>('/scans', { method: 'POST', body: JSON.stringify(req) }, 20_000, locale),
+  );
 
-export const getScan = (id: string, scenario?: ScanScenario, locale?: Locale) => {
+export const getScan = async (id: string, scenario?: ScanScenario, locale?: Locale) => {
   const qs = scenario ? `?scenario=${encodeURIComponent(scenario)}` : '';
-  return request<ScanResponse>(`/scans/${encodeURIComponent(id)}${qs}`, {}, 15_000, locale);
+  return normalizeScanResponse(
+    await request<ScanResponse>(`/scans/${encodeURIComponent(id)}${qs}`, {}, 15_000, locale),
+  );
 };
 
 export type FeedbackCategory =
@@ -124,7 +135,7 @@ interface DNSLeakResultOptions {
   scenario?: ScanScenario;
 }
 
-export const getDNSLeakResult = (
+export const getDNSLeakResult = async (
   id: string,
   locale?: Locale,
   opts?: DNSLeakResultOptions,
@@ -144,16 +155,63 @@ export const getDNSLeakResult = (
   }
   const qs = params.toString();
   const path = `/leaks/dns/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`;
-  return request<DNSLeakResult>(path, { cache: 'no-store' }, 15_000, locale);
+  const res = await request<DNSLeakResult>(path, { cache: 'no-store' }, 15_000, locale);
+  return res.scan ? { ...res, scan: normalizeScanResponse(res.scan) } : res;
 };
 
-export const getBrowserExit = (locale?: Locale) =>
-  request<IPIntel>('/ip', { cache: 'no-store' }, 15_000, locale);
+export const getBrowserExit = async (locale?: Locale) =>
+  normalizeIPIntel(await request<IPIntel>('/ip', { cache: 'no-store' }, 15_000, locale));
 
-export const lookupIPProfile = (ip?: string, locale?: Locale) => {
+export const lookupIPProfile = async (ip?: string, locale?: Locale) => {
   const qs = ip ? `?ip=${encodeURIComponent(ip)}` : '';
-  return request<IPLookupResponse>(`/ip/lookup${qs}`, { cache: 'no-store' }, 12_000, locale);
+  return normalizeIPLookupResponse(
+    await request<IPLookupResponse>(`/ip/lookup${qs}`, { cache: 'no-store' }, 12_000, locale),
+  );
 };
+
+type DualStackEndpointResult =
+  | { kind: 'lookup'; data: NormalizedIPLookupResponse }
+  | { kind: 'exit'; data: NormalizedIPIntel };
+
+async function fetchOptionalJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    /* code-guard: allow-empty-catch -- optional dual-stack HTTP/abort/JSON probe returns null to allow fallback */
+    return null;
+  }
+}
+
+export async function fetchDualStackEndpoint(
+  baseUrl: string,
+  locale?: Locale,
+): Promise<DualStackEndpointResult | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+  const lang = apiLang(locale ?? detectClientLocale());
+  try {
+    const lookupUrl = baseUrl.replace(/\/api\/v1\/ip$/, '/api/v1/ip/lookup');
+    const sep = lookupUrl.includes('?') ? '&' : '?';
+    const rawLookup = await fetchOptionalJson<IPLookupResponse>(`${lookupUrl}${sep}lang=${lang}`, controller.signal);
+    if (rawLookup) {
+      const data = normalizeIPLookupResponse(rawLookup);
+      if (data.ip) return { kind: 'lookup', data };
+    }
+    const fbSep = baseUrl.includes('?') ? '&' : '?';
+    const rawExit = await fetchOptionalJson<IPIntel>(`${baseUrl}${fbSep}lang=${lang}`, controller.signal);
+    if (!rawExit) return null;
+    const data = normalizeIPIntel(rawExit);
+    return data.ip ? { kind: 'exit', data } : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export const assessDNSObservation = (observation: DNSAssessmentInput, locale?: Locale) =>
   request<DNSAssessmentResult>(

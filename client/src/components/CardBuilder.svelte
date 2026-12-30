@@ -3,6 +3,7 @@
   import { LOCALE_CONFIGS, SUPPORTED_LOCALES, apiLang, getMessages, localePath, type Locale } from '../i18n';
   import { API_BASE } from '../lib/api';
   import { trackEvent } from '../lib/analytics';
+  import { writeClipboardText } from '../lib/shareSummaryFormat';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -11,6 +12,7 @@
 
   let { locale = 'zh-CN' }: Props = $props();
   let m = $derived(getMessages(locale).seo.card);
+  let common = $derived(getMessages(locale).common);
 
   type CardTheme = 'dark' | 'light';
   type CardStyle = 'card' | 'compact';
@@ -26,7 +28,7 @@
   let showRadar = $state(true);
   let showMtu = $state(true);
   let activeTab = $state<SnippetTab>('markdown');
-  let copied = $state(false);
+  let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
   let previewNonce = $state(0);
   let imgState = $state<'loading' | 'loaded' | 'error'>('loading');
   let imgEl = $state<HTMLImageElement | null>(null);
@@ -95,13 +97,13 @@
   }
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      copied = true;
-      clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => {
-        copied = false;
-      }, 1800);
+    const ok = await writeClipboardText(snippet);
+    copyState = ok ? 'copied' : 'failed';
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
+      copyState = 'idle';
+    }, 1800);
+    if (ok) {
       trackEvent('card-copy', {
         format: activeTab,
         theme,
@@ -109,7 +111,6 @@
         mask,
         card_lang: cardLang,
       });
-    } catch {
     }
   }
 
@@ -282,12 +283,14 @@
       <button
         type="button"
         onclick={handleCopy}
-        class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 {copied
+        class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 {copyState === 'copied'
           ? 'bg-emerald-500/20 text-(--radar-400) border border-emerald-500/45'
-          : 'bg-(--radar-400) text-(--space-950) hover:bg-[#5ee890]'}"
+          : copyState === 'failed'
+            ? 'bg-rose-500/15 text-(--leak) border border-rose-500/40'
+            : 'bg-(--radar-400) text-(--space-950) hover:bg-[#5ee890]'}"
       >
-        <Icon name={copied ? 'check' : 'copy'} class="text-[11px]" />
-        <span>{copied ? m.copiedBtn : m.copyBtn}</span>
+        <Icon name={copyState === 'copied' ? 'check' : copyState === 'failed' ? 'triangle-exclamation' : 'copy'} class="text-[11px]" />
+        <span>{copyState === 'copied' ? m.copiedBtn : copyState === 'failed' ? common.copyFailedShort : m.copyBtn}</span>
       </button>
     </div>
 

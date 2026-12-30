@@ -32,7 +32,7 @@
       try {
         k = decodeURIComponent(k);
         v = decodeURIComponent(v);
-      } catch (_) {}
+      } catch (_) { /* code-guard: allow-empty-catch -- keep raw query token on malformed URI encoding */ }
       if (k) out[k] = v;
     }
     return out;

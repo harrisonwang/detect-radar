@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rankHotspots } from '../core/hotspots.mjs';
 import { evaluateRule, tightenBaseline } from '../core/ratchet.mjs';
 import { lineAt, loadTypeScript, parseTsScripts, walkAst } from '../core/ts-ast.mjs';
 import { scanDefensiveNullish } from '../rules/defensive-nullish.mjs';
@@ -93,6 +94,24 @@ export function runSelfTest() {
     assert.equal(lowered, 1);
     assert.equal(removed, 2);
     assert.deepEqual(next, { demo: { 'a.ts': 8 } });
+  });
+
+  checkCase('rankHotspots multiplies rule score by (1 + commits60d) and sums repeat rules', () => {
+    const fakeResults = [{
+      meta: { id: 'defensive-nullish', mode: 'ratchet' },
+      blocking: [{ file: 'hot.ts', score: 10 }],
+      debt: [
+        { file: 'cold.ts', score: 100 },
+        { file: 'hot.ts', score: 20 },
+      ],
+      improved: [],
+    }];
+    const ranked = rankHotspots(fakeResults, { 'cold.ts': 0, 'hot.ts': 5 });
+    assert.equal(ranked[0].file, 'hot.ts');
+    assert.equal(ranked[0].rules['defensive-nullish'], 30);
+    assert.equal(ranked[0].hotspotScore, 180);
+    assert.equal(ranked[1].file, 'cold.ts');
+    assert.equal(ranked[1].hotspotScore, 100);
   });
 
   console.log(`PASSED: ${passed} self-tests.`);

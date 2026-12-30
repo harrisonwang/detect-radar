@@ -42,6 +42,7 @@
     type ScanStage,
   } from '../lib/scanOrchestrator';
   import { createShareController, type ShareCopySource } from '../lib/shareController.svelte';
+  import { safeLocalGet, safeLocalSet, safeUpdateCurrentUrl } from '../lib/safeBrowser';
   import {
     buildSnapshot,
     computeScanDiff,
@@ -126,14 +127,11 @@
   }
 
   function syncDevDemoUrl(id: string | null) {
-    if (!import.meta.env.DEV || typeof window === 'undefined') return;
-    try {
-      const url = new URL(window.location.href);
+    if (!import.meta.env.DEV) return;
+    safeUpdateCurrentUrl((url) => {
       if (id) url.searchParams.set('demo', id);
       else url.searchParams.delete('demo');
-      window.history.replaceState(null, '', url);
-    } catch {
-    }
+    });
   }
 
   async function applyDevDemo(id: string | null, animate = false) {
@@ -431,36 +429,38 @@
   }
 
   async function enrichDNS(dnsTest?: DNSLeakTestResponse) {
-    try {
-      const scanId = report?.meta.scanId;
-      const targetScenario = scenario;
-      const dns = await collectDNSLeak(scanId, locale, {
-        initialTest: dnsTest,
-        includeScan: true,
-        scenario: targetScenario,
-      });
-      if (!report || !scanId || dns.status !== 'success' || !dns.data || dns.data.resolvers.length === 0) return;
-      let updated = dns.scan ?? (await api.getScan(scanId, scenario, locale));
-      if (report?.meta.scanId === scanId && lastSignals) {
-        lastSignals.collectors.leaks.dns = {
-          status: dns.status,
-          data: dns.data,
-          timing: dns.timing,
-        };
-        lastScanResp = updated;
-        report = buildReport({ ...updated, scenario }, lastSignals.collectors, locale);
+    const scanId = report?.meta.scanId;
+    const targetScenario = scenario;
+    const dns = await collectDNSLeak(scanId, locale, {
+      initialTest: dnsTest,
+      includeScan: true,
+      scenario: targetScenario,
+    });
+    if (!report || !scanId || dns.status !== 'success' || !dns.data || dns.data.resolvers.length === 0) return;
+    let updated = dns.scan;
+    if (!updated) {
+      try {
+        updated = await api.getScan(scanId, scenario, locale);
+      } catch (err) {
+        if (err instanceof api.ApiError) return;
+        throw err;
       }
-    } catch {
+    }
+    if (report?.meta.scanId === scanId && lastSignals) {
+      lastSignals.collectors.leaks.dns = {
+        status: dns.status,
+        data: dns.data,
+        timing: dns.timing,
+      };
+      lastScanResp = updated;
+      report = buildReport({ ...updated, scenario }, lastSignals.collectors, locale);
     }
   }
 
   async function selectScenario(next: ScanScenario) {
     if (scenario === next) return;
     scenario = next;
-    try {
-      window.localStorage.setItem(SCENARIO_KEY, next);
-    } catch {
-    }
+    safeLocalSet(SCENARIO_KEY, next);
     trackEvent('scenario-switch', { to: next });
 
     if (import.meta.env.DEV && devDemoId && devDemoMod) {
@@ -546,13 +546,10 @@
 
   onMount(() => {
     scanHistory = loadScanHistory();
-    try {
-      if (window.localStorage.getItem(SCENARIO_KEY) === 'daily') {
-        scenario = 'daily';
-      }
-      inAppWebview = detectInAppWebview();
-    } catch {
+    if (safeLocalGet(SCENARIO_KEY) === 'daily') {
+      scenario = 'daily';
     }
+    inAppWebview = detectInAppWebview();
     if (isAutomatedCrawler()) {
       isScanning = false;
       dnsPending = false;

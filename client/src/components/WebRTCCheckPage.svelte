@@ -112,8 +112,7 @@
     async function restore() {
       try {
         history = await webrtcHistory();
-      } catch {
-      }
+      } catch { /* code-guard: allow-empty-catch -- optional history lookup must not block live test */ }
       ready = true;
       const navigation = performance.getEntriesByType('navigation')[0] as
         | PerformanceNavigationTiming

@@ -20,6 +20,7 @@ export const collectWebGL = async (): Promise<CollectorResult<WebGLFingerprintDa
         gl = canvas.getContext(name) as WebGLRenderingContext | null;
         if (gl) break;
       } catch {
+        /* code-guard: allow-empty-catch -- probe next WebGL context name when unavailable */
       }
     }
 

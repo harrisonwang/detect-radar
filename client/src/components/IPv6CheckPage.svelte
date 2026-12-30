@@ -73,8 +73,7 @@
     async function restore() {
       try {
         history = await ipv6History();
-      } catch {
-      }
+      } catch { /* code-guard: allow-empty-catch -- optional history lookup must not block live test */ }
       ready = true;
       const navigation = performance.getEntriesByType('navigation')[0] as
         | PerformanceNavigationTiming

@@ -44,16 +44,10 @@ export function formatVerdictWithNote(title: string, note: string, locale: Local
     : `${title}${wrapParen(note, locale)}`;
 }
 
-export async function copyShareText(
-  text: string,
-  locale: Locale = 'zh-CN',
-  successMessage?: string,
-): Promise<string> {
-  const c = getMessages(locale).common;
-  const okMsg = successMessage ?? c.textCopied;
+export async function writeClipboardText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
-    return okMsg;
+    return true;
   } catch {
     try {
       const textarea = document.createElement('textarea');
@@ -63,12 +57,24 @@ export async function copyShareText(
       textarea.style.opacity = '0';
       textarea.style.pointerEvents = 'none';
       document.body.appendChild(textarea);
-      textarea.select();
-      const copied = document.execCommand('copy');
-      textarea.remove();
-      if (copied) return okMsg;
+      try {
+        textarea.select();
+        return document.execCommand('copy');
+      } finally {
+        textarea.remove();
+      }
     } catch {
+      /* code-guard: allow-empty-catch -- legacy execCommand fallback returns false below */
+      return false;
     }
-    return c.copyFailed;
   }
+}
+
+export async function copyShareText(
+  text: string,
+  locale: Locale = 'zh-CN',
+  successMessage?: string,
+): Promise<string> {
+  const c = getMessages(locale).common;
+  return (await writeClipboardText(text)) ? (successMessage ?? c.textCopied) : c.copyFailed;
 }

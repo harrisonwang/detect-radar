@@ -1,9 +1,12 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { existsSync } from 'node:fs';
 import { access, copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+
+const IS_ISOLATED_VERIFY = process.env.ASTRO_ISOLATED_CACHE === '1';
 
 import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
@@ -69,6 +72,7 @@ const SITEMAP_META = {
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL ?? 'https://detectradar.com',
   trailingSlash: 'always',
+  cacheDir: IS_ISOLATED_VERIFY ? './node_modules/.astro-verify' : './node_modules/.astro',
   server: {
     allowedHosts: true,
   },
@@ -123,18 +127,16 @@ export default defineConfig({
         'astro:build:done': async ({ dir }) => {
           /** @param {string} fileName */
           const formatSitemapXml = async (fileName) => {
-            try {
-              const fileUrl = new URL(fileName, dir);
-              let xml = await readFile(fileUrl, 'utf8');
-              xml = xml
-                .replace(/\s+xmlns:news="[^"]*"/g, '')
-                .replace(/\s+xmlns:image="[^"]*"/g, '')
-                .replace(/\s+xmlns:video="[^"]*"/g, '')
-                .replace(/T00:00:00\.000Z<\/lastmod>/g, '</lastmod>')
-                .replace(/>\s*</g, '>\n<');
-              await writeFile(fileUrl, `${xml.trim()}\n`, 'utf8');
-            } catch {
-            }
+            const fileUrl = new URL(fileName, dir);
+            if (!existsSync(fileUrl)) return;
+            let xml = await readFile(fileUrl, 'utf8');
+            xml = xml
+              .replace(/\s+xmlns:news="[^"]*"/g, '')
+              .replace(/\s+xmlns:image="[^"]*"/g, '')
+              .replace(/\s+xmlns:video="[^"]*"/g, '')
+              .replace(/T00:00:00\.000Z<\/lastmod>/g, '</lastmod>')
+              .replace(/>\s*</g, '>\n<');
+            await writeFile(fileUrl, `${xml.trim()}\n`, 'utf8');
           };
           await formatSitemapXml('sitemap-index.xml');
           await formatSitemapXml('sitemap-0.xml');
@@ -244,12 +246,9 @@ export default defineConfig({
           const distModulesDir = fileURLToPath(new URL('modules/', dir));
           for (const sub of ['surge', 'stash', 'loon', 'scripts']) {
             const srcSub = path.join(repoModulesDir, sub);
-            try {
-              await access(srcSub);
-              await mkdir(distModulesDir, { recursive: true });
-              await cp(srcSub, path.join(distModulesDir, sub), { recursive: true });
-            } catch {
-            }
+            if (!existsSync(srcSub)) continue;
+            await mkdir(distModulesDir, { recursive: true });
+            await cp(srcSub, path.join(distModulesDir, sub), { recursive: true });
           }
         },
       },
@@ -257,6 +256,7 @@ export default defineConfig({
   ],
 
   vite: {
+    cacheDir: IS_ISOLATED_VERIFY ? 'node_modules/.vite-verify' : 'node_modules/.vite',
     plugins: [
       tailwindcss(),
       {

@@ -149,7 +149,7 @@
           stored.previous ? withDNSAssessment(stored.previous, locale) : null,
         ]);
         history = { current: cur, previous: prev };
-      } catch {  }
+      } catch { /* code-guard: allow-empty-catch -- optional history lookup must not block live test */ }
       ready = true;
       const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
       if (!history.current || navigation?.type === 'navigate') await run('auto');

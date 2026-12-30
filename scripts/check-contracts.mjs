@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -241,30 +242,28 @@ async function checkBuiltSite() {
       const compUrl = tag.match(/\bcomponent-url=["']([^"']+)["']/)?.[1];
       if (!compUrl || !compUrl.startsWith('/_astro/')) continue;
       const jsPath = path.join(DIST_DIR, compUrl.replace(/^\/+/, ''));
-      try {
-        const js = await readFile(jsPath, 'utf8');
-        for (const cssMatch of js.matchAll(/["'](\.?\.?\/[^"']+\.css)["']/g)) {
-          const resolved = new URL(cssMatch[1], `https://detectradar.local${compUrl}`).pathname;
-          if (!linkedCss.has(resolved)) {
-            fail(`${rel}: client:load bundle ${compUrl} references unlinked CSS ${resolved}`);
-          }
+      if (!existsSync(jsPath)) { fail(`${rel}: missing client:load bundle ${compUrl}`); continue; }
+      const js = await readFile(jsPath, 'utf8');
+      for (const cssMatch of js.matchAll(/["'](\.?\.?\/[^"']+\.css)["']/g)) {
+        const resolved = new URL(cssMatch[1], `https://detectradar.local${compUrl}`).pathname;
+        if (!linkedCss.has(resolved)) {
+          fail(`${rel}: client:load bundle ${compUrl} references unlinked CSS ${resolved}`);
         }
-      } catch {
       }
     }
   }
 
   // Verify dev-only demo fixtures never leak into production bundles
   const astroAssetsDir = path.join(DIST_DIR, '_astro');
-  try {
-    const jsBundles = await walk(astroAssetsDir, (p) => p.endsWith('.js'));
-    for (const bundle of jsBundles) {
+  if (!existsSync(astroAssetsDir)) {
+    fail('client/dist/_astro directory missing');
+  } else {
+    for (const bundle of await walk(astroAssetsDir, (p) => p.endsWith('.js'))) {
       const code = await readFile(bundle, 'utf8');
       if (/\b(?:DEV_DEMO_PRESETS|DEMO_PRESETS|buildDevDemoScan|ss-clean|d-worst)\b|dev-demo-/.test(code)) {
         fail(`${path.relative(ROOT, bundle)}: production bundle leaked dev-only demo code`);
       }
     }
-  } catch {
   }
 }
 

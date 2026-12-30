@@ -59,7 +59,7 @@ export async function withDNSAssessment(check: DNSCheck, locale?: Locale): Promi
         : check.exit;
       return { ...check, ...result, exit: mergedExit, ...(locale ? { locale } : {}) };
     }
-  } catch {  }
+  } catch { /* code-guard: allow-empty-catch -- preserve prior check state if assessment API fails */ }
   return { ...check, verdict: check.verdict ?? { state: 'unknown', reason: 'assessment-unavailable' } };
 }
 

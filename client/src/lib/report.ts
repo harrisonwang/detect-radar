@@ -1,4 +1,5 @@
 import { countryName, getMessages, type Locale } from '../i18n';
+import { normalizeIPIntel, type NormalizedIPIntel } from './apiNormalize';
 import type { AllCollectorResults } from './collectors/types';
 import { browserExit, dnsProvider } from './dnsPresentation';
 import { canonicalIP, isIPv6Address, sameIP } from './ip';
@@ -30,7 +31,6 @@ import {
 import type {
   ConnectionCharacteristic,
   IdentityAnalysis,
-  IPIntel,
   ScanAnalysis,
   ScanResponse,
   ScanScenario,
@@ -55,7 +55,7 @@ function normalizeHumanRatio(v?: number): number | undefined {
 
 function buildIdentity(
   a: IdentityAnalysis,
-  intel: IPIntel | undefined,
+  intel: NormalizedIPIntel | undefined,
   locale: Locale,
 ): IdentityReadout {
   const m = getMessages(locale);
@@ -133,7 +133,7 @@ function buildIdentity(
   };
 }
 
-function intelToStackExit(intel: IPIntel | undefined): StackExit | null {
+function intelToStackExit(intel: NormalizedIPIntel | undefined): StackExit | null {
   if (!intel || !intel.ip || intel.country === 'LOCAL') return null;
   const base = browserExit(intel);
   const isHosting = Boolean(
@@ -193,7 +193,8 @@ export function buildReport(
 ): ReportModel {
   const a = resp.analysis;
   const scenario: ScanScenario = resp.scenario === 'daily' ? 'daily' : 'strict';
-  const identity = buildIdentity(a.identity, resp.server_data.ip_intel, locale);
+  const intel = resp.server_data.ip_intel ? normalizeIPIntel(resp.server_data.ip_intel) : undefined;
+  const identity = buildIdentity(a.identity, intel, locale);
   const primaryIp = canonicalIP(identity.ip);
   const primaryIsV6 = isIPv6Address(primaryIp);
   const collectorIpv6 = collectors.leaks.ipv6?.data;
@@ -212,10 +213,10 @@ export function buildReport(
   } else if (primaryIsV6 && a.privacy.ipv6.status === 'danger') {
     identity.primaryLeaked = true;
   }
-  const exit = resp.server_data.ip_intel ? browserExit(resp.server_data.ip_intel) : null;
+  const exit = intel ? browserExit(intel) : null;
   const projection = projectRadar({
     analysis: a,
-    intel: resp.server_data.ip_intel,
+    intel,
     identity,
     scenario,
     locale,
@@ -223,14 +224,14 @@ export function buildReport(
   const otherScenario: ScanScenario = scenario === 'strict' ? 'daily' : 'strict';
   const otherProjection = projectRadar({
     analysis: a,
-    intel: resp.server_data.ip_intel,
+    intel,
     identity,
     scenario: otherScenario,
     locale,
   });
   const dnsPublicProviders = collectors?.leaks?.dns?.data?.public_providers ?? [];
-  const findings = buildFindings(a, identity, resp.server_data.ip_intel, scenario, locale, dnsPublicProviders);
-  const otherFindings = buildFindings(a, identity, resp.server_data.ip_intel, otherScenario, locale, dnsPublicProviders);
+  const findings = buildFindings(a, identity, intel, scenario, locale, dnsPublicProviders);
+  const otherFindings = buildFindings(a, identity, intel, otherScenario, locale, dnsPublicProviders);
   const nonInfoIds = (list: Finding[]) => list.filter((f) => f.severity !== 'info').map((f) => f.id);
   const stripBlips = (list: typeof projection.summary.grade.blips) =>
     list.map(({ id, quadrant, ring }) => ({ id, quadrant, ring }));
@@ -254,7 +255,7 @@ export function buildReport(
     sub: projection.summary.sub,
   };
 
-  const exitStack = intelToStackExit(resp.server_data.ip_intel);
+  const exitStack = intelToStackExit(intel);
   const v4Stack = collectorIpv6?.v4_exit ?? (!primaryIsV6 ? exitStack : null);
   const v6Stack = collectorIpv6?.v6_exit ?? (primaryIsV6 ? exitStack : null);
   const clientV6Verdict =
@@ -291,10 +292,10 @@ export function buildReport(
       scanId: resp.scan_id,
       processedAt: resp.processed_at,
       processingMs: resp.processing_time_ms,
-      source: resp.server_data.ip_intel?.source || '—',
-      tier: resp.server_data.ip_intel?.tier || '—',
+      source: intel?.source || '—',
+      tier: intel?.tier || '—',
       httpVersion: resp.server_data.http_version || '—',
-      detectMethod: resp.server_data.ip_intel?.detect_method || '—',
+      detectMethod: intel?.detect_method || '—',
     },
   };
 }

@@ -5,7 +5,7 @@ export const meta = {
   id: 'no-swallowed-error',
   title: '禁止静默吞错（空 catch / 空 if err != nil）',
   campaigns: ['2', '3'],
-  mode: 'ratchet',
+  mode: 'enforce',
   unit: 'occurrences',
   why: '静默吞错会把真实故障伪装成空数据或默认态，大幅提高排障成本。',
   fixHint: '显式向上传播错误或记录失败状态；确属预期无害失败时注明原因与 code-guard: allow-empty-catch。',

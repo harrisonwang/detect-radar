@@ -17,6 +17,7 @@ function nextProbeLabel(): string {
       rand = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     }
   } catch {
+    /* code-guard: allow-empty-catch -- fall back to Math.random nonce when crypto unavailable */
   }
   if (!rand) {
     rand = Math.floor(Math.random() * 0xffffff)
@@ -36,6 +37,7 @@ function triggerResolution(testDomain: string, transport: 'fetch' | 'image' = 'f
       img.referrerPolicy = 'no-referrer';
       img.src = url;
     } catch {
+      /* code-guard: allow-empty-catch -- fire-and-forget DNS beacon image fallback */
     }
     return;
   }
@@ -58,6 +60,7 @@ function triggerResolution(testDomain: string, transport: 'fetch' | 'image' = 'f
         if (timer !== null) clearTimeout(timer);
       });
   } catch {
+    /* code-guard: allow-empty-catch -- fire-and-forget DNS beacon fetch */
   }
 }
 

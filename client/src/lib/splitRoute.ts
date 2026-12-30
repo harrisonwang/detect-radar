@@ -3,6 +3,7 @@ import { formatCompareLocation, formatCompareOperator } from './comparePresentat
 import { countryFlag } from './countryFlag';
 import { dnsProvider, normalizeGeoBucket } from './dnsPresentation';
 import { canonicalIP, extractFirstPublicIP, isIPv6Address, isPublicGlobalIP } from './ip';
+import { safeLocalSet } from './safeBrowser';
 import type { CompareEndpoint, IPIntel, SplitExitGeo } from './types';
 
 export type SplitCategory =
@@ -897,11 +898,7 @@ function readStoredSnapshot(storageKey: string): SplitSnapshot | null {
 }
 
 function writeStoredSnapshot(storageKey: string, snap: SplitSnapshot): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(snap));
-  } catch {
-  }
+  safeLocalSet(storageKey, JSON.stringify(snap));
 }
 
 export function loadSplitLast(): SplitSnapshot | null {

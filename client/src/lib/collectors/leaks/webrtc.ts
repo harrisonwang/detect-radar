@@ -256,10 +256,12 @@ export async function gatherRTCCandidates(
       setTimeout(finish, GATHER_TIMEOUT_MS);
     });
   } catch {
+    /* code-guard: allow-empty-catch -- return partial ICE candidates on WebRTC gather failure */
   } finally {
     try {
       pc.close();
     } catch {
+      /* code-guard: allow-empty-catch -- pc may already be closed */
     }
   }
 

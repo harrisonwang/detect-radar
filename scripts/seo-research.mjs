@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -128,10 +129,9 @@ async function resolveToken(explicit) {
   if (process.env.TREG_TOKEN) return process.env.TREG_TOKEN.trim();
   if (process.env.TREG_API_TOKEN) return process.env.TREG_API_TOKEN.trim();
   const tokenFile = path.join(os.homedir(), '.config', 'treg', 'token');
-  try {
+  if (existsSync(tokenFile)) {
     const content = (await readFile(tokenFile, 'utf8')).trim();
     if (content) return content;
-  } catch {
   }
   throw new Error('Missing treg token. Set TREG_TOKEN, pass --token, or save it to ~/.config/treg/token (chmod 600).');
 }

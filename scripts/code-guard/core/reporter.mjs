@@ -28,7 +28,7 @@ function formatRuleLines(res) {
   return lines.join('\n');
 }
 
-export function printSummary({ ctx, results, elapsedMs, verbose, reportOut }) {
+export function printSummary({ ctx, results, elapsedMs, verbose, reportOut, showHotspots = false, hotspots = [] }) {
   const blockingTotal = results.reduce((s, r) => s + r.blocking.length, 0);
   const debtTotal = results.reduce((s, r) => s + r.debt.length, 0);
   const improvedTotal = results.reduce((s, r) => s + r.improved.length + r.cleared.length, 0);
@@ -65,6 +65,14 @@ export function printSummary({ ctx, results, elapsedMs, verbose, reportOut }) {
     console.log(`  [${c.id}] ${c.title} | items=${c.items} score=${c.score} blocking=${c.blocking} improved=${c.improved}`);
   }
 
+  if (showHotspots && hotspots.length > 0) {
+    console.log('\n--- Top Hotspots (Debt × 60d Churn) ---');
+    for (const h of hotspots) {
+      const breakdown = Object.entries(h.rules).map(([k, v]) => `${k}=${v}`).join(', ');
+      console.log(`  ${String(h.hotspotScore).padStart(7)}  (c60=${String(h.commits60d).padStart(2)})  ${h.file}  [${breakdown}]`);
+    }
+  }
+
   if (reportOut) {
     const absReport = path.join(ctx.rootDir, ctx.config.reportPath);
     fs.mkdirSync(path.dirname(absReport), { recursive: true });
@@ -75,6 +83,7 @@ export function printSummary({ ctx, results, elapsedMs, verbose, reportOut }) {
       elapsedMs,
       summary: { blocking: blockingTotal, debt: debtTotal, improved: improvedTotal },
       campaigns,
+      hotspots,
       rules: results.map((r) => ({
         id: r.meta.id,
         mode: r.meta.mode,

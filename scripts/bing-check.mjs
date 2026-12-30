@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -102,10 +103,9 @@ async function resolveApiKey(explicit) {
     return { apiKey: process.env.BING_WEBMASTER_API_KEY.trim(), source: '$BING_WEBMASTER_API_KEY' };
   }
   const keyFile = path.join(os.homedir(), '.config', 'bing', 'api-key');
-  try {
+  if (existsSync(keyFile)) {
     const content = (await readFile(keyFile, 'utf8')).trim();
     if (content) return { apiKey: content, source: keyFile };
-  } catch {
   }
   throw new Error(
     'Missing Bing Webmaster API key. Generate one in Bing Webmaster Tools -> Settings -> API Access -> API Key, then save it to ~/.config/bing/api-key (chmod 600) or set BING_WEBMASTER_API_KEY.',

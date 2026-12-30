@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import config from './config.mjs';
 import { createContext } from './core/fs-scope.mjs';
+import { collectGitChurn, rankHotspots } from './core/hotspots.mjs';
 import { buildBaselineFromResults, evaluateRule, loadBaseline, saveBaseline, tightenBaseline } from './core/ratchet.mjs';
 import { printSummary } from './core/reporter.mjs';
 import { runSelfTest } from './tests/self-test.mjs';
@@ -20,6 +21,7 @@ function parseArgs(argv) {
     if (arg === '--help' || arg === '-h') opts.help = true;
     else if (arg === '--self-test') opts.selfTest = true;
     else if (arg === '--report') opts.report = true;
+    else if (arg === '--hotspots') opts.hotspots = true;
     else if (arg === '--verbose') opts.verbose = true;
     else if (arg === '--update-baseline') opts.updateBaseline = true;
     else if (arg === '--tighten') opts.tighten = true;
@@ -43,6 +45,7 @@ function printHelp() {
   --scope <path>      Restrict target files by path/prefix/glob (repeatable)
   --rule <id>         Run specific rule plugin only (repeatable)
   --report            Write JSON snapshot to ${config.reportPath}
+  --hotspots          Print top debt files ranked by score * (1 + 60d commits)
   --verbose           Show tracked debt, improved, cleared, and shadow items
   --update-baseline   Record current ratchet scores into baseline.json
   --tighten           Monotonically lower/remove improved/cleared baseline scores
@@ -114,12 +117,16 @@ async function main() {
     console.log(`Tightened baseline: lowered=${lowered}, removed=${removed}.`);
   }
 
+  const hotspots = opts.hotspots || opts.report ? rankHotspots(results, collectGitChurn(ROOT_DIR, 60)) : [];
+
   const blockingTotal = printSummary({
     ctx,
     results,
     elapsedMs: Date.now() - started,
     verbose: opts.verbose,
     reportOut: opts.report,
+    showHotspots: opts.hotspots,
+    hotspots,
   });
   if (blockingTotal > 0) process.exit(1);
 }

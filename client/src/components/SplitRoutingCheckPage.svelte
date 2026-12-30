@@ -177,12 +177,23 @@
     </div>
 
     {#if sr.status === 'done' && sr.view.exitCount > 0}
-      <div class="result-share-strip">
+      <div class="result-share-strip flex-col gap-2.5">
         <ResultShareBar
           {locale}
           capturing={sr.share.capturing}
           onSaveImage={() => void sr.handleScreenshot('bar')}
         />
+        <p class="text-center text-xs leading-relaxed text-(--slate-400)">
+          <span>{m.common.splitNextLead}</span>
+          <a
+            href={localePath('/', locale)}
+            onclick={() => trackEvent('tool-open', { from: 'split', to: 'home', source: 'cta' })}
+            class="ml-1 inline-flex items-center gap-0.5 font-medium text-(--slate-200) hover:text-(--radar-400) transition-colors whitespace-nowrap"
+          >
+            <span>{m.common.splitNextCta}</span>
+            <Icon name="chevron-right" class="text-[9px] text-(--slate-500)" />
+          </a>
+        </p>
       </div>
     {/if}
   </section>

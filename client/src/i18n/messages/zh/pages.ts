@@ -90,8 +90,8 @@ export const zhPages = {
     ],
     homeNoscript: '请启用 JavaScript 后运行实时检测。',
     ip: {
-      title: 'IP 检测与 IP 纯净度核验：查住宅/机房、原生归属与黑名单',
-      description: '免费免注册在线 IP 检测与纯净度核验：输入任意公网 IPv4 / IPv6，实时检测住宅固网/数据中心/移动蜂窝类型、原生/广播/租借归属、公开黑名单与近 30 天网段真人占比。',
+      title: 'IP 查询与 IP 纯净度检测：查住宅/机房、原生归属与黑名单',
+      description: '免费免注册在线查 IP 与 IP 纯净度检测：输入任意公网 IPv4 / IPv6，实时核验住宅固网/数据中心/移动蜂窝类型、原生/广播/租借归属、公开黑名单与近 30 天网段真人占比。',
       appName: 'DetectRadar 检测雷达 · IP 检测',
       noscript: 'DetectRadar IP 检测：免费在线核验本机出口及任意公网 IPv4 / IPv6 的网络属性（住宅固网、数据中心、移动蜂窝、综合运营商等）、原生/广播/租借归属、公开黑名单与近 30 天网段真人占比。请启用 JavaScript 运行实时查询。',
       features: [
@@ -102,8 +102,8 @@ export const zhPages = {
       ],
     },
     dns: {
-      title: 'DNS 泄露检测：免费测真实解析器与代理旁路',
-      description: '免费免注册 DNS 泄露检测：自建权威 DNS 实时捕获真实递归解析器与 ECS 子网，精准区分本地运营商直连泄露与 Cloudflare/阿里/DNSPod 公共 DNS，支持改配置后同页对比。',
+      title: 'DNS 泄露检测：免费测 VPN 与代理真实 DNS 解析器',
+      description: '免费免注册在线 DNS 泄露检测：自建权威 DNS 实时捕获真实递归解析器与 ECS 子网，精准区分本地运营商直连泄露与 Cloudflare/Google/阿里公共 DNS，改配置后同页对比。',
       appName: 'DetectRadar 检测雷达 · DNS 泄露检测',
       noscript: '请启用 JavaScript 后再检测 DNS。',
       features: [
@@ -114,8 +114,8 @@ export const zhPages = {
       ],
     },
     webrtc: {
-      title: 'WebRTC 泄露检测：免费测浏览器真实公网与内网 IP',
-      description: '免费免注册 WebRTC 泄露检测：自建同域 STUN 实测浏览器是否暴露真实公网 IPv4/IPv6、局域网/Fake-IP 及 mDNS 隐藏状态，区分代理直连泄露与反向分流，支持改配置后同页前后对比。',
+      title: 'WebRTC 泄露检测：免费查 VPN 与代理真实公网 IP',
+      description: '免费免注册在线 WebRTC 检测：自建同域 STUN 实测浏览器是否泄露真实公网 IPv4/IPv6、局域网与 Fake-IP，同时核验 mDNS 隐藏状态，支持改配置后同页前后对比。',
       appName: 'DetectRadar 检测雷达 · WebRTC 泄露检测',
       noscript: '请启用 JavaScript 后再检测 WebRTC。',
       features: [

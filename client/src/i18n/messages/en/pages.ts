@@ -92,8 +92,8 @@ export const enPages = {
     ],
     homeNoscript: 'Please enable JavaScript to run the live diagnostic.',
     ip: {
-      title: 'IP Check & Lookup: Residential vs. Datacenter & Blocklists',
-      description: 'Free online IP check & reputation lookup: inspect any public IPv4 or IPv6 for residential vs. datacenter type, native/broadcast/leased origin, public blocklists, and 30-day ASN human share.',
+      title: 'IP Check & IP Quality Check: Reputation & Blacklists',
+      description: 'Free online IP quality & IP reputation check: inspect any public IPv4/IPv6 for residential vs. datacenter type, native/broadcast origin, DNSBL blacklists & ASN.',
       appName: 'DetectRadar IP Check',
       noscript: 'DetectRadar IP Check: free online lookup for your live exit or any public IPv4/IPv6 — inspect network type (Residential, Datacenter, Mobile, ISP), native vs. broadcast/leased origin, public DNSBL/Tor status, and 30-day ASN human share. Enable JavaScript to run live checks.',
       features: [
@@ -104,8 +104,8 @@ export const enPages = {
       ],
     },
     dns: {
-      title: 'DNS Leak Test: Free VPN & Proxy Resolver Check',
-      description: 'Free instant DNS leak test via an authoritative nameserver: spot real recursive resolvers, ISP bypass & ECS leaks without false positives on public DNS.',
+      title: 'DNS Leak Test: Instant Free VPN DNS Leak Check',
+      description: 'Run an instant free DNS leak test via our authoritative nameserver (no signup). See real recursive resolvers & ECS leaks without false positives on public DNS.',
       appName: 'DetectRadar DNS Leak Test',
       noscript: 'Please enable JavaScript to run the DNS leak test.',
       features: [
@@ -116,8 +116,8 @@ export const enPages = {
       ],
     },
     webrtc: {
-      title: 'WebRTC Leak Test: Check VPN & Proxy IP Leaks',
-      description: 'Instant free WebRTC leak test via our same-domain STUN server. Catch exposed public, LAN, Fake-IP & IPv6 candidates and verify mDNS masking side by side.',
+      title: 'WebRTC Leak Test: Instant Free WebRTC IP Check',
+      description: 'Check WebRTC leaks instantly with zero signup via our same-domain STUN server. Inspect exposed public, LAN, Fake-IP & IPv6 candidates and verify mDNS masking.',
       appName: 'DetectRadar WebRTC Leak Test',
       noscript: 'Please enable JavaScript to run the WebRTC leak test.',
       features: [
@@ -128,8 +128,8 @@ export const enPages = {
       ],
     },
     ipv6: {
-      title: 'IPv6 Leak Test: Free VPN & Dual-Stack IP Check',
-      description: 'Free instant IPv6 leak test: probe pure IPv4 & IPv6 exits in parallel to spot VPN or proxy bypass leaks — works even with WebRTC off.',
+      title: 'IPv6 Leak Test & IPv6 Check: Free Instant VPN Test',
+      description: 'Free instant IPv6 check & IPv6 leak test (no signup): probes pure IPv4 and IPv6 exits in parallel to catch VPN/proxy bypass leaks — works even with WebRTC off.',
       appName: 'DetectRadar IPv6 Leak Test',
       noscript: 'Please enable JavaScript to run the IPv6 leak test.',
       features: [

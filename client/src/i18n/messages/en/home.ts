@@ -598,14 +598,11 @@ export const enHome = {
       webrtcLeak: {
         title: 'WebRTC leak detected',
         fact: (ip?: string) => `Browser exposed an extra public IP${ip ? ` (${ip})` : ''}`,
-        factLocalIPv6: (ip?: string) =>
-          `Browser read your device's local IPv6 directly${ip ? ` (${ip})` : ''}; common right after switching nodes — wait a few seconds and refresh, or check proxy IPv6 settings`,
-        factLocal: (ip?: string) =>
-          `Browser read another public IP directly from your device${ip ? ` (${ip})` : ''}; common right after switching nodes — wait a few seconds and refresh to recheck`,
-        factBypass: (ip?: string) =>
-          `WebRTC bypassed your current exit${ip ? ` (${ip})` : ''}; check your proxy app's TUN mode or UDP relay settings`,
+        factLocalIPv6: (ip?: string) => `Browser read your device's local IPv6 directly${ip ? ` (${ip})` : ''}`,
+        factLocal: (ip?: string) => `Browser read another public IP directly from your device${ip ? ` (${ip})` : ''}`,
+        factBypass: (ip?: string) => `WebRTC bypassed your current exit${ip ? ` (${ip})` : ''}`,
         factBoth: (ip?: string) =>
-          `WebRTC both read a local device address and bypassed your current exit${ip ? ` (${ip})` : ''}; check proxy takeover and IPv6 settings`,
+          `WebRTC read a local device address and bypassed your current exit${ip ? ` (${ip})` : ''}`,
       },
       webrtcReverseSplit: {
         title: 'WebRTC is proxied while this page went direct',
@@ -615,13 +612,12 @@ export const enHome = {
         title: 'DNS leak detected',
         factFallback: 'DNS queries bypassed your current exit network',
         factMixed: (pub: string, isp?: string) =>
-          `Both public DNS (${pub}) and local ISP DNS${isp ? ` (${isp})` : ''} were observed; check your proxy’s default DNS and split-routing rules`,
-        actionSuffix: '; check your proxy app’s Fake-IP / remote DNS takeover or browser Secure DNS',
+          `Both public DNS (${pub}) and local ISP DNS${isp ? ` (${isp})` : ''} were observed`,
       },
       ipv6Leak: {
         title: 'IPv6 leak detected',
-        fact: (addr?: string) => `IPv6 exited via a separate public address${addr ? ` (${addr})` : ''} differing from the primary exit; enable proxy IPv6 routing or disable local IPv6`,
-        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) bypassed your IPv4 exit (${v4}); enable proxy IPv6 routing or disable local IPv6`,
+        fact: (addr?: string) => `IPv6 exited via a separate public address${addr ? ` (${addr})` : ''}, differing from the primary exit`,
+        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) bypassed your IPv4 exit (${v4})`,
       },
       blacklist: {
         title: 'Exit IP listed on blocklists',
@@ -642,7 +638,7 @@ export const enHome = {
       },
       icloudRelay: {
         title: 'iCloud Private Relay active',
-        fact: 'Typically Safari only via Apple relay nodes; other browsers and terminals may exit elsewhere — disable in System Settings for one consistent exit',
+        fact: 'Typically Safari only via Apple relay nodes; other browsers and terminals may exit elsewhere',
       },
       fraudScore: {
         title: (score: number) => `Elevated IP fraud score (${score}/100)`,

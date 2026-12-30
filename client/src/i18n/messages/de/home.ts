@@ -598,14 +598,11 @@ export const deHome = {
       webrtcLeak: {
         title: 'WebRTC-Leak erkannt',
         fact: (ip?: string) => `Browser legte eine abweichende öffentliche IP offen${ip ? ` (${ip})` : ''}`,
-        factLocalIPv6: (ip?: string) =>
-          `Der Browser las die lokale IPv6 Ihres Geräts direkt aus${ip ? ` (${ip})` : ''} – häufig direkt nach dem Knotenwechsel; kurz warten und neu laden, sonst IPv6-Einstellungen im Proxy prüfen`,
-        factLocal: (ip?: string) =>
-          `Der Browser las eine weitere öffentliche IP direkt vom Gerät aus${ip ? ` (${ip})` : ''} – häufig direkt nach dem Knotenwechsel; kurz warten und zum Prüfen neu laden`,
-        factBypass: (ip?: string) =>
-          `WebRTC umging den aktuellen Exit${ip ? ` (${ip})` : ''} – prüfen Sie TUN-Modus oder UDP-Weiterleitung in Ihrem Proxy-Client`,
+        factLocalIPv6: (ip?: string) => `Browser las die lokale IPv6 Ihres Geräts direkt aus${ip ? ` (${ip})` : ''}`,
+        factLocal: (ip?: string) => `Browser las eine weitere öffentliche IP direkt vom Gerät aus${ip ? ` (${ip})` : ''}`,
+        factBypass: (ip?: string) => `WebRTC umging den aktuellen Exit${ip ? ` (${ip})` : ''}`,
         factBoth: (ip?: string) =>
-          `WebRTC las eine Geräteadresse aus und umging zugleich den aktuellen Exit${ip ? ` (${ip})` : ''} – prüfen Sie Proxy-Übernahme und IPv6-Einstellungen`,
+          `WebRTC las eine Geräteadresse aus und umging zugleich den aktuellen Exit${ip ? ` (${ip})` : ''}`,
       },
       webrtcReverseSplit: {
         title: 'WebRTC über Proxy, Seite jedoch direkt',
@@ -615,13 +612,12 @@ export const deHome = {
         title: 'DNS-Leak erkannt',
         factFallback: 'DNS-Anfragen umgingen das aktuelle Exit-Netz',
         factMixed: (pub: string, isp?: string) =>
-          `Sowohl öffentliches DNS (${pub}) als auch lokaler ISP-DNS${isp ? ` (${isp})` : ''} erkannt — Standard-DNS und Routing-Regeln im Proxy prüfen`,
-        actionSuffix: ' — prüfen Sie Fake-IP / Remote-DNS im Proxy-Client oder Secure DNS im Browser',
+          `Sowohl öffentliches DNS (${pub}) als auch lokaler ISP-DNS${isp ? ` (${isp})` : ''} erkannt`,
       },
       ipv6Leak: {
         title: 'IPv6-Leak erkannt',
-        fact: (addr?: string) => `IPv6 ging über eine separate öffentliche Adresse${addr ? ` (${addr})` : ''} am Haupt-Exit vorbei — IPv6 im Proxy übernehmen oder lokal deaktivieren`,
-        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) umging den IPv4-Exit (${v4}) — IPv6 im Proxy übernehmen oder lokal deaktivieren`,
+        fact: (addr?: string) => `IPv6 ging über eine separate öffentliche Adresse${addr ? ` (${addr})` : ''} am Haupt-Exit vorbei`,
+        factPrimary: (v6: string, v4: string) => `IPv6 (${v6}) umging den IPv4-Exit (${v4})`,
       },
       blacklist: {
         title: 'Exit-IP auf Sperrlisten',
@@ -642,7 +638,7 @@ export const deHome = {
       },
       icloudRelay: {
         title: 'iCloud Private Relay aktiv',
-        fact: 'Meist nur Safari über Apple-Relay-Knoten; andere Browser und Terminals können abweichen — für einheitliche Route in den Einstellungen deaktivieren',
+        fact: 'Meist nur Safari über Apple-Relay-Knoten; andere Browser und Terminals können abweichen',
       },
       fraudScore: {
         title: (score: number) => `Erhöhter IP-Risikoscore (${score}/100)`,

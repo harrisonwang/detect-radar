@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { getMessages, type Locale } from '../../i18n';
+  import { getMessages, localePath, type Locale } from '../../i18n';
+  import { trackEvent } from '../../lib/analytics';
   import type { CompareCmdMode, CompareCmdOS } from '../../lib/compareCommand';
   import type { CompareUIStatus } from '../../lib/types';
   import Icon from '../Icon.svelte';
@@ -44,7 +45,8 @@
     onChangeMode,
   }: Props = $props();
 
-  let tcCopy = $derived(getMessages(locale).home.identity.terminalCompare);
+  let m = $derived(getMessages(locale));
+  let tcCopy = $derived(m.home.identity.terminalCompare);
   let triggerLabel = $derived(idleLabel || tcCopy.trigger);
   let cmdPopoverOpen = $state(false);
   let popoverAbove = $state(false);
@@ -209,16 +211,18 @@
         <div class="tc-popover-foot">
           <span>{osGuideText}</span>
           {#if cmdMode === 'ai' && scriptSourceUrl}
-            <a
-              href={scriptSourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="tc-popover-link"
-            >
+            <a href={scriptSourceUrl} target="_blank" rel="noopener noreferrer" class="tc-popover-link">
               <span>{tcCopy.viewScript}</span>
               <Icon name="arrow-up-right-from-square" class="text-[9px]" />
             </a>
           {/if}
+        </div>
+        <div class="mt-2 pt-2 border-t border-white/[0.06] text-[11px]">
+          <a
+            href={localePath('/guides/ai-terminal-exit-mismatch/', locale)}
+            onclick={() => trackEvent('guide-open', { from: 'terminal-compare', guide: 'ai-terminal-exit-mismatch', source: 'popover' })}
+            class="text-(--slate-400) hover:text-(--radar-400) transition-colors"
+          >{m.common.terminalHelpLink}</a>
         </div>
       </div>
     {/if}

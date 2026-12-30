@@ -582,14 +582,11 @@ export const zhHome = {
       webrtcLeak: {
         title: '存在 WebRTC 泄露',
         fact: (ip?: string) => `网页通过 WebRTC 暴露了额外公网 IP${ip ? `（${ip}）` : ''}`,
-        factLocalIPv6: (ip?: string) =>
-          `浏览器直接读出了设备本地 IPv6${ip ? `（${ip}）` : ''}；刚切节点时常见，等几秒刷新仍出现请检查代理 IPv6 设置`,
-        factLocal: (ip?: string) =>
-          `浏览器直接读出了设备上的另一公网 IP${ip ? `（${ip}）` : ''}；刚切节点时常见，可等几秒刷新复测`,
-        factBypass: (ip?: string) =>
-          `WebRTC 连接绕过了当前出口${ip ? `（${ip}）` : ''}；请检查代理软件的全局接管或 UDP 转发设置`,
+        factLocalIPv6: (ip?: string) => `浏览器直接读出了设备本地 IPv6${ip ? `（${ip}）` : ''}`,
+        factLocal: (ip?: string) => `浏览器直接读出了设备上的另一公网 IP${ip ? `（${ip}）` : ''}`,
+        factBypass: (ip?: string) => `WebRTC 连接绕过了当前出口${ip ? `（${ip}）` : ''}`,
         factBoth: (ip?: string) =>
-          `WebRTC 既读出了设备本地地址，也绕过当前出口暴露了另一公网 IP${ip ? `（${ip}）` : ''}；请检查代理接管与 IPv6 设置`,
+          `WebRTC 既读出了设备本地地址，也绕过当前出口暴露了另一公网 IP${ip ? `（${ip}）` : ''}`,
       },
       webrtcReverseSplit: {
         title: 'WebRTC 走了代理，但当前网页走了直连',
@@ -599,13 +596,12 @@ export const zhHome = {
         title: '存在 DNS 泄露',
         factFallback: '检测到域名解析绕过了当前出口',
         factMixed: (pub: string, isp?: string) =>
-          `同时测到公共 DNS（${pub}）与本地运营商${isp ? `（${isp}）` : ' '}DNS；请核对代理的默认 DNS 与分流规则设置`,
-        actionSuffix: '；请核对代理客户端 Fake-IP / 远程 DNS 接管或浏览器安全 DNS 设置',
+          `同时测到公共 DNS（${pub}）与本地运营商${isp ? `（${isp}）` : ''} DNS`,
       },
       ipv6Leak: {
         title: '存在 IPv6 泄露',
-        fact: (addr?: string) => `IPv6 走了另一条公网出口${addr ? `（${addr}）` : ''}，与当前主出口不一致；可开启代理 IPv6 接管或关闭本机 IPv6`,
-        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）绕过当前 IPv4 出口（${v4}）直连出网；可开启代理 IPv6 接管或关闭本机 IPv6`,
+        fact: (addr?: string) => `IPv6 走了另一条公网出口${addr ? `（${addr}）` : ''}，与当前主出口不一致`,
+        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）绕过当前 IPv4 出口（${v4}）直连出网`,
       },
       blacklist: {
         title: '出口 IP 有黑名单记录',
@@ -626,7 +622,7 @@ export const zhHome = {
       },
       icloudRelay: {
         title: '已开启 iCloud 专用代理',
-        fact: '通常仅 Safari 经 Apple 合作节点中转，其他浏览器与终端出口可能不同；如需统一工作网络可在系统设置中停用',
+        fact: '通常仅 Safari 经 Apple 合作节点中转，其他浏览器与终端出口可能不同',
       },
       fraudScore: {
         title: (score: number) => `IP 欺诈评分偏高（${score}/100）`,

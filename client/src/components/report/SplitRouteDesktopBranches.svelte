@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { getLocaleConfig, getMessages, type Locale } from '../../i18n';
+  import { getLocaleConfig, getMessages, localePath, type Locale } from '../../i18n';
+  import { trackEvent } from '../../lib/analytics';
   import { displayIP } from '../../lib/ipDisplay';
   import { countryFlag, type SplitDrift, type SplitGroup, type SplitView } from '../../lib/splitRoute';
   import type { TerminalDiagnostics } from '../../lib/types';
@@ -59,7 +60,8 @@
     onTogglePin,
   }: Props = $props();
 
-  let s = $derived(getMessages(locale).split);
+  let m = $derived(getMessages(locale));
+  let s = $derived(m.split);
   let isWide = $derived(getLocaleConfig(locale).isWideLabels);
   let highlightBrowser = $derived(Boolean(activeFocus && activeFocus.origin === 'browser'));
 
@@ -69,19 +71,33 @@
 </script>
 
 {#snippet exitCopyBtn(ip: string)}
-  {#if ip && onCopyIP}
-    <button
-      type="button"
+  {#if ip}
+    {#if onCopyIP}
+      <button
+        type="button"
+        class="sr-copy-ip-btn"
+        title={s.page.copyIPTooltip}
+        aria-label={s.page.copyIPTooltip}
+        onclick={(e) => {
+          e.stopPropagation();
+          onCopyIP(ip);
+        }}
+      >
+        <Icon name="copy" class="text-[11px]" />
+      </button>
+    {/if}
+    <a
+      href={`${localePath('/ip/', locale)}?q=${encodeURIComponent(ip)}`}
       class="sr-copy-ip-btn"
-      title={s.page.copyIPTooltip}
-      aria-label={s.page.copyIPTooltip}
+      title={m.common.lookupIpTooltip}
+      aria-label={m.common.lookupIpTooltip}
       onclick={(e) => {
         e.stopPropagation();
-        onCopyIP(ip);
+        trackEvent('tool-open', { from: 'split', to: 'ip', source: 'exit' });
       }}
     >
-      <Icon name="copy" class="text-[11px]" />
-    </button>
+      <Icon name="crosshairs" class="text-[11px]" />
+    </a>
   {/if}
 {/snippet}
 

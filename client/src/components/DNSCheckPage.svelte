@@ -99,10 +99,12 @@
         >
           {#snippet actions()}
             {#if (!dns.busy && dns.verdictState === 'suspected') || (!dns.busy && dns.comparison && dns.comparison.improved)}
+              {@const guideHref = `${localePath('/guides/fix-dns-leak/', locale)}${dns.mixedPublicAndIsp ? '#mixed-dns' : ''}`}
+              {@const isPersistedLeak = Boolean(!dns.busy && !dns.error && dns.verdictState === 'suspected' && dns.comparison && dns.comparison.previousVerdict === 'suspected')}
               <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                 {#if !dns.busy && dns.verdictState === 'suspected'}
                   <a
-                    href={`${localePath('/guides/fix-dns-leak/', locale)}${dns.mixedPublicAndIsp ? '#mixed-dns' : ''}`}
+                    href={guideHref}
                     onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'verdict' })}
                     class="font-medium text-(--radar-400) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
                   >{dns.m.dns.page.fixGuideCta}</a>
@@ -118,6 +120,25 @@
                   </a>
                 {/if}
               </div>
+              {#if isPersistedLeak}
+                <p class="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-2.5 py-2 text-xs text-(--slate-300) leading-relaxed">
+                  <Icon name="circle-info" class="text-[11px] mt-0.5 shrink-0" style="color:var(--warn)" />
+                  <span>
+                    {dns.m.common.persistedLeakTip('DNS')}
+                    <a
+                      href={guideHref}
+                      onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'persisted-hint' })}
+                      class="ml-1.5 font-medium text-(--radar-400) hover:underline underline-offset-4 whitespace-nowrap"
+                    >{dns.m.common.persistedLeakGuideCta}</a>
+                    <span class="mx-1.5 text-(--slate-500)" aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onclick={() => void dns.handleCopyText('persisted-hint')}
+                      class="font-medium text-(--slate-200) hover:text-white hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                    >{dns.m.common.persistedLeakCopyCta}</button>
+                  </span>
+                </p>
+              {/if}
             {/if}
           {/snippet}
         </LeakDiagnosisHeader>

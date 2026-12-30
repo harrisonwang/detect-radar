@@ -13,8 +13,8 @@ order: 11
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-28"
 dateModified: "2026-12-30"
-toolHref: "/en/"
-toolLabel: "Audit Your Exit IP Signals"
+toolHref: "/en/ip/"
+toolLabel: "Open IP Check & Lookup"
 relatedSlugs:
   - "dnsbl-ip-blacklist-check-explained"
   - "datacenter-vs-residential-ip"

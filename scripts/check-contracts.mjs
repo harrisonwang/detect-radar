@@ -162,16 +162,13 @@ async function checkBuiltSite() {
     const cleanBody = stripScriptsAndStyles(html);
 
     const h1Count = (cleanBody.match(/<h1\b/gi) ?? []).length;
-    if (h1Count !== 1) {
-      fail(`${rel}: expected exactly 1 <h1>, found ${h1Count}`);
-    }
-
-    if (!/<meta\s+name="description"\s+content="[^"]+"/i.test(html)) {
-      fail(`${rel}: missing non-empty <meta name="description">`);
-    }
-
+    if (h1Count !== 1) fail(`${rel}: expected exactly 1 <h1>, found ${h1Count}`);
+    if (!/<meta\s+name="description"\s+content="[^"]+"/i.test(html)) fail(`${rel}: missing non-empty <meta name="description">`);
     checkDomNesting(html, rel);
-
+    if (rel === '/404.html') {
+      if (!/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(html)) fail('/404.html: must set noindex');
+      continue;
+    }
     for (const m of html.matchAll(/<link\b[^>]*rel="alternate"[^>]*hreflang="([^"]+)"[^>]*href="([^"]+)"/gi)) {
       const targetPath = new URL(m[2]).pathname;
       if (!builtRoutes.has(targetPath)) {

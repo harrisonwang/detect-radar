@@ -586,14 +586,11 @@ export const jaHome = {
       webrtcLeak: {
         title: 'WebRTC リークを検出',
         fact: (ip?: string) => `ブラウザが別の公開 IP${ip ? `（${ip}）` : ''}を露出しています`,
-        factLocalIPv6: (ip?: string) =>
-          `ブラウザが端末の IPv6 アドレス${ip ? `（${ip}）` : ''}を直接読み取りました。ノード切替直後によく起きるため、数秒待って再読み込みしても残る場合は IPv6 設定を確認してください`,
-        factLocal: (ip?: string) =>
-          `ブラウザが端末上の別公開 IP${ip ? `（${ip}）` : ''}を直接読み取りました。ノード切替直後によく起きるため、数秒待って再読み込みし再計測してください`,
-        factBypass: (ip?: string) =>
-          `WebRTC 通信が現在の出口を迂回しました${ip ? `（${ip}）` : ''}。プロキシの TUN モードや UDP 転送設定を確認してください`,
+        factLocalIPv6: (ip?: string) => `ブラウザが端末のローカル IPv6${ip ? `（${ip}）` : ''}を直接読み取りました`,
+        factLocal: (ip?: string) => `ブラウザが端末上の別公開 IP${ip ? `（${ip}）` : ''}を直接読み取りました`,
+        factBypass: (ip?: string) => `WebRTC 通信が現在の出口を迂回しました${ip ? `（${ip}）` : ''}`,
         factBoth: (ip?: string) =>
-          `端末アドレスの直接読み取りと出口迂回の両方を検出しました${ip ? `（${ip}）` : ''}。プロキシ接管と IPv6 設定を確認してください`,
+          `端末アドレスの直接読み取りと出口迂回の両方を検出しました${ip ? `（${ip}）` : ''}`,
       },
       webrtcReverseSplit: {
         title: '本ページは直結、WebRTC のみプロキシ経由',
@@ -603,13 +600,12 @@ export const jaHome = {
         title: 'DNS リークを検出',
         factFallback: 'DNS 名前解決が現在の出口を迂回しています',
         factMixed: (pub: string, isp?: string) =>
-          `パブリック DNS（${pub}）とローカル ISP DNS${isp ? `（${isp}）` : ''}の両方が検出されました。プロキシの標準 DNS と分流ルールを確認してください`,
-        actionSuffix: '。プロキシの Fake-IP / リモート DNS 設定やブラウザのセキュア DNS を確認してください',
+          `パブリック DNS（${pub}）とローカル ISP DNS${isp ? `（${isp}）` : ''}の両方が検出されました`,
       },
       ipv6Leak: {
         title: 'IPv6 リークを検出',
-        fact: (addr?: string) => `IPv6 が主出口とは別の公開アドレス${addr ? `（${addr}）` : ''}から通信しています。プロキシで IPv6 を経由するか端末側で無効化してください`,
-        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）が IPv4 出口（${v4}）を迂回しています。プロキシで IPv6 を経由するか端末側で無効化してください`,
+        fact: (addr?: string) => `IPv6 が主出口とは別の公開アドレス${addr ? `（${addr}）` : ''}から通信しています`,
+        factPrimary: (v6: string, v4: string) => `IPv6（${v6}）が IPv4 出口（${v4}）を迂回しています`,
       },
       blacklist: {
         title: '出口 IP がブラックリストに登録済み',
@@ -630,7 +626,7 @@ export const jaHome = {
       },
       icloudRelay: {
         title: 'iCloud プライベートリレーが有効',
-        fact: '通常 Safari のみ Apple 提携ノードを経由し、他ブラウザやターミナルと出口が異なります。統一したい場合は設定でオフにしてください',
+        fact: '通常 Safari のみ Apple 提携ノードを経由し、他ブラウザやターミナルと出口が異なります',
       },
       fraudScore: {
         title: (score: number) => `IP 不正スコアが高め（${score}/100）`,

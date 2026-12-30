@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { getLocaleConfig, getMessages, type Locale } from '../../i18n';
+  import { getLocaleConfig, getMessages, localePath, type Locale } from '../../i18n';
+  import { trackEvent } from '../../lib/analytics';
   import { displayIP, displayIPsInText } from '../../lib/ipDisplay';
   import { countryFlag, type SplitCategory, type SplitDrift, type SplitView } from '../../lib/splitRoute';
   import type { TerminalDiagnostics } from '../../lib/types';
@@ -138,6 +139,20 @@
                 >
                   <Icon name="copy" class="text-[11px]" />
                 </button>
+              {/if}
+              {#if g.ip}
+                <a
+                  href={`${localePath('/ip/', locale)}?q=${encodeURIComponent(g.ip)}`}
+                  class="sr-mcard-copy"
+                  title={m.common.lookupIpTooltip}
+                  aria-label={m.common.lookupIpTooltip}
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    trackEvent('tool-open', { from: 'split', to: 'ip', source: 'exit' });
+                  }}
+                >
+                  <Icon name="crosshairs" class="text-[11px]" />
+                </a>
               {/if}
             </div>
           </div>

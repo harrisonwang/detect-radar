@@ -71,8 +71,8 @@ export const dePages = {
     ],
     homeNoscript: 'Bitte aktiviere JavaScript, um die Live-Diagnose auszuführen.',
     ip: {
-      title: 'IP-Prüfung & Reputation: Privatanschluss vs. Rechenzentrum & Sperrlisten',
-      description: 'Kostenlose Online-IP-Prüfung für beliebige öffentliche IPv4- & IPv6-Adressen: Netztyp, native/Broadcast-/gemietete Herkunft, öffentliche Sperrlisten und 30-Tage-ASN-Menschanteil.',
+      title: 'IP Check & IP-Adresse prüfen: Reputation & Blacklist-Check',
+      description: 'Kostenloser Online IP Check & IP-Adresse prüfen: beliebige öffentliche IPv4/IPv6 auf Privatanschluss vs. Rechenzentrum, Native/Broadcast-Herkunft, DNSBL-Sperrlisten und 30-Tage-ASN-Menschanteil testen.',
       appName: 'DetectRadar IP-Prüfung',
       noscript: 'DetectRadar IP-Prüfung: Kostenlose Online-Analyse beliebiger öffentlicher IPv4-/IPv6-Adressen (Netztyp, RIR-Herkunft, Sperrlisten, 30-Tage-ASN-Menschanteil). Bitte JavaScript aktivieren.',
       features: [

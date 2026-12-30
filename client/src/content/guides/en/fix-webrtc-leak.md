@@ -12,7 +12,7 @@ locale: "en"
 order: 4
 ogImage: "/og-webrtc-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-28"
+dateModified: "2026-12-30"
 toolHref: "/en/webrtc-leak-test/"
 toolLabel: "Open WebRTC Leak Test"
 relatedSlugs:
@@ -46,8 +46,9 @@ DetectRadar runs a same-domain UDP STUN server (`stun:detectradar.com:3478`) and
 
 | Your Setup | Best Fix | Voice & Video Calls |
 | --- | --- | --- |
-| **Full VPN or TUN proxy client** | Route UDP through the tunnel (TUN + UDP relay / kill-switch) | Keep working normally |
-| **Browser HTTP / SOCKS proxy only** | Set browser WebRTC policy to `disable_non_proxied_udp` | Works over SOCKS5 UDP/TCP relay; may fail on HTTP-only proxies |
+| **Mobile (iOS / Android Chrome / In-app WebView)** | Extensions & Chrome flags are unavailable; enable **TUN + node UDP relay** in your proxy/VPN app ([Mobile guide](#mobile-webrtc)) | Keep working normally |
+| **Desktop full VPN or TUN proxy client** | Route UDP through the tunnel (TUN + UDP relay / kill-switch) | Keep working normally |
+| **Desktop browser HTTP / SOCKS proxy only** | Set browser WebRTC policy to `disable_non_proxied_udp` | Works over SOCKS5 UDP/TCP relay; may fail on HTTP-only proxies |
 | **No browser calls needed (Firefox)** | Set `media.peerconnection.enabled = false` in `about:config` | Disabled completely |
 
 ## VPN & Proxy Client Fixes (Keep Calls Working)
@@ -94,6 +95,8 @@ Brave has a built-in setting for this:
 1. Open `about:config` and accept the warning.
 2. **Disable WebRTC completely** (no browser calls): set `media.peerconnection.enabled` to `false`.
 3. **Keep calls working behind a browser proxy**: leave `media.peerconnection.enabled` on `true` and set `media.peerconnection.ice.proxy_only_if_behind_proxy` to `true` (or `media.peerconnection.ice.proxy_only` to `true` to force proxy-only ICE unconditionally). These preferences apply only when Firefox itself is configured with a proxy. If you rely on a system-wide VPN or TUN client, apply the client settings above as well.
+
+<span id="mobile-webrtc" class="block scroll-mt-20" aria-hidden="true"></span>
 
 ### 4. Safari (macOS / iOS) & Mobile Browsers
 

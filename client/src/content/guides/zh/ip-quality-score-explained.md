@@ -13,8 +13,8 @@ order: 11
 ogImage: "/og-default.png"
 datePublished: "2026-12-28"
 dateModified: "2026-12-30"
-toolHref: "/"
-toolLabel: "核对当前出口 4 项客观信号"
+toolHref: "/ip/"
+toolLabel: "打开 IP 检测核验档案"
 relatedSlugs:
   - "dnsbl-ip-blacklist-check-explained"
   - "datacenter-vs-residential-ip"

@@ -13,8 +13,8 @@ order: 12
 ogImage: "/og-default.png"
 datePublished: "2026-12-28"
 dateModified: "2026-12-30"
-toolHref: "/"
-toolLabel: "实时检测当前出口 DNSBL 状态"
+toolHref: "/ip/"
+toolLabel: "打开 IP 检测查黑名单"
 relatedSlugs:
   - "ip-quality-score-explained"
   - "datacenter-vs-residential-ip"

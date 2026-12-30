@@ -22,6 +22,14 @@
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
   const showToast = (msg: string, tone: 'ok' | 'error' = 'ok') => toast?.show(msg, tone);
   const rtc = createWebrtcController({ getLocale: () => locale, showToast });
+  const isMobileBrowser =
+    typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+
+  function webrtcGuideHash(reason?: string): string {
+    if (reason === 'reverse-split') return '#reverse-split';
+    if (isMobileBrowser || rtc.inAppWebview) return '#mobile-webrtc';
+    return '';
+  }
 </script>
 
 <svelte:window
@@ -107,10 +115,12 @@
           {#snippet actions()}
             {#if (!rtc.busy && v.state === 'leaked') || (!rtc.busy && rtc.comparison && rtc.comparison.improved)}
               {@const leakedHasIPv6 = v.suspectIPs.some((ip) => isIPv6Address(ip))}
+              {@const guideHref = `${localePath('/guides/fix-webrtc-leak/', locale)}${webrtcGuideHash(v.reason)}`}
+              {@const isPersistedLeak = Boolean(!rtc.busy && v.state === 'leaked' && rtc.comparison && rtc.comparison.previousVerdict === 'leaked')}
               <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                 {#if !rtc.busy && v.state === 'leaked'}
                   <a
-                    href={`${localePath('/guides/fix-webrtc-leak/', locale)}${v.reason === 'reverse-split' ? '#reverse-split' : ''}`}
+                    href={guideHref}
                     onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'verdict' })}
                     class="font-medium text-(--radar-400) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
                   >{rtc.m.webrtc.page.fixGuideCta}</a>
@@ -139,6 +149,25 @@
                   </a>
                 {/if}
               </div>
+              {#if isPersistedLeak}
+                <p class="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-2.5 py-2 text-xs text-(--slate-300) leading-relaxed">
+                  <Icon name="circle-info" class="text-[11px] mt-0.5 shrink-0" style="color:var(--warn)" />
+                  <span>
+                    {rtc.m.common.persistedLeakTip('WebRTC')}
+                    <a
+                      href={guideHref}
+                      onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'persisted-hint' })}
+                      class="ml-1.5 font-medium text-(--radar-400) hover:underline underline-offset-4 whitespace-nowrap"
+                    >{rtc.m.common.persistedLeakGuideCta}</a>
+                    <span class="mx-1.5 text-(--slate-500)" aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onclick={() => void rtc.handleCopyText('persisted-hint')}
+                      class="font-medium text-(--slate-200) hover:text-white hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                    >{rtc.m.common.persistedLeakCopyCta}</button>
+                  </span>
+                </p>
+              {/if}
             {/if}
           {/snippet}
         </LeakDiagnosisHeader>

@@ -71,8 +71,8 @@ export const jaPages = {
     ],
     homeNoscript: 'リアルタイム診断を実行するには JavaScript を有効にしてください。',
     ip: {
-      title: 'IP 診断・レピュテーション確認：住宅/データセンター判定・ブラックリスト',
-      description: '無料・登録不要のオンライン IP 診断：任意の公開 IPv4 / IPv6 の住宅固定回線・データセンター・モバイル種別、ネイティブ/ブロードキャスト/リース帰属、公開ブラックリスト、30日間 ASN 人間比率を確認。',
+      title: 'IPアドレス確認・IP診断：住宅/データセンター判定＆ブラックリスト',
+      description: '無料・登録不要のオンライン IP アドレス確認・IP 診断：任意の公開 IPv4 / IPv6 の住宅固定回線・データセンター・モバイル種別、ネイティブ/ブロードキャスト帰属、公開ブラックリスト、30日間 ASN 人間比率を確認。',
       appName: 'DetectRadar IP 診断',
       noscript: 'DetectRadar IP 診断：現在の出口および任意の公開 IPv4 / IPv6 の回線種別、RIR 帰属、公開ブラックリスト、30日間 ASN 人間比率を無料で確認できます。JavaScript を有効にしてご利用ください。',
       features: [

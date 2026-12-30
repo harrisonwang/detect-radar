@@ -13,8 +13,8 @@ order: 12
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-28"
 dateModified: "2026-12-30"
-toolHref: "/en/"
-toolLabel: "Run Live DNSBL & Exit Check"
+toolHref: "/en/ip/"
+toolLabel: "Check IP Blacklist Status"
 relatedSlugs:
   - "ip-quality-score-explained"
   - "datacenter-vs-residential-ip"

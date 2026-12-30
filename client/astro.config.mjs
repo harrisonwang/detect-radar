@@ -6,7 +6,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const IS_ISOLATED_VERIFY = process.env.ASTRO_ISOLATED_CACHE === '1';
+const IS_ISOLATED_VERIFY = process.env.ASTRO_ISOLATED_CACHE === '1' || process.argv.includes('build') || process.argv.includes('check');
 
 import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
@@ -28,12 +28,12 @@ const SITEMAP_META = {
   '/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/en/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/ip/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/en/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/en/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
+  '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/en/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/en/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
   '/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/en/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-28' },
+  '/en/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
   '/de/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/de/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/de/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
@@ -46,7 +46,7 @@ const SITEMAP_META = {
   '/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
   '/en/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
   '/guides/datacenter-vs-residential-ip/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/guides/fix-webrtc-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
+  '/guides/fix-webrtc-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
   '/guides/multiple-exit-ips-split-routing/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
   '/guides/understanding-score-and-modes/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-17' },
   '/guides/exit-ip-leak-benchmark-2026/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },

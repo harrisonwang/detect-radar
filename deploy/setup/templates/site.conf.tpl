@@ -45,6 +45,7 @@ server {
     root /usr/share/nginx/site;
     index index.html;
     charset utf-8;
+    error_page 404 /404.html;
 
     client_max_body_size 1m;
 
@@ -67,6 +68,21 @@ server {
     add_header Strict-Transport-Security "max-age=63072000" always;
     add_header X-Content-Type-Options "nosniff" always;
 ${ROBOTS_NOINDEX_HEADER}
+
+    location = /sitemap_index.xml {
+        return 301 https://$host/sitemap.xml;
+    }
+
+    location ~ ^/zh(?:/(.*))?$ {
+        return 301 https://${DOMAIN}/$1;
+    }
+
+    location = /404.html {
+        try_files /404.html =404;
+        add_header Strict-Transport-Security "max-age=63072000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+    }
 
     location = /robots.txt {
         default_type text/plain;
@@ -179,6 +195,9 @@ ${ROBOTS_NOINDEX_HEADER}
     location = / {
         if ($detectradar_cli_ip = 1) {
             return 418;
+        }
+        if ($host ~* "^(4|6)\.") {
+            return 302 https://${DOMAIN}/;
         }
         error_page 418 = @cli_ip;
         add_header Strict-Transport-Security "max-age=63072000" always;

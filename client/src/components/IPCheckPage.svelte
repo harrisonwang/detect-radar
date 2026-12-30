@@ -22,7 +22,8 @@
     },
   });
 
-  let ic = $derived(getMessages(locale).ipCheck);
+  let m = $derived(getMessages(locale));
+  let ic = $derived(m.ipCheck);
 
   function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
@@ -164,6 +165,23 @@
       </p>
     </div>
   {/if}
+
+  <p class="mt-8 pt-4 border-t border-white/[0.06] text-center text-xs leading-relaxed text-(--slate-400)">
+    <span>{m.common.ipGuidesLead}</span>
+    <a href={localePath('/about/', locale)} class="ml-1 text-(--radar-400) hover:underline underline-offset-4">{m.common.fullCriteriaLink}</a>
+    <span class="mx-1.5 text-(--slate-600)" aria-hidden="true">·</span>
+    <a
+      href={localePath('/guides/datacenter-vs-residential-ip/', locale)}
+      onclick={() => trackEvent('guide-open', { from: 'ip', guide: 'datacenter-vs-residential-ip', source: 'methodology' })}
+      class="text-(--radar-400) hover:underline underline-offset-4"
+    >{m.common.ipGuideDcLink}</a>
+    <span class="mx-1.5 text-(--slate-600)" aria-hidden="true">·</span>
+    <a
+      href={localePath('/guides/dnsbl-ip-blacklist-check-explained/', locale)}
+      onclick={() => trackEvent('guide-open', { from: 'ip', guide: 'dnsbl-ip-blacklist-check-explained', source: 'methodology' })}
+      class="text-(--radar-400) hover:underline underline-offset-4"
+    >{m.common.ipGuideDnsblLink}</a>
+  </p>
 </main>
 
 <ShareImageModal

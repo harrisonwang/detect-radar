@@ -82,7 +82,7 @@ export function buildFindings(
         id: 'dns-leak',
         severity: 'leak',
         title: f.dnsLeak.title,
-        fact: `${baseDnsFact}${f.dnsLeak.actionSuffix}`,
+        fact: baseDnsFact,
       });
     }
   }

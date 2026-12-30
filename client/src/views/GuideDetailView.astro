@@ -67,12 +67,12 @@ const related = data.relatedSlugs
               <span>{m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time></span>
             </p>
 
-            <div class="not-prose mb-5 lg:mb-8 rounded-xl border border-white/[0.08] bg-slate-900/55 px-4 py-3.5 sm:px-5">
+            <div class="not-prose mb-4 rounded-xl border border-white/[0.08] bg-slate-900/55 px-4 py-3.5 sm:px-5">
               <p class="text-[11px] font-mono uppercase tracking-wider text-(--radar-400) mb-1">{g.tldrLabel}</p>
               <p class="text-sm text-(--slate-200) leading-7 m-0">{data.tldr}</p>
             </div>
 
-            <div data-nosnippet class="not-prose lg:hidden mb-5 flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.07] py-2.5 text-xs">
+            <div data-nosnippet class="not-prose mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.07] py-2.5 text-xs sm:text-[13px]">
               <span class="text-(--slate-400)">{g.quickVerifyLead}</span>
               <a
                 href={data.toolHref}

@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 4
 ogImage: "/og-webrtc.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-28"
+dateModified: "2026-12-30"
 toolHref: "/webrtc-leak-test/"
 toolLabel: "打开 WebRTC 泄露检测"
 relatedSlugs:
@@ -46,8 +46,9 @@ DetectRadar 使用自建同域 UDP STUN（`stun:detectradar.com:3478`）收集�
 
 | 当前使用方式 | 推荐修法 | 网页语音/视频通话 |
 | --- | --- | --- |
-| **使用 TUN 代理或全局 VPN** | 开启 TUN + 节点 UDP 转发 / Kill-Switch | 正常保留 |
-| **仅开浏览器 HTTP / SOCKS 代理** | 浏览器策略设为 `disable_non_proxied_udp` | SOCKS5 UDP/TCP 可用；纯 HTTP 代理下可能受限 |
+| **手机端（iOS / Android Chrome / X·微信内置浏览器）** | 无法装扩展或改策略；必须在客户端开启 **TUN + 节点 UDP 转发**（[详见移动端排查](#mobile-webrtc)） | 正常保留 |
+| **桌面端 TUN 代理或全局 VPN** | 开启 TUN + 节点 UDP 转发 / Kill-Switch | 正常保留 |
+| **仅开桌面浏览器 HTTP / SOCKS 代理** | 浏览器策略设为 `disable_non_proxied_udp` | SOCKS5 UDP/TCP 可用；纯 HTTP 代理下可能受限 |
 | **不需要任何网页音视频（Firefox）** | `about:config` 将 `media.peerconnection.enabled` 设为 `false` | 彻底关闭 |
 
 ## VPN 与代理客户端修复（保留音视频通话）
@@ -94,6 +95,8 @@ Brave 自带这个选项，不需要装扩展：
 1. 地址栏输入 `about:config` 进入高级配置。
 2. **彻底关闭 WebRTC**（不用网页通话）：将 `media.peerconnection.enabled` 设为 `false`。
 3. **保留网页会议**：保持开启并将 `media.peerconnection.ice.proxy_only_if_behind_proxy` 设为 `true`（如需无条件仅走代理，可设 `media.peerconnection.ice.proxy_only` 为 `true`）。该项仅在 Firefox 自身配置了浏览器代理时生效，如果依赖系统级 TUN 或 VPN，仍需配合上方客户端设置。
+
+<span id="mobile-webrtc" class="block scroll-mt-20" aria-hidden="true"></span>
 
 ### 4. Safari（macOS / iOS）与移动端浏览器
 

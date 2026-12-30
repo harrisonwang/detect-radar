@@ -112,8 +112,8 @@
       {/key}
 
       <div class="min-w-0 flex-1">
-        <p class="text-lg font-bold leading-snug tracking-tight truncate {r.settled ? 'text-slate-50' : 'text-(--slate-300)'}" title={r.titleText}>{r.titleText}</p>
-        <p class="text-[12.5px] text-(--slate-400) leading-snug mt-0.5 truncate">
+        <p class="text-lg font-bold leading-snug tracking-tight truncate {r.settled ? 'text-(--text-strong)' : 'text-(--text-secondary)'}" title={r.titleText}>{r.titleText}</p>
+        <p class="text-[12.5px] text-(--text-muted) leading-snug mt-0.5 truncate">
           {#if isScanning && r.liveActive}
             {r.gr.radarSub.parts.anomalyPrefix}{#key r.liveCount}<span class="font-semibold tnum radar-count-tick" style="color:{r.liveCountColor}">{r.liveCount}</span>{/key}{r.gr.radarSub.parts.anomalyUnit(r.liveCount)}{#if dnsPending}{' · '}{r.gr.radarSub.dnsPending}{/if}
           {:else if isScanning}
@@ -122,7 +122,7 @@
             {r.gr.radarSub.idle}
           {:else if r.activeGrade === '?'}
             {#if r.outerUnknownCount > 0}
-              {r.gr.radarSub.parts.incompletePrefix}<span class="font-semibold text-(--slate-300) tnum">{r.outerUnknownCount}</span>{r.gr.radarSub.parts.incompleteSuffix}
+              {r.gr.radarSub.parts.incompletePrefix}<span class="font-semibold text-(--text-secondary) tnum">{r.outerUnknownCount}</span>{r.gr.radarSub.parts.incompleteSuffix}
             {:else}
               {r.gr.radarSub.limitedExit}
             {/if}

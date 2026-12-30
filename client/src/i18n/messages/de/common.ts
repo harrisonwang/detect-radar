@@ -177,12 +177,7 @@ export const deCommon = {
     persistedLeakGuideCta: 'Schritte prüfen',
     persistedLeakCopyCta: 'Zusammenfassung kopieren',
     lookupIpTooltip: 'IP-Profil prüfen',
-    splitNextLead: 'Split-Exits klar?',
-    splitNextCta: 'Vollständige Diagnose öffnen',
     terminalHelpLink: 'Zeitüberschreitung? Proxy-Hilfe',
-    ipGuidesLead: 'Kriterien & Guides:',
-    ipGuideDcLink: 'Rechenzentrum vs. Privat',
-    ipGuideDnsblLink: 'DNSBL-Sperrlisten',
     notFound: {
       title: 'Seite nicht gefunden',
       heading: 'Seite nicht gefunden',

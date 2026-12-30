@@ -175,12 +175,7 @@ export const zhCommon = {
     persistedLeakGuideCta: '按步骤排查',
     persistedLeakCopyCta: '复制脱敏摘要求助',
     lookupIpTooltip: '查看该 IP 完整档案',
-    splitNextLead: '出口分流已看清？',
-    splitNextCta: '去首页测完整泄露与环境',
     terminalHelpLink: '终端超时或无响应？查看代理排查',
-    ipGuidesLead: '判断口径与排查：',
-    ipGuideDcLink: '机房与住宅区别',
-    ipGuideDnsblLink: '黑名单排查',
     notFound: {
       title: '页面不存在',
       heading: '未找到该页面',

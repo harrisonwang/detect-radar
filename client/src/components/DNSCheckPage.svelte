@@ -41,8 +41,8 @@
 />
 
 <main class="report-main flex-1 min-w-0">
-  <header class="mb-6">
-    <h1 class="report-title"><span class="text-radar">{dns.m.dns.titleAccent}</span>{dns.m.dns.titleRest}</h1>
+  <header class="mb-4 sm:mb-6">
+    <h1 class="report-title"><span class="text-(--accent)">{dns.m.dns.titleAccent}</span>{dns.m.dns.titleRest}</h1>
   </header>
 
   <div role="status" class="sr-only" data-nosnippet>
@@ -50,10 +50,11 @@
   </div>
 
   {#if dns.inAppWebview && !dns.busy && ((dns.current && (dns.verdictState === 'suspected' || dns.verdictState === 'unobserved' || dns.verdictState === 'unknown')) || Boolean(dns.error))}
-    <InAppWebviewNotice {locale} app={dns.inAppWebview} page="dns" onFeedback={showToast} class="mb-4" />
+    <InAppWebviewNotice {locale} app={dns.inAppWebview} page="dns" onFeedback={showToast} class="mb-(--card-gap)" />
   {/if}
 
   <div class="diagnostic-layout is-dns">
+    <div class="diagnostic-primary">
     {#if dns.current}
       <section class="glass-card result-card" aria-label={dns.m.dns.page.resultAria} data-nosnippet>
         {#if dns.error}
@@ -106,14 +107,14 @@
                   <a
                     href={guideHref}
                     onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'verdict' })}
-                    class="font-medium text-(--radar-400) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
+                    class="font-medium text-(--accent) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
                   >{dns.m.dns.page.fixGuideCta}</a>
                 {/if}
                 {#if !dns.busy && dns.comparison && dns.comparison.improved}
                   <a
                     href={localePath('/', locale)}
                     onclick={() => trackEvent('tool-open', { from: 'dns', to: 'home', source: 'improved' })}
-                    class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:text-emerald-300 transition-colors"
+                    class="inline-flex items-center gap-1 font-medium text-(--accent) hover:text-emerald-300 transition-colors"
                   >
                     <span>{dns.m.common.returnHomeImproved}</span>
                     <Icon name="chevron-right" class="text-[9px]" />
@@ -121,20 +122,20 @@
                 {/if}
               </div>
               {#if isPersistedLeak}
-                <p class="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-2.5 py-2 text-xs text-(--slate-300) leading-relaxed">
+                <p class="mt-2.5 flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-2.5 py-2 text-xs text-(--text-secondary) leading-relaxed">
                   <Icon name="circle-info" class="text-[11px] mt-0.5 shrink-0" style="color:var(--warn)" />
                   <span>
                     {dns.m.common.persistedLeakTip('DNS')}
                     <a
                       href={guideHref}
                       onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'persisted-hint' })}
-                      class="ml-1.5 font-medium text-(--radar-400) hover:underline underline-offset-4 whitespace-nowrap"
+                      class="ml-1.5 font-medium text-(--accent) hover:underline underline-offset-4 whitespace-nowrap"
                     >{dns.m.common.persistedLeakGuideCta}</a>
-                    <span class="mx-1.5 text-(--slate-500)" aria-hidden="true">·</span>
+                    <span class="mx-1.5 text-(--text-dim)" aria-hidden="true">·</span>
                     <button
                       type="button"
                       onclick={() => void dns.handleCopyText('persisted-hint')}
-                      class="font-medium text-(--slate-200) hover:text-white hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
+                      class="font-medium text-(--text-primary) hover:text-(--text-strong) hover:underline underline-offset-4 whitespace-nowrap cursor-pointer"
                     >{dns.m.common.persistedLeakCopyCta}</button>
                   </span>
                 </p>
@@ -156,17 +157,16 @@
             hasError={Boolean(dns.error)}
           />
         </div>
-
-        <div class="result-share-strip">
-          <ResultShareBar {locale} capturing={dns.share.capturing} disabled={dns.busy} onSaveImage={() => dns.handleScreenshot('bar')} />
-        </div>
       </section>
+      <div class="result-share-section" data-nosnippet>
+        <ResultShareBar {locale} capturing={dns.share.capturing} disabled={dns.busy} onSaveImage={() => dns.handleScreenshot('bar')} />
+      </div>
     {:else if dns.error}
       <section class="glass-card result-card" aria-label={dns.error.title} data-nosnippet>
         <div class="failure-card">
           <p class="verdict-title">{dns.error.title}</p>
           <p class="diagnosis-note">{dns.error.note}</p>
-          <button type="button" onclick={() => dns.run('retest')} class="mt-3 text-sm px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer" style="color:var(--radar-400); background:var(--sig-soft)">{dns.m.common.rescan}</button>
+          <button type="button" onclick={() => dns.run('retest')} class="btn-accent-soft mt-3">{dns.m.common.rescan}</button>
         </div>
       </section>
     {:else}
@@ -190,20 +190,21 @@
             {#if isWaiting}
               <p class="readout-placeholder">{dns.m.common.idle}</p>
             {:else if dns.liveProviders.length > 0}
-              <p class="mt-2 text-xs font-mono text-(--slate-400)">{dns.m.dns.page.liveDiscovered(dns.liveProgress ? dns.liveProgress.resolvers.length : dns.liveProviders.length)}</p>
+              <p class="mt-2 text-xs font-mono text-(--text-muted)">{dns.m.dns.page.liveDiscovered(dns.liveProgress ? dns.liveProgress.resolvers.length : dns.liveProviders.length)}</p>
               <ul class="network-list">
                 {#each dns.liveProviders.slice(0, 4) as item (`${item.name}|${item.region}`)}
                   <li class="network-row"><div class="network-identity"><span class="network-name">{item.name}</span>{#if item.region}<span class="region">{item.region}</span>{/if}</div></li>
                 {/each}
               </ul>
             {:else}
-              <div class="mt-3 h-5 w-36 rounded bg-white/8" aria-hidden="true"></div>
-              <div class="mt-2 h-3 w-21 rounded bg-white/5" aria-hidden="true"></div>
+              <div class="mt-3 h-5 w-36 rounded bg-(--bg-hover)" aria-hidden="true"></div>
+              <div class="mt-2 h-3 w-21 rounded bg-(--bg-hover-subtle)" aria-hidden="true"></div>
             {/if}
           </div>
         </div>
       </section>
     {/if}
+    </div>
 
     <LeakSideStack
       comparisonId="dns-comparison-title"
@@ -235,7 +236,7 @@
         <li>{dns.m.dns.page.rules[0]}</li>
         <li>{dns.m.dns.page.rules[1]}<strong>{dns.statusMap.suspected.title}</strong></li>
         <li>
-          {dns.m.dns.page.rules[2]}<strong>{dns.statusMap.clear.title}</strong>{dns.m.common.seeMethodologyJoin}<a href={localePath('/about/#dns', locale)} class="text-(--radar-400) underline underline-offset-4">{dns.m.common.fullCriteriaLink}</a>{dns.m.common.fixGuideJoin}<a href={localePath('/guides/fix-dns-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{dns.m.dns.page.fixGuideLink}</a>
+          {dns.m.dns.page.rules[2]}<strong>{dns.statusMap.clear.title}</strong>{dns.m.common.seeMethodologyJoin}<a href={localePath('/about/#dns', locale)} class="text-(--accent) underline underline-offset-4">{dns.m.common.fullCriteriaLink}</a>{dns.m.common.fixGuideJoin}<a href={localePath('/guides/fix-dns-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{dns.m.dns.page.fixGuideLink}</a>
         </li>
       {/snippet}
     </LeakSideStack>

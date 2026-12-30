@@ -714,8 +714,6 @@ export const enTools = {
       guideDc: 'Datacenter vs. residential',
       guideBlacklist: 'Blocklist guide',
     },
-    fullCheckLead: 'Need DNS, WebRTC, or IPv6 leak checks?',
-    fullCheckCta: 'Check local network environment',
     detail: {
       routingHeading: 'Routing & Autonomous System',
       routingEyebrow: 'BGP · RIR',

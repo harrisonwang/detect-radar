@@ -177,12 +177,7 @@ export const jaCommon = {
     persistedLeakGuideCta: '対処手順',
     persistedLeakCopyCta: '診断要約をコピー',
     lookupIpTooltip: 'IP 詳細を確認',
-    splitNextLead: 'スプリット経路を確認済み？',
-    splitNextCta: '総合リーク・環境診断を開く',
     terminalHelpLink: 'タイムアウト時はプロキシ対処ガイドへ',
-    ipGuidesLead: '判定基準・ガイド：',
-    ipGuideDcLink: 'DC・住宅 IP の違い',
-    ipGuideDnsblLink: 'ブラックリスト解説',
     notFound: {
       title: 'ページが見つかりません',
       heading: 'ページが見つかりません',

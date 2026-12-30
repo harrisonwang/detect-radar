@@ -707,8 +707,6 @@ export const zhTools = {
       guideDc: '数据中心与住宅区别',
       guideBlacklist: '查看黑名单说明',
     },
-    fullCheckLead: '排查 DNS / WebRTC / IPv6 泄露？',
-    fullCheckCta: '测本机网络环境',
     detail: {
       routingHeading: '路由与自治系统',
       routingEyebrow: 'BGP · RIR',

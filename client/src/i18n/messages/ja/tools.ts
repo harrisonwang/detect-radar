@@ -708,8 +708,6 @@ export const jaTools = {
       guideDc: 'データセンターと住宅 IP の違い（英語）',
       guideBlacklist: 'ブラックリスト対処ガイド（英語）',
     },
-    fullCheckLead: 'DNS・WebRTC・IPv6 リークも確認しますか？',
-    fullCheckCta: '端末のネットワーク環境を診断',
     detail: {
       routingHeading: '経路と自律システム',
       routingEyebrow: 'BGP · RIR',

@@ -11,20 +11,20 @@
   line-height: 1.3;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--text-strong);
 }
 .guide-prose h2 {
   font-size: 1.125rem;
   line-height: 1.35;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: #ffffff;
+  color: var(--text-strong);
 }
 .guide-prose h3 {
   font-size: 1rem;
   line-height: 1.45;
   font-weight: 600;
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 @media (min-width: 40rem) {
   .guide-prose h1 {
@@ -39,11 +39,11 @@
   overflow-wrap: break-word;
   padding: 0.12em 0.36em;
   border-radius: 0.3125rem;
-  background: rgba(148, 163, 184, 0.14);
+  background: var(--bg-hover);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-weight: 400;
   font-size: 0.86em;
-  color: var(--slate-200);
+  color: var(--text-primary);
 }
 .prose code:not(pre code):not(:where(.not-prose, .not-prose *))::before,
 .prose code:not(pre code):not(:where(.not-prose, .not-prose *))::after {
@@ -53,9 +53,9 @@
   color: inherit;
 }
 .prose pre:not(:where(.not-prose, .not-prose *)) {
-  background: rgba(7, 13, 27, 0.85);
-  border: 1px solid rgba(30, 41, 59, 0.9);
-  border-radius: 0.75rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
 .guide-prose table {
@@ -67,21 +67,21 @@
   font-size: 0.875rem;
   border-radius: 0.625rem;
   background:
-    linear-gradient(to right, rgba(7, 13, 27, 0.96) 28%, rgba(7, 13, 27, 0)),
-    linear-gradient(to left, rgba(7, 13, 27, 0.96) 28%, rgba(7, 13, 27, 0)) 100% 0,
-    radial-gradient(farthest-side at 0 50%, rgba(2, 6, 23, 0.65), transparent),
-    radial-gradient(farthest-side at 100% 50%, rgba(2, 6, 23, 0.65), transparent) 100% 50%;
+    linear-gradient(to right, var(--bg-table-cell) 28%, transparent),
+    linear-gradient(to left, var(--bg-table-cell) 28%, transparent) 100% 0,
+    radial-gradient(farthest-side at 0 50%, var(--bg-inset), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--bg-inset), transparent) 100% 50%;
   background-repeat: no-repeat;
   background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
   background-attachment: local, local, scroll, scroll;
 }
 .guide-prose thead {
-  background: rgba(15, 23, 42, 0.82);
+  background: var(--bg-table-head);
 }
 .guide-prose th {
   white-space: nowrap;
   padding: 0.6rem 0.8rem;
-  border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+  border-bottom: 1px solid var(--border-default);
   font-weight: 600;
 }
 .guide-prose td {
@@ -90,7 +90,7 @@
   line-height: 1.55;
   vertical-align: top;
   padding: 0.65rem 0.75rem;
-  border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+  border-bottom: 1px solid var(--border-muted);
 }
 .guide-prose th[align='right'],
 .guide-prose td[align='right'],
@@ -108,20 +108,20 @@
   z-index: 1;
   min-width: 9.25rem;
   max-width: 11.75rem;
-  background: #081122;
-  box-shadow: 1px 0 0 rgba(51, 65, 85, 0.5);
+  background: var(--bg-table-cell);
+  box-shadow: 1px 0 0 var(--border-muted);
 }
 .guide-prose td:first-child code {
   font-size: 0.78em;
 }
 .guide-prose thead th:first-child {
-  background: #0f172a;
+  background: var(--bg-table-head);
 }
 @media (min-width: 40rem) {
   .guide-prose table {
     display: table;
-    background: rgba(15, 23, 42, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-surface-muted);
+    border: 1px solid var(--border-subtle);
     border-collapse: separate;
     border-spacing: 0;
     overflow: hidden;

@@ -31,7 +31,7 @@
 <div class="flex min-w-0 items-center gap-2.5">
   <button
     type="button"
-    class="min-w-0 break-all text-left font-mono font-semibold hover:text-(--radar-400) transition-colors cursor-pointer {leaked ? '' : 'text-white'}"
+    class="min-w-0 break-all text-left font-mono font-semibold hover:text-(--accent) transition-colors cursor-pointer {leaked ? '' : 'text-(--text-strong)'}"
     style:color={leaked ? 'var(--leak)' : undefined}
     class:text-base={revealed && ip.includes(':')}
     class:text-2xl={!revealed || !ip.includes(':')}
@@ -43,7 +43,7 @@
   {#if ip && onCopyFeedback}
     <button
       type="button"
-      class="shrink-0 inline-flex items-center justify-center min-w-9 min-h-9 -my-1.5 rounded-lg text-(--slate-400) hover:text-(--radar-400) hover:bg-white/5 transition-colors cursor-pointer"
+      class="shrink-0 inline-flex items-center justify-center min-w-9 min-h-9 -my-1.5 rounded-lg text-(--text-muted) hover:text-(--accent) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
       onclick={copyIP}
       title={c.copyFullIP}
       aria-label={c.copyAction}

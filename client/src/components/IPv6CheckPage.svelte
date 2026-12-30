@@ -42,8 +42,8 @@
 />
 
 <main class="report-main flex-1 min-w-0">
-  <header class="mb-6">
-    <h1 class="report-title"><span class="text-radar">{v6.m.ipv6.titleAccent}</span>{v6.m.ipv6.titleRest}</h1>
+  <header class="mb-4 sm:mb-6">
+    <h1 class="report-title"><span class="text-(--accent)">{v6.m.ipv6.titleAccent}</span>{v6.m.ipv6.titleRest}</h1>
   </header>
 
   <div role="status" class="sr-only" data-nosnippet>
@@ -51,10 +51,11 @@
   </div>
 
   {#if v6.inAppWebview && !v6.busy && ((v6.current && v6.verdict && (v6.verdict.state === 'leaked' || v6.verdict.state === 'unknown')) || v6.transientBothFailed)}
-    <InAppWebviewNotice {locale} app={v6.inAppWebview} page="ipv6" onFeedback={showToast} class="mb-4" />
+    <InAppWebviewNotice {locale} app={v6.inAppWebview} page="ipv6" onFeedback={showToast} class="mb-(--card-gap)" />
   {/if}
 
   <div class="diagnostic-layout is-ipv6">
+    <div class="diagnostic-primary">
     {#if v6.current && v6.verdict}
       {@const v = v6.verdict}
       <section class="glass-card result-card" aria-label={v6.m.ipv6.page.resultAria} data-nosnippet>
@@ -105,21 +106,21 @@
                   <a
                     href={localePath('/guides/fix-ipv6-leak/', locale)}
                     onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'verdict' })}
-                    class="font-medium text-(--radar-400) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
+                    class="font-medium text-(--accent) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
                   >{v6.m.ipv6.page.fixGuideCta}</a>
-                  <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-(--slate-400)">
+                  <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-(--text-muted)">
                     <span>{v6.m.ipv6.page.crossCheckLead}</span>
-                    <a href={localePath('/webrtc-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'webrtc', source: 'verdict' })} class="inline-flex items-center gap-0.5 font-medium text-(--slate-300) hover:text-(--radar-400) transition-colors">
+                    <a href={localePath('/webrtc-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'webrtc', source: 'verdict' })} class="inline-flex items-center gap-0.5 font-medium text-(--text-secondary) hover:text-(--accent) transition-colors">
                       <span>{v6.m.ipv6.page.webrtcToolLink}</span><Icon name="chevron-right" class="text-[9px]" />
                     </a>
-                    <span class="text-(--slate-600)" aria-hidden="true">·</span>
-                    <a href={localePath('/split-routing-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'split', source: 'verdict' })} class="inline-flex items-center gap-0.5 font-medium text-(--slate-300) hover:text-(--radar-400) transition-colors">
+                    <span class="text-(--text-faint)" aria-hidden="true">·</span>
+                    <a href={localePath('/split-routing-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'split', source: 'verdict' })} class="inline-flex items-center gap-0.5 font-medium text-(--text-secondary) hover:text-(--accent) transition-colors">
                       <span>{v6.m.ipv6.page.splitToolLink}</span><Icon name="chevron-right" class="text-[9px]" />
                     </a>
                   </span>
                 {/if}
                 {#if !v6.busy && v6.comparison && v6.comparison.improved}
-                  <a href={localePath('/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'home', source: 'improved' })} class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:text-emerald-300 transition-colors">
+                  <a href={localePath('/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'home', source: 'improved' })} class="inline-flex items-center gap-1 font-medium text-(--accent) hover:text-emerald-300 transition-colors">
                     <span>{v6.m.common.returnHomeImproved}</span><Icon name="chevron-right" class="text-[9px]" />
                   </a>
                 {/if}
@@ -132,11 +133,10 @@
           <Ipv6StackReadout {locale} exit={v6.current.v4} family="v4" pending={false} waiting={false} revealed={v6.revealExit} errKind={v6.current.v4Error} onToggleReveal={v6.toggleReveal} onCopyFeedback={showToast} />
           <Ipv6StackReadout {locale} exit={v6.current.v6} family="v6" pending={false} waiting={false} revealed={v6.revealExit} errKind={v6.current.v6Error} hasV4Fallback={Boolean(v6.current.v4 && v6.current.v4.ip)} isLeak={v.state === 'leaked'} isSplit={v.reason === 'overseas-split'} onToggleReveal={v6.toggleReveal} onCopyFeedback={showToast} />
         </div>
-
-        <div class="result-share-strip">
-          <ResultShareBar {locale} capturing={v6.share.capturing} disabled={v6.busy} onSaveImage={() => v6.handleScreenshot('bar')} />
-        </div>
       </section>
+      <div class="result-share-section" data-nosnippet>
+        <ResultShareBar {locale} capturing={v6.share.capturing} disabled={v6.busy} onSaveImage={() => v6.handleScreenshot('bar')} />
+      </div>
     {:else}
       {@const isWaiting = v6.ready && !v6.busy}
       {@const lp = v6.liveProgress}
@@ -158,6 +158,7 @@
         </div>
       </section>
     {/if}
+    </div>
 
     <LeakSideStack
       comparisonId="ipv6-comparison-title"
@@ -183,7 +184,7 @@
         <li>{v6.m.ipv6.page.rules[0]}</li>
         <li>{v6.m.ipv6.page.rules[1]}<strong>{v6.statusMap.leaked.title}</strong></li>
         <li>
-          {v6.m.ipv6.page.rules[2]}<strong>{v6.statusMap.clear.title}</strong>{v6.m.common.seeMethodologyJoin}<a href={localePath('/about/#ipv6', locale)} class="text-(--radar-400) underline underline-offset-4">{v6.m.common.fullCriteriaLink}</a>{v6.m.common.fixGuideJoin}<a href={localePath('/guides/fix-ipv6-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{v6.m.ipv6.page.fixGuideLink}</a>
+          {v6.m.ipv6.page.rules[2]}<strong>{v6.statusMap.clear.title}</strong>{v6.m.common.seeMethodologyJoin}<a href={localePath('/about/#ipv6', locale)} class="text-(--accent) underline underline-offset-4">{v6.m.common.fullCriteriaLink}</a>{v6.m.common.fixGuideJoin}<a href={localePath('/guides/fix-ipv6-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{v6.m.ipv6.page.fixGuideLink}</a>
         </li>
       {/snippet}
     </LeakSideStack>

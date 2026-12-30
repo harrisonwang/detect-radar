@@ -42,26 +42,26 @@
 </script>
 
 <!-- Band 2: 50/50 Split — Left: IP Reputation | Right: Connection Characteristics -->
-<div class="border-t border-slate-800/90 grid grid-cols-1 {rtt ? 'lg:grid-cols-2' : ''}">
-  <div class="px-4 sm:px-6 py-4 min-w-0 {rtt ? 'border-b lg:border-b-0 lg:border-r border-slate-800/80' : ''}">
+<div class="border-t border-(--border-subtle) grid grid-cols-1 {rtt ? 'lg:grid-cols-2' : ''}">
+  <div class="px-4 sm:px-6 py-4 min-w-0 {rtt ? 'border-b lg:border-b-0 lg:border-r border-(--border-subtle)' : ''}">
     <div class="flex items-center justify-between gap-2 mb-3.5 min-h-[24px]">
-      <span class="text-xs font-medium text-(--slate-400) tracking-wide">{chCopy.labels.exit_reputation}</span>
+      <span class="text-xs font-medium text-(--text-muted) tracking-wide">{chCopy.labels.exit_reputation}</span>
     </div>
 
     <div class="grid grid-cols-2 {rep.colsClass} gap-x-4 gap-y-3.5 min-w-0">
       <div class="min-w-0" title={identity.blacklist.length > 0 ? identity.blacklist.join(', ') : undefined}>
-        <div class="text-xs text-(--slate-400) mb-1">{idCopy.blacklist}</div>
+        <div class="text-xs text-(--text-muted) mb-1">{idCopy.blacklist}</div>
         {#if identity.blacklist.length > 0}
           {@const blColor = reputationState === 'contradiction' ? 'var(--warn)' : 'var(--leak)'}
           <div class="text-sm font-medium whitespace-nowrap" style="color:{blColor}">{idCopy.blacklistHit(identity.blacklist.length)}</div>
-          <div class="text-[11px] text-(--slate-400) truncate mt-0.5">{identity.blacklist.join(' · ')}</div>
+          <div class="text-[11px] text-(--text-muted) truncate mt-0.5">{identity.blacklist.join(' · ')}</div>
         {:else}
-          <div class="text-sm text-(--slate-200)">{idCopy.blacklistClean}</div>
+          <div class="text-sm text-(--text-primary)">{idCopy.blacklistClean}</div>
         {/if}
       </div>
 
       <div class="min-w-0">
-        <div class="text-xs text-(--slate-400) mb-1">{chCopy.proxyTorLabel}</div>
+        <div class="text-xs text-(--text-muted) mb-1">{chCopy.proxyTorLabel}</div>
         {#if identity.flags.length > 0}
           <div class="flex flex-wrap items-center gap-1.5">
             {#each identity.flags as f}
@@ -69,7 +69,7 @@
             {/each}
           </div>
         {:else}
-          <div class="text-sm text-(--slate-200)">{chCopy.proxyTorClean}</div>
+          <div class="text-sm text-(--text-primary)">{chCopy.proxyTorClean}</div>
         {/if}
       </div>
 
@@ -79,9 +79,9 @@
           ? idCopy.humanTooltip(pct(rep.humanPct), pct(rep.botPct))
           : idCopy.humanNoDataTooltip}
       >
-        <div class="text-xs text-(--slate-400) mb-1 flex items-baseline gap-1.5">
+        <div class="text-xs text-(--text-muted) mb-1 flex items-baseline gap-1.5">
           <span class="truncate">{idCopy.humanTraffic}</span>
-          <span class="text-[10px] text-(--slate-400) shrink-0">{idCopy.humanTrafficPeriod}</span>
+          <span class="text-[10px] text-(--text-muted) shrink-0">{idCopy.humanTrafficPeriod}</span>
         </div>
         {#if rep.humanPct !== null}
           <div class="text-sm tnum font-medium" style="color:{rep.humanValueColor}">{pct(rep.humanPct)}%</div>
@@ -89,16 +89,16 @@
             <div class="human-thin-fill" style="width:{rep.humanPct}%; background:{rep.humanBarColor}"></div>
           </div>
         {:else}
-          <div class="text-sm text-(--slate-400)">{idCopy.humanNoData}</div>
+          <div class="text-sm text-(--text-muted)">{idCopy.humanNoData}</div>
         {/if}
       </div>
 
       {#if identity.fraudScoreAvailable}
         <div class="min-w-0">
-          <div class="text-xs text-(--slate-400) mb-1">{idCopy.fraudScore}</div>
+          <div class="text-xs text-(--text-muted) mb-1">{idCopy.fraudScore}</div>
           <div class="text-sm flex flex-wrap items-baseline gap-x-1 sm:whitespace-nowrap">
-            <span class="tnum text-(--slate-200)">{identity.fraudScore}</span>
-            <span class="text-(--slate-400)">/ 100</span>
+            <span class="tnum text-(--text-primary)">{identity.fraudScore}</span>
+            <span class="text-(--text-muted)">/ 100</span>
             <span style="color:{rep.fraudColor}">({rep.fraudWord})</span>
           </div>
         </div>
@@ -109,9 +109,9 @@
   {#if rtt}
     <div class="px-4 sm:px-6 py-4 min-w-0">
       <div class="relative flex items-center gap-1.5 mb-3.5 min-h-[24px] min-w-0" bind:this={connHelpEl}>
-        <span class="text-xs font-medium text-(--slate-400) tracking-wide shrink-0">{idCopy.rttTitle}</span>
+        <span class="text-xs font-medium text-(--text-muted) tracking-wide shrink-0">{idCopy.rttTitle}</span>
         {#if conn.summary}
-          <span class="text-(--slate-600) shrink-0" aria-hidden="true">·</span>
+          <span class="text-(--text-faint) shrink-0" aria-hidden="true">·</span>
           <button
             type="button"
             class="id-meta-tag is-{conn.summary.tone} truncate"
@@ -130,32 +130,32 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 min-w-0">
         {#if rtt.clientMinMS != null}
           <div class="min-w-0" title={idCopy.rttClientTooltip(rtt.jitterMS != null ? ms(rtt.jitterMS) : null)}>
-            <div class="text-xs text-(--slate-400) mb-1 truncate">{idCopy.rttLatency}</div>
-            <div class="font-mono text-sm text-(--slate-200) font-medium tnum whitespace-nowrap">
-              {ms(rtt.clientMinMS)}<span class="text-[11px] font-normal text-(--slate-400) ml-0.5">ms</span>
+            <div class="text-xs text-(--text-muted) mb-1 truncate">{idCopy.rttLatency}</div>
+            <div class="font-mono text-sm text-(--text-primary) font-medium tnum whitespace-nowrap">
+              {ms(rtt.clientMinMS)}<span class="text-[11px] font-normal text-(--text-muted) ml-0.5">ms</span>
             </div>
           </div>
         {/if}
         {#if rtt.serverTCPMS != null}
           <div class="min-w-0" title={idCopy.rttTcpTooltip}>
-            <div class="text-xs text-(--slate-400) mb-1 truncate">{idCopy.rttTcp}</div>
-            <div class="font-mono text-sm text-(--slate-200) font-medium tnum whitespace-nowrap">
-              {ms(rtt.serverTCPMS)}<span class="text-[11px] font-normal text-(--slate-400) ml-0.5">ms</span>
+            <div class="text-xs text-(--text-muted) mb-1 truncate">{idCopy.rttTcp}</div>
+            <div class="font-mono text-sm text-(--text-primary) font-medium tnum whitespace-nowrap">
+              {ms(rtt.serverTCPMS)}<span class="text-[11px] font-normal text-(--text-muted) ml-0.5">ms</span>
             </div>
           </div>
         {/if}
         {#if rtt.deltaMS != null}
           <div class="min-w-0" title={idCopy.rttDeltaTooltip}>
-            <div class="text-xs text-(--slate-400) mb-1 truncate">{idCopy.rttDelta}</div>
-            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasProxyRelay ? '#7dd3fc' : 'var(--slate-200)'}">
-              {conn.hasProxyRelay && rtt.deltaMS > 0 ? `+${ms(rtt.deltaMS)}` : ms(rtt.deltaMS)}<span class="text-[11px] font-normal text-(--slate-400) ml-0.5">ms</span>
+            <div class="text-xs text-(--text-muted) mb-1 truncate">{idCopy.rttDelta}</div>
+            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasProxyRelay ? '#7dd3fc' : 'var(--text-primary)'}">
+              {conn.hasProxyRelay && rtt.deltaMS > 0 ? `+${ms(rtt.deltaMS)}` : ms(rtt.deltaMS)}<span class="text-[11px] font-normal text-(--text-muted) ml-0.5">ms</span>
             </div>
           </div>
         {/if}
         {#if rtt.estMTU != null}
           <div class="min-w-0" title={idCopy.rttMtuTooltip(rtt.peerMSS ?? null, rtt.ipVersion ?? null, rtt.mtuClamped, rtt.serverMTU ?? null)}>
-            <div class="text-xs text-(--slate-400) mb-1 truncate">{idCopy.rttMtu}</div>
-            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasTunneling ? '#7dd3fc' : 'var(--slate-200)'}">
+            <div class="text-xs text-(--text-muted) mb-1 truncate">{idCopy.rttMtu}</div>
+            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasTunneling ? '#7dd3fc' : 'var(--text-primary)'}">
               {rtt.estMTU}
             </div>
           </div>

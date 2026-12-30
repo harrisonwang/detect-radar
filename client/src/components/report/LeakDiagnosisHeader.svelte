@@ -68,22 +68,22 @@
           type="button"
           onclick={onRescan}
           disabled={busy}
-          class="inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border border-white/10 bg-slate-900/75 text-xs font-medium text-(--slate-300) hover:text-white hover:border-white/25 transition-colors cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+          class="btn-ghost shrink-0"
           title={rescanTitle}
         >
           <Icon name="rotate-right" class={`text-[11px]${busy ? ' motion-safe:animate-spin' : ''}`} />
-          <span class="whitespace-nowrap">{rescanLabel}</span>
+          <span>{rescanLabel}</span>
         </button>
       {/if}
     </div>
     {#if note}<p class="diagnosis-note">{note}</p>{/if}
     {#if extraNote}<p class="diagnosis-note mtu-corroboration">{extraNote}</p>{/if}
     {#if mobileCompare}
-      <p class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-(--slate-400) lg:hidden">
+      <p class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-(--text-muted) lg:hidden">
         <Icon name="arrow-right-arrow-left" class="text-[10px]" />
         <span>{mobileCompare.label}</span>
         {#if mobileCompare.summary}
-          <span class="text-(--slate-200) font-medium">{mobileCompare.summary}</span>
+          <span class="text-(--text-primary) font-medium">{mobileCompare.summary}</span>
         {:else if mobileCompare.previousTitle}
           {#if mobileCompare.improved}
             <s>{mobileCompare.previousTitle}</s>
@@ -93,7 +93,7 @@
           <Icon name="arrow-right" class="text-[9px]" />
           <strong style:color={verdictColor}>{mobileCompare.currentTitle}</strong>
         {:else}
-          <span class="text-(--slate-200)">{mobileCompare.changeText}</span>
+          <span class="text-(--text-primary)">{mobileCompare.changeText}</span>
         {/if}
       </p>
     {/if}
@@ -107,8 +107,7 @@
       <button
         type="button"
         onclick={onStart}
-        class="mt-3 text-sm px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer"
-        style="color:var(--radar-400); background:var(--sig-soft)"
+        class="btn-accent-soft mt-3"
       >{startLabel}</button>
     {/if}
   </header>

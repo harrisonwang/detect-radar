@@ -115,7 +115,7 @@
   <div class="fixed inset-0 z-50 flex items-center justify-center">
     <div
       class="absolute inset-0 backdrop-blur-sm"
-      style="background:rgba(2, 6, 23, 0.72)"
+      style="background:var(--bg-scrim)"
       transition:fade={{ duration: reduceMotion ? 0 : 150 }}
       onclick={closeModal}
       aria-hidden="true"
@@ -127,19 +127,19 @@
       aria-modal="true"
       aria-labelledby="feedback-modal-title"
       tabindex="-1"
-      class="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto mx-4 rounded-xl bg-[#111822] border border-white/10 p-5 text-(--slate-200) shadow-2xl focus:outline-none"
+      class="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto mx-4 rounded-xl bg-(--bg-elevated) border border-(--border-default) p-5 text-(--text-primary) shadow-(--shadow-elevated) focus:outline-none"
       transition:scale={{ duration: reduceMotion ? 0 : 180, start: 0.96 }}
     >
       {#if submitted}
         <div class="text-center py-4">
           <Icon name="circle-check" class="text-2xl" style="color:var(--sig)" />
-          <p id="feedback-modal-title" class="mt-3 text-sm text-(--slate-200) leading-relaxed">
+          <p id="feedback-modal-title" class="mt-3 text-sm text-(--text-primary) leading-relaxed">
             {fb.received}
           </p>
           <button
             type="button"
             onclick={closeModal}
-            class="mt-4 text-xs px-4 py-1.5 rounded-lg text-(--slate-400) hover:text-white transition-colors cursor-pointer"
+            class="mt-4 text-xs px-4 py-1.5 rounded-lg text-(--text-muted) hover:text-(--text-strong) transition-colors cursor-pointer"
           >
             {fb.close}
           </button>
@@ -148,10 +148,10 @@
         <form onsubmit={(event) => { event.preventDefault(); submit(); }}>
           <div class="flex items-start justify-between gap-3 mb-3.5">
             <div class="min-w-0">
-              <p id="feedback-modal-title" class="text-base font-semibold text-white">
+              <p id="feedback-modal-title" class="text-base font-semibold text-(--text-strong)">
                 {fb.title}
               </p>
-              <p class="mt-1 text-xs text-(--slate-400) leading-relaxed">
+              <p class="mt-1 text-xs text-(--text-muted) leading-relaxed">
                 {fb.subtitle}
               </p>
             </div>
@@ -160,7 +160,7 @@
               onclick={closeModal}
               disabled={submitting}
               aria-label={fb.close}
-              class="inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+              class="inline-flex items-center justify-center w-8 h-8 rounded-md text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer shrink-0"
             >
               ✕
             </button>
@@ -175,7 +175,7 @@
                 onclick={() => (selected = opt.value)}
                 class="px-3 py-2.5 rounded-lg border text-xs text-left transition-colors cursor-pointer {active
                   ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-medium'
-                  : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05] text-(--slate-300)'}"
+                  : 'border-(--border-default) bg-(--bg-hover-subtle) hover:bg-(--bg-hover-subtle) text-(--text-secondary)'}"
               >
                 {opt.label}
               </button>
@@ -187,24 +187,24 @@
               type="button"
               aria-expanded={showDetails}
               onclick={() => (showDetails = !showDetails)}
-              class="inline-flex items-center gap-1.5 text-xs text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer py-1"
+              class="inline-flex items-center gap-1.5 text-xs text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer py-1"
             >
               <Icon name="chevron-right" class={`text-[9px] transition-transform duration-150${showDetails ? ' rotate-90' : ''}`} />
               <span>{fb.detailsToggle}</span>
             </button>
 
             {#if showDetails}
-              <div class="mt-2 rounded-lg bg-black/25 border border-white/10 overflow-hidden focus-within:border-emerald-500/45 transition-colors">
+              <div class="mt-2 rounded-lg bg-black/25 border border-(--border-default) overflow-hidden focus-within:border-emerald-500/45 transition-colors">
                 <textarea
                   bind:value={note}
                   maxlength="500"
                   rows="3"
                   aria-label={fb.notePlaceholder}
                   placeholder={fb.notePlaceholder}
-                  class="w-full bg-transparent px-3 py-2.5 text-xs leading-relaxed text-(--slate-200) placeholder:text-(--slate-500) focus:outline-none resize-none block"
+                  class="w-full bg-transparent px-3 py-2.5 text-xs leading-relaxed text-(--text-primary) placeholder:text-(--text-dim) focus:outline-none resize-none block"
                 ></textarea>
-                <div class="border-t border-white/[0.06] bg-white/[0.015] px-3 py-2 flex items-center gap-2">
-                  <Icon name="envelope" class="text-xs text-(--slate-400) shrink-0" />
+                <div class="border-t border-(--border-subtle) bg-(--bg-hover-subtle) px-3 py-2 flex items-center gap-2">
+                  <Icon name="envelope" class="text-xs text-(--text-muted) shrink-0" />
                   <input
                     type="email"
                     autocomplete="email"
@@ -212,7 +212,7 @@
                     bind:value={replyEmail}
                     aria-label={fb.emailPlaceholder}
                     placeholder={fb.emailPlaceholder}
-                    class="w-full bg-transparent text-xs text-(--slate-200) placeholder:text-(--slate-500) focus:outline-none"
+                    class="w-full bg-transparent text-xs text-(--text-primary) placeholder:text-(--text-dim) focus:outline-none"
                   />
                 </div>
               </div>
@@ -230,14 +230,14 @@
               type="button"
               onclick={closeModal}
               disabled={submitting}
-              class="px-3 py-1.5 text-xs text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              class="px-3 py-1.5 text-xs text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {fb.cancel}
             </button>
             <button
               type="submit"
               disabled={!selected || submitting}
-              class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              class="px-4 py-1.5 rounded-lg bg-(--accent-strong) hover:bg-(--accent) text-(--text-on-accent) text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {#if submitting}
                 <Icon name="spinner" class="animate-spin" /> {fb.submitting}

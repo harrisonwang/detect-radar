@@ -220,7 +220,7 @@
   />
 
   {#if status === 'running' && view.pending.length > 0}
-    <div class="mt-4 pt-3 border-t border-slate-800/70 flex flex-wrap items-center gap-1.5 text-[11px] text-(--slate-500)">
+    <div class="mt-4 pt-3 border-t border-(--border-subtle) flex flex-wrap items-center gap-1.5 text-[11px] text-(--text-dim)">
       <span>⋯ {s.waiting}</span>
       {#each view.pending.slice(0, 8) as leaf (leaf.key)}
         <span class="sr-pending-pill">
@@ -229,7 +229,7 @@
         </span>
       {/each}
       {#if view.pending.length > 8}
-        <span class="text-(--slate-600) font-mono">+{view.pending.length - 8}</span>
+        <span class="text-(--text-faint) font-mono">+{view.pending.length - 8}</span>
       {/if}
     </div>
   {/if}
@@ -238,25 +238,25 @@
     <div class="sr-tip" role="tooltip" style={tipStyle}>
       {#if activeFocus.headline || activeFocus.ip}
         <div class="flex flex-wrap items-baseline gap-1.5">
-          {#if activeFocus.headline}<span class="text-(--slate-400)">{activeFocus.headline}</span>{/if}
-          {#if activeFocus.ip}<span class="font-mono font-semibold text-white break-all">{displayIP(activeFocus.ip, revealed)}</span>{/if}
+          {#if activeFocus.headline}<span class="text-(--text-muted)">{activeFocus.headline}</span>{/if}
+          {#if activeFocus.ip}<span class="font-mono font-semibold text-(--text-strong) break-all">{displayIP(activeFocus.ip, revealed)}</span>{/if}
         </div>
       {/if}
       {#if activeFocus.meta}
-        <div class="text-(--slate-300) whitespace-pre-line" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
+        <div class="text-(--text-secondary) whitespace-pre-line" class:mt-1={Boolean(activeFocus.headline || activeFocus.ip)}>
           {displayIPsInText(activeFocus.meta, revealed)}
         </div>
       {/if}
       {#if activeFocus.explain}
-        <div class="mt-1.5 text-xs text-(--slate-300) leading-relaxed">{activeFocus.explain}</div>
+        <div class="mt-1.5 text-xs text-(--text-secondary) leading-relaxed">{activeFocus.explain}</div>
       {/if}
       {#if activeFocus.subNote}
-        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 text-xs text-(--slate-400) whitespace-pre-line leading-relaxed">
+        <div class="mt-1.5 pt-1.5 border-t border-(--border-subtle) text-xs text-(--text-muted) whitespace-pre-line leading-relaxed">
           {activeFocus.subNote}
         </div>
       {/if}
       {#if activeFocus.driftNote}
-        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 text-xs" style="color: var(--warn)">
+        <div class="mt-1.5 pt-1.5 border-t border-(--border-subtle) text-xs" style="color: var(--warn)">
           {displayIPsInText(activeFocus.driftNote, revealed)}
         </div>
       {/if}

@@ -1,7 +1,7 @@
 .history-diff-bar {
   margin-top: 1rem;
   padding-top: 0.75rem;
-  border-top: 1px solid rgba(30, 41, 59, 0.9);
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -22,7 +22,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: var(--slate-400);
+  color: var(--text-muted);
   font-weight: 500;
   white-space: nowrap;
   flex: none;
@@ -32,18 +32,18 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
-  color: var(--slate-400);
+  color: var(--text-muted);
   min-width: 0;
 }
 .history-diff-flow s {
-  color: var(--slate-400);
-  text-decoration-color: rgba(148, 163, 184, 0.65);
+  color: var(--text-muted);
+  text-decoration-color: var(--border-strong);
 }
 .history-diff-flow strong {
   font-weight: 600;
 }
 .history-diff-meta {
-  color: var(--slate-500);
+  color: var(--text-dim);
   font-size: 0.72rem;
   white-space: nowrap;
 }

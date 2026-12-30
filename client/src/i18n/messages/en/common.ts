@@ -177,12 +177,7 @@ export const enCommon = {
     persistedLeakGuideCta: 'Fix steps',
     persistedLeakCopyCta: 'Copy summary to ask',
     lookupIpTooltip: 'Inspect IP profile',
-    splitNextLead: 'Split exits clear?',
-    splitNextCta: 'Run full leak & environment check',
     terminalHelpLink: 'Command timed out? Proxy fix guide',
-    ipGuidesLead: 'Criteria & guides:',
-    ipGuideDcLink: 'Datacenter vs. Residential',
-    ipGuideDnsblLink: 'DNSBL Blocklists',
     notFound: {
       title: 'Page Not Found',
       heading: 'Page not found',

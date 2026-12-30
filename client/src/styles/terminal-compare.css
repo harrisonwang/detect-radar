@@ -23,10 +23,10 @@
   gap: 0.4rem;
   padding: 0.28rem 0.68rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background: rgba(2, 6, 23, 0.72);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  color: var(--slate-200);
+  border: 1px solid var(--border-default);
+  background: var(--bg-inset);
+  box-shadow: inset 0 1px 0 var(--border-subtle);
+  color: var(--text-primary);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.35;
@@ -35,38 +35,38 @@
   transition: border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), color 0.15s var(--ease-out), transform 0.12s var(--ease-out);
 }
 .tc-charm:focus-visible {
-  color: white;
-  border-color: rgba(255, 255, 255, 0.26);
-  background: rgba(15, 23, 42, 0.92);
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+  background: var(--bg-surface-strong);
 }
 .tc-charm:active:not(:disabled) {
   transform: scale(0.97);
 }
 .tc-charm.is-listening {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: rgba(30, 41, 59, 0.72);
-  color: white;
+  border-color: var(--border-default);
+  background: var(--bg-surface-strong);
+  color: var(--text-strong);
   cursor: default;
 }
 .tc-charm:focus-visible,
 .tc-listening-trigger:focus-visible,
 .tc-subtle-btn:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 .tc-charm-prompt {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--slate-400);
+  color: var(--text-muted);
 }
 
 .tc-listening-group {
   display: inline-flex;
   align-items: center;
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid var(--border-default);
+  background: var(--bg-popover);
   overflow: hidden;
 }
 .tc-listening-trigger {
@@ -74,7 +74,7 @@
   align-items: center;
   gap: 0.42rem;
   padding: 0.28rem 0.6rem;
-  color: var(--slate-200);
+  color: var(--text-primary);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.35;
@@ -83,22 +83,22 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .tc-listening-trigger:hover {
-  color: white;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-strong);
+  background: var(--bg-hover-subtle);
 }
 .tc-listening-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0.28rem 0.48rem;
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--slate-400);
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-muted);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .tc-listening-close:hover {
-  color: white;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-strong);
+  background: var(--bg-hover);
 }
 
 .tc-sonar-dot {
@@ -107,7 +107,7 @@
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: var(--slate-200);
+  background: var(--text-primary);
   flex: none;
 }
 .tc-sonar-dot::after {
@@ -115,7 +115,7 @@
   position: absolute;
   inset: -4px;
   border-radius: 9999px;
-  border: 1px solid rgba(226, 232, 240, 0.45);
+  border: 1px solid var(--border-strong);
 }
 
 .tc-cmd-popover {
@@ -126,10 +126,10 @@
   width: min(28.5rem, calc(100vw - 2rem));
   padding: 0.7rem 0.8rem;
   border-radius: 0.625rem;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(8, 15, 31, 0.96);
+  border: 1px solid var(--border-default);
+  background: var(--bg-popover);
   backdrop-filter: blur(12px);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  box-shadow: var(--shadow-popover);
   transform-origin: top right;
   transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out);
 }
@@ -152,21 +152,21 @@
   gap: 0.5rem;
   padding: 0.42rem 0.6rem;
   border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(2, 6, 23, 0.85);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 .tc-popover-cmd:hover {
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: var(--border-strong);
 }
 .tc-popover-cmd code {
   min-width: 0;
   flex: 1 1 auto;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.72rem;
-  color: var(--slate-200);
+  color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 .tc-popover-copy {
@@ -176,16 +176,16 @@
   gap: 0.28rem;
   padding: 0.18rem 0.45rem;
   border-radius: 0.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(30, 41, 59, 0.85);
-  color: var(--slate-200);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface-strong);
+  color: var(--text-primary);
   font-size: 0.68rem;
   font-weight: 500;
   white-space: nowrap;
 }
 .tc-popover-cmd:hover .tc-popover-copy {
-  background: var(--slate-700);
-  color: white;
+  background: var(--bg-hover);
+  color: var(--text-strong);
 }
 .tc-popover-foot {
   margin-top: 0.45rem;
@@ -195,18 +195,18 @@
   justify-content: space-between;
   gap: 0.35rem 0.75rem;
   font-size: 0.6875rem;
-  color: var(--slate-400);
+  color: var(--text-muted);
 }
 .tc-popover-link {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--slate-300);
+  color: var(--text-secondary);
   text-decoration: none;
   white-space: nowrap;
 }
 .tc-popover-link:hover {
-  color: white;
+  color: var(--text-strong);
   text-decoration: underline;
 }
 .tc-mode-pills {
@@ -217,15 +217,15 @@
   padding: 0.15rem;
   margin-bottom: 0.45rem;
   border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(2, 6, 23, 0.72);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
 }
 .tc-mode-pill {
   padding: 0.25rem 0.5rem;
   border: 0;
   border-radius: 0.35rem;
   background: transparent;
-  color: var(--slate-400);
+  color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 500;
   line-height: 1.3;
@@ -234,11 +234,11 @@
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 .tc-mode-pill:hover {
-  color: var(--slate-200);
+  color: var(--text-primary);
 }
 .tc-mode-pill.is-active {
-  background: rgba(16, 185, 129, 0.14);
-  color: var(--radar-400);
+  background: var(--accent-soft-hover);
+  color: var(--accent);
 }
 .tc-mode-pill:active:not(:disabled) {
   transform: scale(0.98);
@@ -251,7 +251,7 @@
   padding: 0.24rem 0.55rem;
   border-radius: 0.45rem;
   border: 1px solid transparent;
-  color: var(--slate-400);
+  color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
@@ -259,9 +259,9 @@
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 .tc-subtle-btn:hover {
-  color: white;
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-strong);
+  border-color: var(--border-subtle);
+  background: var(--bg-hover-subtle);
 }
 
 .tc-icon-close {
@@ -271,20 +271,20 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.375rem;
-  color: var(--slate-400);
+  color: var(--text-muted);
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 .tc-icon-close:hover {
-  color: white;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-strong);
+  background: var(--bg-hover);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tc-charm:hover {
-    color: white;
-    border-color: rgba(255, 255, 255, 0.26);
-    background: rgba(15, 23, 42, 0.92);
+    color: var(--text-strong);
+    border-color: var(--border-strong);
+    background: var(--bg-surface-strong);
   }
 }
 .tc-subtle-btn:active:not(:disabled),
@@ -302,9 +302,9 @@
     animation: tc-sonar-ring 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
   }
   @keyframes tc-match-pulse {
-    0% { filter: drop-shadow(0 0 0 rgba(74, 222, 128, 0)); }
-    35% { filter: drop-shadow(0 0 12px rgba(74, 222, 128, 0.38)); }
-    100% { filter: drop-shadow(0 0 0 rgba(74, 222, 128, 0)); }
+    0% { filter: drop-shadow(0 0 0 transparent); }
+    35% { filter: drop-shadow(0 0 12px var(--accent-border)); }
+    100% { filter: drop-shadow(0 0 0 transparent); }
   }
   .tc-ip-matched {
     animation: tc-match-pulse 0.9s ease-out 1;

@@ -53,8 +53,8 @@
 />
 
 <main class="report-main flex-1 min-w-0">
-  <header class="mb-6">
-    <h1 class="report-title"><span class="text-radar">{s.titleAccent}</span>{s.titleRest}</h1>
+  <header class="mb-4 sm:mb-6">
+    <h1 class="report-title"><span class="text-(--accent)">{s.titleAccent}</span>{s.titleRest}</h1>
   </header>
 
   <section class="glass-card split-card" aria-label={p.resultAria} data-nosnippet>
@@ -69,8 +69,8 @@
             <p class="split-card-label !mb-0 sm:!mb-2">{sr.status === 'running' ? m.common.scanning : m.common.thisScan}</p>
             {#if sr.status === 'done' && sr.currentSnap}
               <div class="sm:hidden shrink-0">
-                <button type="button" class="tc-charm" onclick={() => void sr.run('retest')} title={m.nav.rescan}>
-                  <Icon name="rotate-right" class="text-[11px] text-(--slate-400)" />
+                <button type="button" class="btn-ghost" onclick={() => void sr.run('retest')} title={m.nav.rescan}>
+                  <Icon name="rotate-right" class="text-[11px]" />
                   <span>{m.common.rescan}</span>
                 </button>
               </div>
@@ -84,18 +84,18 @@
             <span>{sr.subline}</span>
           </div>
           {#if sr.status === 'done' && sr.view.bypassCount > 0}
-            <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--slate-300)">
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--text-secondary)">
               <span>{p.h3FixLead}</span>
               <a
                 href={localePath('/guides/multiple-exit-ips-split-routing/', locale)}
                 onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'verdict' })}
-                class="font-medium text-(--radar-400) hover:underline underline-offset-4 whitespace-nowrap"
+                class="font-medium text-(--accent) hover:underline underline-offset-4 whitespace-nowrap"
               >{p.splitGuideLink}</a>
-              <span class="text-(--slate-600)" aria-hidden="true">·</span>
+              <span class="text-(--text-faint)" aria-hidden="true">·</span>
               <a
                 href={localePath('/webrtc-leak-test/', locale)}
                 onclick={() => trackEvent('tool-open', { from: 'split', to: 'webrtc', source: 'verdict' })}
-                class="inline-flex items-center gap-0.5 text-(--slate-300) hover:text-(--radar-400) transition-colors whitespace-nowrap"
+                class="inline-flex items-center gap-0.5 text-(--text-secondary) hover:text-(--accent) transition-colors whitespace-nowrap"
               >
                 <span>{p.webrtcToolLink}</span>
                 <Icon name="chevron-right" class="text-[9px]" />
@@ -104,11 +104,11 @@
           {/if}
           {#if sr.status === 'done' && sr.lastDiffSummary}
             <p class="split-diff-line flex flex-wrap items-center gap-1.5">
-              <Icon name="arrow-right-arrow-left" class="text-[11px] text-(--slate-500)" />
-              <span class="text-(--slate-400)">{p.vsLastLabel}</span>
+              <Icon name="arrow-right-arrow-left" class="text-[11px] text-(--text-dim)" />
+              <span class="text-(--text-muted)">{p.vsLastLabel}</span>
               <span
                 class="font-medium"
-                style:color={sr.lastDiff && sr.lastDiff.changes.length > 0 ? 'var(--warn)' : 'var(--slate-200)'}
+                style:color={sr.lastDiff && sr.lastDiff.changes.length > 0 ? 'var(--warn)' : 'var(--text-primary)'}
               >{sr.lastDiffSummary}</span>
             </p>
           {/if}
@@ -117,8 +117,8 @@
         <div class="flex flex-wrap items-center gap-2 shrink-0 {sr.compare.status === 'idle' ? 'hidden sm:flex' : 'flex'}">
           {#if sr.status === 'done' && sr.currentSnap}
             <div class="hidden sm:inline-flex shrink-0">
-              <button type="button" class="tc-charm" onclick={() => void sr.run('retest')} title={m.nav.rescan}>
-                <Icon name="rotate-right" class="text-[11px] text-(--slate-400)" />
+              <button type="button" class="btn-ghost" onclick={() => void sr.run('retest')} title={m.nav.rescan}>
+                <Icon name="rotate-right" class="text-[11px]" />
                 <span>{m.common.rescan}</span>
               </button>
             </div>
@@ -153,12 +153,11 @@
     <div class="p-3.5 sm:p-6">
       {#if sr.status === 'idle'}
         <div class="py-8 flex flex-col items-start gap-3">
-          <p class="text-sm text-(--slate-400) max-w-xl leading-relaxed">{p.waitingDesc}</p>
+          <p class="text-sm text-(--text-muted) max-w-xl leading-relaxed">{p.waitingDesc}</p>
           <button
             type="button"
             onclick={() => void sr.run('manual')}
-            class="text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer"
-            style="color:var(--radar-400); background:var(--sig-soft)"
+            class="btn-accent-soft"
           >{m.common.startScan}</button>
         </div>
       {:else}
@@ -175,30 +174,19 @@
         />
       {/if}
     </div>
-
-    {#if sr.status === 'done' && sr.view.exitCount > 0}
-      <div class="result-share-strip flex-col gap-2.5">
-        <ResultShareBar
-          {locale}
-          capturing={sr.share.capturing}
-          onSaveImage={() => void sr.handleScreenshot('bar')}
-        />
-        <p class="text-center text-xs leading-relaxed text-(--slate-400)">
-          <span>{m.common.splitNextLead}</span>
-          <a
-            href={localePath('/', locale)}
-            onclick={() => trackEvent('tool-open', { from: 'split', to: 'home', source: 'cta' })}
-            class="ml-1 inline-flex items-center gap-0.5 font-medium text-(--slate-200) hover:text-(--radar-400) transition-colors whitespace-nowrap"
-          >
-            <span>{m.common.splitNextCta}</span>
-            <Icon name="chevron-right" class="text-[9px] text-(--slate-500)" />
-          </a>
-        </p>
-      </div>
-    {/if}
   </section>
 
-  <aside class="glass-card split-info-card mt-4" aria-labelledby="split-info-title">
+  {#if sr.status === 'done' && sr.view.exitCount > 0}
+    <div class="result-share-section" data-nosnippet>
+      <ResultShareBar
+        {locale}
+        capturing={sr.share.capturing}
+        onSaveImage={() => void sr.handleScreenshot('bar')}
+      />
+    </div>
+  {/if}
+
+  <aside class="glass-card split-info-card mt-(--card-gap)" aria-labelledby="split-info-title">
     <p class="split-info-heading" id="split-info-title">
       <Icon name="circle-info" />
       <span>{m.common.howItWorks}</span>
@@ -207,7 +195,7 @@
       <li>{p.rules[0]}</li>
       <li>{p.rules[1]}</li>
       <li>
-        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--radar-400) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{p.splitGuideLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'ai-terminal-exit-mismatch', source: 'methodology' })} class="text-(--radar-400) underline underline-offset-4">{p.aiGuideLink}</a>{m.common.andJoin}<a href={localePath('/privacy/', locale)} class="text-(--radar-400) underline underline-offset-4">{p.privacyLink}</a>
+        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--accent) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{p.splitGuideLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'ai-terminal-exit-mismatch', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{p.aiGuideLink}</a>{m.common.andJoin}<a href={localePath('/privacy/', locale)} class="text-(--accent) underline underline-offset-4">{p.privacyLink}</a>
       </li>
     </ul>
   </aside>

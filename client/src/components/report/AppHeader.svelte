@@ -140,14 +140,14 @@
 
 <svelte:window onpointerdown={handleWindowPointerDown} onkeydown={handleWindowKeyDown} />
 
-<header bind:this={headerEl} class="site-header border-b border-slate-800/60 bg-space-950/80 sticky top-0 z-50 backdrop-blur-md">
+<header bind:this={headerEl} class="site-header border-b border-(--border-subtle) bg-(--bg-header) sticky top-0 z-50 backdrop-blur-md">
   <div class="header-wrap max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="header-row">
       <a href={localePath('/', locale)} class="brand flex items-center gap-1.5 sm:gap-3 group">
         <span class="relative size-6 sm:size-8 flex items-center justify-center">
-          <Icon name="crosshairs" class="text-(--radar-400) text-xl group-hover:rotate-180 transition-transform duration-700" />
+          <Icon name="crosshairs" class="text-(--accent) text-xl group-hover:rotate-180 transition-transform duration-700" />
         </span>
-        <span class="text-lg sm:text-xl font-bold tracking-tight text-white font-mono">Detect<span class="text-(--radar-400)">Radar</span></span>
+        <span class="text-lg sm:text-xl font-bold tracking-tight text-(--text-strong) font-mono">Detect<span class="text-(--accent)">Radar</span></span>
       </a>
 
       <nav id="site-nav" aria-label={m.nav.ariaLabel} class="site-nav" class:is-open={menuOpen}>

@@ -52,7 +52,9 @@ spacing:
   grid-cell: "40px"
   card-px: "24px"
   card-py: "16px"
-  section-gap: "24px"
+  card-gap-mobile: "12px"
+  card-gap-tablet: "16px"
+  card-gap-desktop: "20px"
 components:
   glass-card:
     backgroundColor: "{colors.surface-glass}"
@@ -71,9 +73,13 @@ DetectRadar is an **Operate-mode** technical instrument with dark radar aestheti
 
 Normative CSS custom properties live in [client/src/styles/base.css](client/src/styles/base.css).
 
-## Colors
+## Colors & Semantic Theme Tokens
 
-- **Canvas & Surfaces**: `--space-950` (`#020617`) page background; `.glass-card` (`rgba(21, 31, 48, 0.78)`) with `1px solid var(--line)` (`rgba(255, 255, 255, 0.08)`) for all primary panels.
+- **Semantic Token Layer (Required for new & unified UI)**: Defined in [client/src/styles/base.css](client/src/styles/base.css) so a future `[data-theme="light"]` override can flip surfaces, ink, borders, and accents without inverting raw palette names (`--slate-*`):
+  - **Surfaces**: `--bg-canvas` (page backdrop), `--bg-surface` (primary `.glass-card`), `--bg-surface-strong` (hover/active control surface), `--bg-elevated` (modals & dialogs), `--bg-subtle` (ghost buttons & input wells), `--bg-inset` (segmented control tracks), `--bg-scrim` (modal backdrop).
+  - **Ink**: `--text-strong` (headings & hero numbers), `--text-primary` (body & primary values), `--text-secondary` (button labels & secondary text), `--text-muted` (field labels & hints), `--text-dim` (eyebrows & chevrons), `--text-on-accent` (text on solid accent buttons).
+  - **Borders & Elevation**: `--border-subtle` (card hairline & dividers), `--border-default` (buttons & inputs), `--border-strong` (hovered controls), `--shadow-card`, `--shadow-elevated`.
+  - **Accent**: `--accent`, `--accent-strong`, `--accent-hover`, `--accent-soft`, `--accent-border`.
 - **Semantic Signal Palette (strictly stateful, never decorative)**:
   - `--sig` / `--radar-400` (`#4ade80`): healthy / pass state, active navigation, brand accent, and in-site guide/action links.
   - `--warn` (`#fbbf24`): contradiction, advisory caution, datacenter in strict mode, timezone/language mismatch.
@@ -93,7 +99,14 @@ Normative CSS custom properties live in [client/src/styles/base.css](client/src/
 
 ## Layout
 
-- **Main container**: `.report-main` (`max-w-7xl`, responsive `px-4 sm:px-6 lg:px-8`). Zero horizontal overflow at both `375px` and `1440px` (enforced by `scripts/check-overflow.mjs`).
+- **Main containers & headings**:
+  - `.report-main` (`max-w-7xl`, responsive `px-4 pt-4 pb-8 sm:px-6 sm:pt-8 lg:px-8`) and `.report-title` (`24 / 30 / 36px`) for tool pages.
+  - `.content-main` (`max-w-5xl`, `px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16`) and `.page-title` (`24 / 30px`) for ecosystem, guide, and static content pages.
+  - Zero horizontal overflow at both `375px` and `1440px` (enforced by `scripts/check-overflow.mjs`).
+- **Card Spacing, Radius & Shared Actions**:
+  - All tool-page card stacks and grids share `--card-gap` (`12px` `<640px` / `16px` `640px–1023px` / `20px` `>=1024px`, via `.card-stack`, `.card-grid`, or `var(--card-gap)`) and `--card-radius` (`12px` / `0.75rem`) defined in [client/src/styles/base.css](client/src/styles/base.css). Never hardcode divergent card gaps (`gap-6`, `mt-7`, etc.) across sibling tool pages.
+  - **Share Bar (`.result-share-section` + `ResultShareBar`)**: Always rendered as a standalone centered action section outside the result card (never embedded in a dark card footer strip), spaced with `--card-gap`.
+  - **Shared Buttons**: Use `.btn-ghost` (e.g. `重新检测`), `.btn-accent-soft` (e.g. `开始检测` / retry), and `.btn-accent-solid` (primary form submit) instead of per-page utility duplication.
 - **Home Report Band Rhythm**:
   1. **Hero Grid**: Left radar quadrant canvas (`RadarCard`) + Right overall verdict & findings (`DiagnosisCard`).
   2. **Identity Band** (`IdentityCard`): Top 4-column Exit IP spec strip (IP | Location | Operator | Exit Type) + Bottom 50/50 split (`IP 信誉` | `连接特征`), aligning cleanly with the 2-column gutter below.

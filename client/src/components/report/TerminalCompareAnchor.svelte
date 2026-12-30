@@ -133,11 +133,11 @@
           {autoCopied ? tcCopy.listeningCopiedCompact : tcCopy.listeningManualCompact}
         </span>
         {#if remainingSec > 0}
-          <span class="font-mono tnum text-[11px] text-(--slate-400)">{formatCountdown(remainingSec)}</span>
+          <span class="font-mono tnum text-[11px] text-(--text-muted)">{formatCountdown(remainingSec)}</span>
         {/if}
         <Icon
           name="chevron-down"
-          class="text-[9px] text-(--slate-500) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
+          class="text-[9px] text-(--text-dim) transition-transform {cmdPopoverOpen ? 'rotate-180' : ''}"
         />
       </button>
       <button
@@ -153,11 +153,11 @@
     {#if cmdPopoverOpen && command}
       <div class="tc-cmd-popover" class:is-above={popoverAbove} role="dialog" aria-label={triggerLabel}>
         <div class="flex items-center justify-between gap-2 mb-2">
-          <span class="text-[11px] text-(--slate-400)">
+          <span class="text-[11px] text-(--text-muted)">
             {autoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}
           </span>
           <div
-            class="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950/80 p-0.5 shrink-0"
+            class="inline-flex items-center gap-0.5 rounded-md border border-(--border-default) bg-(--bg-inset) p-0.5 shrink-0"
             role="group"
             aria-label={tcCopy.osSwitchAria}
           >
@@ -169,8 +169,8 @@
                   onChangeOS(key);
                 }}
                 class="px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer {cmdOS === key
-                  ? 'bg-slate-800 text-white'
-                  : 'text-(--slate-500) hover:text-slate-200'}"
+                  ? 'bg-(--bg-surface-strong) text-(--text-strong)'
+                  : 'text-(--text-dim) hover:text-(--text-primary)'}"
               >{label}</button>
             {/each}
           </div>
@@ -217,11 +217,11 @@
             </a>
           {/if}
         </div>
-        <div class="mt-2 pt-2 border-t border-white/[0.06] text-[11px]">
+        <div class="mt-2 pt-2 border-t border-(--border-subtle) text-[11px]">
           <a
             href={localePath('/guides/ai-terminal-exit-mismatch/', locale)}
             onclick={() => trackEvent('guide-open', { from: 'terminal-compare', guide: 'ai-terminal-exit-mismatch', source: 'popover' })}
-            class="text-(--slate-400) hover:text-(--radar-400) transition-colors"
+            class="text-(--text-muted) hover:text-(--accent) transition-colors"
           >{m.common.terminalHelpLink}</a>
         </div>
       </div>
@@ -237,7 +237,7 @@
         >
           <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
           <span>{completedLabel}</span>
-          <Icon name="rotate-right" class="text-[10px] text-(--slate-400)" />
+          <Icon name="rotate-right" class="text-[10px] text-(--text-muted)" />
         </button>
         <button
           type="button"
@@ -277,7 +277,7 @@
         class="tc-charm"
         onclick={() => onStart()}
       >
-        <Icon name="rotate-right" class="text-[10px] text-(--slate-400)" />
+        <Icon name="rotate-right" class="text-[10px] text-(--text-muted)" />
         <span>{status === 'expired' ? tcCopy.expiredShort : tcCopy.failedShort}</span>
       </button>
       <button
@@ -299,7 +299,7 @@
       <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
       <span>{triggerLabel}</span>
       {#if showIdleCopyIcon}
-        <Icon name="copy" class="text-[11px] text-(--slate-400) ml-0.5 hidden sm:inline-block" />
+        <Icon name="copy" class="text-[11px] text-(--text-muted) ml-0.5 hidden sm:inline-block" />
       {/if}
     </button>
   {/if}

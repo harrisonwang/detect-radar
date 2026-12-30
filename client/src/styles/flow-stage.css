@@ -1,9 +1,9 @@
 .dfs-stage {
   position: relative;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-subtle);
   background:
-    radial-gradient(ellipse 75% 65% at 52% 48%, rgba(30, 41, 59, 0.36), transparent 72%),
-    #030917;
+    radial-gradient(ellipse 75% 65% at 52% 48%, var(--bg-surface-muted), transparent 72%),
+    var(--bg-stage);
 }
 .dfs-status {
   position: absolute;
@@ -15,7 +15,7 @@
   gap: 0.42rem;
   padding: 0;
   font-size: 0.72rem;
-  color: var(--slate-400);
+  color: var(--text-muted);
   pointer-events: none;
 }
 .dfs-canvas-wrap {
@@ -40,7 +40,7 @@
   filter: brightness(1.14);
 }
 .dfs-node-hit:focus-visible {
-  outline: 2px solid var(--radar-400);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .dfs-inspector {
@@ -51,10 +51,10 @@
   margin: 0 1.25rem 0.75rem;
   padding: 0.45rem 0.75rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid var(--border-default);
+  background: var(--bg-popover);
   font-size: 0.75rem;
-  color: var(--slate-200);
+  color: var(--text-primary);
 }
 .dfs-inspector > span {
   min-width: 0;

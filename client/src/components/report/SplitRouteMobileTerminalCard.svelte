@@ -152,7 +152,7 @@
       <p class="sr-term-scope-note flex flex-wrap items-center gap-x-2 gap-y-1">
         <span>{s.terminalScopeNote}</span>
         {#if onUpgradeAI}
-          <button type="button" onclick={onUpgradeAI} class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap">
+          <button type="button" onclick={onUpgradeAI} class="inline-flex items-center gap-1 font-medium text-(--accent) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap">
             <span>{tc.upgradeAI}</span>
             <Icon name="chevron-right" class="text-[9px]" />
           </button>
@@ -165,16 +165,16 @@
     <div class="sr-mcard-detail">
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
-          <span class="font-medium text-white">{termCardFocus.headline}</span>
+          <span class="font-medium text-(--text-strong)">{termCardFocus.headline}</span>
           {#if termCardFocus.meta}
-            <span class="text-(--slate-300)">{displayIPsInText(termCardFocus.meta, revealed)}</span>
+            <span class="text-(--text-secondary)">{displayIPsInText(termCardFocus.meta, revealed)}</span>
           {/if}
         </div>
         {#if termCardFocus.explain}
-          <p class="mt-1 text-xs text-(--slate-300) leading-relaxed">{termCardFocus.explain}</p>
+          <p class="mt-1 text-xs text-(--text-secondary) leading-relaxed">{termCardFocus.explain}</p>
         {/if}
         {#if termCardFocus.subNote}
-          <p class="mt-1 text-xs text-(--slate-400) whitespace-pre-line leading-relaxed">{termCardFocus.subNote}</p>
+          <p class="mt-1 text-xs text-(--text-muted) whitespace-pre-line leading-relaxed">{termCardFocus.subNote}</p>
         {/if}
       </div>
       <button

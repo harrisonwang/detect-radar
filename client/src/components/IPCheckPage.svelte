@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getMessages, localePath, type Locale } from '../i18n';
-  import { trackEvent } from '../lib/analytics';
+  import { getMessages, type Locale } from '../i18n';
   import { createIpCheckController, IpDevDemoDock, IpEvidenceGrid, IpLedgerCard } from '../features/ip-check';
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
@@ -22,8 +21,7 @@
     },
   });
 
-  let m = $derived(getMessages(locale));
-  let ic = $derived(m.ipCheck);
+  let ic = $derived(getMessages(locale).ipCheck);
 
   function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
@@ -43,23 +41,23 @@
   onScreenshot={() => void ip.handleSaveShareImage('header')}
 />
 
-<main class="ip-check-page relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 pb-12 sm:pb-16 min-w-0">
+<main class="ip-check-page relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 pb-12 sm:pb-16 min-w-0">
   <header class="mb-3.5 sm:mb-5">
-    <h1 class="text-xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white">
-      <span class="text-(--radar-400)">{ic.titleAccent}</span>{ic.titleRest}
+    <h1 class="report-title">
+      <span class="text-(--accent)">{ic.titleAccent}</span>{ic.titleRest}
     </h1>
-    <p class="mt-1 sm:mt-2 text-xs sm:text-sm text-(--slate-400) leading-relaxed text-balance">
+    <p class="mt-1 sm:mt-2 text-xs sm:text-sm text-(--text-muted) leading-relaxed text-balance">
       {ic.subtitle}
     </p>
   </header>
 
-  <form onsubmit={handleSubmit} class="mb-4 sm:mb-5 w-full" novalidate data-nosnippet>
+  <form onsubmit={handleSubmit} class="mb-(--card-gap) w-full" novalidate data-nosnippet>
     <div
-      class="flex items-center gap-1.5 rounded-xl border bg-slate-950/80 p-1.5 pl-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors {ip.inputError
+      class="flex items-center gap-1.5 rounded-xl border bg-(--bg-inset) p-1.5 pl-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors {ip.inputError
         ? 'border-rose-400/55 focus-within:border-rose-400/80'
-        : 'border-white/10 focus-within:border-emerald-400/45'}"
+        : 'border-(--border-default) focus-within:border-emerald-400/45'}"
     >
-      <Icon name="crosshairs" class="text-xs text-(--slate-500) shrink-0 mr-1" />
+      <Icon name="crosshairs" class="text-xs text-(--text-dim) shrink-0 mr-1" />
       <input
         bind:this={ip.inputEl}
         bind:value={ip.inputValue}
@@ -76,12 +74,12 @@
         oninput={() => {
           if (ip.inputError) ip.inputError = '';
         }}
-        class="w-full min-w-0 bg-transparent py-1.5 text-sm text-white placeholder:text-(--slate-500) font-mono focus:outline-none"
+        class="w-full min-w-0 bg-transparent py-1.5 text-sm text-(--text-strong) placeholder:text-(--text-dim) font-mono focus:outline-none"
       />
       {#if !ip.inputValue && !ip.inputFocused}
         <kbd
           aria-hidden="true"
-          class="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 rounded border border-white/10 bg-white/[0.03] font-mono text-[11px] text-(--slate-500) select-none shrink-0"
+          class="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 rounded border border-(--border-default) bg-(--bg-hover-subtle) font-mono text-[11px] text-(--text-dim) select-none shrink-0"
         >/</kbd>
       {/if}
       {#if ip.inputValue}
@@ -92,7 +90,7 @@
             ip.inputError = '';
             if (ip.inputEl) ip.inputEl.focus();
           }}
-          class="inline-flex items-center justify-center size-8 rounded-lg text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+          class="inline-flex items-center justify-center size-8 rounded-lg text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer shrink-0"
           aria-label={ic.clearInputAria}
           title={ic.clearInputAria}
         >
@@ -102,7 +100,7 @@
       <button
         type="submit"
         disabled={ip.loading}
-        class="inline-flex items-center justify-center gap-1.5 min-h-9 px-4 rounded-lg bg-(--radar-500) hover:bg-(--radar-400) text-slate-950 font-semibold text-sm transition-[background-color,transform] duration-150 active:scale-[0.97] cursor-pointer shrink-0 disabled:opacity-55 disabled:cursor-not-allowed"
+        class="btn-accent-solid shrink-0"
       >
         {#if ip.loading}
           <Icon name="spinner" class="text-xs motion-safe:animate-spin" />
@@ -145,43 +143,15 @@
       onClearRecent={ip.clearRecent}
     />
 
-    <div class="mt-6 flex flex-col items-center gap-3.5" data-nosnippet>
+    <div class="result-share-section" data-nosnippet>
       <ResultShareBar
         {locale}
         capturing={ip.share.capturing}
         disabled={ip.loading}
         onSaveImage={() => void ip.handleSaveShareImage('bar')}
       />
-      <p class="text-center text-xs leading-relaxed text-(--slate-400)">
-        <span>{ic.fullCheckLead}</span>
-        <a
-          href={localePath('/', locale)}
-          onclick={() => trackEvent('tool-open', { from: 'ip', to: 'home', source: 'cta' })}
-          class="ml-1 inline-flex items-center gap-0.5 font-medium text-(--slate-200) hover:text-(--radar-400) transition-colors whitespace-nowrap"
-        >
-          <span>{ic.fullCheckCta}</span>
-          <Icon name="chevron-right" class="text-[9px] text-(--slate-500)" />
-        </a>
-      </p>
     </div>
   {/if}
-
-  <p class="mt-8 pt-4 border-t border-white/[0.06] text-center text-xs leading-relaxed text-(--slate-400)">
-    <span>{m.common.ipGuidesLead}</span>
-    <a href={localePath('/about/', locale)} class="ml-1 text-(--radar-400) hover:underline underline-offset-4">{m.common.fullCriteriaLink}</a>
-    <span class="mx-1.5 text-(--slate-600)" aria-hidden="true">·</span>
-    <a
-      href={localePath('/guides/datacenter-vs-residential-ip/', locale)}
-      onclick={() => trackEvent('guide-open', { from: 'ip', guide: 'datacenter-vs-residential-ip', source: 'methodology' })}
-      class="text-(--radar-400) hover:underline underline-offset-4"
-    >{m.common.ipGuideDcLink}</a>
-    <span class="mx-1.5 text-(--slate-600)" aria-hidden="true">·</span>
-    <a
-      href={localePath('/guides/dnsbl-ip-blacklist-check-explained/', locale)}
-      onclick={() => trackEvent('guide-open', { from: 'ip', guide: 'dnsbl-ip-blacklist-check-explained', source: 'methodology' })}
-      class="text-(--radar-400) hover:underline underline-offset-4"
-    >{m.common.ipGuideDnsblLink}</a>
-  </p>
 </main>
 
 <ShareImageModal

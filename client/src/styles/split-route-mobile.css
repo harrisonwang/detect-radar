@@ -9,7 +9,7 @@
   gap: 0.4rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--slate-400);
+  color: var(--text-muted);
   margin-bottom: 0.5rem;
 }
 
@@ -23,33 +23,33 @@
 .sr-mcard {
   width: 100%;
   min-width: 0;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(15, 23, 42, 0.66);
+  border-radius: var(--card-radius);
+  border: 1px solid var(--border-muted);
+  background: var(--bg-subtle);
   overflow: hidden;
 }
 .sr-mcard.is-leak {
-  border-color: rgba(248, 113, 113, 0.38);
-  background: rgba(127, 29, 29, 0.12);
+  border-color: var(--leak-border);
+  background: var(--leak-soft);
 }
 .sr-mcard.is-linked {
-  border-color: rgba(74, 222, 128, 0.36);
+  border-color: var(--sig-border);
 }
 .sr-mcard.is-linked-warn {
-  border-color: rgba(251, 191, 36, 0.38);
+  border-color: var(--warn-border);
 }
 .sr-mcard.is-unreachable {
   border-style: dashed;
-  border-color: rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.38);
+  border-color: var(--border-default);
+  background: var(--bg-surface-muted);
 }
 
 .sr-mcard-head {
   padding: 0.65rem 0.75rem 0.58rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .sr-mcard.is-leak .sr-mcard-head {
-  border-bottom-color: rgba(248, 113, 113, 0.18);
+  border-bottom-color: var(--leak-border);
 }
 .sr-mcard-row1 {
   display: flex;
@@ -68,7 +68,7 @@
 .sr-mcard-place {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--text-strong);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -80,7 +80,7 @@
   gap: 0.28rem;
   flex: none;
   font-size: 0.75rem;
-  color: var(--slate-300);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 .sr-mcard-copy {
@@ -91,18 +91,18 @@
   height: 1.75rem;
   margin: -0.25rem -0.35rem -0.25rem 0.05rem;
   border-radius: 0.375rem;
-  color: var(--slate-400);
+  color: var(--text-muted);
   cursor: pointer;
   flex: none;
   transition: color 140ms ease, background-color 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .sr-mcard-copy:active {
-  color: white;
-  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-strong);
+  background: var(--bg-hover);
   transform: scale(0.95);
 }
 .sr-mcard-copy:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }
 
@@ -114,7 +114,7 @@
   margin-top: 0.22rem;
   font-size: 0.75rem;
   line-height: 1.4;
-  color: var(--slate-400);
+  color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
@@ -138,7 +138,7 @@
 .sr-mcat {
   font-size: 0.75rem;
   line-height: 1.55;
-  color: var(--slate-500);
+  color: var(--text-dim);
   white-space: nowrap;
 }
 .sr-mcat.is-leak {
@@ -155,7 +155,7 @@
   line-height: 1.55;
 }
 .sr-msep {
-  color: var(--slate-600);
+  color: var(--text-faint);
   user-select: none;
 }
 .sr-msite {
@@ -165,7 +165,7 @@
   padding: 0.04rem 0.22rem;
   margin: -0.04rem -0.22rem;
   border-radius: 0.25rem;
-  color: var(--slate-200);
+  color: var(--text-primary);
   text-align: left;
   cursor: pointer;
   transition: color 140ms ease, background-color 140ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -174,55 +174,55 @@
   transform: scale(0.97);
 }
 .sr-msite.is-active {
-  background: rgba(148, 163, 184, 0.18);
-  color: #ffffff;
+  background: var(--bg-hover);
+  color: var(--text-strong);
 }
 .sr-msite.is-self {
   color: var(--sig);
 }
 .sr-msite.is-muted {
-  color: var(--slate-400);
+  color: var(--text-muted);
 }
 .sr-msite.is-drifted {
-  color: #fde68a;
+  color: var(--warn-text);
 }
 .sr-msite.is-leak {
-  color: #fca5a5;
+  color: var(--leak-text);
 }
 .sr-msite-tag {
   font-size: 0.6875rem;
   opacity: 0.9;
 }
 .sr-msite:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline: 2px solid var(--border-focus);
   outline-offset: 1px;
 }
 
 .sr-mcard-more {
   width: 100%;
   padding: 0.56rem 0.75rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
-  background: rgba(15, 23, 42, 0.38);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-muted);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
   font-size: 0.75rem;
-  color: var(--slate-300);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease;
 }
 .sr-mcard-more:active {
-  background: rgba(30, 41, 59, 0.65);
-  color: white;
+  background: var(--bg-surface-strong);
+  color: var(--text-strong);
 }
 .sr-mcard-more:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline: 2px solid var(--border-focus);
   outline-offset: -2px;
 }
 .sr-mcard-chevron {
   transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
-  color: var(--slate-400);
+  color: var(--text-muted);
 }
 .sr-mcard-chevron.is-open {
   transform: rotate(180deg);
@@ -230,8 +230,8 @@
 
 .sr-mcard-detail {
   padding: 0.55rem 0.75rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(2, 6, 23, 0.55);
+  border-top: 1px solid var(--border-muted);
+  background: var(--bg-inset);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -245,13 +245,13 @@
   height: 1.5rem;
   margin: -0.15rem -0.25rem -0.15rem 0;
   border-radius: 0.375rem;
-  color: var(--slate-500);
+  color: var(--text-dim);
   cursor: pointer;
   flex: none;
 }
 .sr-mcard-detail-close:active {
-  color: white;
-  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-strong);
+  background: var(--bg-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

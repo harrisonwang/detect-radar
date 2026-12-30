@@ -80,20 +80,20 @@
 
   function segBtnClass(active: boolean): string {
     return active
-      ? 'px-2.5 py-1 rounded-md text-xs font-medium text-white bg-slate-800 shadow-sm ring-1 ring-white/10 transition-colors cursor-pointer whitespace-nowrap'
-      : 'px-2.5 py-1 rounded-md text-xs font-medium text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer whitespace-nowrap';
+      ? 'px-2.5 py-1 rounded-md text-xs font-medium text-(--text-strong) bg-(--bg-surface-strong) shadow-sm ring-1 ring-(--border-default) transition-colors cursor-pointer whitespace-nowrap'
+      : 'px-2.5 py-1 rounded-md text-xs font-medium text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer whitespace-nowrap';
   }
 
   function toggleChipClass(active: boolean): string {
     return active
-      ? 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-xs font-medium text-(--radar-400) transition-colors cursor-pointer whitespace-nowrap'
-      : 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/[0.08] bg-slate-950/60 text-xs text-(--slate-400) hover:text-(--slate-200) hover:border-white/15 transition-colors cursor-pointer whitespace-nowrap';
+      ? 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-xs font-medium text-(--accent) transition-colors cursor-pointer whitespace-nowrap'
+      : 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-(--border-subtle) bg-(--bg-inset) text-xs text-(--text-muted) hover:text-(--text-primary) hover:border-(--border-strong) transition-colors cursor-pointer whitespace-nowrap';
   }
 
   function tabBtnClass(active: boolean): string {
     return active
-      ? 'px-2.5 py-1 rounded-md text-xs font-mono text-white bg-slate-800 ring-1 ring-white/10 transition-colors cursor-pointer whitespace-nowrap'
-      : 'px-2.5 py-1 rounded-md text-xs font-mono text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer whitespace-nowrap';
+      ? 'px-2.5 py-1 rounded-md text-xs font-mono text-(--text-strong) bg-(--bg-surface-strong) ring-1 ring-(--border-default) transition-colors cursor-pointer whitespace-nowrap'
+      : 'px-2.5 py-1 rounded-md text-xs font-mono text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer whitespace-nowrap';
   }
 
   async function handleCopy() {
@@ -129,7 +129,7 @@
   >
     <div class="absolute top-3 inset-x-4 sm:inset-x-5 flex items-center justify-between gap-3">
       <span
-        class="text-[11px] font-mono tnum {theme === 'light' ? 'text-slate-600' : 'text-(--slate-400)'}"
+        class="text-[11px] font-mono tnum {theme === 'light' ? /* code-guard: allow-theme-static */ 'text-slate-600' : 'text-(--text-muted)'}"
       >
         {style === 'compact' ? '460 × 92' : '460 × 184'} · SVG
       </span>
@@ -139,8 +139,8 @@
         title={m.refreshPreview}
         aria-label={m.refreshPreview}
         class="inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors cursor-pointer {theme === 'light'
-          ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-900/10'
-          : 'text-(--slate-400) hover:text-white hover:bg-white/[0.06]'}"
+          ? /* code-guard: allow-theme-static */ 'text-slate-600 hover:text-slate-900 hover:bg-slate-900/10'
+          : 'text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle)'}"
       >
         <Icon name="rotate-right" class={`text-[11px]${imgState === 'loading' ? ' motion-safe:animate-spin' : ''}`} />
       </button>
@@ -148,11 +148,11 @@
 
     {#if imgState === 'error'}
       <div class="text-center space-y-2.5 py-4">
-        <p class="text-xs {theme === 'light' ? 'text-slate-700' : 'text-(--slate-300)'}">{m.previewError}</p>
+        <p class="text-xs {theme === 'light' ? /* code-guard: allow-theme-static */ 'text-slate-700' : 'text-(--text-secondary)'}">{m.previewError}</p>
         <button
           type="button"
           onclick={refreshPreview}
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-xs font-medium text-(--radar-400) hover:bg-emerald-500/20 transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-xs font-medium text-(--accent) hover:bg-emerald-500/20 transition-colors cursor-pointer"
         >
           <Icon name="rotate-right" class="text-[11px]" />
           <span>{m.previewRetry}</span>
@@ -172,20 +172,20 @@
         decoding="async"
       />
       {#if imgState === 'loading'}
-        <span class="pointer-events-none absolute inline-flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950/85 px-3 py-1.5 text-xs font-mono text-(--slate-300)">
-          <Icon name="spinner" class="text-xs text-(--radar-400) motion-safe:animate-spin" />
+        <span class="pointer-events-none absolute inline-flex items-center gap-2 rounded-lg border border-(--border-default) bg-(--bg-inset) px-3 py-1.5 text-xs font-mono text-(--text-secondary)">
+          <Icon name="spinner" class="text-xs text-(--accent) motion-safe:animate-spin" />
           <span>{m.previewLoading}</span>
         </span>
       {/if}
     {/if}
   </div>
 
-  <div class="px-4 sm:px-6 py-3.5 border-t border-white/[0.08] bg-slate-900/50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+  <div class="px-4 sm:px-6 py-3.5 border-t border-(--border-subtle) bg-(--bg-surface-muted) flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
     <div class="flex flex-wrap items-center gap-2">
       <div
         role="group"
         aria-label={m.themeLabel}
-        class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/75 p-1 border border-white/[0.07]"
+        class="inline-flex items-center gap-0.5 rounded-lg bg-(--bg-inset) p-1 border border-(--border-subtle)"
       >
         <button type="button" aria-pressed={theme === 'dark'} onclick={() => (theme = 'dark')} class={segBtnClass(theme === 'dark')}>
           {m.themeDark}
@@ -198,7 +198,7 @@
       <div
         role="group"
         aria-label={m.styleLabel}
-        class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/75 p-1 border border-white/[0.07]"
+        class="inline-flex items-center gap-0.5 rounded-lg bg-(--bg-inset) p-1 border border-(--border-subtle)"
       >
         <button type="button" aria-pressed={style === 'card'} onclick={() => (style = 'card')} class={segBtnClass(style === 'card')}>
           {styleCardShort}
@@ -213,10 +213,10 @@
         <select
           bind:value={cardLocale}
           aria-label={m.langLabel}
-          class="h-8 rounded-lg border border-white/[0.08] bg-slate-950/75 px-2.5 pr-7 text-xs font-medium text-(--slate-200) hover:border-white/20 focus:outline-none focus:border-emerald-500/50 transition-colors cursor-pointer"
+          class="h-8 rounded-lg border border-(--border-subtle) bg-(--bg-inset) px-2.5 pr-7 text-xs font-medium text-(--text-primary) hover:border-(--border-strong) focus:outline-none focus:border-emerald-500/50 transition-colors cursor-pointer"
         >
           {#each SUPPORTED_LOCALES as code}
-            <option value={code} class="bg-slate-950 text-white">{LOCALE_CONFIGS[code].nativeLabel}</option>
+            <option value={code} class="bg-(--bg-elevated) text-(--text-strong)">{LOCALE_CONFIGS[code].nativeLabel}</option>
           {/each}
         </select>
       </label>
@@ -253,10 +253,10 @@
     </div>
   </div>
 
-  <div class="px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-slate-950/45 space-y-3">
+  <div class="px-4 sm:px-6 py-4 border-t border-(--border-subtle) bg-(--bg-surface-muted) space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
       <div
-        class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/80 p-1 border border-white/[0.07] max-w-full overflow-x-auto"
+        class="inline-flex items-center gap-0.5 rounded-lg bg-(--bg-inset) p-1 border border-(--border-subtle) max-w-full overflow-x-auto"
         role="tablist"
         aria-label={m.embedLabel}
       >
@@ -284,10 +284,10 @@
         type="button"
         onclick={handleCopy}
         class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 {copyState === 'copied'
-          ? 'bg-emerald-500/20 text-(--radar-400) border border-emerald-500/45'
+          ? 'bg-emerald-500/20 text-(--accent) border border-emerald-500/45'
           : copyState === 'failed'
             ? 'bg-rose-500/15 text-(--leak) border border-rose-500/40'
-            : 'bg-(--radar-400) text-(--space-950) hover:bg-[#5ee890]'}"
+            : 'bg-(--accent) text-(--text-on-accent) hover:bg-(--accent-solid-hover)'}"
       >
         <Icon name={copyState === 'copied' ? 'check' : copyState === 'failed' ? 'triangle-exclamation' : 'copy'} class="text-[11px]" />
         <span>{copyState === 'copied' ? m.copiedBtn : copyState === 'failed' ? common.copyFailedShort : m.copyBtn}</span>
@@ -298,9 +298,9 @@
       id="card-embed-panel"
       role="tabpanel"
       aria-labelledby={`card-tab-${activeTab}`}
-      class="rounded-lg bg-[#050b18]/90 border border-white/[0.07] px-3.5 py-2.5"
+      class="rounded-lg bg-(--bg-inset) border border-(--border-subtle) px-3.5 py-2.5"
     >
-      <pre class="text-xs font-mono text-(--slate-200) overflow-x-auto whitespace-pre-wrap break-all leading-relaxed m-0 select-all"><code>{snippet}</code></pre>
+      <pre class="text-xs font-mono text-(--text-primary) overflow-x-auto whitespace-pre-wrap break-all leading-relaxed m-0 select-all"><code>{snippet}</code></pre>
     </div>
   </div>
 </section>

@@ -6,6 +6,7 @@ import { rankHotspots } from '../core/hotspots.mjs';
 import { evaluateRule, tightenBaseline } from '../core/ratchet.mjs';
 import { lineAt, loadTypeScript, parseTsScripts, walkAst } from '../core/ts-ast.mjs';
 import { scanDefensiveNullish } from '../rules/defensive-nullish.mjs';
+import { scanThemeColors } from '../rules/no-hardcoded-theme-color.mjs';
 import { registerRuleTests } from './self-test-rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -101,6 +102,19 @@ export function runSelfTest() {
     assert.equal(ranked[0].hotspotScore, 180);
     assert.equal(ranked[1].file, 'cold.ts');
     assert.equal(ranked[1].hotspotScore, 100);
+  });
+
+  checkCase('no-hardcoded-theme-color flags dark/legacy literals and allows semantic tokens', () => {
+    const cssSample = '.a { color: var(--text-strong); background: var(--bg-surface); }\n.b { color: #fff; background: rgba(15, 23, 42, 0.8); border-color: var(--slate-400); }\n.c { color: #fff; /* code-guard: allow-theme-static */ }\n';
+    assert.deepEqual(scanThemeColors('client/src/styles/demo.css', cssSample).map((h) => h.line), [2, 2, 2]);
+
+    const tplSample = [
+      '<div class="text-(--text-strong) bg-(--bg-subtle) border-(--border-subtle)">ok</div>',
+      '<div class="text-white bg-slate-900/80 border-white/10 text-(--slate-400)">bad</div>',
+      '<div class="text-white">ok <!-- code-guard: allow-theme-static --></div>',
+      '<style>.x { color: white; }</style>',
+    ].join('\n');
+    assert.deepEqual(scanThemeColors('client/src/components/Demo.svelte', tplSample).map((h) => h.line), [4, 2, 2, 2, 2]);
   });
 
   registerRuleTests(ts, checkCase);

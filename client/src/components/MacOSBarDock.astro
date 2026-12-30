@@ -76,13 +76,11 @@ const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
         height: 34px;
         padding: 0 13px;
         border-radius: 9999px;
-        color: var(--slate-200);
+        color: var(--text-primary);
         text-decoration: none;
-        background: rgba(15, 23, 42, 0.86);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow:
-          0 8px 24px rgba(2, 6, 23, 0.45),
-          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-default);
+        box-shadow: var(--shadow-card);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         transition:
@@ -98,14 +96,14 @@ const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
       }
 
       .macos-dock-pill:focus-visible {
-        outline: 2px solid var(--radar-400);
+        outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
 
       .macos-dock-apple {
         font-size: 13px;
         line-height: 1;
-        color: var(--slate-300);
+        color: var(--text-secondary);
         transform: translateY(-0.5px);
         transition: color 160ms var(--ease-out);
       }
@@ -125,12 +123,10 @@ const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
         width: max-content;
         max-width: 286px;
         padding: 11px 14px;
-        border-radius: 12px;
-        background: rgba(15, 23, 42, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.11);
-        box-shadow:
-          0 16px 36px rgba(2, 6, 23, 0.56),
-          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        border-radius: var(--card-radius);
+        background: var(--bg-popover);
+        border: 1px solid var(--border-default);
+        box-shadow: var(--shadow-popover);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         text-decoration: none;
@@ -161,32 +157,30 @@ const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
         font-weight: 600;
         line-height: 1.35;
         letter-spacing: -0.01em;
-        color: #ffffff;
+        color: var(--text-strong);
       }
 
       .macos-dock-sub {
         margin: 4px 0 0;
         font-size: 12px;
         line-height: 1.5;
-        color: var(--slate-400);
+        color: var(--text-muted);
       }
 
       @media (hover: hover) and (pointer: fine) {
         .macos-dock-pill:hover {
-          color: #ffffff;
-          border-color: rgba(255, 255, 255, 0.18);
-          background: rgba(21, 31, 48, 0.94);
-          box-shadow:
-            0 10px 28px rgba(2, 6, 23, 0.54),
-            inset 0 1px 0 rgba(255, 255, 255, 0.07);
+          color: var(--text-strong);
+          border-color: var(--border-strong);
+          background: var(--bg-surface-strong);
+          box-shadow: var(--shadow-popover);
         }
 
         .macos-dock-pill:hover .macos-dock-apple {
-          color: #ffffff;
+          color: var(--text-strong);
         }
 
         .macos-dock-card:hover {
-          border-color: rgba(255, 255, 255, 0.18);
+          border-color: var(--border-strong);
         }
 
         .macos-dock:hover .macos-dock-card {

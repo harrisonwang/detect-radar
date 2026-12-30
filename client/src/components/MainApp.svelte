@@ -42,17 +42,17 @@
   ready={Boolean(home.report && !home.isScanning)}
 />
 
-<main class="report-main flex-1 pt-3.5 sm:pt-8">
-  <div class="mb-3.5 sm:mb-7 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between min-w-0">
+<main class="report-main flex-1">
+  <div class="mb-4 sm:mb-6 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between min-w-0">
     <div class="min-w-0">
-      <h1 class="report-title text-2xl sm:text-3xl md:text-4xl mb-1 sm:mb-1.5">
-        {home.m.home.titlePrefix}<span class="text-(--radar-400)">{home.m.home.titleAccent}</span>
+      <h1 class="report-title mb-1 sm:mb-1.5">
+        {home.m.home.titlePrefix}<span class="text-(--accent)">{home.m.home.titleAccent}</span>
       </h1>
-      <p class="text-xs sm:text-sm text-(--slate-400) leading-relaxed">{home.m.home.scenarios[home.scenario].subtitle}</p>
+      <p class="text-xs sm:text-sm text-(--text-muted) leading-relaxed">{home.m.home.scenarios[home.scenario].subtitle}</p>
     </div>
 
     <div
-      class="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center gap-1 rounded-lg border border-white/10 bg-slate-900/80 p-1 shrink-0 sm:mt-1"
+      class="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center gap-1 rounded-lg border border-(--border-default) bg-(--bg-subtle) p-1 shrink-0 sm:mt-1"
       role="radiogroup"
       aria-label={home.m.home.scenarioAria}
       data-nosnippet
@@ -65,8 +65,8 @@
           aria-checked={active}
           onclick={() => home.selectScenario(mode)}
           class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-md text-xs font-medium text-center whitespace-nowrap transition-colors cursor-pointer {active
-            ? 'bg-slate-800 text-white shadow-sm ring-1 ring-white/10'
-            : 'text-(--slate-400) hover:text-slate-200'}"
+            ? 'bg-(--bg-surface-strong) text-(--text-strong) shadow-sm ring-1 ring-(--border-default)'
+            : 'text-(--text-muted) hover:text-(--text-primary)'}"
         >
           <span>{home.m.home.scenarios[mode].label}</span>
         </button>
@@ -74,12 +74,12 @@
     </div>
   </div>
 
-  <div>
+  <div class="card-stack">
     {#if home.inAppWebview && home.report && !home.isScanning && (home.report.findings.some((f) => f.severity !== 'info') || home.report.radarSummary.grade.outerUnknownCount > 0 || home.report.radarSummary.verdictState === 'unknown')}
-      <InAppWebviewNotice {locale} app={home.inAppWebview} page="home" onFeedback={showToast} class="mb-3.5" />
+      <InAppWebviewNotice {locale} app={home.inAppWebview} page="home" onFeedback={showToast} />
     {/if}
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
+    <div class="card-grid grid-cols-1 lg:grid-cols-12 items-start">
       <div class="lg:col-span-4 lg:sticky lg:top-20">
         <RadarCard
           {locale}
@@ -125,16 +125,15 @@
     {#if home.scanError}
       <div class="glass-card rounded-xl p-8 text-center" data-nosnippet>
         <Icon name="plug-circle-xmark" class="text-2xl mb-3" style="color:var(--leak)" />
-        <p class="text-[15px] text-white">{home.m.home.errors.incomplete}</p>
-        <p class="mt-1.5 text-xs text-(--slate-500) max-w-md mx-auto">{home.scanError}</p>
+        <p class="text-[15px] text-(--text-strong)">{home.m.home.errors.incomplete}</p>
+        <p class="mt-1.5 text-xs text-(--text-dim) max-w-md mx-auto">{home.scanError}</p>
         <button
           onclick={() => home.runScan('retest')}
-          class="mt-5 text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer"
-          style="color:var(--radar-400); background:var(--sig-soft)"
+          class="btn-accent-soft mt-5"
         >{home.m.common.rescan}</button>
       </div>
     {:else}
-      <div class="mb-6 scroll-mt-20 transition-opacity duration-150" class:opacity-60={home.retesting && home.isScanning} id="report-identity">
+      <div class="scroll-mt-20 transition-opacity duration-150" class:opacity-60={home.retesting && home.isScanning} id="report-identity">
         <IdentityCard
           {locale}
           identity={home.report ? home.report.identity : home.emptyIdentity}
@@ -165,7 +164,7 @@
         />
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 transition-opacity duration-150" class:opacity-60={home.retesting && home.isScanning}>
+      <div class="card-grid grid-cols-1 lg:grid-cols-2 transition-opacity duration-150" class:opacity-60={home.retesting && home.isScanning}>
         <div id="report-leaks" class="scroll-mt-20 h-full">
           <ReadoutCard
             {locale}
@@ -200,7 +199,7 @@
       </div>
 
       {#if home.report && !home.isScanning}
-        <div class="mt-7 flex flex-col items-center gap-4" data-nosnippet>
+        <div class="result-share-section" data-nosnippet>
           <ResultShareBar {locale} capturing={home.share.capturing} onSaveImage={() => home.handleScreenshot('bar')} />
         </div>
       {/if}
@@ -238,9 +237,9 @@
   <div class="fixed inset-0 z-50 pointer-events-none">
     <div class="absolute bottom-8 left-1/2 -translate-x-1/2 w-[320px]">
       <div class="glass-card rounded-lg px-4 py-3">
-        <div class="text-xs text-(--slate-300) font-mono">{home.m.home.captureProgress(Math.round(home.share.progress))}</div>
-        <div class="mt-2 h-1.5 bg-slate-800 overflow-hidden rounded">
-          <div class="h-full transition-all duration-200" style="width:{home.share.progress}%; background:var(--radar-400)"></div>
+        <div class="text-xs text-(--text-secondary) font-mono">{home.m.home.captureProgress(Math.round(home.share.progress))}</div>
+        <div class="mt-2 h-1.5 bg-(--bg-hover) overflow-hidden rounded">
+          <div class="h-full transition-all duration-200" style="width:{home.share.progress}%; background:var(--accent)"></div>
         </div>
       </div>
     </div>

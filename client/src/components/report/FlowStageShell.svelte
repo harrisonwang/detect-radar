@@ -183,7 +183,7 @@
     {#if inspectorInfo}
       <div class="dfs-inspector" role="status">
         <span>{inspectorInfo}</span>
-        <button type="button" class="text-(--slate-400) hover:text-white px-1 cursor-pointer" aria-label={closeAria} onclick={onCloseInspector}>×</button>
+        <button type="button" class="text-(--text-muted) hover:text-(--text-strong) px-1 cursor-pointer" aria-label={closeAria} onclick={onCloseInspector}>×</button>
       </div>
     {/if}
   </div>

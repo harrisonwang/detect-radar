@@ -712,8 +712,6 @@ export const deTools = {
       guideDc: 'Rechenzentrum vs. Privatanschluss (EN)',
       guideBlacklist: 'Sperrlisten-Guide (EN)',
     },
-    fullCheckLead: 'Auch DNS-, WebRTC- und IPv6-Leaks prüfen?',
-    fullCheckCta: 'Lokale Netzwerkumgebung prüfen',
     detail: {
       routingHeading: 'Routing & Autonomes System',
       routingEyebrow: 'BGP · RIR',

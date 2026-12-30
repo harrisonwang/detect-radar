@@ -57,47 +57,47 @@ const entries = (await getCollection('guides', (e) => e.data.locale === locale))
     <ReportBackdrop />
     <AppHeader page="guides" locale={locale} currentPath={canonical} />
 
-    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
+    <main class="content-main">
       <div data-nosnippet>
-        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
-          <a href={localePath('/', locale)} class="hover:text-(--radar-400) transition-colors shrink-0">{g.homeCrumb}</a>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--text-muted) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={localePath('/', locale)} class="hover:text-(--accent) transition-colors shrink-0">{g.homeCrumb}</a>
           <span aria-hidden="true" class="shrink-0">/</span>
-          <span class="text-(--slate-300) min-w-0 truncate">{g.h1}</span>
+          <span class="text-(--text-secondary) min-w-0 truncate">{g.h1}</span>
         </nav>
       </div>
 
       <header class="mb-8">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white text-balance">{g.h1}</h1>
-        <p class="mt-3 text-sm sm:text-[15px] text-(--slate-400) leading-relaxed max-w-2xl">{g.subtitle}</p>
+        <h1 class="page-title text-balance">{g.h1}</h1>
+        <p class="mt-3 text-sm sm:text-[15px] text-(--text-muted) leading-relaxed max-w-2xl">{g.subtitle}</p>
       </header>
 
-      <div class="grid gap-4 sm:grid-cols-2">
+      <div class="card-grid sm:grid-cols-2">
         {entries.map((entry) => (
-          <article class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition hover:border-slate-600/80">
+          <article class="glass-card rounded-xl p-5 sm:p-6 flex flex-col justify-between transition hover:border-(--border-strong)">
             <div>
               <div class="mb-3">
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/12 text-(--radar-400) border border-emerald-500/25">
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/12 text-(--accent) border border-emerald-500/25">
                   {entry.data.categoryLabel}
                 </span>
               </div>
-              <h2 class="text-base sm:text-lg font-semibold text-white leading-snug">
-                <a href={entry.data.canonical} class="hover:text-(--radar-400) transition">
+              <h2 class="text-base sm:text-lg font-semibold text-(--text-strong) leading-snug">
+                <a href={entry.data.canonical} class="hover:text-(--accent) transition">
                   {entry.data.h1}
                 </a>
               </h2>
-              <p class="mt-2.5 text-sm text-(--slate-400) leading-relaxed">
+              <p class="mt-2.5 text-sm text-(--text-muted) leading-relaxed">
                 {entry.data.summary}
               </p>
             </div>
 
-            <div class="mt-5 pt-3.5 border-t border-slate-800/80 flex items-center justify-end text-xs font-mono">
+            <div class="mt-5 pt-3.5 border-t border-(--border-subtle) flex items-center justify-end text-xs font-mono">
               <a
                 href={entry.data.toolHref}
                 data-umami-event="guide-tool-cta"
                 data-umami-event-guide={entry.data.guideSlug}
                 data-umami-event-locale={locale}
                 data-umami-event-source="index"
-                class="inline-flex items-center gap-1.5 text-(--slate-300) hover:text-(--radar-400) transition"
+                class="inline-flex items-center gap-1.5 text-(--text-secondary) hover:text-(--accent) transition"
               >
                 <span>{entry.data.toolLabel}</span>
                 <Icon name="chevron-right" class="text-[10px]" />
@@ -107,31 +107,31 @@ const entries = (await getCollection('guides', (e) => e.data.locale === locale))
         ))}
       </div>
 
-      <section class="mt-10 glass-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section class="mt-6 sm:mt-8 glass-card rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="min-w-0">
-          <p class="text-sm font-semibold text-white">
+          <p class="text-sm font-semibold text-(--text-strong)">
             {g.ctaHeading}
           </p>
-          <p class="mt-1 text-xs sm:text-sm text-(--slate-400)">
+          <p class="mt-1 text-xs sm:text-sm text-(--text-muted)">
             {g.ctaBody}
           </p>
         </div>
         <div class="flex flex-wrap gap-2.5 shrink-0 text-xs sm:text-sm">
           <a
             href={localePath('/developers/', locale)}
-            class="px-3.5 py-2 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
+            class="px-3.5 py-2 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-(--accent) hover:bg-emerald-500/20 transition"
           >
             {m.footer.developers}
           </a>
           <a
             href={localePath('/card/', locale)}
-            class="px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:text-white transition"
+            class="px-3.5 py-2 rounded-lg border border-(--border-default) bg-(--bg-surface-muted) text-(--text-primary) hover:text-(--text-strong) transition"
           >
             {m.footer.card}
           </a>
           <a
             href={localePath('/about/', locale)}
-            class="px-3.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/60 text-(--slate-200) hover:text-white transition"
+            class="px-3.5 py-2 rounded-lg border border-(--border-default) bg-(--bg-surface-muted) text-(--text-primary) hover:text-(--text-strong) transition"
           >
             {m.footer.about}
           </a>

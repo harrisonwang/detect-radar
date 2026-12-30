@@ -47,25 +47,25 @@
 {#snippet rowItem(r: ReadoutRow)}
   {@const displayValue = displayIPsInText(r.value, revealed)}
   <div class="flex items-center gap-2.5">
-    <span class="text-sm text-(--slate-400) shrink-0">{r.label}</span>
+    <span class="text-sm text-(--text-muted) shrink-0">{r.label}</span>
     <div class="text-right flex-1 min-w-0 wrap-anywhere flex items-center justify-end gap-2">
       {#if pendingRowKey && r.key === pendingRowKey}
-        <span class="inline-flex items-center justify-end gap-1.5 text-xs font-mono text-(--slate-400) motion-safe:animate-pulse">
-          <Icon name="spinner" class="text-[11px] text-(--radar-400) motion-safe:animate-spin shrink-0" />
+        <span class="inline-flex items-center justify-end gap-1.5 text-xs font-mono text-(--text-muted) motion-safe:animate-pulse">
+          <Icon name="spinner" class="text-[11px] text-(--accent) motion-safe:animate-spin shrink-0" />
           <span>{pendingText || displayValue}</span>
         </span>
       {:else if r.compare}
         <span
           class="text-sm"
-          style="color:{r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' ? 'var(--slate-400)' : 'var(--slate-200)'}"
+          style="color:{r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' ? 'var(--text-muted)' : 'var(--text-primary)'}"
         >
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] text-(--slate-400) font-mono shrink-0">{m.home.readout.browserTag}</span>
+            <span class="text-[10px] text-(--text-muted) font-mono shrink-0">{m.home.readout.browserTag}</span>
             <span>{r.compare.browser}</span>
           </span>
-          <span class="text-(--slate-600) mx-1">↔</span>
+          <span class="text-(--text-faint) mx-1">↔</span>
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] text-(--slate-400) font-mono shrink-0">{m.home.readout.ipTag}</span>
+            <span class="text-[10px] text-(--text-muted) font-mono shrink-0">{m.home.readout.ipTag}</span>
             <span>{r.compare.ip}</span>
           </span>
         </span>
@@ -77,21 +77,21 @@
             const to = specialistToolFromHref(r.href);
             if (to) trackEvent('tool-open', { from: 'home', to, source: 'readout' });
           }}
-          class="group py-1.5 -my-1 inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors hover:text-(--radar-400) {r.state === 'leak' ? 'font-medium' : ''}"
-          style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'unknown' ? 'var(--slate-400)' : 'var(--slate-200)'}"
+          class="group py-1.5 -my-1 inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors hover:text-(--accent) {r.state === 'leak' ? 'font-medium' : ''}"
+          style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'unknown' ? 'var(--text-muted)' : 'var(--text-primary)'}"
         >
           <span>{displayValue}</span>
           <Icon
             name="chevron-right"
             class="text-[10px] shrink-0 transition-transform group-hover:translate-x-0.5 {r.state === 'leak'
               ? 'opacity-80'
-              : 'text-(--slate-500) group-hover:text-(--radar-400)'}"
+              : 'text-(--text-dim) group-hover:text-(--accent)'}"
           />
         </a>
       {:else}
         <span
           class="text-sm tnum"
-          style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' || r.key === 'hardware' ? 'var(--slate-400)' : 'var(--slate-200)'}"
+          style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' || r.key === 'hardware' ? 'var(--text-muted)' : 'var(--text-primary)'}"
         >{displayValue}</span>
       {/if}
     </div>
@@ -99,21 +99,21 @@
 {/snippet}
 
 <div class="glass-card rounded-xl h-full flex flex-col" class:scan-focus={active}>
-  <header class="px-4 sm:px-6 py-4 border-b border-slate-800/90 flex items-center justify-between gap-2">
+  <header class="px-4 sm:px-6 py-4 border-b border-(--border-subtle) flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
-      <Icon name={icon} class="text-(--slate-400) text-sm shrink-0" />
-      <p class="text-sm font-semibold text-white tracking-wide truncate">{title}</p>
+      <Icon name={icon} class="text-(--text-muted) text-sm shrink-0" />
+      <p class="text-sm font-semibold text-(--text-strong) tracking-wide truncate">{title}</p>
     </div>
     <div class="flex items-center gap-2.5 shrink-0">
       {#if headerNote && !isScanning && hasAnyRows}
-        <span class="text-[11px] font-mono text-(--slate-400)" data-nosnippet>{headerNote}</span>
+        <span class="text-[11px] font-mono text-(--text-muted)" data-nosnippet>{headerNote}</span>
       {/if}
       {#if hasSummary && !isScanning && hasAnyRows}
         <button
           type="button"
           aria-expanded={detailsOpen}
           onclick={() => (detailsOpen = !detailsOpen)}
-          class="inline-flex items-center gap-1 min-h-7 rounded px-2 py-0.5 text-[11px] text-(--slate-400) hover:text-(--slate-200) hover:bg-white/5 transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1 min-h-7 rounded px-2 py-0.5 text-[11px] text-(--text-muted) hover:text-(--text-primary) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
           data-nosnippet
         >
           <span>{detailsOpen ? m.home.readout.detailsCollapse : m.home.readout.detailsExpand}</span>
@@ -128,13 +128,13 @@
       <div class="space-y-3.5">
         {#each Array(skeletonRows) as _}
           <div class="flex items-center justify-between">
-            <div class="h-3.5 w-16 bg-slate-800 rounded animate-pulse"></div>
-            <div class="h-3.5 w-20 bg-slate-800/60 rounded animate-pulse"></div>
+            <div class="h-3.5 w-16 bg-(--bg-hover) rounded animate-pulse"></div>
+            <div class="h-3.5 w-20 bg-(--bg-hover) rounded animate-pulse"></div>
           </div>
         {/each}
       </div>
     {:else if !hasAnyRows}
-      <div class="text-sm text-(--slate-400)" data-nosnippet>{m.common.idle}</div>
+      <div class="text-sm text-(--text-muted)" data-nosnippet>{m.common.idle}</div>
     {:else}
       <div class:scan-settle={settled} data-nosnippet>
         {#if hasSummary && !detailsOpen}
@@ -152,7 +152,7 @@
             </div>
           {/if}
           {#if secondaryRows.length > 0}
-            <div class="space-y-3 {rows.length > 0 ? 'mt-3.5 pt-3.5 border-t border-slate-800' : ''}">
+            <div class="space-y-3 {rows.length > 0 ? 'mt-3.5 pt-3.5 border-t border-(--border-subtle)' : ''}">
               {#each secondaryRows as r}
                 {@render rowItem(r)}
               {/each}

@@ -113,7 +113,7 @@
   <g class="dfs-node-hit" role="button" tabindex="0" aria-label={p.browserAria} onclick={p.onSelectBrowser} onkeydown={(e) => handleSvgNodeKey(e, p.onSelectBrowser)} transform={`translate(${p.browserPos[0]}, ${p.browserPos[1]})`}>
     <ellipse cx="0" cy="18" rx="30" ry="11" fill="rgba(0,0,0,0.48)" />
     {#if p.browserSelected}
-      <ellipse cx="0" cy="14" rx="35" ry="15" fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
+      <ellipse cx="0" cy="14" rx="35" ry="15" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" />
     {/if}
     <polygon points="-24,6 0,-6 26,6 2,18" fill={`url(#${p.prefix}-top)`} stroke="#475569" stroke-width="0.9" />
     <polygon points="-24,6 2,18 2,22 -24,10" fill={`url(#${p.prefix}-left)`} stroke="#334155" stroke-width="0.8" />
@@ -121,7 +121,7 @@
     <polygon points="-13,6 0,0 13,6 0,12" fill="rgba(15,23,42,0.72)" />
     <polygon points="-24,6 -24,-20 0,-32 0,-6" fill="#0f172a" stroke="#64748b" stroke-width="0.9" />
     <polygon points="-21,3 -21,-17 -3,-26 -3,-6" fill={`url(#${p.prefix}-screen)`} />
-    <line x1="-18" y1="-12" x2="-7" y2="-17" stroke="var(--radar-400)" stroke-width="1.3" stroke-linecap="round" opacity="0.9" />
+    <line x1="-18" y1="-12" x2="-7" y2="-17" stroke="var(--accent)" stroke-width="1.3" stroke-linecap="round" opacity="0.9" />
     <line x1="-18" y1="-8" x2="-10" y2="-12" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round" opacity="0.65" />
     <circle cx="0" cy="14" r="28" fill="transparent" />
     <text x="0" y={p.compact ? 34 : 38} text-anchor="middle" fill="#e2e8f0" font-size={p.compact ? 11.5 : 12} font-weight="600">{p.browserLabel}</text>
@@ -135,7 +135,7 @@
       <ellipse cx="0" cy="14" rx={p.compact ? 24 : 28} ry={p.compact ? 9 : 11.5} fill="none" stroke={p.judgeAccent} stroke-width="1.2" opacity="0.85" />
     {/if}
     {#if p.judgeSelected}
-      <ellipse cx="0" cy="14" rx={p.compact ? 36 : 40} ry={p.compact ? 13 : 17} fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
+      <ellipse cx="0" cy="14" rx={p.compact ? 36 : 40} ry={p.compact ? 13 : 17} fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" />
     {/if}
     <polygon points="0,-10 24,2 0,14 -24,2" fill={`url(#${p.prefix}-top)`} stroke={p.judgeAccent} stroke-width="0.9" stroke-opacity="0.7" />
     <polygon points="-24,2 0,14 0,20 -24,8" fill={`url(#${p.prefix}-left)`} stroke="#334155" stroke-width="0.8" />
@@ -175,7 +175,7 @@
       <ellipse cx="0" cy="18" rx="35" ry="13" fill="none" stroke={p.accent} stroke-width="1.6" opacity="0.72" />
     {/if}
     {#if p.selected}
-      <ellipse cx="0" cy="16" rx="36" ry="15" fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
+      <ellipse cx="0" cy="16" rx="36" ry="15" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" />
     {/if}
     <polygon points="0,-24 22,-13 0,-2 -22,-13" fill={topFill} stroke={p.accent} stroke-width="0.95" stroke-dasharray={p.dashed ? '3 2' : undefined} stroke-opacity="0.82" />
     <polygon points="-22,-13 0,-2 0,18 -22,7" fill={`url(#${p.prefix}-left)`} stroke={isLeak ? 'rgba(248,113,113,0.4)' : '#334155'} stroke-width="0.85" />
@@ -205,7 +205,7 @@
       <ellipse cx="0" cy="18" rx="34" ry="13" fill="none" stroke="var(--sig)" stroke-width="1.5" opacity="0.65" />
     {/if}
     {#if p.selected}
-      <ellipse cx="0" cy="16" rx="35" ry="14" fill="none" stroke="var(--radar-400)" stroke-width="1.4" stroke-dasharray="4 3" />
+      <ellipse cx="0" cy="16" rx="35" ry="14" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4 3" />
     {/if}
     <polygon points="0,-28 21,-18 0,-8 -21,-18" fill={p.hasIp ? `url(#${p.prefix}-top-sig)` : `url(#${p.prefix}-top)`} stroke={p.accent} stroke-width="0.9" stroke-dasharray={p.dashed ? '3 2' : undefined} stroke-opacity={p.hasIp ? 0.78 : 0.45} />
     <polygon points="-21,-18 0,-8 0,18 -21,8" fill={`url(#${p.prefix}-left)`} stroke="#334155" stroke-width="0.85" />

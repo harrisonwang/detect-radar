@@ -1,16 +1,16 @@
 .split-card {
-  border-radius: 0.875rem;
+  border-radius: var(--card-radius);
   overflow: visible;
 }
 .split-diagnosis {
   position: relative;
   padding: 1.125rem 1.25rem 1.25rem;
   border-bottom: 1px solid var(--line);
-  border-radius: 0.875rem 0.875rem 0 0;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
   background: linear-gradient(110deg, var(--verdict-soft, var(--sig-soft)), transparent 66%);
 }
 .split-card-label {
-  color: var(--slate-400);
+  color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
   margin-bottom: 0.5rem;
@@ -21,7 +21,7 @@
   gap: 0.55rem;
   font-size: 1.125rem;
   font-weight: 700;
-  color: white;
+  color: var(--text-strong);
   line-height: 1.4;
 }
 .split-headline .dot {
@@ -34,25 +34,25 @@
 }
 .split-subline {
   margin-top: 0.45rem;
-  color: var(--slate-300);
+  color: var(--text-secondary);
   font-size: 0.875rem;
   line-height: 1.55;
 }
 .split-diff-line {
   margin-top: 0.5rem;
-  color: var(--slate-300);
+  color: var(--text-secondary);
   font-size: 0.875rem;
   line-height: 1.55;
 }
 .split-info-card {
-  border-radius: 0.875rem;
+  border-radius: var(--card-radius);
   padding: 1.125rem 1.25rem;
 }
 .split-info-heading {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--slate-400);
+  color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
 }
@@ -61,7 +61,7 @@
 }
 .split-rule-note {
   margin-top: 0.7rem;
-  color: var(--slate-300);
+  color: var(--text-secondary);
   font-size: 0.875rem;
   line-height: 1.65;
   list-style: disc;
@@ -73,7 +73,7 @@
 .split-card .progress-track {
   height: 2px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--border-subtle);
   opacity: 0;
   transition: opacity 0.15s ease;
 }
@@ -84,7 +84,7 @@
   display: block;
   width: 34%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, var(--radar-400), transparent);
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
 .split-card .progress-track.is-active > span {
   animation: split-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -107,8 +107,8 @@
   gap: 0.3rem;
   padding: 0.1rem 0.45rem;
   border-radius: 9999px;
-  border: 1px dashed rgba(148, 163, 184, 0.18);
-  color: var(--slate-500);
+  border: 1px dashed var(--border-muted);
+  color: var(--text-dim);
   font-size: 0.6875rem;
 }
 .sr-brand-svg {
@@ -132,7 +132,7 @@
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  border: 1.5px solid var(--slate-400);
+  border: 1.5px solid var(--text-muted);
   flex: none;
 }
 .sr-tip {
@@ -142,13 +142,13 @@
   max-width: min(24rem, 100%);
   padding: 0.6rem 0.8rem;
   border-radius: 0.55rem;
-  border: 1px solid rgba(148, 163, 184, 0.26);
-  background: rgba(8, 15, 31, 0.97);
+  border: 1px solid var(--border-default);
+  background: var(--bg-popover);
   backdrop-filter: blur(12px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+  box-shadow: var(--shadow-popover);
   font-size: 0.8125rem;
   line-height: 1.55;
-  color: var(--slate-300);
+  color: var(--text-secondary);
   overflow-wrap: break-word;
 }
 @media (max-width: 39.99rem) {

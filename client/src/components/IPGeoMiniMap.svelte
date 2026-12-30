@@ -75,7 +75,7 @@
 </script>
 
 <div
-  class="relative overflow-hidden rounded-lg border border-white/[0.06] bg-[#060d1b]/90"
+  class="relative overflow-hidden rounded-lg border border-(--border-subtle) bg-(--bg-inset)"
   role="img"
   aria-label={hasCoords ? `${locationLabel} ${coordText}`.trim() : emptyText}
 >
@@ -119,18 +119,18 @@
 
   <div class="pointer-events-none absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2 text-[11px] font-mono tnum">
     {#if hasCoords && coordText}
-      <span class="rounded bg-slate-950/80 px-1.5 py-0.5 text-(--slate-300) border border-white/[0.07]">
+      <span class="rounded bg-(--bg-inset) px-1.5 py-0.5 text-(--text-secondary) border border-(--border-subtle)">
         {coordText}
       </span>
     {:else if emptyText}
-      <span class="rounded bg-slate-950/80 px-1.5 py-0.5 text-(--slate-500) border border-white/[0.06]">
+      <span class="rounded bg-(--bg-inset) px-1.5 py-0.5 text-(--text-dim) border border-(--border-subtle)">
         {emptyText}
       </span>
     {:else}
       <span></span>
     {/if}
     {#if postalText}
-      <span class="rounded bg-slate-950/80 px-1.5 py-0.5 text-(--slate-400) border border-white/[0.06]">
+      <span class="rounded bg-(--bg-inset) px-1.5 py-0.5 text-(--text-muted) border border-(--border-subtle)">
         {postalText}
       </span>
     {/if}

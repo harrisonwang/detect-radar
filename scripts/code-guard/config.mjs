@@ -46,7 +46,7 @@ export default {
     '4': {
       id: '4',
       title: '战役4：前端大组件切片与分层边界',
-      rules: ['file-budget', 'layer-boundaries', 'defensive-nullish', 'no-redundant-hasown', 'no-nested-ternary'],
+      rules: ['file-budget', 'layer-boundaries', 'defensive-nullish', 'no-redundant-hasown', 'no-nested-ternary', 'no-hardcoded-theme-color'],
       scopes: ['client/src/', 'macos/Sources/', 'scripts/'],
     },
   },

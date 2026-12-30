@@ -397,14 +397,14 @@ for (const code of SUPPORTED_LOCALES) {
 							const bar = document.createElement('div');
 							bar.setAttribute('role', 'region');
 							bar.setAttribute('data-nosnippet', '');
-							bar.className = 'relative z-40 border-b border-slate-800/70 bg-slate-900/80 backdrop-blur-sm';
+							bar.className = 'relative z-40 border-b border-(--border-subtle) bg-(--bg-subtle) backdrop-blur-sm';
 							const inner = document.createElement('div');
-							inner.className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-(--slate-300)';
+							inner.className = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-(--text-secondary)';
 							const text = document.createElement('span');
 							text.textContent = info.prompt;
 							const link = document.createElement('a');
 							link.href = info.href;
-							link.className = 'font-medium text-(--radar-400) hover:text-emerald-300 underline decoration-emerald-400/35 underline-offset-4 transition-colors whitespace-nowrap';
+							link.className = 'font-medium text-(--accent) hover:text-emerald-300 underline decoration-emerald-400/35 underline-offset-4 transition-colors whitespace-nowrap';
 							link.textContent = info.action;
 							link.addEventListener('click', () => {
 								try {
@@ -415,7 +415,7 @@ for (const code of SUPPORTED_LOCALES) {
 							const close = document.createElement('button');
 							close.type = 'button';
 							close.setAttribute('aria-label', info.dismiss);
-							close.className = 'inline-flex items-center justify-center min-w-7 min-h-7 -my-1 text-(--slate-400) hover:text-(--slate-200) transition-colors cursor-pointer leading-none rounded';
+							close.className = 'inline-flex items-center justify-center min-w-7 min-h-7 -my-1 text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer leading-none rounded';
 							close.textContent = '✕';
 							close.addEventListener('click', () => {
 								try {

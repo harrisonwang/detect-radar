@@ -45,42 +45,42 @@ const related = data.relatedSlugs
     <ReportBackdrop />
     <AppHeader page="guides" locale={data.locale} currentPath={data.canonical} />
 
-    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
+    <main class="content-main">
       <div data-nosnippet>
-        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
-          <a href={localePath('/', data.locale)} class="hover:text-(--radar-400) transition-colors shrink-0">{g.homeCrumb}</a>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--text-muted) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={localePath('/', data.locale)} class="hover:text-(--accent) transition-colors shrink-0">{g.homeCrumb}</a>
           <span aria-hidden="true" class="shrink-0">/</span>
-          <a href={guidesIndexHref} class="hover:text-(--radar-400) transition-colors shrink-0">{g.h1}</a>
+          <a href={guidesIndexHref} class="hover:text-(--accent) transition-colors shrink-0">{g.h1}</a>
           <span aria-hidden="true" class="shrink-0">/</span>
-          <span class="text-(--slate-300) min-w-0 flex-1 truncate">{data.h1}</span>
+          <span class="text-(--text-secondary) min-w-0 flex-1 truncate">{data.h1}</span>
         </nav>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_216px] gap-8 lg:gap-10 items-start">
         <div class="min-w-0">
-          <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-24 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
+          <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-24 prose-a:text-(--accent) prose-a:break-words guide-prose">
             <h1 class="text-balance">{data.h1}</h1>
 
-            <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400) flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--text-muted) flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>{data.categoryLabel}</span>
               <span aria-hidden="true">·</span>
               <span>{m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time></span>
             </p>
 
-            <div class="not-prose mb-4 rounded-xl border border-white/[0.08] bg-slate-900/55 px-4 py-3.5 sm:px-5">
-              <p class="text-[11px] font-mono uppercase tracking-wider text-(--radar-400) mb-1">{g.tldrLabel}</p>
-              <p class="text-sm text-(--slate-200) leading-7 m-0">{data.tldr}</p>
+            <div class="not-prose mb-4 rounded-xl border border-(--border-subtle) bg-(--bg-surface-muted) px-4 py-3.5 sm:px-5">
+              <p class="text-[11px] font-mono uppercase tracking-wider text-(--accent) mb-1">{g.tldrLabel}</p>
+              <p class="text-sm text-(--text-primary) leading-7 m-0">{data.tldr}</p>
             </div>
 
-            <div data-nosnippet class="not-prose mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-2 border-y border-white/[0.07] py-2.5 text-xs sm:text-[13px]">
-              <span class="text-(--slate-400)">{g.quickVerifyLead}</span>
+            <div data-nosnippet class="not-prose mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-2 border-y border-(--border-subtle) py-2.5 text-xs sm:text-[13px]">
+              <span class="text-(--text-muted)">{g.quickVerifyLead}</span>
               <a
                 href={data.toolHref}
                 data-umami-event="guide-tool-cta"
                 data-umami-event-guide={data.guideSlug}
                 data-umami-event-locale={data.locale}
                 data-umami-event-source="quick-verify"
-                class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:text-emerald-300 transition-colors whitespace-nowrap"
+                class="inline-flex items-center gap-1 font-medium text-(--accent) hover:text-emerald-300 transition-colors whitespace-nowrap"
               >
                 <span>{data.toolLabel}</span>
                 <Icon name="chevron-right" class="text-[9px]" />
@@ -96,7 +96,7 @@ const related = data.relatedSlugs
                 {h2s.map((h) => (
                   <a
                     href={`#${h.slug}`}
-                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                    class="whitespace-nowrap shrink-0 rounded-md border border-(--border-subtle) bg-(--bg-surface-muted) px-2.5 py-1 text-(--text-secondary) hover:border-(--border-strong) hover:text-(--text-strong) transition-colors"
                   >
                     {h.text}
                   </a>
@@ -104,7 +104,7 @@ const related = data.relatedSlugs
                 {data.faqs && data.faqs.length > 0 && (
                   <a
                     href="#faq"
-                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                    class="whitespace-nowrap shrink-0 rounded-md border border-(--border-subtle) bg-(--bg-surface-muted) px-2.5 py-1 text-(--text-secondary) hover:border-(--border-strong) hover:text-(--text-strong) transition-colors"
                   >
                     {g.faqHeading}
                   </a>
@@ -115,10 +115,10 @@ const related = data.relatedSlugs
             <Content />
           </article>
 
-          <aside data-nosnippet class="mt-9 rounded-xl border border-slate-800/90 bg-slate-900/55 px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <aside data-nosnippet class="mt-9 rounded-xl border border-(--border-subtle) bg-(--bg-surface-muted) px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-sm font-semibold text-white">{g.verifyHeading}</p>
-              <p class="mt-0.5 text-xs text-(--slate-400)">{g.verifySub}</p>
+              <p class="text-sm font-semibold text-(--text-strong)">{g.verifyHeading}</p>
+              <p class="mt-0.5 text-xs text-(--text-muted)">{g.verifySub}</p>
             </div>
             <a
               href={data.toolHref}
@@ -126,7 +126,7 @@ const related = data.relatedSlugs
               data-umami-event-guide={data.guideSlug}
               data-umami-event-locale={data.locale}
               data-umami-event-source="card"
-              class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--radar-400) hover:bg-emerald-500/20 transition"
+              class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--accent) hover:bg-emerald-500/20 transition"
             >
               <span>{data.toolLabel}</span>
               <Icon name="chevron-right" class="text-[10px]" />
@@ -135,12 +135,12 @@ const related = data.relatedSlugs
 
           {data.faqs && data.faqs.length > 0 && (
             <section aria-labelledby="faq" class="mt-10">
-              <h2 id="faq" class="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-white scroll-mt-24">{g.faqHeading}</h2>
-              <div class="mt-4 divide-y divide-white/[0.06] border-y border-white/[0.08]">
+              <h2 id="faq" class="text-lg sm:text-xl font-semibold tracking-[-0.015em] text-(--text-strong) scroll-mt-24">{g.faqHeading}</h2>
+              <div class="mt-4 divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
                 {data.faqs.map((item) => (
                   <div class="py-4">
-                    <h3 class="text-sm font-medium leading-6 text-white">{item.question}</h3>
-                    <p class="mt-2 text-sm leading-7 text-(--slate-300)">{item.answer}</p>
+                    <h3 class="text-sm font-medium leading-6 text-(--text-strong)">{item.question}</h3>
+                    <p class="mt-2 text-sm leading-7 text-(--text-secondary)">{item.answer}</p>
                   </div>
                 ))}
               </div>
@@ -148,10 +148,10 @@ const related = data.relatedSlugs
           )}
 
           {related.length > 0 && (
-            <section class="mt-8 pt-6 border-t border-white/[0.08]">
+            <section class="mt-8 pt-6 border-t border-(--border-subtle)">
               <div class="flex items-center justify-between gap-3 mb-4">
-                <h2 class="text-base font-semibold text-white">{g.relatedHeading}</h2>
-                <a href={guidesIndexHref} class="text-xs font-mono text-(--slate-400) hover:text-(--radar-400) transition">
+                <h2 class="text-base font-semibold text-(--text-strong)">{g.relatedHeading}</h2>
+                <a href={guidesIndexHref} class="text-xs font-mono text-(--text-muted) hover:text-(--accent) transition">
                   {g.allGuides}
                 </a>
               </div>
@@ -159,10 +159,10 @@ const related = data.relatedSlugs
                 {related.map((item) => (
                   <a
                     href={item.data.canonical}
-                    class="rounded-xl border border-slate-800/90 bg-slate-900/45 p-4 hover:border-slate-600/80 transition block"
+                    class="rounded-xl border border-(--border-subtle) bg-(--bg-surface-muted) p-4 hover:border-(--border-strong) transition block"
                   >
-                    <p class="text-[11px] font-mono text-(--radar-400) mb-1">{item.data.categoryLabel}</p>
-                    <p class="text-sm font-medium text-(--slate-100) leading-snug">{item.data.h1}</p>
+                    <p class="text-[11px] font-mono text-(--accent) mb-1">{item.data.categoryLabel}</p>
+                    <p class="text-sm font-medium text-(--text-strong) leading-snug">{item.data.h1}</p>
                   </a>
                 ))}
               </div>
@@ -173,13 +173,13 @@ const related = data.relatedSlugs
         <aside data-nosnippet class="hidden lg:block sticky top-24 self-start min-w-0">
           {h2s.length >= 2 && (
             <nav aria-label={g.tocAria}>
-              <p class="text-xs font-medium text-(--slate-300) mb-3">{g.tocAria}</p>
-              <ul class="space-y-2 border-l border-white/[0.08] pl-3.5 text-xs leading-5">
+              <p class="text-xs font-medium text-(--text-secondary) mb-3">{g.tocAria}</p>
+              <ul class="space-y-2 border-l border-(--border-subtle) pl-3.5 text-xs leading-5">
                 {h2s.map((h) => (
                   <li>
                     <a
                       href={`#${h.slug}`}
-                      class="block text-(--slate-400) hover:text-white transition-colors"
+                      class="block text-(--text-muted) hover:text-(--text-strong) transition-colors"
                     >
                       {h.text}
                     </a>
@@ -189,7 +189,7 @@ const related = data.relatedSlugs
                   <li>
                     <a
                       href="#faq"
-                      class="block text-(--slate-400) hover:text-white transition-colors"
+                      class="block text-(--text-muted) hover:text-(--text-strong) transition-colors"
                     >
                       {g.faqHeading}
                     </a>
@@ -198,21 +198,6 @@ const related = data.relatedSlugs
               </ul>
             </nav>
           )}
-
-          <div class:list={[h2s.length >= 2 && 'mt-6 pt-5 border-t border-white/[0.08]']}>
-            <p class="text-xs text-(--slate-400) leading-relaxed">{g.quickVerifyLead}</p>
-            <a
-              href={data.toolHref}
-              data-umami-event="guide-tool-cta"
-              data-umami-event-guide={data.guideSlug}
-              data-umami-event-locale={data.locale}
-              data-umami-event-source="sidebar"
-              class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-(--radar-400) hover:text-emerald-300 transition-colors"
-            >
-              <span>{data.toolLabel}</span>
-              <Icon name="chevron-right" class="text-[9px]" />
-            </a>
-          </div>
         </aside>
       </div>
     </main>

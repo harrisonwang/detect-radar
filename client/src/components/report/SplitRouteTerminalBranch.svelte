@@ -85,7 +85,7 @@
           {#if countryFlag(tg.countryCode)}
             <span class="emoji shrink-0">{countryFlag(tg.countryCode)}</span>
           {/if}
-          <span class="font-medium text-(--slate-100) truncate">{tg.place}</span>
+          <span class="font-medium text-(--text-strong) truncate">{tg.place}</span>
         </span>
         {#if tg.ip}<span class="sr-exit-ip font-mono">{displayIP(tg.ip, revealed)}</span>{/if}
         {#if tg.isIPv6}<span class="sr-exit-tag">IPv6</span>{/if}
@@ -179,7 +179,7 @@
       <p class="sr-term-scope-note flex flex-wrap items-center gap-x-2 gap-y-1">
         <span>{s.terminalScopeNote}</span>
         {#if onUpgradeAI}
-          <button type="button" onclick={onUpgradeAI} class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap">
+          <button type="button" onclick={onUpgradeAI} class="inline-flex items-center gap-1 font-medium text-(--accent) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap">
             <span>{tc.upgradeAI}</span>
             <Icon name="chevron-right" class="text-[9px]" />
           </button>

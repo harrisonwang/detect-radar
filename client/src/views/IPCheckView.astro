@@ -34,11 +34,11 @@ const canonical = localePath('/ip/', locale);
     <IPCheckPage client:load {locale} />
     <div data-nosnippet>
       <noscript>
-        <p class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-0 text-sm text-(--slate-300)">{m.seo.ip.noscript}</p>
-        <p class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 text-xs text-(--slate-400)">
-          <a href={localePath('/', locale)} class="underline hover:text-(--slate-200)">{m.nav.home}</a>
+        <p class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-0 text-sm text-(--text-secondary)">{m.seo.ip.noscript}</p>
+        <p class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 text-xs text-(--text-muted)">
+          <a href={localePath('/', locale)} class="underline hover:text-(--text-primary)">{m.nav.home}</a>
           {' · '}
-          <a href={localePath('/guides/datacenter-vs-residential-ip/', locale)} class="underline hover:text-(--slate-200)">{m.nav.guides}</a>
+          <a href={localePath('/guides/datacenter-vs-residential-ip/', locale)} class="underline hover:text-(--text-primary)">{m.nav.guides}</a>
         </p>
       </noscript>
     </div>

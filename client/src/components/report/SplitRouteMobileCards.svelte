@@ -59,15 +59,15 @@
   <div class="sr-mcard-detail">
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
-        <span class="font-medium text-white">{cardFocus.headline}</span>
+        <span class="font-medium text-(--text-strong)">{cardFocus.headline}</span>
         {#if cardFocus.meta}
-          <span class="{monoMeta ? 'text-(--slate-300) whitespace-pre-line font-mono tnum' : 'text-(--slate-300)'}">
+          <span class="{monoMeta ? 'text-(--text-secondary) whitespace-pre-line font-mono tnum' : 'text-(--text-secondary)'}">
             {displayIPsInText(cardFocus.meta, revealed)}
           </span>
         {/if}
       </div>
       {#if cardFocus.subNote}
-        <p class="mt-1 text-xs text-(--slate-400) whitespace-pre-line leading-relaxed">{cardFocus.subNote}</p>
+        <p class="mt-1 text-xs text-(--text-muted) whitespace-pre-line leading-relaxed">{cardFocus.subNote}</p>
       {/if}
       {#if cardFocus.driftNote}
         <p class="mt-1 text-xs leading-relaxed" style="color: var(--warn)">
@@ -92,7 +92,7 @@
 <div class="sr-mobile-cards">
   {#if model.terminalExitGroup}
     <div class="sr-msection-label">
-      <Icon name="window-maximize" class="text-[10px] text-(--slate-400)" />
+      <Icon name="window-maximize" class="text-[10px] text-(--text-muted)" />
       <span>{s.browser}</span>
     </div>
   {/if}
@@ -124,7 +124,7 @@
               <span class="tnum">{s.mobileSiteCount(siteCount)}</span>
               {#if typeof g.avgLatencyMs === 'number'}
                 <span class="sr-msep" aria-hidden="true">·</span>
-                <span class="font-mono tnum text-(--slate-400)">{s.page.latencyLabel(g.avgLatencyMs)}</span>
+                <span class="font-mono tnum text-(--text-muted)">{s.page.latencyLabel(g.avgLatencyMs)}</span>
               {/if}
               {#if g.ip && onCopyIP}
                 <button
@@ -231,10 +231,10 @@
           <div class="sr-mcard-row1">
             <div class="sr-mcard-title">
               <span class="sr-hollow-dot" aria-hidden="true"></span>
-              <span class="sr-mcard-place text-(--slate-300)">{s.unreachable}</span>
+              <span class="sr-mcard-place text-(--text-secondary)">{s.unreachable}</span>
             </div>
             <div class="sr-mcard-stats">
-              <span class="tnum text-(--slate-400)">{s.mobileSiteCount(view.failed.length)}</span>
+              <span class="tnum text-(--text-muted)">{s.mobileSiteCount(view.failed.length)}</span>
             </div>
           </div>
         </header>

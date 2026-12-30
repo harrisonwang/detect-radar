@@ -75,8 +75,8 @@
       {#if typeof exit.latencyMs === 'number'}<span class="font-mono">{exit.latencyMs} ms</span>{/if}
     </div>
   {:else if pending}
-    <div class="mt-3 h-5 w-40 rounded bg-white/8" aria-hidden="true"></div>
-    <div class="mt-2 h-3 w-24 rounded bg-white/5" aria-hidden="true"></div>
+    <div class="mt-3 h-5 w-40 rounded bg-(--bg-hover)" aria-hidden="true"></div>
+    <div class="mt-2 h-3 w-24 rounded bg-(--bg-hover-subtle)" aria-hidden="true"></div>
   {:else if waiting}
     <p class="readout-placeholder">{m.common.idle}</p>
   {:else if errKind === 'limited'}

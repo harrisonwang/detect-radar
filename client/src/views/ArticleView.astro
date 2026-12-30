@@ -59,12 +59,12 @@ const homeHref = localePath('/', data.locale);
   <div class="min-h-screen flex flex-col relative">
     <ReportBackdrop />
     <AppHeader page="static" locale={data.locale} currentPath={data.canonical} />
-    <main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 min-w-0">
+    <main class="content-main">
       <div class="not-prose" data-nosnippet>
-        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--slate-400) flex flex-nowrap items-center gap-2 min-w-0">
-          <a href={homeHref} class="hover:text-(--radar-400) transition-colors shrink-0">{m.seo.guides.homeCrumb}</a>
+        <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--text-muted) flex flex-nowrap items-center gap-2 min-w-0">
+          <a href={homeHref} class="hover:text-(--accent) transition-colors shrink-0">{m.seo.guides.homeCrumb}</a>
           <span aria-hidden="true" class="shrink-0">/</span>
-          <span class="text-(--slate-300) min-w-0 truncate">{data.h1}</span>
+          <span class="text-(--text-secondary) min-w-0 truncate">{data.h1}</span>
         </nav>
       </div>
 
@@ -74,9 +74,9 @@ const homeHref = localePath('/', data.locale);
           : 'max-w-3xl',
       ]}>
         <div class="min-w-0">
-          <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--radar-400) prose-a:break-words guide-prose">
+          <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--accent) prose-a:break-words guide-prose">
             <h1>{data.h1}</h1>
-            <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--slate-400)">
+            <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--text-muted)">
               {m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time>
             </p>
             {data.hasFaqs && h2s.length >= 3 && (
@@ -88,7 +88,7 @@ const homeHref = localePath('/', data.locale);
                 {h2s.map((h) => (
                   <a
                     href={`#${h.slug}`}
-                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                    class="whitespace-nowrap shrink-0 rounded-md border border-(--border-subtle) bg-(--bg-surface-muted) px-2.5 py-1 text-(--text-secondary) hover:border-(--border-strong) hover:text-(--text-strong) transition-colors"
                   >
                     {h.text}
                   </a>
@@ -96,7 +96,7 @@ const homeHref = localePath('/', data.locale);
                 {faqs && (
                   <a
                     href="#faq"
-                    class="whitespace-nowrap shrink-0 rounded-md border border-white/[0.07] bg-slate-900/45 px-2.5 py-1 text-(--slate-300) hover:border-white/20 hover:text-white transition-colors"
+                    class="whitespace-nowrap shrink-0 rounded-md border border-(--border-subtle) bg-(--bg-surface-muted) px-2.5 py-1 text-(--text-secondary) hover:border-(--border-strong) hover:text-(--text-strong) transition-colors"
                   >
                     {faqHeading}
                   </a>
@@ -107,11 +107,11 @@ const homeHref = localePath('/', data.locale);
             {faqs && (
               <>
                 <h2 id="faq">{faqHeading}</h2>
-                <div class="not-prose mt-4 divide-y divide-white/[0.06] border-y border-white/[0.08]">
+                <div class="not-prose mt-4 divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
                   {faqs.map((item) => (
                     <div class="py-4">
-                      <h3 class="text-sm font-medium leading-6 text-white">{item.question}</h3>
-                      <p class="mt-2 text-sm leading-7 text-(--slate-300)">{item.answer}</p>
+                      <h3 class="text-sm font-medium leading-6 text-(--text-strong)">{item.question}</h3>
+                      <p class="mt-2 text-sm leading-7 text-(--text-secondary)">{item.answer}</p>
                     </div>
                   ))}
                 </div>
@@ -123,13 +123,13 @@ const homeHref = localePath('/', data.locale);
         {data.hasFaqs && h2s.length >= 3 && (
           <aside data-nosnippet class="hidden lg:block sticky top-24 self-start min-w-0">
             <nav aria-label={m.seo.guides.tocAria}>
-              <p class="text-xs font-medium text-(--slate-300) mb-3">{m.seo.guides.tocAria}</p>
-              <ul class="space-y-2 border-l border-white/[0.08] pl-3.5 text-xs leading-5">
+              <p class="text-xs font-medium text-(--text-secondary) mb-3">{m.seo.guides.tocAria}</p>
+              <ul class="space-y-2 border-l border-(--border-subtle) pl-3.5 text-xs leading-5">
                 {h2s.map((h) => (
                   <li>
                     <a
                       href={`#${h.slug}`}
-                      class="block text-(--slate-400) hover:text-white transition-colors"
+                      class="block text-(--text-muted) hover:text-(--text-strong) transition-colors"
                     >
                       {h.text}
                     </a>
@@ -139,7 +139,7 @@ const homeHref = localePath('/', data.locale);
                   <li>
                     <a
                       href="#faq"
-                      class="block text-(--slate-400) hover:text-white transition-colors"
+                      class="block text-(--text-muted) hover:text-(--text-strong) transition-colors"
                     >
                       {faqHeading}
                     </a>

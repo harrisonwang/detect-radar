@@ -24,13 +24,13 @@
 
 {#if message && !suppressed}
   <div class="fixed bottom-6 inset-x-4 sm:left-auto sm:right-6 sm:max-w-md z-50 reveal" role="status">
-    <div class="bg-slate-900/95 border border-white/10 rounded-lg flex items-center gap-2.5 px-4 py-3 shadow-xl">
+    <div class="bg-(--bg-popover) border border-(--border-default) rounded-lg flex items-center gap-2.5 px-4 py-3 shadow-xl">
       <Icon
         name={tone === 'error' ? 'circle-exclamation' : 'circle-check'}
         class="shrink-0"
         style="color:{tone === 'error' ? 'var(--leak)' : 'var(--sig)'}"
       />
-      <span class="text-sm text-white break-words min-w-0">{message}</span>
+      <span class="text-sm text-(--text-strong) break-words min-w-0">{message}</span>
     </div>
   </div>
 {/if}

@@ -123,7 +123,7 @@
       {#if countryFlag(g.countryCode)}
         <span class="emoji shrink-0">{countryFlag(g.countryCode)}</span>
       {/if}
-      <span class="font-medium text-(--slate-100) truncate">{g.place}</span>
+      <span class="font-medium text-(--text-strong) truncate">{g.place}</span>
     </span>
     {#if g.ip}<span class="sr-exit-ip font-mono">{displayIP(g.ip, revealed)}</span>{/if}
     {#if g.isIPv6}<span class="sr-exit-tag">IPv6</span>{/if}
@@ -153,7 +153,7 @@
 
   <div class="sr-origin-slot" class:is-top={model.browserBranchCount <= 1}>
     <div class="sr-origin-pill" class:is-active={highlightBrowser} bind:this={browserOriginEl}>
-      <Icon name="window-maximize" class="text-[10px] text-(--slate-400)" />
+      <Icon name="window-maximize" class="text-[10px] text-(--text-muted)" />
       <span>{s.browser}</span>
     </div>
   </div>

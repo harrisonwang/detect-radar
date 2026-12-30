@@ -72,7 +72,6 @@ type geoInfo struct {
 	ISPEN       string
 	ASN         string
 	NetworkType string
-	CatalogVer  string
 	CachedAt    time.Time
 }
 

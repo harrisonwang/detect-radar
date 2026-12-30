@@ -116,15 +116,6 @@ func (s *DNSService) analyzeLeakage(test *model.DNSLeakTest) *model.DNSLeakResul
 	return result
 }
 
-func (s *DNSService) catalogVersion() string {
-	if cat := s.Catalog(); cat != nil {
-		if snap := cat.Snapshot(); snap != nil {
-			return snap.Version
-		}
-	}
-	return ""
-}
-
 func dnsEntryName(nameEN, nameZH, lang string) string {
 	if lang == "zh" {
 		if nameZH != "" {
@@ -141,7 +132,7 @@ func dnsEntryName(nameEN, nameZH, lang string) string {
 	return ""
 }
 
-func (s *DNSService) localizeNetworkISP(ip, isp, asn, lang, geoLang string, isZH bool, cat *NetworkCatalog, catVer string) string {
+func (s *DNSService) localizeNetworkISP(ip, isp, asn, lang, geoLang string, isZH bool, cat *NetworkCatalog) string {
 	if cat != nil {
 		if localized := cat.LocalizeNetwork(isp, asn, geoLang); localized != "" {
 			return localized
@@ -151,7 +142,7 @@ func (s *DNSService) localizeNetworkISP(ip, isp, asn, lang, geoLang string, isZH
 		if ip != "" {
 			if cached, ok := s.geoCache.Load(ip); ok {
 				gi := cached.(geoInfo)
-				fresh := gi.CachedAt.IsZero() || (time.Since(gi.CachedAt) < geoCacheTTL && gi.CatalogVer == catVer)
+				fresh := gi.CachedAt.IsZero() || time.Since(gi.CachedAt) < geoCacheTTL
 				if fresh && gi.ISPEN != "" && !containsCJK(gi.ISPEN) {
 					return gi.ISPEN
 				}
@@ -175,7 +166,6 @@ func (s *DNSService) ProjectLeakResult(res *model.DNSLeakResult, lang string) *m
 	geoLang := geoScriptLang(lang)
 	isZH := i18n.IsChinese(lang)
 	cat := s.Catalog()
-	catVer := s.catalogVersion()
 	cp := *res
 	if len(res.DNSServers) > 0 {
 		servers := make([]model.DNSQuery, len(res.DNSServers))
@@ -183,7 +173,7 @@ func (s *DNSService) ProjectLeakResult(res *model.DNSLeakResult, lang string) *m
 		for i := range servers {
 			if servers[i].ECS != nil {
 				ecsCopy := *servers[i].ECS
-				ecsCopy.ISP = s.localizeNetworkISP(ecsPrefixIP(ecsCopy.Subnet), ecsCopy.ISP, ecsCopy.ASN, lang, geoLang, isZH, cat, catVer)
+				ecsCopy.ISP = s.localizeNetworkISP(ecsPrefixIP(ecsCopy.Subnet), ecsCopy.ISP, ecsCopy.ASN, lang, geoLang, isZH, cat)
 				servers[i].ECS = &ecsCopy
 			}
 			if cat != nil {
@@ -203,7 +193,7 @@ func (s *DNSService) ProjectLeakResult(res *model.DNSLeakResult, lang string) *m
 					continue
 				}
 			}
-			servers[i].ISP = s.localizeNetworkISP(servers[i].IP, servers[i].ISP, servers[i].ASN, lang, geoLang, isZH, cat, catVer)
+			servers[i].ISP = s.localizeNetworkISP(servers[i].IP, servers[i].ISP, servers[i].ASN, lang, geoLang, isZH, cat)
 		}
 		cp.DNSServers = servers
 	}
@@ -256,10 +246,9 @@ func normalizeDNSCountry(country string) string {
 }
 
 func (s *DNSService) lookupGeoCache(ip string) (geoInfo, bool) {
-	catVer := s.catalogVersion()
 	if cached, ok := s.geoCache.Load(ip); ok {
 		gi := cached.(geoInfo)
-		if gi.CachedAt.IsZero() || (time.Since(gi.CachedAt) < geoCacheTTL && gi.CatalogVer == catVer) {
+		if gi.CachedAt.IsZero() || time.Since(gi.CachedAt) < geoCacheTTL {
 			return gi, true
 		}
 	}
@@ -387,8 +376,7 @@ func (s *DNSService) getGeoInfoWithContext(ctx context.Context, ip string) (geoI
 		return gi, true
 	}
 
-	catVer := s.catalogVersion()
-	geo := geoInfo{Country: "Unknown", ISP: "Unknown", CatalogVer: catVer, CachedAt: time.Now()}
+	geo := geoInfo{Country: "Unknown", ISP: "Unknown", CachedAt: time.Now()}
 	lookupOK := s.ipIntel == nil
 	if s.ipIntel != nil {
 		intel, err := s.ipIntel.Lookup(ctx, ip, LookupOptions{LocalOnly: true, RadarMode: RadarSkip})

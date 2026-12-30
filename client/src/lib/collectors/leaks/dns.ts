@@ -70,7 +70,7 @@ const LONG_POLL_ROUNDS: Array<{ waitMs: number; settleMs: number }> = [
   { waitMs: 2500, settleMs: 350 },
 ];
 
-export interface DNSObserveOptions {
+interface DNSObserveOptions {
   scanId?: string;
   locale?: Locale;
   initialTest?: DNSLeakTestResponse;
@@ -78,7 +78,7 @@ export interface DNSObserveOptions {
   includeScan?: boolean;
 }
 
-export interface DNSLeakCollectorResult extends CollectorResult<DNSLeakData> {
+interface DNSLeakCollectorResult extends CollectorResult<DNSLeakData> {
   scan?: ScanResponse;
 }
 

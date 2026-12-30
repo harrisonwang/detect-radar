@@ -39,7 +39,7 @@
 | --- | --- |
 | `client/` | Astro 5 + Svelte 5 + Tailwind CSS v4 static frontend (bilingual `zh` / `en`, `SKILL.md`, `llms.txt`) |
 | `server/` | Go + Fiber backend handling exit IP intelligence, consistency evaluation, authoritative DNS/STUN leak verification, and scoring |
-| `crawler/` | Data pipeline (`crawler/cloud-ip/` cloud/datacenter CIDR crawler, `crawler/catalog/` ASN/alias/geo incremental sync) building `hosting.db` and MMDBs — see [crawler/cloud-ip/README.md](crawler/cloud-ip/README.md) |
+| `crawler/` | Offline China geolocation MMDB builder (`crawler/cn-geo/`) |
 | `macos/` | **DetectRadarBar** — native Swift 6 + AppKit macOS 13+ menu bar app — see [macos/README.md](macos/README.md) |
 | `modules/` | Surge (`.sgmodule`), Stash (`.stoverride`), and Loon (`.plugin`) panel modules — see [modules/README.md](modules/README.md) |
 | `deploy/` | Docker Compose, Nginx, and CoreDNS production deployment templates — see [deploy/README.md](deploy/README.md) |

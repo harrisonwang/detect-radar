@@ -117,7 +117,7 @@ export const createDNSLeakTest = (scanId?: string, locale?: Locale) =>
     locale,
   );
 
-export interface DNSLeakResultOptions {
+interface DNSLeakResultOptions {
   waitMs?: number;
   settleMs?: number;
   includeScan?: boolean;

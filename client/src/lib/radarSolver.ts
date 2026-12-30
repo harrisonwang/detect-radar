@@ -8,7 +8,7 @@ export interface RadarBlip {
   ring: RadarRing;
 }
 
-export interface PillBox {
+interface PillBox {
   bx: number;
   by: number;
   x1: number;
@@ -85,7 +85,7 @@ function estimateTextWidth(text: string, cjkW: number, asciiW: number): number {
   return w;
 }
 
-export function measurePill(text: string): { w: number; h: number } {
+function measurePill(text: string): { w: number; h: number } {
   const w = Math.ceil(estimateTextWidth(text, 11.4, 6.2) + 12);
   return { w, h: 16 };
 }
@@ -111,14 +111,14 @@ function boxOverlap(a: RectBox, b: RectBox, pad = 0): number {
   return ox * oy;
 }
 
-export function radiusForRing(ring: RadarRing): number {
+function radiusForRing(ring: RadarRing): number {
   if (ring === 'inner') return RADAR_GEO.R_inner;
   if (ring === 'middle') return RADAR_GEO.R_middle;
   if (ring === 'outer_unknown') return RADAR_GEO.R_unknown;
   return RADAR_GEO.R_hint;
 }
 
-export function solveQuadrantBlips(
+function solveQuadrantBlips(
   qId: RadarQuadrantId,
   qBase: number,
   blips: RadarBlip[],

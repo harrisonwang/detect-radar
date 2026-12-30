@@ -54,8 +54,8 @@ redis:
   password: ""
   db: 0
 
-sqlite:
-  path: "./data/hosting.db"
+catalog:
+  seed_path: "/app/seed/catalog_seed.json"
 
 reputation:
   enabled: true

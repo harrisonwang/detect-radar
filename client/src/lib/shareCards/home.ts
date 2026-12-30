@@ -28,7 +28,7 @@ import {
 
 export type ShareCardLayout = 'landscape' | 'portrait';
 
-export interface ShareCardOptions {
+interface ShareCardOptions {
   locale?: Locale;
   terminalCompare?: CompareSession | null;
   scanDiff?: ScanDiff | null;

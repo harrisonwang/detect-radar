@@ -4,18 +4,18 @@ import type { AccessType, IPASNDetail, IPIntel, IPLookupResponse } from './types
 
 export type IPCheckTone = 'clean' | 'neutral' | 'caution' | 'flagged';
 export type LedgerTone = 'neutral' | 'muted' | 'good' | 'warn' | 'leak' | 'info';
-export type IPOriginKind = 'native' | 'broadcast' | 'leased' | 'anycast' | 'unknown';
-export type IPSideTagKind = 'dual_isp' | 'single_isp' | 'warp' | 'icloud_relay' | 'cdn';
-export type IPEntityKind = 'isp' | 'hosting' | 'business' | 'education' | 'government' | 'unknown';
-export type IPRelayFlagKind = '' | 'warp' | 'icloud_relay' | 'cdn' | 'relay';
-export interface IPAnonymityMatrix {
+type IPOriginKind = 'native' | 'broadcast' | 'leased' | 'anycast' | 'unknown';
+type IPSideTagKind = 'dual_isp' | 'single_isp' | 'warp' | 'icloud_relay' | 'cdn';
+type IPEntityKind = 'isp' | 'hosting' | 'business' | 'education' | 'government' | 'unknown';
+type IPRelayFlagKind = '' | 'warp' | 'icloud_relay' | 'cdn' | 'relay';
+interface IPAnonymityMatrix {
   proxy: boolean;
   residentialProxy?: boolean;
   vpn: boolean;
   tor: boolean;
   relay: IPRelayFlagKind;
 }
-export type IPCheckUsageType =
+type IPCheckUsageType =
   | 'residential'
   | 'hosting'
   | 'cellular'
@@ -27,35 +27,35 @@ export type IPCheckUsageType =
   | 'transit'
   | 'unknown';
 
-export interface IPCheckNote {
+interface IPCheckNote {
   text: string;
   guidePath?: string;
   guideLabel?: string;
 }
 
-export type IPASNRole = 'access' | 'hosting' | 'transit' | 'content' | 'enterprise' | 'mixed' | 'unknown';
+type IPASNRole = 'access' | 'hosting' | 'transit' | 'content' | 'enterprise' | 'mixed' | 'unknown';
 
-export interface IPRegistrantInfo {
+interface IPRegistrantInfo {
   name: string;
   domain?: string;
   country?: string;
   sameAsAsn?: boolean;
 }
 
-export interface IPBgpFootprint {
+interface IPBgpFootprint {
   v4Prefixes?: number;
   v6Prefixes?: number;
   customers?: number;
 }
 
-export interface IPReputationAuditItem {
+interface IPReputationAuditItem {
   id: string;
   label: string;
   value: string;
   tone: LedgerTone;
 }
 
-export interface IPReputationAudit {
+interface IPReputationAudit {
   items: IPReputationAuditItem[];
   summaryText: string;
   summaryTone: LedgerTone;
@@ -101,7 +101,7 @@ export interface IPCheckProfile {
   notes: IPCheckNote[];
 }
 
-export interface LedgerViewModel {
+interface LedgerViewModel {
   network: {
     value: string;
     valueTone: LedgerTone;
@@ -138,7 +138,7 @@ export interface LedgerViewModel {
   };
 }
 
-export interface ParsedIPInput {
+interface ParsedIPInput {
   ip: string;
   isPublic: boolean;
 }
@@ -272,7 +272,7 @@ function defaultEntityFromUsage(usageType: IPCheckUsageType): IPEntityKind {
   return 'unknown';
 }
 
-export function formatShortUtcOffset(tz: string): string {
+function formatShortUtcOffset(tz: string): string {
   const raw = (tz ?? '').trim();
   if (!raw || raw === 'unknown' || raw === '-') return '';
   try {
@@ -291,7 +291,7 @@ export function formatShortUtcOffset(tz: string): string {
   }
 }
 
-export function formatTimezoneSubline(tz: string, locale: Locale): string {
+function formatTimezoneSubline(tz: string, locale: Locale): string {
   const raw = (tz ?? '').trim();
   if (!raw) return '';
   const m = getMessages(locale);
@@ -331,7 +331,7 @@ function resolveOrigin(intel: IPIntel): {
   }
 }
 
-export function formatLocation(intel: IPIntel, locale: Locale): string {
+function formatLocation(intel: IPIntel, locale: Locale): string {
   const cfg = getLocaleConfig(locale);
   const cName = intel.country ? countryName(intel.country, locale) : (intel.country_name ?? '');
   const region = (intel.region ?? '').trim();

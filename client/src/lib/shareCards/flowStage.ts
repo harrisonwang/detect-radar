@@ -161,7 +161,7 @@ function drawWireBadge(
   drawText(ctx, label, cx, cy + 0.5, { font: font(10.5, 500, MONO), color: textColor, align: 'center' });
 }
 
-export interface FlowDiamondSpec {
+interface FlowDiamondSpec {
   browserLabel: string;
   upperColor: string;
   upperTopFill: string;

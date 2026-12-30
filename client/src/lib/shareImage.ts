@@ -9,7 +9,7 @@ export interface ShareImagePreview {
   layout?: 'portrait' | 'landscape';
 }
 
-export type ShareImageDelivery =
+type ShareImageDelivery =
   | { mode: 'modal'; preview: ShareImagePreview }
   | { mode: 'downloaded'; message: string };
 

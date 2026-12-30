@@ -11,7 +11,7 @@ import (
 )
 
 // TestScanEvent_PersistsDiagnosisAndAnalysis 校验遥测流水在既有蒸馏字段之外，
-// 还落了命中规则码（diagnosis）、完整评分输入（analysis）与 hosting 判定方法（intel.method），
+// 还落了命中规则码（diagnosis）、完整评分输入（analysis）与判定方法（intel.method），
 // 并通过 SQLite 读回完整事件。
 func TestScanEvent_PersistsDiagnosisAndAnalysis(t *testing.T) {
 	j, store := newTestJournal(t)
@@ -25,7 +25,7 @@ func TestScanEvent_PersistsDiagnosisAndAnalysis(t *testing.T) {
 	// IsRelay 只存在于 intel（analysis.identity 不镜像），用它验证 HasProxy 输入可精确重放
 	intel := &model.IPIntel{
 		IsProxy: true, IsRelay: true, RelayProvider: "icloud_private_relay",
-		IsCDN: true, DetectMethod: "cloud_ip_range", Tier: "L1+L2", Source: "local",
+		IsCDN: true, DetectMethod: "serving_s5", Tier: "L1+L2", Source: "local",
 	}
 
 	g, diag := grade(a, intel)
@@ -82,13 +82,13 @@ func TestScanEvent_PersistsDiagnosisAndAnalysis(t *testing.T) {
 		t.Fatalf("analysis.identity missing, replay input incomplete: %v", analysis)
 	}
 
-	// intel.method：hosting 判定方法被带出
+	// intel.method：判定方法被带出
 	intelObj, ok := ev["intel"].(map[string]any)
 	if !ok {
 		t.Fatalf("intel sub-object missing: %v", ev["intel"])
 	}
-	if intelObj["method"] != "cloud_ip_range" {
-		t.Errorf("intel.method = %v, want cloud_ip_range", intelObj["method"])
+	if intelObj["method"] != "serving_s5" {
+		t.Errorf("intel.method = %v, want serving_s5", intelObj["method"])
 	}
 
 	// intel 的 HasProxy() 全部输入落库，IP_PROXY 可从本行精确重放

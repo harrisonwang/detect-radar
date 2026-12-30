@@ -44,7 +44,7 @@ export type IPv6VerdictReason =
   | 'missing-geo'
   | 'both-failed';
 
-export type IPv6Phase = 'probing' | 'comparing';
+type IPv6Phase = 'probing' | 'comparing';
 
 export interface StackExit extends DNSExit {
   region?: string;
@@ -64,7 +64,7 @@ export interface IPv6Progress {
   v6: StackExit | null;
 }
 
-export interface IPv6Verdict {
+interface IPv6Verdict {
   state: IPv6VerdictState;
   reason: IPv6VerdictReason;
   note: string;
@@ -83,7 +83,7 @@ export interface IPv6Check {
 
 export type IPv6History = RecentHistory<IPv6Check>;
 
-export interface IPv6Comparison {
+interface IPv6Comparison {
   improved: boolean;
   previousVerdict?: IPv6VerdictState;
   v4Change: string;
@@ -188,7 +188,7 @@ async function probeStackEndpoint(
   }
 }
 
-export function stackGeoBucket(exit: StackExit | null | undefined): string {
+function stackGeoBucket(exit: StackExit | null | undefined): string {
   if (!exit) return '';
   return resolveCountryBucket(exit.country, exit.region, exit.countryName, exit.city);
 }

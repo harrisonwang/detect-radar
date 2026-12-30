@@ -19,7 +19,7 @@ import {
   truncate,
 } from './canvas';
 
-export interface SplitShareCardInput {
+interface SplitShareCardInput {
   time: number;
   headline: string;
   subline: string;

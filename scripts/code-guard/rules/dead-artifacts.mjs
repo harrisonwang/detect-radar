@@ -4,7 +4,7 @@ export const meta = {
   id: 'dead-artifacts',
   title: '清理废弃基建残留与未引用导出',
   campaigns: ['1'],
-  mode: 'ratchet',
+  mode: 'enforce',
   unit: 'items',
   why: '已废弃表名/爬虫残留和死导出会误导后续 Agent 模仿旧路径或制造无效维护开销。',
   fixHint: '直接删除僵尸配置/引用及无人使用的 export；若仅供外部脚本或测试使用请核实调用方。',
@@ -43,7 +43,7 @@ function buildTokenFileIndex(ctx, searchRoots) {
     let m;
     while ((m = tokenRe.exec(text)) !== null) {
       const tok = m[0];
-      if (tok.length < 3 || seen.has(tok)) continue;
+      if (seen.has(tok)) continue;
       seen.add(tok);
       let files = index.get(tok);
       if (!files) {

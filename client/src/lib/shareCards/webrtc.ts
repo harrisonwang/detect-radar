@@ -26,7 +26,7 @@ import {
   drawVerdictBand,
 } from './flowStage';
 
-export interface WebRTCShareCardInput {
+interface WebRTCShareCardInput {
   time: number;
   verdictState: WebRTCVerdictState;
   verdictTitle: string;

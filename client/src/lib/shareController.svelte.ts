@@ -10,7 +10,7 @@ import { copyShareText } from './shareSummary';
 export type ShareLayout = 'portrait' | 'landscape';
 export type ShareCopySource = 'header' | 'bar' | 'modal' | 'persisted-hint';
 
-export interface ShareControllerOptions {
+interface ShareControllerOptions {
   page: ToolPage;
   getLocale: () => Locale;
   onFeedback: (message: string, tone?: 'ok' | 'error') => void;
@@ -18,7 +18,7 @@ export interface ShareControllerOptions {
   trackProgress?: boolean;
 }
 
-export class ShareController {
+class ShareController {
   capturing = $state(false);
   progress = $state(0);
   preview = $state.raw<ShareImagePreview | null>(null);

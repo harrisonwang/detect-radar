@@ -1,6 +1,6 @@
 import { getMessages, type Locale } from '../i18n';
 
-export type GreaterChinaCode = 'CN' | 'HK' | 'MO' | 'TW';
+type GreaterChinaCode = 'CN' | 'HK' | 'MO' | 'TW';
 
 export function detectGreaterChinaCode(...fields: (string | undefined)[]): GreaterChinaCode {
   const haystack = fields.filter(Boolean).join(' ');

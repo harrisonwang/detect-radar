@@ -1,4 +1,4 @@
-# 构建四个镜像（server/web/setup/cloud-ip-crawler）并推送至 GHCR。
+# 构建三个镜像（server/web/setup）并推送至 GHCR。
 # 触发：打 v* 标签（推语义版本号 + latest），或手动 dispatch（只推 latest）。
 name: docker-release
 
@@ -23,8 +23,6 @@ jobs:
             dockerfile: deploy/images/web.Dockerfile
           - name: detect-radar-setup
             dockerfile: deploy/images/setup.Dockerfile
-          - name: cloud-ip-crawler
-            dockerfile: deploy/images/crawler.Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

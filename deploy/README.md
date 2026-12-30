@@ -45,8 +45,7 @@ On first boot, the `setup` entrypoint automatically:
 - Creates or updates DNS records on Cloudflare (`proxied: false` on root, `4.` / `6.` dual-stack subdomains, and `leak.` NS delegation);
 - Renders API, Nginx, and CoreDNS configs;
 - Starts the static site, Go API, and UDP `:3478` STUN listener;
-- Issues Let's Encrypt TLS certificates via DNS-01 (`acme.sh`);
-- Starts scheduled cloud IP & ASN catalog crawlers (`crawler/`).
+- Issues Let's Encrypt TLS certificates via DNS-01 (`acme.sh`).
 
 Initial DNS propagation and certificate issuance may take a few minutes.
 

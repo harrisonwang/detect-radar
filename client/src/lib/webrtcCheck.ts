@@ -19,7 +19,7 @@ import type { DNSExit, WebRTCAssessmentResponse, WebRTCNetworkInfo } from './typ
 
 export type WebRTCVerdictState = 'leaked' | 'clear' | 'unknown';
 
-export type WebRTCPhase = 'gathering' | 'collected' | 'comparing';
+type WebRTCPhase = 'gathering' | 'collected' | 'comparing';
 
 export interface WebRTCProgress {
   phase: WebRTCPhase;
@@ -46,7 +46,7 @@ export type WebRTCVerdictReason =
   | 'missing-exit'
   | 'assessment-unavailable';
 
-export interface WebRTCVerdict {
+interface WebRTCVerdict {
   state: WebRTCVerdictState;
   reason: WebRTCVerdictReason;
   note: string;
@@ -71,7 +71,7 @@ export interface WebRTCCheck {
 
 export type WebRTCHistory = RecentHistory<WebRTCCheck>;
 
-export interface WebRTCComparison {
+interface WebRTCComparison {
   improved: boolean;
   previousVerdict?: WebRTCVerdictState;
   addedPublicIPs: Set<string>;
@@ -120,7 +120,7 @@ function dedupeCanonicalIPs(ips: string[]): string[] {
   return out;
 }
 
-export function evaluateWebRTC(
+function evaluateWebRTC(
   exit: DNSExit | null,
   rtc: RTCGatherResult,
   locale: Locale = 'zh-CN',
@@ -243,7 +243,7 @@ export function webrtcVerdictNote(
   }
 }
 
-export function verdictFromAssessment(
+function verdictFromAssessment(
   res: WebRTCAssessmentResponse,
   exit: DNSExit | null,
   locale: Locale = 'zh-CN',

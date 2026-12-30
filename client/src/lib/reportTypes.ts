@@ -37,9 +37,9 @@ export interface ReadoutRow {
   };
 }
 
-export type ExitTagKind = 'icloud_relay' | 'warp' | 'cdn' | 'dual_isp' | 'single_isp';
+type ExitTagKind = 'icloud_relay' | 'warp' | 'cdn' | 'dual_isp' | 'single_isp';
 
-export interface ExitTagInfo {
+interface ExitTagInfo {
   kind: ExitTagKind;
   asnType?: string;
   companyType?: string;

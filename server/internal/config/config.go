@@ -19,7 +19,7 @@ type Config struct {
 	STUN       STUNConfig
 	IPIntel    IPIntelConfig
 	Redis      RedisConfig
-	SQLite     SQLiteConfig
+	Catalog    CatalogConfig
 	Reputation ReputationConfig
 	RTT        RTTConfig
 	Telemetry  TelemetryConfig
@@ -69,8 +69,7 @@ type RedisConfig struct {
 	DB       int    `mapstructure:"db"`
 }
 
-type SQLiteConfig struct {
-	Path     string `mapstructure:"path"`
+type CatalogConfig struct {
 	SeedPath string `mapstructure:"seed_path"`
 }
 
@@ -198,7 +197,7 @@ func setDefaults() {
 	viper.SetDefault("redis.password", "")
 	viper.SetDefault("redis.db", 0)
 
-	viper.SetDefault("sqlite.path", "./data/hosting.db")
+	viper.SetDefault("catalog.seed_path", "")
 	viper.SetDefault("telemetry.path", "./data/scans.db")
 	viper.SetDefault("telemetry.retention_enabled", true)
 	viper.SetDefault("telemetry.scan_retention_days", 90)

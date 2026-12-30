@@ -79,9 +79,9 @@ redis:
   password: ""
   db: 0
 
-# SQLite 配置（托管检测数据库与扫描遥测库）
-sqlite:
-  path: "./data/hosting.db"
+# 网络目录种子配置（留空自动解析根目录 data/catalog_seed.json）
+catalog:
+  seed_path: "../data/catalog_seed.json"
 
 telemetry:
   path: "./data/scans.db"

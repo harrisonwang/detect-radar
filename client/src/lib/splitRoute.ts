@@ -15,9 +15,9 @@ export type SplitCategory =
   | 'crypto'
   | 'prediction';
 
-export type SplitRowKey = 'site' | SplitCategory;
+type SplitRowKey = 'site' | SplitCategory;
 
-export type SplitTargetId =
+type SplitTargetId =
   | 'chatgpt'
   | 'claude'
   | 'grok'
@@ -64,7 +64,7 @@ interface SplitTarget {
   headers?: string[];
 }
 
-export const SPLIT_TARGETS: readonly SplitTarget[] = [
+const SPLIT_TARGETS: readonly SplitTarget[] = [
   // AI
   { id: 'chatgpt', category: 'ai', kind: 'cftrace', url: 'https://chatgpt.com/cdn-cgi/trace' },
   { id: 'claude', category: 'ai', kind: 'cftrace', url: 'https://claude.ai/cdn-cgi/trace' },
@@ -152,14 +152,14 @@ const H3_FOLLOWUP_DELAY_MS = 220;
 const PROBE_CONCURRENCY = 8;
 const LAST_STORAGE_KEY = 'detectradar:split:last:v1';
 
-export interface SplitH3BypassInfo {
+interface SplitH3BypassInfo {
   h3Ip: string;
   h3Country?: string;
   tcpIp?: string;
   tcpCountry?: string;
 }
 
-export interface SplitProbeResult {
+interface SplitProbeResult {
   id: SplitTargetId;
   ok: boolean;
   ip?: string;
@@ -223,7 +223,7 @@ export interface SplitView {
   bypassCount: number;
 }
 
-export interface SplitTargetRecord {
+interface SplitTargetRecord {
   ip: string;
   country: string;
   place: string;
@@ -248,7 +248,7 @@ export interface SplitDrift {
   currIp: string;
 }
 
-export interface SplitDiff {
+interface SplitDiff {
   changes: SplitDrift[];
   unchanged: number;
   total: number;

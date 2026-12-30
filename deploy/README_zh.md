@@ -50,8 +50,7 @@ ACME_EMAIL=你的邮箱
 - 创建或更新 Cloudflare DNS 记录（主域、`4.`/`6.` 双栈探测子域及 `leak.` 委派，强制 `proxied: false`）；
 - 生成 API、Nginx 和 CoreDNS 配置；
 - 启动网站、API 与同域 UDP STUN 服务；
-- 由 `acme` 服务通过 DNS-01 申请 HTTPS 证书；
-- 启动云厂商 IP 与网络目录数据更新服务（`crawler/`）。
+- 由 `acme` 服务通过 DNS-01 申请 HTTPS 证书。
 
 首次申请证书和等待 DNS 生效可能需要几分钟。
 

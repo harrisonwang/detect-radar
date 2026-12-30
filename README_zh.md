@@ -39,7 +39,7 @@
 | --- | --- |
 | `client/` | Astro 5 + Svelte 5 + Tailwind CSS v4 静态前端（中英双语、`SKILL.md`、`llms.txt`） |
 | `server/` | Go + Fiber 后端，负责出口 IP 识别、一致性评估、权威 DNS / STUN 泄露复核与评分 |
-| `crawler/` | 爬虫工具集（`crawler/cloud-ip/` 云厂商与机房 IP 段抓取，`crawler/catalog/` 运营商 ASN/别名/地名增量同步），产出 `hosting.db` 与 MMDB，见 [crawler/cloud-ip/README_zh.md](crawler/cloud-ip/README_zh.md) |
+| `crawler/` | 离线中国地理库构建工具（`crawler/cn-geo/`） |
 | `macos/` | **DetectRadarBar** — 原生 Swift 6 + AppKit macOS 13+ 顶部状态栏伴侣，见 [macos/README_zh.md](macos/README_zh.md) |
 | `modules/` | Surge（`.sgmodule`）、Stash（`.stoverride`）与 Loon（`.plugin`）代理面板模块，见 [modules/README_zh.md](modules/README_zh.md) |
 | `deploy/` | Docker Compose、Nginx 与 CoreDNS 生产部署模板，见 [deploy/README_zh.md](deploy/README_zh.md) |

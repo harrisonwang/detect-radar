@@ -22,7 +22,7 @@ import {
   drawVerdictBand,
 } from './flowStage';
 
-export interface IPv6ShareCardInput {
+interface IPv6ShareCardInput {
   time: number;
   verdictState: IPv6VerdictState;
   verdictTitle: string;

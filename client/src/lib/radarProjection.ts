@@ -20,7 +20,7 @@ export interface RadarChannel {
   state: ChannelState;
 }
 
-export interface RadarGradeInfo {
+interface RadarGradeInfo {
   grade: RadarGrade;
   title: string;
   subtitle: string;
@@ -42,12 +42,12 @@ export interface RadarSummary {
   hardSpoof: boolean;
 }
 
-export interface RadarProjection {
+interface RadarProjection {
   channels: RadarChannel[];
   summary: RadarSummary;
 }
 
-export interface IdentityProjectionInput {
+interface IdentityProjectionInput {
   present: boolean;
   ipType: IPUsageKind;
   usageLabel: string;
@@ -567,36 +567,4 @@ export function projectRadar(opts: {
       hardSpoof,
     },
   };
-}
-
-export function channelStateVar(state: ChannelState): string {
-  switch (state) {
-    case 'coherent':
-    case 'scoped_pass':
-      return 'var(--sig)';
-    case 'contradiction':
-      return 'var(--warn)';
-    case 'leak':
-      return 'var(--leak)';
-    case 'exempt':
-      return 'var(--slate-500)';
-    default:
-      return 'var(--unknown)';
-  }
-}
-
-export function channelStateSoft(state: ChannelState): string {
-  switch (state) {
-    case 'coherent':
-    case 'scoped_pass':
-      return 'var(--sig-soft)';
-    case 'contradiction':
-      return 'var(--warn-soft)';
-    case 'leak':
-      return 'var(--leak-soft)';
-    case 'exempt':
-      return 'transparent';
-    default:
-      return 'var(--unknown-soft)';
-  }
 }

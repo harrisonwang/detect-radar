@@ -101,7 +101,7 @@ export interface RTTData {
   conn_reused?: boolean;
 }
 
-export interface NetworkResults {
+interface NetworkResults {
   rtt?: CollectorResult<RTTData>;
 }
 

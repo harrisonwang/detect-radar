@@ -1,6 +1,6 @@
-export type Pt = readonly [number, number];
+type Pt = readonly [number, number];
 
-export interface DiamondNodePositions {
+interface DiamondNodePositions {
   left: Pt;
   top: Pt;
   bottom: Pt;

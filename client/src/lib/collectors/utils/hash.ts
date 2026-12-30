@@ -1,5 +1,5 @@
 
-export const cyrb53 = (str: string, seed = 0): number => {
+const cyrb53 = (str: string, seed = 0): number => {
   let h1 = 0xdeadbeef ^ seed;
   let h2 = 0x41c6ce57 ^ seed;
 

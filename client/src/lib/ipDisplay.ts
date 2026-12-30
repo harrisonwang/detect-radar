@@ -60,7 +60,7 @@ function replaceIPv6Tokens(text: string, transform: (ip: string) => string): str
   });
 }
 
-export function compactIPv6InText(text: string): string {
+function compactIPv6InText(text: string): string {
   return replaceIPv6Tokens(text, compactIPv6);
 }
 

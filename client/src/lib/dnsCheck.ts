@@ -6,7 +6,7 @@ import type { DNSECSSubnet, DNSExit, DNSResolver, DNSVerdict } from './types';
 
 const DNS_ROUNDS = 3;
 
-export type DNSPhase = 'probing' | 'collecting' | 'assessing';
+type DNSPhase = 'probing' | 'collecting' | 'assessing';
 
 export interface DNSProgress {
   phase: DNSPhase;

@@ -7,7 +7,7 @@ const WARMUP_DISCARD = 1;
 const MIN_USABLE = 3;
 const BUDGET_MS = 4500;
 
-export interface CollectRTTOptions {
+interface CollectRTTOptions {
   onIPFamily?: (family: '4' | '6') => void;
 }
 

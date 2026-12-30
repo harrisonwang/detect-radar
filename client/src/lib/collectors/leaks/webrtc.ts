@@ -13,7 +13,7 @@ const FALLBACK_STUN_SERVERS = [
   'stun:stun1.l.google.com:19302',
 ];
 
-export function defaultSTUNServers(hostnameOverride?: string): string[] {
+function defaultSTUNServers(hostnameOverride?: string): string[] {
   const configured =
     typeof ENV.PUBLIC_STUN_URL === 'string' ? ENV.PUBLIC_STUN_URL.trim() : '';
   if (configured) {
@@ -45,7 +45,7 @@ export function defaultSTUNServers(hostnameOverride?: string): string[] {
 
 const GATHER_TIMEOUT_MS = 3500;
 
-export type RTCCandidateType = WebRTCCandidateType;
+type RTCCandidateType = WebRTCCandidateType;
 export type RTCLocalScope = 'lan' | 'cgnat' | 'fakeip' | 'link-local' | 'ula' | 'loopback';
 
 export interface RTCCandidateDetail {
@@ -84,7 +84,7 @@ export interface RTCGatherResult {
   candidates: RTCCandidateDetail[];
 }
 
-export function classifyLocalScope(ip: string): RTCLocalScope | undefined {
+function classifyLocalScope(ip: string): RTCLocalScope | undefined {
   if (ip.includes(':')) {
     const l = ip.toLowerCase();
     if (l === '::1') return 'loopback';

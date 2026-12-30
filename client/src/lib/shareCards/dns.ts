@@ -24,14 +24,14 @@ import {
   drawVerdictBand,
 } from './flowStage';
 
-export interface DNSShareProviderRow {
+interface DNSShareProviderRow {
   name: string;
   regions: string;
   type?: 'public' | 'access' | 'hosting';
   suspect: boolean;
 }
 
-export interface DNSShareCardInput {
+interface DNSShareCardInput {
   time: number;
   verdictState: 'suspected' | 'clear' | 'unknown' | 'unobserved';
   verdictTitle: string;

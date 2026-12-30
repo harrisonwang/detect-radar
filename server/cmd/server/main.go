@@ -12,12 +12,10 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
-	"github.com/redis/go-redis/v9"
 
 	"detect-radar/internal/adapter"
 	"detect-radar/internal/cache"
 	"detect-radar/internal/config"
-	"detect-radar/internal/database"
 	"detect-radar/internal/handler"
 	"detect-radar/internal/middleware"
 	"detect-radar/internal/repository"
@@ -43,7 +41,6 @@ type Services struct {
 
 type Infrastructure struct {
 	RedisCache *cache.RedisCache
-	SQLiteDB   *database.SQLiteDB
 	Catalog    *service.NetworkCatalog
 }
 
@@ -338,35 +335,14 @@ func initInfrastructure(cfg *config.Config) *Infrastructure {
 		log.Printf("已连接 Redis：%s", cfg.Redis.Addr)
 	}
 
-	sqliteDB, err := database.NewSQLiteDB(database.SQLiteConfig{
-		Path: cfg.SQLite.Path,
-	})
-	if err != nil {
-		log.Printf("警告：打开 SQLite 数据库失败：%v", err)
-	} else {
-		infra.SQLiteDB = sqliteDB
-		stats, _ := sqliteDB.Stats()
-		log.Printf("已打开网络目录 SQLite：%s（ASN 目录：%d，公共 DNS：%d）",
-			cfg.SQLite.Path, stats["asn_catalog"], stats["public_dns_ips"])
-	}
-
-	var catalogRepo *repository.CatalogRepository
-	if infra.SQLiteDB != nil {
-		catalogRepo = repository.NewCatalogRepository(infra.SQLiteDB.DB())
-	}
-	var redisClient *redis.Client
-	if infra.RedisCache != nil {
-		redisClient = infra.RedisCache.Client()
-	}
-	catalog, err := service.NewNetworkCatalog(catalogRepo, redisClient, cfg.SQLite.SeedPath)
+	catalog, err := service.NewNetworkCatalogFromSeedFile(cfg.Catalog.SeedPath)
 	if err != nil {
 		log.Printf("警告：初始化网络目录失败：%v", err)
-	} else if catalog != nil {
+	} else {
 		infra.Catalog = catalog
 		service.SetDefaultCatalog(catalog)
-		catalog.Start()
 		cstats := catalog.Stats()
-		log.Printf("已初始化网络目录（ASN：%d，接入网：%d，别名：%d，公共 DNS：%d，地名：%d）",
+		log.Printf("已从种子文件加载只读内存网络目录（ASN：%d，接入网：%d，别名：%d，公共 DNS：%d，地名：%d）",
 			cstats["asn_count"], cstats["access_asn_count"], cstats["alias_count"], cstats["public_dns_count"], cstats["geo_name_count"])
 	}
 
@@ -374,14 +350,8 @@ func initInfrastructure(cfg *config.Config) *Infrastructure {
 }
 
 func cleanupInfrastructure(infra *Infrastructure) {
-	if infra.Catalog != nil {
-		infra.Catalog.Close()
-	}
 	if infra.RedisCache != nil {
 		infra.RedisCache.Close()
-	}
-	if infra.SQLiteDB != nil {
-		infra.SQLiteDB.Close()
 	}
 }
 

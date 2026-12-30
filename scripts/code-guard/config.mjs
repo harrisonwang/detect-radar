@@ -17,6 +17,7 @@ export default {
     '.audit/',
     'ip-intel-lab/',
     'server/data/',
+    'server/configs/config.yaml',
     'data/',
     'temp/',
   ],

@@ -27,6 +27,9 @@ jobs:
       - name: Repo contract checks
         run: node scripts/check-contracts.mjs
 
+      - name: Code-guard checks
+        run: node scripts/code-guard/cli.mjs --self-test && node scripts/code-guard/cli.mjs
+
       - name: Mobile 375px & desktop zero-overflow check
         env:
           REQUIRE_CHROME: '1'

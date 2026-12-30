@@ -101,17 +101,6 @@ services:
       - certs:/certs
     restart: unless-stopped
 
-  # 云厂商 IP 段爬虫：首启立即全量跑一轮填充 hosting.db，之后按 CRAWL_INTERVAL 周期更新。
-  # 只需出站网络，走默认桥接即可。
-  crawler:
-    image: ${REGISTRY:-ghcr.io/harrisonwang}/cloud-ip-crawler:${CRAWLER_TAG:-latest}
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - while true; do /usr/local/bin/cloud-ip-crawler --db /data/hosting.db; /usr/local/bin/catalog-crawler --db /data/hosting.db --seed /usr/local/share/detectradar/catalog_seed.json; echo "[crawler] done, sleep ${CRAWL_INTERVAL:-86400}s"; sleep "${CRAWL_INTERVAL:-86400}"; done
-    volumes:
-      - radar_data:/data
-    restart: unless-stopped
-
 volumes:
   server_conf:
   nginx_conf:

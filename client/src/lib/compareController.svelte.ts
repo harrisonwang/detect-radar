@@ -24,7 +24,7 @@ async function copyClipboardText(text: string): Promise<boolean> {
   }
 }
 
-export interface CompareControllerOptions {
+interface CompareControllerOptions {
   page: 'home' | 'split';
   defaultMode?: CompareCmdMode;
   getLocale: () => Locale;
@@ -34,7 +34,7 @@ export interface CompareControllerOptions {
   onReset?: () => void;
 }
 
-export class CompareController {
+class CompareController {
   status = $state<CompareUIStatus>('idle');
   session = $state<CompareSession | null>(null);
   url = $state('');

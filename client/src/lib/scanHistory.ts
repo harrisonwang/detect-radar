@@ -55,12 +55,10 @@ export interface ScanDiff {
   hasMeaningfulChange: boolean;
 }
 
-export type HistorySortKey = 'best' | 'latest';
+type HistorySortKey = 'best' | 'latest';
 
 const HISTORY_KEY = 'detectradar:history:v2';
-const BASELINE_KEY = 'detectradar:history:baseline:v2';
-export const MAX_SNAPSHOTS = 12;
-const MAX_LABEL_LEN = 24;
+const MAX_SNAPSHOTS = 12;
 
 const VALID_SIGNAL_STATES = new Set<string>(['coherent', 'contradiction', 'leak', 'unknown']);
 const VALID_QUADRANTS = new Set<string>(['TL', 'TR', 'BL', 'BR']);
@@ -79,7 +77,7 @@ function isValidSnapshotBlip(v: unknown): v is SnapshotBlip {
   );
 }
 
-export const GRADE_RANK: Readonly<Record<RadarGrade, number>> = {
+const GRADE_RANK: Readonly<Record<RadarGrade, number>> = {
   SS: 0,
   S: 1,
   A: 2,
@@ -89,11 +87,11 @@ export const GRADE_RANK: Readonly<Record<RadarGrade, number>> = {
   '?': 6,
 };
 
-export function isValidGrade(v: unknown): v is RadarGrade {
+function isValidGrade(v: unknown): v is RadarGrade {
   return typeof v === 'string' && Object.hasOwn(GRADE_RANK, v);
 }
 
-export function gradeRank(grade: RadarGrade): number {
+function gradeRank(grade: RadarGrade): number {
   return Object.hasOwn(GRADE_RANK, grade) ? GRADE_RANK[grade] : GRADE_RANK['?'];
 }
 
@@ -102,7 +100,7 @@ export function snapshotGrade(s: ScanSnapshot, scenario?: ScanScenario): RadarGr
   return isValidGrade(g) ? g : s.grade;
 }
 
-export function snapshotFindings(s: ScanSnapshot, scenario?: ScanScenario): string[] {
+function snapshotFindings(s: ScanSnapshot, scenario?: ScanScenario): string[] {
   const list = scenario ? s.findingsByMode?.[scenario] : undefined;
   return Array.isArray(list) ? list : s.findingIds;
 }
@@ -151,34 +149,8 @@ export function snapshotBlips(s: ScanSnapshot, scenario?: ScanScenario): Snapsho
   return out;
 }
 
-export function hasMeasuredFraudScore(s: ScanSnapshot): boolean {
+function hasMeasuredFraudScore(s: ScanSnapshot): boolean {
   return s.fraudScoreAvailable === true || (s.fraudScoreAvailable === undefined && s.fraudScore > 0);
-}
-
-export function sanitizeSnapshotLabel(raw: string): string {
-  return raw.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL_LEN);
-}
-
-export function loadBaselineId(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(BASELINE_KEY);
-    return raw && raw.trim() ? raw.trim() : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveBaselineId(id: string | null): void {
-  if (typeof window === 'undefined') return;
-  try {
-    if (id && id.trim()) {
-      window.localStorage.setItem(BASELINE_KEY, id.trim());
-    } else {
-      window.localStorage.removeItem(BASELINE_KEY);
-    }
-  } catch {
-  }
 }
 
 export function buildSnapshot(report: ReportModel): ScanSnapshot | null {
@@ -265,7 +237,7 @@ function isValidSnapshot(item: unknown): item is ScanSnapshot {
  * one immediate predecessor snapshot of list[0].ip so same-IP before/after diff
  * keeps working without ever evicting other saved exit nodes.
  */
-function trimSnapshots(list: ScanSnapshot[], pinnedId?: string | null): ScanSnapshot[] {
+function trimSnapshots(list: ScanSnapshot[]): ScanSnapshot[] {
   const headIp = list[0]?.ip;
   const seenIps = new Set<string>();
   let keptHeadPrev = false;
@@ -295,16 +267,7 @@ function trimSnapshots(list: ScanSnapshot[], pinnedId?: string | null): ScanSnap
     }
   }
 
-  let kept = distinct;
-  if (distinct.length > MAX_SNAPSHOTS) {
-    kept = distinct.slice(0, MAX_SNAPSHOTS);
-    if (pinnedId && !kept.some((item) => item.id === pinnedId)) {
-      const pinned = distinct.find((item) => item.id === pinnedId);
-      if (pinned) {
-        kept[kept.length - 1] = pinned;
-      }
-    }
-  }
+  const kept = distinct.length > MAX_SNAPSHOTS ? distinct.slice(0, MAX_SNAPSHOTS) : distinct;
 
   if (headPrev && kept.length > 0 && kept[0].ip === headPrev.ip && kept[0].id !== headPrev.id) {
     return [kept[0], headPrev, ...kept.slice(1)];
@@ -319,89 +282,30 @@ export function loadScanHistory(): ScanSnapshot[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return trimSnapshots(
-      parsed
-        .filter(isValidSnapshot)
-        .map((item) => {
-          if (typeof item.label !== 'string') return item;
-          const clean = sanitizeSnapshotLabel(item.label);
-          if (!clean) {
-            const { label: _removed, ...rest } = item;
-            return rest;
-          }
-          return { ...item, label: clean };
-        }),
-    );
+    return trimSnapshots(parsed.filter(isValidSnapshot));
   } catch {
     return [];
   }
 }
 
-export function saveScanHistory(list: ScanSnapshot[], pinnedId?: string | null): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(trimSnapshots(list, pinnedId)));
-  } catch {
-  }
-}
-
-export function upsertScanSnapshot(
-  list: ScanSnapshot[],
-  next: ScanSnapshot,
-  pinnedId?: string | null,
-): ScanSnapshot[] {
+export function upsertScanSnapshot(list: ScanSnapshot[], next: ScanSnapshot): ScanSnapshot[] {
   const existingIdx = list.findIndex((item) => item.id === next.id);
-  const inheritedLabel =
-    next.label ??
-    (existingIdx >= 0 ? list[existingIdx].label : undefined) ??
-    list.find((item) => item.ip === next.ip && item.label)?.label;
-  const enriched: ScanSnapshot = inheritedLabel ? { ...next, label: inheritedLabel } : next;
   let updated: ScanSnapshot[];
   if (existingIdx >= 0) {
     const prevTs = list[existingIdx].ts;
     updated = [...list];
-    updated[existingIdx] = { ...enriched, ts: prevTs };
+    updated[existingIdx] = { ...next, ts: prevTs };
+    updated = trimSnapshots(updated);
   } else {
-    updated = trimSnapshots([enriched, ...list], pinnedId);
+    updated = trimSnapshots([next, ...list]);
   }
-  saveScanHistory(updated, pinnedId);
-  return updated;
-}
-
-export function updateScanLabel(list: ScanSnapshot[], id: string, rawLabel: string): ScanSnapshot[] {
-  const target = list.find((item) => item.id === id);
-  if (!target) return list;
-  const clean = sanitizeSnapshotLabel(rawLabel);
-  const updated = list.map((item) => {
-    if (item.id !== id && item.ip !== target.ip) return item;
-    if (!clean) {
-      const { label: _removed, ...rest } = item;
-      return rest;
-    }
-    return { ...item, label: clean };
-  });
-  saveScanHistory(updated);
-  return updated;
-}
-
-export function removeScanSnapshot(list: ScanSnapshot[], id: string): ScanSnapshot[] {
-  const target = list.find((item) => item.id === id);
-  const updated = target
-    ? list.filter((item) => item.id !== id && item.ip !== target.ip)
-    : list.filter((item) => item.id !== id);
-  saveScanHistory(updated);
-  return updated;
-}
-
-export function clearScanHistory(): ScanSnapshot[] {
   if (typeof window !== 'undefined') {
     try {
-      window.localStorage.removeItem(HISTORY_KEY);
-      window.localStorage.removeItem(BASELINE_KEY);
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
     } catch {
     }
   }
-  return [];
+  return updated;
 }
 
 export function computeScanDiff(

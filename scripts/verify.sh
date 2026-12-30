@@ -3,16 +3,20 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-echo "==> [1/6] Client typecheck & build"
+echo "==> [1/7] Client typecheck & build"
 (cd "$ROOT/client" && npx astro check && npm run build)
 
-echo "==> [2/6] Repo contract checks (SEO, snippets, headings, CSS, terminology, deploy, modules, macOS)"
+echo "==> [2/7] Repo contract checks (SEO, snippets, headings, CSS, terminology, deploy, modules, macOS)"
 node "$ROOT/scripts/check-contracts.mjs"
 
-echo "==> [3/6] Layout zero-horizontal-overflow check (375px + 1440px)"
+echo "==> [3/7] Code-guard self-test & ratchet gate"
+node "$ROOT/scripts/code-guard/cli.mjs" --self-test
+node "$ROOT/scripts/code-guard/cli.mjs"
+
+echo "==> [4/7] Layout zero-horizontal-overflow check (375px + 1440px)"
 node "$ROOT/scripts/check-overflow.mjs"
 
-echo "==> [4/6] Server tests & CGO_ENABLED=0 linux/amd64 build"
+echo "==> [5/7] Server tests & CGO_ENABLED=0 linux/amd64 build"
 (
   cd "$ROOT/server"
   go test ./...
@@ -21,7 +25,7 @@ echo "==> [4/6] Server tests & CGO_ENABLED=0 linux/amd64 build"
   GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$tmp_bin" ./cmd/server
 )
 
-echo "==> [5/6] Crawler gofmt, vet & tests"
+echo "==> [6/7] Crawler gofmt, vet & tests"
 (
   cd "$ROOT/crawler"
   unformatted="$(gofmt -l .)"
@@ -34,7 +38,7 @@ echo "==> [5/6] Crawler gofmt, vet & tests"
   go test ./...
 )
 
-echo "==> [6/6] macOS Swift tests"
+echo "==> [7/7] macOS Swift tests"
 if [ "$(uname -s)" = "Darwin" ]; then
   (
     cd "$ROOT/macos"

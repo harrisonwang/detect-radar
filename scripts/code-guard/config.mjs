@@ -71,7 +71,6 @@ export default {
         'client/src/lib/safeBrowser.ts',
         'client/src/lib/scanHistory.ts',
         'client/src/lib/collectors/',
-        'client/src/lib/devDemo.ts',
       ],
       maxPerFile: 8,
     },
@@ -89,11 +88,8 @@ export default {
   ],
 
   deadExports: {
-    includePrefixes: ['client/src/lib/'],
-    excludeFiles: [
-      'client/src/lib/types.ts',
-      'client/src/lib/devDemo.ts',
-    ],
+    includePrefixes: ['client/src/lib/', 'client/src/features/'],
+    excludeFiles: [],
     searchRoots: ['client/src/', 'scripts/'],
   },
 

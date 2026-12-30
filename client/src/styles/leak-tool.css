@@ -1,0 +1,301 @@
+/* Shared scoped styles for DNS, WebRTC, and IPv6 leak specialist tool pages. */
+.diagnostic-layout { display: grid; gap: 1rem; align-items: start; }
+.diagnostic-layout > * { min-width: 0; }
+.diagnostic-layout summary:focus-visible { outline: 2px solid var(--radar-400); outline-offset: -2px; }
+.diagnostic-layout .result-card { border-radius: 0.875rem; overflow: hidden; }
+.diagnostic-layout .diagnosis {
+  padding: 1.125rem 1.25rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(110deg, var(--verdict-soft, var(--sig-soft)), transparent 66%);
+}
+.diagnostic-layout .card-label,
+.diagnostic-layout .side-heading { color: var(--slate-400); font-size: 0.8125rem; font-weight: 500; }
+.diagnostic-layout .card-label { margin-bottom: 0.5rem; }
+.diagnostic-layout .side-stack { display: grid; gap: 1rem; }
+.diagnostic-layout .side-card { border-radius: 0.875rem; padding: 1.125rem 1.25rem; }
+.diagnostic-layout .side-heading { display: flex; align-items: center; gap: 0.5rem; }
+.diagnostic-layout .side-heading .dr-icon { font-size: 0.75rem; }
+.diagnostic-layout .comparison-summary { margin-top: 0.825rem; font-weight: 600; color: var(--slate-200); }
+.diagnostic-layout .rule-note {
+  margin-top: 0.7rem;
+  color: var(--slate-300);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  list-style: disc;
+  padding-inline-start: 1rem;
+}
+.diagnostic-layout .rule-note li + li { margin-top: 0.375rem; }
+.diagnostic-layout .rule-note strong { color: var(--slate-200); font-weight: 600; }
+.diagnostic-layout .change-list { margin-top: 0.875rem; display: grid; gap: 0.5rem; font-size: 0.875rem; }
+.diagnostic-layout .verdict-change + .change-list { border-top: 1px solid var(--line); padding-top: 0.875rem; }
+.diagnostic-layout .change-list > div {
+  display: grid;
+  grid-template-columns: minmax(4.75rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.diagnostic-layout.is-dns .change-list > div { grid-template-columns: minmax(4rem, auto) minmax(0, 1fr); }
+.diagnostic-layout .change-list dt { color: var(--slate-400); font-size: 0.8125rem; white-space: nowrap; }
+.diagnostic-layout .change-list dd { color: var(--slate-200); overflow-wrap: anywhere; }
+.diagnostic-layout .change-list s { color: var(--slate-400); }
+.diagnostic-layout .verdict-title {
+  position: relative;
+  min-width: 0;
+  color: white;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.diagnostic-layout .diagnosis .verdict-title { padding-inline-start: 0.975rem; }
+.diagnostic-layout .verdict-title .dot {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.47em;
+  background: var(--verdict-color, var(--sig));
+  --_soft: var(--verdict-soft, var(--sig-soft));
+}
+.diagnostic-layout .verdict-change {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  color: var(--slate-400);
+  font-size: 0.875rem;
+}
+.diagnostic-layout .verdict-change .dr-icon { font-size: 0.7rem; }
+.diagnostic-layout .verdict-change strong { color: var(--change-color); font-weight: 600; font-size: 1.125rem; }
+.diagnostic-layout .diagnosis-note {
+  margin-top: 0.45rem;
+  color: var(--slate-300);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.diagnostic-layout .mtu-corroboration { color: var(--slate-400); font-size: 0.8125rem; }
+.diagnostic-layout .result-notice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.55rem 1.25rem;
+  background: var(--warn-soft);
+  border-bottom: 1px solid var(--line);
+  color: var(--slate-200);
+  font-size: 0.8125rem;
+}
+.diagnostic-layout .result-notice .dr-icon { color: var(--warn); flex: none; }
+.diagnostic-layout .failure-card { padding: 1.25rem; }
+.diagnostic-layout .columns { display: grid; transition: opacity 0.2s ease; }
+.diagnostic-layout .columns.retesting { opacity: 0.55; }
+.diagnostic-layout .columns > .reading + .reading { border-top: 1px solid var(--line); }
+.diagnostic-layout .reading { min-width: 0; padding: 1rem 1.25rem; }
+.diagnostic-layout .field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--slate-400);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.diagnostic-layout .field .dr-icon { font-size: 0.75rem; }
+.diagnostic-layout .network-identity {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.12rem 0.55rem;
+}
+.diagnostic-layout.is-webrtc .network-identity,
+.diagnostic-layout.is-ipv6 .network-identity { align-items: center; gap: 0.12rem 0.5rem; }
+.diagnostic-layout .network-name {
+  min-width: 0;
+  color: var(--slate-200);
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.diagnostic-layout .network-name.leak-text,
+.diagnostic-layout .suspect-network .network-name { color: var(--leak); }
+.diagnostic-layout .suspect-network .ip-address { color: var(--leak); }
+.diagnostic-layout .region { color: var(--slate-400); font-size: 0.8125rem; }
+.diagnostic-layout .exit-identity,
+.diagnostic-layout .readout-placeholder { margin-top: 0.625rem; }
+.diagnostic-layout .readout-placeholder { color: var(--slate-400); font-size: 0.9375rem; }
+.diagnostic-layout .exit-meta,
+.diagnostic-layout .network-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; }
+.diagnostic-layout .network-tags { flex: none; }
+.diagnostic-layout .exit-meta { color: var(--slate-400); font-size: 0.75rem; }
+.diagnostic-layout .network-list { margin-top: 0.25rem; }
+.diagnostic-layout .network-row { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.5rem 0; }
+.diagnostic-layout.is-webrtc .network-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.625rem 0;
+}
+.diagnostic-layout.is-webrtc .network-row.network-stack { flex-direction: column; align-items: stretch; }
+.diagnostic-layout .network-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  width: 100%;
+}
+.diagnostic-layout .network-row + .network-row { border-top: 1px solid var(--line); }
+.diagnostic-layout .network-row:last-child { padding-bottom: 0; }
+.diagnostic-layout .row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+.diagnostic-layout .row-label { color: var(--slate-200); font-size: 0.875rem; font-weight: 600; }
+.diagnostic-layout .candidate-list { display: grid; gap: 0.375rem; min-width: 0; }
+.diagnostic-layout .candidate-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+.diagnostic-layout .candidate-main { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.diagnostic-layout .candidate-meta { color: var(--slate-400); font-size: 0.75rem; line-height: 1.4; overflow-wrap: anywhere; }
+.diagnostic-layout .ecs-list { display: flex; flex-direction: column; gap: 0.25rem; padding-inline-start: 0.75rem; }
+.diagnostic-layout .ecs-subrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+  font-size: 0.75rem;
+  color: var(--slate-400);
+  line-height: 1.45;
+}
+.diagnostic-layout .ecs-subrow.is-suspect { color: var(--slate-200); }
+.diagnostic-layout .ecs-subrow.is-suspect .ecs-arrow,
+.diagnostic-layout .ecs-subrow.is-suspect .ecs-place { color: var(--leak); font-weight: 500; }
+.diagnostic-layout .ecs-cidr { font-size: 0.7rem; color: var(--slate-400); }
+.diagnostic-layout .suspect-dot {
+  flex: none;
+  display: inline-block;
+  width: 0.33rem;
+  height: 0.33rem;
+  border-radius: 50%;
+  background: var(--leak);
+}
+.diagnostic-layout .network-identity .suspect-dot { align-self: center; }
+.diagnostic-layout .badge {
+  display: inline-block;
+  padding: 0.02rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  color: var(--slate-300);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.diagnostic-layout .badge.new { color: var(--radar-400); background: var(--sig-soft); border-color: transparent; }
+.diagnostic-layout .badge.danger,
+.diagnostic-layout .badge.ecs-leak { color: var(--leak); background: var(--leak-soft); border-color: transparent; }
+.diagnostic-layout .resolver-details { border-top: 1px solid var(--line); }
+.diagnostic-layout summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1.25rem;
+  list-style: none;
+  cursor: pointer;
+}
+.diagnostic-layout summary:hover { background: rgba(255, 255, 255, 0.025); }
+.diagnostic-layout summary::-webkit-details-marker { display: none; }
+.diagnostic-layout .summary-name {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--slate-200);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.diagnostic-layout .summary-name .chevron { color: var(--slate-400); font-size: 0.625rem; }
+.diagnostic-layout details[open] .chevron { transform: rotate(90deg); }
+.diagnostic-layout .address-count { color: var(--slate-400); font-size: 0.75rem; white-space: nowrap; }
+.diagnostic-layout .resolver-groups { padding: 0 1.25rem 0.875rem; }
+.diagnostic-layout .resolver-provider { display: grid; gap: 0.45rem 1rem; border-top: 1px solid var(--line); padding-block: 0.625rem; }
+.diagnostic-layout .provider-heading { align-self: start; }
+.diagnostic-layout .provider-heading .network-name { font-size: 0.875rem; }
+.diagnostic-layout .region-groups { display: grid; min-width: 0; gap: 0.5rem; }
+.diagnostic-layout .detail-list { display: grid; border-top: 1px solid var(--line); }
+.diagnostic-layout .detail-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.75rem;
+  padding: 0.5rem 0;
+  min-width: 0;
+}
+.diagnostic-layout .detail-row + .detail-row { border-top: 1px solid var(--line); }
+.diagnostic-layout .resolver-addresses { display: flex; flex-direction: column; flex-wrap: wrap; gap: 0.25rem 0.5rem; }
+.diagnostic-layout .resolver-address {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.16rem 0;
+}
+.diagnostic-layout .ip-address {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--slate-200);
+}
+.diagnostic-layout.is-webrtc .ip-address { font-size: 0.8125rem; }
+.diagnostic-layout .old-addresses { padding-top: 0.625rem; border-top: 1px solid var(--line); }
+.diagnostic-layout .old-addresses .ip-address { color: var(--slate-400); }
+.diagnostic-layout .progress-track { height: 0.1875rem; background: var(--line); overflow: hidden; opacity: 0; transition: opacity 0.15s ease; }
+.diagnostic-layout .progress-track.is-active { opacity: 1; }
+.diagnostic-layout .progress-track > span { display: block; width: 30%; height: 100%; border-radius: 999px; background: var(--radar-400); opacity: 0.6; }
+
+@media (min-width: 40rem) {
+  .diagnostic-layout .diagnosis,
+  .diagnostic-layout .reading,
+  .diagnostic-layout .failure-card { padding-inline: 1.5rem; }
+  .diagnostic-layout .side-card { padding: 1.25rem 1.5rem; }
+  .diagnostic-layout .verdict-title { font-size: 1.375rem; }
+  .diagnostic-layout .columns { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .diagnostic-layout .columns > .reading + .reading { border-top: 0; border-left: 1px solid var(--line); }
+  .diagnostic-layout summary,
+  .diagnostic-layout .resolver-groups { padding-inline: 1.5rem; }
+  .diagnostic-layout .resolver-provider { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); align-items: baseline; }
+  .diagnostic-layout .resolver-addresses { flex-direction: row; }
+  .diagnostic-layout .resolver-address {
+    padding: 0.22rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.3rem;
+    background: rgba(2, 6, 23, 0.22);
+  }
+}
+
+@media (min-width: 64rem) {
+  .diagnostic-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 1.5rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diagnostic-layout .progress-track.is-active > span { animation: leak-sampling 1.7s ease-in-out infinite alternate; }
+  @keyframes leak-sampling {
+    from { transform: translateX(-60%); }
+    to { transform: translateX(220%); }
+  }
+}

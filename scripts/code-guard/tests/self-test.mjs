@@ -7,6 +7,7 @@ import { evaluateRule, tightenBaseline } from '../core/ratchet.mjs';
 import { lineAt, loadTypeScript, parseTsScripts, walkAst } from '../core/ts-ast.mjs';
 import { scanDefensiveNullish } from '../rules/defensive-nullish.mjs';
 import { evaluateGoArchFile } from '../rules/go-arch-dag.mjs';
+import { checkFeatureCrossImport } from '../rules/layer-boundaries.mjs';
 import { scanEmptyCatchTS, scanEmptyErrGo } from '../rules/no-swallowed-error.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -139,6 +140,14 @@ export function runSelfTest() {
       'const doc = `\nimport "detect-radar/internal/service"\n`',
     ].join('\n');
     assert.equal(evaluateGoArchFile('server/internal/ipintel/doc.go', ignored, cfg).length, 0);
+  });
+
+  checkCase('layer-boundaries allows ../../lib/* and blocks cross-feature internals', () => {
+    const p = 'client/src/features/';
+    assert.equal(checkFeatureCrossImport(`${p}home/a.ts`, '../../lib/api', p), null);
+    assert.equal(checkFeatureCrossImport(`${p}home/a.ts`, '../radar/index', p), null);
+    assert.ok(checkFeatureCrossImport(`${p}home/a.ts`, '../radar/radarGeometry', p));
+    assert.ok(checkFeatureCrossImport(`${p}home/a.ts`, '../../features/radar/geom', p));
   });
 
   console.log(`PASSED: ${passed} self-tests.`);

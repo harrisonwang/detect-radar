@@ -126,6 +126,13 @@ export function tightenBaseline(existing, results) {
   let lowered = 0;
   let removed = 0;
   for (const res of results) {
+    if (res.meta.mode === 'enforce') {
+      if (res.blocking.length === 0 && next[res.meta.id]) {
+        removed += Object.keys(next[res.meta.id]).length;
+        delete next[res.meta.id];
+      }
+      continue;
+    }
     if (res.meta.mode !== 'ratchet') continue;
     const map = next[res.meta.id];
     if (!map) continue;

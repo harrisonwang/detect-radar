@@ -2,8 +2,9 @@
   import { tick } from 'svelte';
   import { fade, scale } from 'svelte/transition';
   import { getMessages, type Locale } from '../../i18n';
-  import { submitScanFeedback, type FeedbackCategory } from '../../lib/api';
+  import { prefersReducedMotion } from '../../lib/safeBrowser';
   import { trackEvent } from '../../lib/analytics';
+  import type { FeedbackCategory } from '../../lib/types';
   import Icon from '../Icon.svelte';
 
   interface Props {
@@ -11,13 +12,12 @@
     scanId: string;
     open: boolean;
     onClose: () => void;
+    onSubmit: (payload: { category: FeedbackCategory; note?: string; replyEmail?: string }) => Promise<void>;
   }
-  let { locale = 'zh-CN', scanId, open, onClose }: Props = $props();
+  let { locale = 'zh-CN', scanId, open, onClose, onSubmit }: Props = $props();
 
   let fb = $derived(getMessages(locale).home.feedback);
-  let reduceMotion = $derived(
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  );
+  let reduceMotion = $derived(prefersReducedMotion());
 
   let options = $derived<{ value: FeedbackCategory; label: string }[]>([
     { value: 'false_positive', label: fb.options.false_positive },
@@ -98,7 +98,7 @@
     submitting = true;
     submitFailed = false;
     try {
-      await submitScanFeedback(scanId, selected, note.trim() || undefined, replyEmail.trim() || undefined, locale);
+      await onSubmit({ category: selected, note: note.trim() || undefined, replyEmail: replyEmail.trim() || undefined });
       trackEvent('feedback-submit', { category: selected, has_note: Boolean(note.trim()), locale });
       submitted = true;
     } catch {

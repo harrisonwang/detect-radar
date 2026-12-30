@@ -1,0 +1,167 @@
+.split-card {
+  border-radius: 0.875rem;
+  overflow: visible;
+}
+.split-diagnosis {
+  position: relative;
+  padding: 1.125rem 1.25rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0.875rem 0.875rem 0 0;
+  background: linear-gradient(110deg, var(--verdict-soft, var(--sig-soft)), transparent 66%);
+}
+.split-card-label {
+  color: var(--slate-400);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+.split-headline {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: white;
+  line-height: 1.4;
+}
+.split-headline .dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: var(--verdict-color, var(--sig));
+  box-shadow: 0 0 0 4px var(--verdict-soft, var(--sig-soft));
+  flex: none;
+}
+.split-subline {
+  margin-top: 0.45rem;
+  color: var(--slate-300);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.split-diff-line {
+  margin-top: 0.5rem;
+  color: var(--slate-300);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.split-info-card {
+  border-radius: 0.875rem;
+  padding: 1.125rem 1.25rem;
+}
+.split-info-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--slate-400);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.split-info-heading .dr-icon {
+  font-size: 0.75rem;
+}
+.split-rule-note {
+  margin-top: 0.7rem;
+  color: var(--slate-300);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  list-style: disc;
+  padding-inline-start: 1rem;
+}
+.split-rule-note li + li {
+  margin-top: 0.375rem;
+}
+.split-card .progress-track {
+  height: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.split-card .progress-track.is-active {
+  opacity: 1;
+}
+.split-card .progress-track > span {
+  display: block;
+  width: 34%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--radar-400), transparent);
+}
+.split-card .progress-track.is-active > span {
+  animation: split-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes split-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(320%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .split-card .progress-track > span {
+    width: 100%;
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+.sr-pending-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  border: 1px dashed rgba(148, 163, 184, 0.18);
+  color: var(--slate-500);
+  font-size: 0.6875rem;
+}
+.sr-brand-svg {
+  width: 0.84rem;
+  height: 0.84rem;
+  flex: none;
+  opacity: 0.85;
+}
+.sr-leaf-pill:hover .sr-brand-svg,
+.sr-leaf-pill.is-active .sr-brand-svg {
+  opacity: 1;
+}
+.sr-self-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--sig);
+  flex: none;
+}
+.sr-hollow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--slate-400);
+  flex: none;
+}
+.sr-tip {
+  position: absolute;
+  z-index: 40;
+  width: max-content;
+  max-width: min(24rem, 100%);
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(8, 15, 31, 0.97);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--slate-300);
+  overflow-wrap: break-word;
+}
+@media (max-width: 39.99rem) {
+  .sr-tip {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sr-leaf-in {
+    from { opacity: 0; transform: translateY(2px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .sr-leaf-pill {
+    animation: sr-leaf-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}

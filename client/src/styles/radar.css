@@ -1,55 +1,3 @@
-.grade-card {
-  transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
-}
-.grade-card[data-grade="SS"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, rgba(74, 222, 128, 0.085), transparent 64%),
-    rgba(16, 25, 42, 0.86);
-  border-color: rgba(74, 222, 128, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(74, 222, 128, 0.38),
-    0 12px 32px -12px rgba(0, 0, 0, 0.55);
-}
-.grade-card[data-grade="S"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, rgba(74, 222, 128, 0.065), transparent 64%),
-    rgba(16, 25, 42, 0.86);
-  border-color: rgba(74, 222, 128, 0.2);
-}
-.grade-card[data-grade="A"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, rgba(74, 222, 128, 0.05), transparent 64%),
-    rgba(16, 25, 42, 0.86);
-  border-color: rgba(74, 222, 128, 0.16);
-}
-.grade-card[data-grade="B"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, rgba(251, 191, 36, 0.07), transparent 64%),
-    rgba(16, 25, 42, 0.86);
-  border-color: rgba(251, 191, 36, 0.22);
-}
-.grade-card[data-grade="C"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, rgba(248, 113, 113, 0.075), transparent 64%),
-    rgba(16, 25, 42, 0.86);
-  border-color: rgba(248, 113, 113, 0.22);
-}
-.grade-card[data-grade="D"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, rgba(248, 113, 113, 0.09), transparent 64%),
-    rgba(16, 25, 42, 0.86);
-  border-color: rgba(248, 113, 113, 0.26);
-}
-.radar-grade-glyph {
-  font-size: 2.875rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-.radar-grade-glyph.is-double {
-  font-size: 2.5rem;
-  letter-spacing: -0.06em;
-}
 .radar-quadrant-label {
   fill: #64748b;
   transition: fill 220ms ease;
@@ -387,82 +335,9 @@ svg.is-interactive .radar-blip-node {
     scale: 1;
   }
 }
-.finding-item {
-  position: relative;
-  isolation: isolate;
-}
-.finding-item::before {
-  content: '';
-  position: absolute;
-  inset: -6px -10px;
-  z-index: -1;
-  border-radius: 0.5rem;
-  background: rgba(148, 163, 184, 0.08);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 160ms ease;
-}
-.finding-item.is-linked::before {
-  opacity: 1;
-}
-.finding-item.locate-flash::before {
-  animation: finding-locate 1.2s cubic-bezier(0.23, 1, 0.32, 1);
-}
-@keyframes finding-locate {
-  0%, 30% {
-    opacity: 1;
-    background: rgba(74, 222, 128, 0.13);
-  }
-  100% {
-    opacity: 0;
-  }
-}
-.glass-card.locate-flash {
-  animation: section-locate 1.2s cubic-bezier(0.23, 1, 0.32, 1);
-}
-@keyframes section-locate {
-  0%, 30% {
-    border-color: rgba(74, 222, 128, 0.5);
-    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.22), 0 8px 32px 0 rgba(0, 0, 0, 0.3);
-  }
-  100% {
-    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0), 0 8px 32px 0 rgba(0, 0, 0, 0.3);
-  }
-}
-.grade-letter-settle {
-  transform-origin: center;
-  animation: grade-slam-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-@keyframes grade-slam-in {
-  0% { opacity: 0.45; transform: scale(1.05); }
-  100% { opacity: 1; transform: scale(1); }
-}
-.grade-letter-pulse {
-  animation: grade-breathe 2.2s ease-in-out infinite;
-}
-@keyframes grade-breathe {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 0.92; }
-}
-.human-thin-bar {
-  margin-top: 0.35rem;
-  height: 3px;
-  width: 100%;
-  max-width: 6.5rem;
-  border-radius: 9999px;
-  background: rgba(148, 163, 184, 0.16);
-  overflow: hidden;
-}
-.human-thin-fill {
-  height: 100%;
-  border-radius: 9999px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .scan-settle,
-  .grade-letter-settle,
-  .grade-letter-pulse,
   .radar-sonar-pulse,
   .radar-all-clear-ring,
   .radar-hit-ping,
@@ -497,9 +372,3 @@ svg.is-interactive .radar-blip-node {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-
-.text-radar { color: var(--radar-400); }
-.text-slate { color: var(--slate-400); }
-.bg-space-950 { background-color: var(--space-950); }
-.border-slate-700 { border-color: var(--slate-700); }
-.border-slate-800 { border-color: var(--slate-800); }

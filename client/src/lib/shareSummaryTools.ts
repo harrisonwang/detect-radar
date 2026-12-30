@@ -13,8 +13,12 @@ import {
   SITE_ORIGIN,
   wrapParen,
 } from './shareSummaryFormat';
+import {
+  formatAILatency,
+  SPLIT_AI_ORDER,
+} from './terminalRouteFormat';
 import type { SplitView } from './splitRoute';
-import type { AIProbeID, DNSExit, DNSVerdict, TerminalDiagnostics } from './types';
+import type { DNSExit, DNSVerdict, TerminalDiagnostics } from './types';
 import type { WebRTCVerdictReason, WebRTCVerdictState } from './webrtcCheck';
 
 export interface DNSShareTextInput {
@@ -35,44 +39,63 @@ export interface DNSShareTextInput {
   comparisonSummary?: string | null;
 }
 
+function verdictNetworkNames(verdict: DNSVerdict | undefined, locale: Locale): string {
+  if (!verdict || !verdict.networks) return '';
+  const names = verdict.networks.map((n) => dnsProvider(n)).filter(Boolean);
+  return names.length > 0 ? joinList(names, locale) : '';
+}
+
+function stackMtuPart(exit: StackExit | null): string {
+  if (!exit || !exit.connection || !exit.connection.est_mtu) return '';
+  return `MTU ${exit.connection.est_mtu}`;
+}
+
+function formatStackExitSummary(
+  exit: StackExit | null,
+  region: string,
+  networkName: string,
+  typeLabel: string,
+  locale: Locale,
+): string {
+  if (!exit || !exit.ip) return '';
+  const parts = [region, exit.network ? networkName : '', exit.asn, typeLabel, stackMtuPart(exit)];
+  return formatExitLine(exit.ip, parts, [], locale);
+}
+
+function formatDnsExitSummary(
+  exit: DNSExit | null,
+  region: string,
+  networkName: string,
+  typeLabel: string,
+  locale: Locale,
+): string {
+  const parts = exit && exit.ip ? [region, exit.network ? networkName : '', exit.asn, typeLabel] : [];
+  return formatExitLine(exit ? exit.ip : undefined, parts, [], locale);
+}
+
 export function formatDNSShareText(data: DNSShareTextInput, locale: Locale = 'zh-CN'): string {
   const m = getMessages(locale);
   const s = m.dns.share;
   const lines: string[] = [s.textTitle];
+  const reason = data.verdict ? data.verdict.reason : undefined;
+  const names = verdictNetworkNames(data.verdict, locale);
 
   let reasonText = cleanPeriod(data.note);
-  if (data.verdict?.reason === 'cross-region-isp' || data.verdict?.reason === 'mainland-carrier') {
-    const names = data.verdict.networks?.map((n) => dnsProvider(n)).filter(Boolean) ?? [];
-    if (names.length) reasonText = s.crossRegionShort(joinList(names, locale));
-  } else if (data.verdict?.reason === 'proxy-isp-bypass') {
-    const names = data.verdict.networks?.map((n) => dnsProvider(n)).filter(Boolean) ?? [];
-    if (names.length) reasonText = s.proxyBypassShort(joinList(names, locale));
-  } else if (data.verdict?.reason === 'ecs-cross-region-isp' || data.verdict?.reason === 'ecs-proxy-isp-bypass') {
-    const names = data.verdict.networks?.map((n) => dnsProvider(n)).filter(Boolean) ?? [];
-    if (names.length) reasonText = s.ecsLeakShort(joinList(names, locale));
+  if (names && (reason === 'cross-region-isp' || reason === 'mainland-carrier')) {
+    reasonText = s.crossRegionShort(names);
+  } else if (names && reason === 'proxy-isp-bypass') {
+    reasonText = s.proxyBypassShort(names);
+  } else if (names && (reason === 'ecs-cross-region-isp' || reason === 'ecs-proxy-isp-bypass')) {
+    reasonText = s.ecsLeakShort(names);
   }
   lines.push(kv(s.verdictLabel, formatVerdictWithNote(data.verdictTitle, reasonText, locale), locale));
-
-  const exitParts = data.exit?.ip
-    ? [
-        data.exitRegion,
-        data.exit.network ? data.exitNetworkName : '',
-        data.exit.asn,
-        data.exitTypeLabel,
-      ]
-    : [];
-  lines.push(kv(s.exitLabel, formatExitLine(data.exit?.ip, exitParts, [], locale), locale));
+  lines.push(kv(s.exitLabel, formatDnsExitSummary(data.exit, data.exitRegion, data.exitNetworkName, data.exitTypeLabel, locale), locale));
 
   if (data.providers.length > 0) {
     const sep = getLocaleConfig(locale).commaSeparator;
     const providerText = joinList(
       data.providers.map((p) => {
-        const typeTag =
-          p.type === 'public'
-            ? m.dns.page.tagPublic
-            : p.type === 'access'
-              ? m.dns.page.tagAccess
-              : '';
+        const typeTag = p.type === 'public' ? m.dns.page.tagPublic : p.type === 'access' ? m.dns.page.tagAccess : '';
         const meta = [p.regions, typeTag].filter(Boolean).join(sep);
         return meta ? `${p.name}${wrapParen(meta, locale)}` : p.name;
       }),
@@ -83,10 +106,7 @@ export function formatDNSShareText(data: DNSShareTextInput, locale: Locale = 'zh
     lines.push(kv(s.dnsLabel, s.dnsNone, locale));
   }
 
-  if (data.comparisonSummary) {
-    lines.push(kv(s.changeLabel, cleanPeriod(data.comparisonSummary), locale));
-  }
-
+  if (data.comparisonSummary) lines.push(kv(s.changeLabel, cleanPeriod(data.comparisonSummary), locale));
   lines.push(kv(s.retestLabel, `${SITE_ORIGIN}${localePath('/dns-leak-test/', locale)}`, locale));
   return maskIPsInPlainText(lines.join('\n'));
 }
@@ -116,18 +136,8 @@ export function formatWebRTCShareText(data: WebRTCShareTextInput, locale: Locale
   const pipe = getLocaleConfig(locale).pipeSeparator;
   const lines: string[] = [s.textTitle];
 
-  const cleanNote = cleanPeriod(data.verdictNote);
-  lines.push(kv(s.verdictLabel, formatVerdictWithNote(data.verdictTitle, cleanNote, locale), locale));
-
-  const exitParts = data.exit?.ip
-    ? [
-        data.exitRegion,
-        data.exit.network ? data.exitNetworkName : '',
-        data.exit.asn,
-        data.exitTypeLabel,
-      ]
-    : [];
-  lines.push(kv(s.exitLabel, formatExitLine(data.exit?.ip, exitParts, [], locale), locale));
+  lines.push(kv(s.verdictLabel, formatVerdictWithNote(data.verdictTitle, cleanPeriod(data.verdictNote), locale), locale));
+  lines.push(kv(s.exitLabel, formatDnsExitSummary(data.exit, data.exitRegion, data.exitNetworkName, data.exitTypeLabel, locale), locale));
 
   if (!data.apiSupported) {
     lines.push(kv(s.publicLabel, s.publicDisabled, locale));
@@ -135,7 +145,7 @@ export function formatWebRTCShareText(data: WebRTCShareTextInput, locale: Locale
     lines.push(kv(s.publicLabel, s.publicNone, locale));
   } else {
     const suspectSet = new Set(data.suspectIPs.map((ip) => canonicalIP(ip)));
-    const exitIP = data.exit?.ip ?? '';
+    const exitIP = data.exit && data.exit.ip ? data.exit.ip : '';
     const pubText = joinList(
       data.publicIPs.map((ip) => {
         const canon = canonicalIP(ip);
@@ -156,20 +166,11 @@ export function formatWebRTCShareText(data: WebRTCShareTextInput, locale: Locale
     ? p.apiDisabled
     : data.localIPs.length > 0
       ? joinList(data.localIPs.map((item) => `${maskIPText(item.ip)}${wrapParen(item.scope, locale)}`), locale)
-      : data.mdnsCount > 0
-        ? p.mdnsHidden
-        : s.localNone;
-  const ipv6Text = !data.apiSupported
-    ? s.ipv6SkippedText
-    : data.ipv6Global
-      ? s.ipv6Found(maskIPText(data.ipv6Global))
-      : p.ipv6None;
+      : data.mdnsCount > 0 ? p.mdnsHidden : s.localNone;
+  const ipv6Text = !data.apiSupported ? s.ipv6SkippedText : data.ipv6Global ? s.ipv6Found(maskIPText(data.ipv6Global)) : p.ipv6None;
   lines.push(kv(s.localAndV6Label, `${localText}${pipe}${ipv6Text}`, locale));
 
-  if (data.comparisonSummary) {
-    lines.push(kv(s.changeLabel, cleanPeriod(data.comparisonSummary), locale));
-  }
-
+  if (data.comparisonSummary) lines.push(kv(s.changeLabel, cleanPeriod(data.comparisonSummary), locale));
   lines.push(kv(s.retestLabel, `${SITE_ORIGIN}${localePath('/webrtc-leak-test/', locale)}`, locale));
   return maskIPsInPlainText(lines.join('\n'));
 }
@@ -196,42 +197,16 @@ export function formatIPv6ShareText(data: IPv6ShareTextInput, locale: Locale = '
   const s = m.ipv6.share;
   const lines: string[] = [s.textTitle];
 
-  const cleanNote = cleanPeriod(data.verdictNote);
-  lines.push(kv(s.verdictLabel, formatVerdictWithNote(data.verdictTitle, cleanNote, locale), locale));
+  lines.push(kv(s.verdictLabel, formatVerdictWithNote(data.verdictTitle, cleanPeriod(data.verdictNote), locale), locale));
+  const v4Text = formatStackExitSummary(data.v4, data.v4Region, data.v4NetworkName, data.v4TypeLabel, locale);
+  lines.push(kv(s.v4Label, v4Text || p.unreachableShort, locale));
 
-  const v4Parts = data.v4?.ip
-    ? [
-        data.v4Region,
-        data.v4.network ? data.v4NetworkName : '',
-        data.v4.asn,
-        data.v4TypeLabel,
-        data.v4.connection?.est_mtu ? `MTU ${data.v4.connection.est_mtu}` : '',
-      ]
-    : [];
-  lines.push(kv(s.v4Label, data.v4?.ip ? formatExitLine(data.v4.ip, v4Parts, [], locale) : p.unreachableShort, locale));
-
-  if (data.v6?.ip) {
-    const v6Parts = [
-      data.v6Region,
-      data.v6.network ? data.v6NetworkName : '',
-      data.v6.asn,
-      data.v6TypeLabel,
-      data.v6.connection?.est_mtu ? `MTU ${data.v6.connection.est_mtu}` : '',
-    ];
-    lines.push(kv(s.v6Label, formatExitLine(data.v6.ip, v6Parts, [], locale), locale));
-  } else {
-    lines.push(kv(s.v6Label, data.v4?.ip ? p.v6Unreachable : p.unreachableShort, locale));
-  }
+  const v6Text = formatStackExitSummary(data.v6, data.v6Region, data.v6NetworkName, data.v6TypeLabel, locale);
+  lines.push(kv(s.v6Label, v6Text || (data.v4 && data.v4.ip ? p.v6Unreachable : p.unreachableShort), locale));
 
   const mtuAsym = ipv6MTUAsymmetry(data.v4, data.v6);
-  if (mtuAsym) {
-    lines.push(`- ${cleanPeriod(p.mtuAsymmetryNote(mtuAsym.v4MTU, mtuAsym.v6MTU))}`);
-  }
-
-  if (data.comparisonSummary) {
-    lines.push(kv(s.changeLabel, cleanPeriod(data.comparisonSummary), locale));
-  }
-
+  if (mtuAsym) lines.push(`- ${cleanPeriod(p.mtuAsymmetryNote(mtuAsym.v4MTU, mtuAsym.v6MTU))}`);
+  if (data.comparisonSummary) lines.push(kv(s.changeLabel, cleanPeriod(data.comparisonSummary), locale));
   lines.push(kv(s.retestLabel, `${SITE_ORIGIN}${localePath('/ipv6-leak-test/', locale)}`, locale));
   return maskIPsInPlainText(lines.join('\n'));
 }
@@ -239,27 +214,16 @@ export function formatIPv6ShareText(data: IPv6ShareTextInput, locale: Locale = '
 export interface SplitShareTextInput {
   headline: string;
   view: SplitView;
-  baselineSummary?: string | null;
   diffSummary?: string | null;
   terminalDiagnostics?: TerminalDiagnostics | null;
 }
 
-const SPLIT_TEXT_AI_ORDER: readonly AIProbeID[] = [
-  'claude_code',
-  'codex',
-  'antigravity',
-  'claude_api',
-  'gpt_api',
-  'gemini_api',
-];
-
 export function formatSplitShareText(data: SplitShareTextInput, locale: Locale = 'zh-CN'): string {
   const m = getMessages(locale);
+  const cfg = getLocaleConfig(locale);
   const sh = m.split.share;
   const tc = m.home.identity.terminalCompare;
-  const lines: string[] = [sh.textTitle];
-
-  lines.push(kv(sh.summaryLabel, data.headline, locale));
+  const lines: string[] = [sh.textTitle, kv(sh.summaryLabel, data.headline, locale)];
 
   const allGroups = [...data.view.groups, ...(data.view.terminalGroup ? [data.view.terminalGroup] : [])];
   for (const g of allGroups) {
@@ -273,62 +237,42 @@ export function formatSplitShareText(data: SplitShareTextInput, locale: Locale =
     ];
     const head = formatExitLine(g.ip, meta, [], locale);
     const sites = joinList(g.leaves.map((l) => l.label), locale);
-    const bypassText =
-      g.bypassLeaves.length > 0
-        ? `${m.split.h3BypassLabel}${getLocaleConfig(locale).colonSeparator}${joinList(
-            g.bypassLeaves.map((l) => `${l.label} (HTTP/3)`),
-            locale,
-          )}`
-        : '';
-    const detail = [sites, bypassText].filter(Boolean).join(getLocaleConfig(locale).pipeSeparator);
-    lines.push(
-      detail
-        ? `  • ${head}${getLocaleConfig(locale).colonSeparator}${detail}`
-        : `  • ${head}`,
-    );
+    const bypassText = g.bypassLeaves.length > 0
+      ? `${m.split.h3BypassLabel}${cfg.colonSeparator}${joinList(g.bypassLeaves.map((l) => `${l.label} (HTTP/3)`), locale)}`
+      : '';
+    const detail = [sites, bypassText].filter(Boolean).join(cfg.pipeSeparator);
+    lines.push(detail ? `  • ${head}${cfg.colonSeparator}${detail}` : `  • ${head}`);
   }
 
   const diag = data.terminalDiagnostics;
-  if (diag?.proxy) {
-    const modeLabel = tc.diagProxyMode[diag.proxy.mode] ?? tc.diagProxyMode.unknown;
+  const proxy = diag ? diag.proxy : undefined;
+  if (proxy) {
+    const modes: Record<string, string> = tc.diagProxyMode;
+    const modeLabel = Object.hasOwn(modes, proxy.mode) ? modes[proxy.mode] : tc.diagProxyMode.unknown;
     const parts = [modeLabel];
-    if (diag.proxy.fake_ip_dns) parts.push(tc.diagFakeIP);
-    if (!diag.proxy.tun_active && diag.proxy.mode !== 'direct') parts.push(tc.diagTunOff);
+    if (proxy.fake_ip_dns) parts.push(tc.diagFakeIP);
+    if (!proxy.tun_active && proxy.mode !== 'direct') parts.push(tc.diagTunOff);
     lines.push(kv(tc.diagRouteRow, parts.join(' · '), locale));
   }
-  if (diag?.ai_probes?.length) {
-    const byId = new Map(diag.ai_probes.map((item) => [item.id, item]));
-    const items = SPLIT_TEXT_AI_ORDER.map((id) => byId.get(id))
+  const aiProbes = diag && diag.ai_probes ? diag.ai_probes : [];
+  if (aiProbes.length > 0) {
+    const byId = new Map(aiProbes.map((item) => [item.id, item]));
+    const probeNames: Record<string, string> = tc.diagProbeName;
+    const statusMap: Record<string, string> = tc.aiShortStatus;
+    const items = SPLIT_AI_ORDER.map((id) => byId.get(id))
       .filter((item): item is NonNullable<typeof item> => Boolean(item))
       .map((item) => {
-        const name = tc.diagProbeName[item.id] ?? item.id;
-        const status = tc.aiShortStatus[item.status] ?? item.status;
-        const lat =
-          typeof item.latency_ms === 'number' && item.latency_ms > 0
-            ? item.latency_ms >= 1000
-              ? `${(item.latency_ms / 1000).toFixed(1)}s`
-              : `${item.latency_ms}ms`
-            : '';
+        const name = Object.hasOwn(probeNames, item.id) ? probeNames[item.id] : item.id;
+        const status = Object.hasOwn(statusMap, item.status) ? statusMap[item.status] : item.status;
+        const lat = formatAILatency(item.latency_ms);
         if (item.status === 'available') return `${name} ${lat || status}`;
-        return lat && item.status !== 'timeout' && item.status !== 'unreachable'
-          ? `${name} ${status} (${lat})`
-          : `${name} ${status}`;
+        return lat && item.status !== 'timeout' && item.status !== 'unreachable' ? `${name} ${status} (${lat})` : `${name} ${status}`;
       });
-    if (items.length > 0) {
-      lines.push(kv(sh.aiTlsLabel, items.join(' · '), locale));
-    }
+    if (items.length > 0) lines.push(kv(sh.aiTlsLabel, items.join(' · '), locale));
   }
 
-  if (data.view.failed.length > 0) {
-    lines.push(kv(sh.unreachableLabel, joinList(data.view.failed.map((l) => l.label), locale), locale));
-  }
-  if (data.baselineSummary) {
-    lines.push(kv(sh.baselineLabel, cleanPeriod(data.baselineSummary), locale));
-  }
-  if (data.diffSummary) {
-    lines.push(kv(sh.diffLabel, cleanPeriod(data.diffSummary), locale));
-  }
-
+  if (data.view.failed.length > 0) lines.push(kv(sh.unreachableLabel, joinList(data.view.failed.map((l) => l.label), locale), locale));
+  if (data.diffSummary) lines.push(kv(sh.diffLabel, cleanPeriod(data.diffSummary), locale));
   lines.push(kv(sh.retestLabel, `${SITE_ORIGIN}${localePath('/split-routing-test/', locale)}`, locale));
   return maskIPsInPlainText(lines.join('\n'));
 }

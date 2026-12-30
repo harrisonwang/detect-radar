@@ -55,3 +55,27 @@ export function safeUpdateCurrentUrl(mutator: (url: URL) => void): void {
     /* code-guard: allow-empty-catch -- sandboxed webview URL/history SecurityError */
   }
 }
+
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+export function isEditableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  );
+}
+
+export function isRetestShortcut(e: KeyboardEvent, canRun: boolean): boolean {
+  if (!canRun || (e.key !== 'r' && e.key !== 'R')) return false;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return false;
+  if (typeof document !== 'undefined' && document.querySelector('[aria-modal="true"]')) return false;
+  return !isEditableTarget(e.target);
+}

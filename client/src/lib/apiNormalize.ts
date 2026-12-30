@@ -1,4 +1,5 @@
 import { ALL_USAGE_TYPES, IP_ORIGIN_STATUSES, PUBLIC_USAGE_TYPES } from './generated/apiContracts';
+import type { AllCollectorResults } from './collectors/types';
 import type {
   AccessType,
   IPASNDetail,
@@ -356,5 +357,44 @@ export function normalizeScanResponse(raw: ScanResponse): ScanResponse {
         automation_traces: strList(raw.analysis.automation.automation_traces),
       },
     },
+  };
+}
+
+export function emptyNormalizedIPIntel(): NormalizedIPIntel {
+  return normalizeIPIntel({ ip: '', usage_type: 'unknown', source: '', tier: '', detect_method: '', fraud_score: 0, country: '', asn: '' });
+}
+
+export interface NormalizedReportCollectors {
+  dnsPublicProviders: string[];
+  webrtcPublicIps: string[];
+  webrtcLocalIps: string[];
+  ipv4Address: string;
+  ipv6Address: string;
+  v4Exit: NonNullable<NonNullable<AllCollectorResults['leaks']['ipv6']>['data']>['v4_exit'] | null;
+  v6Exit: NonNullable<NonNullable<AllCollectorResults['leaks']['ipv6']>['data']>['v6_exit'] | null;
+  leakedCarrier: string;
+  hardware: { cores: number | '?'; memory: number | '?'; touchPoints: number } | null;
+}
+
+export function normalizeReportCollectors(c?: AllCollectorResults): NormalizedReportCollectors {
+  const nav = c?.environment?.navigator?.data;
+  const rtc = c?.leaks?.webrtc?.data;
+  const v6 = c?.leaks?.ipv6?.data;
+  return {
+    dnsPublicProviders: strList(c?.leaks?.dns?.data?.public_providers),
+    webrtcPublicIps: strList(rtc?.public_ips),
+    webrtcLocalIps: strList(rtc?.local_ips),
+    ipv4Address: trimStr(v6?.ipv4_address),
+    ipv6Address: trimStr(v6?.ipv6_address),
+    v4Exit: v6?.v4_exit ?? null,
+    v6Exit: v6?.v6_exit ?? null,
+    leakedCarrier: trimStr(v6?.leaked_carrier),
+    hardware: nav
+      ? {
+          cores: finiteNum(nav.hardwareConcurrency) ?? '?',
+          memory: finiteNum(nav.deviceMemory) ?? '?',
+          touchPoints: finiteNum(nav.maxTouchPoints) ?? 0,
+        }
+      : null,
   };
 }

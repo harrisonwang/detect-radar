@@ -26,7 +26,8 @@ export function buildFindings(
   locale: Locale,
   dnsPublicProviders: readonly string[] = [],
 ): Finding[] {
-  const f = getMessages(locale).home.findings;
+  const msgs = getMessages(locale);
+  const f = msgs.home.findings;
   const F: Finding[] = [];
   const push = (item: Finding) => F.push(item);
 
@@ -46,33 +47,21 @@ export function buildFindings(
       const isV6 = Boolean(leakedIP && isIPv6Address(leakedIP));
       const fact =
         leakKind === 'local'
-          ? isV6
-            ? f.webrtcLeak.factLocalIPv6(leakedIP)
-            : f.webrtcLeak.factLocal(leakedIP)
-          : leakKind === 'bypass'
-            ? f.webrtcLeak.factBypass(leakedIP)
-            : leakKind === 'both'
-              ? f.webrtcLeak.factBoth(leakedIP)
+          ? isV6 ? f.webrtcLeak.factLocalIPv6(leakedIP) : f.webrtcLeak.factLocal(leakedIP)
+          : leakKind === 'bypass' ? f.webrtcLeak.factBypass(leakedIP)
+            : leakKind === 'both' ? f.webrtcLeak.factBoth(leakedIP)
               : f.webrtcLeak.fact(leakedIP);
-      push({
-        id: 'webrtc-leak',
-        severity: 'leak',
-        title: f.webrtcLeak.title,
-        fact,
-      });
+      push({ id: 'webrtc-leak', severity: 'leak', title: f.webrtcLeak.title, fact });
     }
   }
   if (dnsVerdictState(pv.dns) === 'suspected') {
-    const reason = pv.dns.assessment?.reason;
+    const assessment = pv.dns.assessment;
+    const reason = assessment ? assessment.reason : '';
     const isNonEcsLeak =
-      reason === 'cross-region-isp' ||
-      reason === 'mainland-carrier' ||
-      reason === 'proxy-isp-bypass';
-    const suspectNames = (pv.dns.assessment?.networks ?? [])
-      .map((x) => dnsProvider(x))
-      .filter(Boolean);
-    const hasMixedPublic = isNonEcsLeak && dnsPublicProviders.length > 0;
-    if (hasMixedPublic) {
+      reason === 'cross-region-isp' || reason === 'mainland-carrier' || reason === 'proxy-isp-bypass';
+    const rawNetworks = assessment && assessment.networks ? assessment.networks : [];
+    const suspectNames = rawNetworks.map((x) => dnsProvider(x)).filter(Boolean);
+    if (isNonEcsLeak && dnsPublicProviders.length > 0) {
       const pubLabel = joinList(dnsPublicProviders.slice(0, 2), locale);
       const ispLabel = suspectNames.length > 0 ? joinList(suspectNames.slice(0, 2), locale) : undefined;
       push({
@@ -87,17 +76,13 @@ export function buildFindings(
         ? browserExit(intel).type
         : id.flags.length > 0 || id.isICloudRelay
           ? 'proxy'
-          : id.ipType === 'hosting' || id.ipType === 'datacenter'
-            ? 'hosting'
-            : undefined;
-      const rawDnsFact = dnsVerdictNote(pv.dns.assessment, 'current', locale, dnsExitType);
-      const baseDnsFact = rawDnsFact.replace(/[。.]$/, '') || f.dnsLeak.factFallback;
-      const dnsFact = `${baseDnsFact}${f.dnsLeak.actionSuffix}`;
+          : id.ipType === 'hosting' || id.ipType === 'datacenter' ? 'hosting' : undefined;
+      const baseDnsFact = dnsVerdictNote(assessment, 'current', locale, dnsExitType).replace(/[。.]$/, '') || f.dnsLeak.factFallback;
       push({
         id: 'dns-leak',
         severity: 'leak',
         title: f.dnsLeak.title,
-        fact: dnsFact,
+        fact: `${baseDnsFact}${f.dnsLeak.actionSuffix}`,
       });
     }
   }
@@ -106,20 +91,13 @@ export function buildFindings(
       id.primaryLeaked && id.secondaryIp && pv.ipv6.address
         ? f.ipv6Leak.factPrimary(pv.ipv6.address, id.secondaryIp)
         : f.ipv6Leak.fact(pv.ipv6.address);
-    push({
-      id: 'ipv6-leak',
-      severity: 'leak',
-      title: f.ipv6Leak.title,
-      fact: ipv6Fact,
-    });
+    push({ id: 'ipv6-leak', severity: 'leak', title: f.ipv6Leak.title, fact: ipv6Fact });
   }
 
   if (id.blacklist.length > 0) {
     const isMobile = Boolean(
-      intel?.is_mobile ||
-        intel?.usage_type === 'cellular' ||
-        id.ipType === 'cellular' ||
-        id.ipType === 'mobile',
+      (intel && (intel.is_mobile || intel.usage_type === 'cellular')) ||
+        id.ipType === 'cellular' || id.ipType === 'mobile',
     );
     const blIsYellow = isMobile || (scenario === 'daily' && id.blacklist.length === 1);
     const listText = joinList(id.blacklist, locale);
@@ -130,26 +108,14 @@ export function buildFindings(
       fact: isMobile ? f.blacklist.factMobile(listText) : f.blacklist.fact(listText),
     });
   }
-  const torFlagLabel = getMessages(locale).common.privacyFlags.tor;
-  const proxyFlags = a.identity.is_tor_exit
-    ? id.flags.filter((flag) => flag !== torFlagLabel)
-    : id.flags;
+  const torFlagLabel = msgs.common.privacyFlags.tor;
+  const proxyFlags = a.identity.is_tor_exit ? id.flags.filter((flag) => flag !== torFlagLabel) : id.flags;
   if (proxyFlags.length > 0) {
     const joinedFlags = proxyFlags.join(' / ');
-    push({
-      id: 'proxy-flag',
-      severity: 'leak',
-      title: f.proxyFlag.title(joinedFlags),
-      fact: f.proxyFlag.fact(joinedFlags),
-    });
+    push({ id: 'proxy-flag', severity: 'leak', title: f.proxyFlag.title(joinedFlags), fact: f.proxyFlag.fact(joinedFlags) });
   }
   if (a.identity.is_tor_exit) {
-    push({
-      id: 'tor-exit',
-      severity: 'leak',
-      title: f.torExit.title,
-      fact: f.torExit.fact,
-    });
+    push({ id: 'tor-exit', severity: 'leak', title: f.torExit.title, fact: f.torExit.fact });
   }
   if (id.isICloudRelay) {
     push({
@@ -164,85 +130,48 @@ export function buildFindings(
     !id.isICloudRelay &&
     (a.identity.verdict === 'datacenter_fail' || id.ipType === 'hosting' || id.ipType === 'datacenter')
   ) {
-    const dcTag =
-      id.exitTag?.kind === 'warp'
-        ? 'WARP'
-        : id.exitTag?.kind === 'cdn'
-          ? 'CDN'
-          : '';
+    const exitKind = id.exitTag ? id.exitTag.kind : '';
+    const dcTag = exitKind === 'warp' ? 'WARP' : exitKind === 'cdn' ? 'CDN' : '';
     const dcOrg = dcTag && id.org && id.org !== '—' ? `${id.org} · ${dcTag}` : id.org;
-    push({
-      id: 'datacenter',
-      severity: 'caution',
-      title: f.datacenter.title,
-      fact: f.datacenter.fact(dcOrg),
-    });
+    push({ id: 'datacenter', severity: 'caution', title: f.datacenter.title, fact: f.datacenter.fact(dcOrg) });
   }
   if (id.fraudScoreAvailable && id.fraudScore > 50) {
-    push({
-      id: 'fraud-score',
-      severity: 'caution',
-      title: f.fraudScore.title(id.fraudScore),
-      fact: f.fraudScore.fact(id.fraudScore),
-    });
+    push({ id: 'fraud-score', severity: 'caution', title: f.fraudScore.title(id.fraudScore), fact: f.fraudScore.fact(id.fraudScore) });
   }
-  if (
-    scenario === 'strict' &&
-    id.humanTier === 'high_auto_cloud' &&
-    typeof id.humanRatio === 'number'
-  ) {
-    const ch = getMessages(locale).home.channels;
+  if (scenario === 'strict' && id.humanTier === 'high_auto_cloud' && typeof id.humanRatio === 'number') {
+    const ch = msgs.home.channels;
     const pctStr = Number.isInteger(id.humanRatio) ? String(id.humanRatio) : id.humanRatio.toFixed(1);
-    push({
-      id: 'high-auto-cloud',
-      severity: 'caution',
-      title: ch.highAutoCloudTitle,
-      fact: ch.highAutoCloudFact(pctStr),
-    });
+    push({ id: 'high-auto-cloud', severity: 'caution', title: ch.highAutoCloudTitle, fact: ch.highAutoCloudFact(pctStr) });
   }
 
   const tz = a.consistency.timezone;
-  const tzUnknown = ['unknown', '-', ''].includes(tz.expected);
-  if (scenario === 'strict' && !tzUnknown && !tz.passed) {
+  if (scenario === 'strict' && !['unknown', '-', ''].includes(tz.expected) && !tz.passed) {
     push({
       id: 'tz-mismatch',
       severity: 'contradiction',
       title: f.tzMismatch.title,
-      fact: f.tzMismatch.fact(
-        formatTimezoneZone(tz.browser, locale),
-        formatTimezoneZone(tz.expected, locale),
-      ),
+      fact: f.tzMismatch.fact(formatTimezoneZone(tz.browser, locale), formatTimezoneZone(tz.expected, locale)),
     });
   }
   const lang = a.consistency.language;
+  const expectedLangs = lang.expected || [];
   const langUnknown =
-    !lang.ip_country ||
-    ['unknown', '-', 'LOCAL', ''].includes(lang.ip_country) ||
-    (lang.expected?.length ?? 0) === 0;
+    !lang.ip_country || ['unknown', '-', 'LOCAL', ''].includes(lang.ip_country) || expectedLangs.length === 0;
   if (scenario === 'strict' && !langUnknown && !lang.passed) {
-    const ipCountryDisplay =
-      lang.ip_country && /^[A-Z]{2}$/i.test(lang.ip_country)
-        ? countryName(lang.ip_country, locale)
-        : lang.ip_country || '?';
+    const ipCountryDisplay = /^[A-Z]{2}$/i.test(lang.ip_country)
+      ? countryName(lang.ip_country, locale)
+      : lang.ip_country;
     push({
       id: 'lang-mismatch',
       severity: 'contradiction',
       title: f.langMismatch.title,
-      fact: f.langMismatch.fact(
-        languageName(lang.browser, locale),
-        ipCountryDisplay,
-        languageName((lang.expected || [])[0] || '', locale),
-      ),
+      fact: f.langMismatch.fact(languageName(lang.browser, locale), ipCountryDisplay, languageName(expectedLangs[0] || '', locale)),
     });
   }
+
   const fp = a.fingerprint;
   if (a.automation.webdriver_detected) {
-    push({
-      id: 'webdriver',
-      severity: 'leak',
-      title: f.webdriver.title,
-      fact: f.webdriver.fact,
-    });
+    push({ id: 'webdriver', severity: 'leak', title: f.webdriver.title, fact: f.webdriver.fact });
   }
   if (fp.webgl.status === 'mismatch') {
     const mismatchFact =
@@ -253,24 +182,13 @@ export function buildFindings(
           : isChineseLocale(locale) && fp.webgl.mismatch_reason
             ? fp.webgl.mismatch_reason
             : f.webglMismatch.fallback;
-    push({
-      id: 'webgl-mismatch',
-      severity: 'leak',
-      title: f.webglMismatch.title,
-      fact: mismatchFact,
-    });
+    push({ id: 'webgl-mismatch', severity: 'leak', title: f.webglMismatch.title, fact: mismatchFact });
   }
-  const hasNativeHook = (a.automation.hooked_methods?.length ?? 0) > 0;
-  if (scenario === 'strict' && (fp.canvas.is_hooked || fp.audio.is_hooked || hasNativeHook)) {
-    const fpWhich = [fp.canvas.is_hooked && 'Canvas', fp.audio.is_hooked && 'Audio']
-      .filter(Boolean)
-      .join(' / ');
+  const hookedList = a.automation.hooked_methods || [];
+  if (scenario === 'strict' && (fp.canvas.is_hooked || fp.audio.is_hooked || hookedList.length > 0)) {
+    const fpWhich = [fp.canvas.is_hooked && 'Canvas', fp.audio.is_hooked && 'Audio'].filter(Boolean).join(' / ');
     const hookedMethods = Array.from(
-      new Set(
-        (a.automation.hooked_methods ?? [])
-          .map((item) => item.trim())
-          .filter((item) => item && item !== 'anonymous'),
-      ),
+      new Set(hookedList.map((item) => item.trim()).filter((item) => item && item !== 'anonymous')),
     ).join(', ');
     push({
       id: 'fp-hooked',
@@ -280,11 +198,6 @@ export function buildFindings(
     });
   }
 
-  const rank: Record<Severity, number> = {
-    leak: 0,
-    contradiction: 1,
-    caution: 2,
-    info: 3,
-  };
+  const rank: Record<Severity, number> = { leak: 0, contradiction: 1, caution: 2, info: 3 };
   return F.sort((x, y) => rank[x.severity] - rank[y.severity]);
 }

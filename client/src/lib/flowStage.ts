@@ -1,4 +1,4 @@
-type Pt = readonly [number, number];
+export type Pt = readonly [number, number];
 
 interface DiamondNodePositions {
   left: Pt;
@@ -128,13 +128,6 @@ export function easeInOut(t: number): number {
 export function easeOut(t: number): number {
   const x = Math.max(0, Math.min(1, t));
   return 1 - Math.pow(1 - x, 3);
-}
-
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 export function truncateSvgText(str: string, max: number): string {

@@ -2,8 +2,33 @@ import type { CollectorResult, RTTData } from './collectors/types';
 import type { IPOriginStatus, PublicUsageType, UsageType } from './generated/apiContracts';
 
 export type { CollectorResult, IPOriginStatus, PublicUsageType, UsageType };
-export type ScanScenario = 'strict' | 'daily';
+export type {
+  AIProbeID,
+  AIProbeItem,
+  AIProbeStatus,
+  CompareCmdMode,
+  CompareEndpoint,
+  CompareSession,
+  CompareUIStatus,
+  CreateCompareResponse,
+  DNSAssessmentInput,
+  DNSAssessmentResult,
+  DNSECSSubnet,
+  DNSExit,
+  DNSLeakResult,
+  DNSResolver,
+  PlatformRegionID,
+  PlatformRegionItem,
+  SplitExitGeo,
+  SplitExitLookupResponse,
+  TerminalDiagnostics,
+  TerminalProxyInfo,
+  WebRTCAssessmentResponse,
+  WebRTCNetworkInfo,
+} from './toolTypes';
 
+export type ScanScenario = 'strict' | 'daily';
+export type FeedbackCategory = 'false_positive' | 'missed_detection' | 'data_wrong' | 'other';
 export interface TCPConnectionInfo {
   peer_mss?: number;
   est_mtu?: number;
@@ -15,7 +40,7 @@ export interface TCPConnectionInfo {
 
 export type AccessType = 'fixed' | 'mobile' | 'satellite' | 'dialup' | 'unknown';
 
-export interface LocalizedGeo {
+interface LocalizedGeo {
   country_name?: string;
   region?: string;
   city?: string;
@@ -162,19 +187,8 @@ export interface NetworkIdentity {
 }
 
 export type IPUsageKind =
-  | 'residential'
-  | 'isp'
-  | 'cellular'
-  | 'mobile'
-  | 'hosting'
-  | 'datacenter'
-  | 'business'
-  | 'education'
-  | 'government'
-  | 'satellite'
-  | 'traveler'
-  | 'relay'
-  | 'unknown';
+  | 'residential' | 'isp' | 'cellular' | 'mobile' | 'hosting' | 'datacenter'
+  | 'business' | 'education' | 'government' | 'satellite' | 'traveler' | 'relay' | 'unknown';
 
 export interface FingerprintHookAudit {
   status: 'SAFE' | 'DANGER';
@@ -215,7 +229,7 @@ export interface IdentityAnalysis {
   is_tor_exit?: boolean;
 }
 
-export interface FingerprintAnalysis {
+interface FingerprintAnalysis {
   canvas: { status: 'native' | 'noise' | 'blocked' | 'unknown'; is_stable: boolean; is_hooked: boolean };
   audio: { status: 'native' | 'blocked' | 'unknown'; is_hooked: boolean };
   webgl: {
@@ -227,7 +241,7 @@ export interface FingerprintAnalysis {
   overall_status: 'native' | 'protected' | 'conflict' | 'unknown';
 }
 
-export interface PrivacyAnalysis {
+interface PrivacyAnalysis {
   webrtc: {
     status: 'safe' | 'warning' | 'danger' | 'blocked';
     reason?: string;
@@ -240,30 +254,10 @@ export interface PrivacyAnalysis {
   overall_status: 'safe' | 'warning' | 'danger' | 'disabled';
 }
 
-export interface TimezoneCheck {
-  passed: boolean;
-  browser: string;
-  expected: string;
-}
-
-export interface LanguageCheck {
-  passed: boolean;
-  browser: string;
-  expected: string[];
-  ip_country: string;
-}
-
-export interface ConsistencyChecks {
-  timezone: TimezoneCheck;
-  language: LanguageCheck;
-}
-
-export interface AutomationAnalysis {
-  webdriver_detected: boolean;
-  hooked_methods?: string[];
-  automation_traces: string[];
-  overall_status: 'safe' | 'suspicious' | 'detected';
-}
+interface TimezoneCheck { passed: boolean; browser: string; expected: string; }
+interface LanguageCheck { passed: boolean; browser: string; expected: string[]; ip_country: string; }
+interface ConsistencyChecks { timezone: TimezoneCheck; language: LanguageCheck; }
+interface AutomationAnalysis { webdriver_detected: boolean; hooked_methods?: string[]; automation_traces: string[]; overall_status: 'safe' | 'suspicious' | 'detected'; }
 
 export interface ScanAnalysis {
   identity: IdentityAnalysis;
@@ -275,12 +269,7 @@ export interface ScanAnalysis {
 }
 
 export type ConnectionCharacteristic =
-  | 'no_obvious_anomalies'
-  | 'pppoe'
-  | 'low_mtu'
-  | 'suspected_tunneling'
-  | 'suspected_proxy_relay'
-  | 'inconclusive';
+  | 'no_obvious_anomalies' | 'pppoe' | 'low_mtu' | 'suspected_tunneling' | 'suspected_proxy_relay' | 'inconclusive';
 
 export interface RTTAnalysis {
   status: 'ok' | 'partial' | 'unavailable';
@@ -307,11 +296,7 @@ export interface RTTAnalysis {
   characteristics?: ConnectionCharacteristic[];
 }
 
-export interface ScanServerData {
-  client_ip: string;
-  ip_intel?: IPIntel;
-  http_version?: string;
-}
+interface ScanServerData { client_ip: string; ip_intel?: IPIntel; http_version?: string; }
 
 export type RadarChannelKey = 'exit_class' | 'exit_reputation' | 'leak' | 'browser';
 export type ChannelState = 'coherent' | 'scoped_pass' | 'contradiction' | 'leak' | 'unknown' | 'exempt';
@@ -336,222 +321,10 @@ export interface DNSLeakTestResponse {
   expires_at: string;
 }
 
-export interface DNSECSSubnet {
-  subnet: string;
-  country?: string;
-  isp?: string;
-  asn?: string;
-  network_type?: 'public' | 'access' | 'hosting';
-  suspect?: boolean;
-}
-
-export interface DNSQuery {
-  ip: string;
-  country: string;
-  isp: string;
-  asn?: string;
-  network_type?: 'public' | 'access' | 'hosting';
-  ecs?: DNSECSSubnet;
-  queried_at: string;
-}
-
-export interface DNSLeakResult {
-  id: string;
-  leaked: boolean;
-  level: 'safe' | 'warning' | 'danger' | 'unknown';
-  dns_servers: DNSQuery[];
-  expected_country: string;
-  actual_countries: string[];
-  recommendation: string;
-  assessment?: DNSVerdict;
-  scan?: ScanResponse;
-}
-
 export interface DNSVerdict {
   policy_version?: number;
   state: 'suspected' | 'clear' | 'unknown' | 'unobserved';
   reason: string;
   networks?: string[];
   suspect_ips?: string[];
-}
-
-export interface DNSExit {
-  ip: string;
-  country: string;
-  network: string;
-  asn?: string;
-  type?: 'proxy' | 'hosting' | 'access';
-  usageKind?: IPUsageKind;
-}
-
-export type DNSResolver = Omit<DNSQuery, 'queried_at'> & { rounds: number; round_ids?: number[] };
-
-export interface DNSAssessmentInput {
-  exit: DNSExit | null;
-  resolvers: DNSResolver[];
-  observed_rounds: number;
-  total_rounds: number;
-}
-
-export interface DNSAssessmentResult {
-  verdict: DNSVerdict;
-  exit: DNSExit | null;
-  resolvers: DNSResolver[];
-}
-
-export type WebRTCCandidateRelation =
-  | 'matches-exit'
-  | 'same-prefix'
-  | 'dual-stack'
-  | 'same-network'
-  | 'leak';
-
-export interface WebRTCNetworkInfo {
-  ip: string;
-  country?: string;
-  network?: string;
-  asn?: string;
-  type?: 'proxy' | 'hosting' | 'access';
-  relation?: WebRTCCandidateRelation;
-}
-
-export interface WebRTCAssessmentResponse {
-  policy_version: number;
-  verdict: {
-    policy_version: number;
-    state: 'clear' | 'leaked' | 'unknown';
-    reason: string;
-    suspect_ips: string[];
-  };
-  exit?: WebRTCNetworkInfo;
-  candidates: WebRTCNetworkInfo[];
-}
-
-export type CompareUIStatus = 'idle' | 'creating' | 'waiting' | 'completed' | 'expired' | 'error';
-
-export type CompareCmdMode = 'basic' | 'ai';
-
-export type AIProbeID = 'claude_code' | 'codex' | 'antigravity' | 'claude_api' | 'gpt_api' | 'gemini_api';
-
-export type AIProbeStatus =
-  | 'available'
-  | 'geo_blocked'
-  | 'restricted'
-  | 'tls_error'
-  | 'timeout'
-  | 'unreachable'
-  | 'unknown';
-
-export interface TerminalProxyInfo {
-  mode: 'direct' | 'system_proxy' | 'pac' | 'tun' | 'tun_and_proxy' | 'env_proxy' | 'unknown';
-  system_host?: string;
-  pac_host?: string;
-  tun_active?: boolean;
-  fake_ip_dns?: boolean;
-  env_proxy?: string;
-  no_proxy_set?: boolean;
-  cli_mismatch?: boolean;
-}
-
-export interface AIProbeItem {
-  id: AIProbeID;
-  group: 'tool' | 'api';
-  status: AIProbeStatus;
-  http_status?: number;
-  latency_ms?: number;
-  detail?: string;
-}
-
-export type PlatformRegionID = 'google' | 'apple' | 'cloudflare';
-export type PlatformRegionStatus = 'ok' | 'mismatch' | 'unavailable';
-
-export interface PlatformRegionItem {
-  id: PlatformRegionID;
-  country?: string;
-  status: PlatformRegionStatus;
-}
-
-export interface TerminalDiagnostics {
-  source: 'script' | 'agent' | 'bar' | 'cli';
-  os?: 'macos' | 'linux' | 'windows';
-  proxy?: TerminalProxyInfo;
-  ai_probes?: AIProbeItem[];
-  platform_regions?: PlatformRegionItem[];
-  observed_at: string;
-}
-
-export interface SplitExitGeo {
-  ip: string;
-  country?: string;
-  country_name?: string;
-  region?: string;
-  city?: string;
-  asn?: string;
-  isp?: string;
-  org?: string;
-}
-
-export interface SplitExitLookupResponse {
-  exits: Record<string, SplitExitGeo>;
-}
-
-export type CompareState = 'same_ip' | 'same_network' | 'different_exit' | 'inconclusive';
-
-export type CompareReason =
-  | 'exact_match'
-  | 'same_ipv6_prefix'
-  | 'dual_stack_same_network'
-  | 'same_asn_different_ip'
-  | 'browser_proxy_terminal_direct'
-  | 'terminal_proxy_browser_direct'
-  | 'different_region'
-  | 'different_network'
-  | 'private_ip'
-  | 'missing_endpoint';
-
-export interface CompareEndpoint {
-  ip: string;
-  country?: string;
-  country_name?: string;
-  region?: string;
-  city?: string;
-  isp?: string;
-  org?: string;
-  asn?: string;
-  usage_type: UsageType;
-  usage_type_raw?: string;
-  is_hosting?: boolean;
-  is_mobile?: boolean;
-  has_proxy?: boolean;
-  connection?: TCPConnectionInfo;
-  observed_at: string;
-}
-
-export interface CompareDiff {
-  state: CompareState;
-  reason: CompareReason;
-  same_ip: boolean;
-  same_region: boolean;
-  same_asn: boolean;
-  mtu_asymmetry?: boolean;
-  browser_est_mtu?: number;
-  terminal_est_mtu?: number;
-}
-
-export interface CompareSession {
-  code: string;
-  lang: 'zh' | 'en';
-  status: 'waiting' | 'completed';
-  created_at: string;
-  expires_at: string;
-  ttl_seconds: number;
-  browser: CompareEndpoint;
-  terminal?: CompareEndpoint;
-  comparison?: CompareDiff;
-  diagnostics?: TerminalDiagnostics;
-}
-
-export interface CreateCompareResponse extends CompareSession {
-  url: string;
-  command: string;
 }

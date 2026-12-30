@@ -3,6 +3,7 @@
   import { fade, scale } from 'svelte/transition';
   import { getMessages, type Locale } from '../../i18n';
   import { trackEvent } from '../../lib/analytics';
+  import { prefersReducedMotion } from '../../lib/safeBrowser';
   import {
     canCopyImageToClipboard,
     canNativeShareFile,
@@ -50,9 +51,7 @@
   let copiedTextPulse = $state(false);
   let copiedTextTimer: ReturnType<typeof setTimeout> | undefined;
   let dialogEl: HTMLDivElement | undefined = $state();
-  let reduceMotion = $derived(
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  );
+  let reduceMotion = $derived(prefersReducedMotion());
 
   let isMobile = $derived(isMobileOrInAppBrowser());
   let supportsCopyImage = $derived(canCopyImageToClipboard());
@@ -62,7 +61,7 @@
   let supportsNativeShare = $derived(isMobile && shareFile ? canNativeShareFile(shareFile) : false);
   let showCopyPrimary = $derived(!supportsNativeShare && supportsCopyImage);
   let showLayoutSwitch = $derived(
-    Boolean(onSwitchLayout && preview?.layout && !(hideLayoutSwitchOnMobile && isMobile)),
+    Boolean(onSwitchLayout && preview && preview.layout && !(hideLayoutSwitchOnMobile && isMobile)),
   );
 
   $effect(() => {
@@ -75,13 +74,15 @@
     const prevActive = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    void tick().then(() => dialogEl?.focus());
+    void tick().then(() => {
+      if (dialogEl) dialogEl.focus();
+    });
     return () => {
       clearTimeout(copiedTimer);
       clearTimeout(copiedTextTimer);
       document.body.style.overflow = prevOverflow;
       URL.revokeObjectURL(current.url);
-      prevActive?.focus?.();
+      if (prevActive && typeof prevActive.focus === 'function') prevActive.focus();
     };
   });
 
@@ -119,8 +120,9 @@
       });
       trackEvent('share-image-native', { page: preview.page });
     } catch (err) {
-      if ((err as Error)?.name !== 'AbortError') {
-        onFeedback?.(sm.shareFailed, 'error');
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      if (!isAbort && onFeedback) {
+        onFeedback(sm.shareFailed, 'error');
       }
     } finally {
       sharing = false;
@@ -139,9 +141,9 @@
           copiedPulse = false;
         }, 2000);
         trackEvent('share-image-copy', { page: preview.page });
-        onFeedback?.(sm.copyImageDone, 'ok');
-      } else {
-        onFeedback?.(sm.copyImageFailed, 'error');
+        if (onFeedback) onFeedback(sm.copyImageDone, 'ok');
+      } else if (onFeedback) {
+        onFeedback(sm.copyImageFailed, 'error');
       }
     } finally {
       copying = false;
@@ -167,7 +169,7 @@
     if (!preview) return;
     triggerBlobDownload(preview.blob, preview.filename);
     trackEvent('share-image-download', { page: preview.page });
-    onFeedback?.(sm.downloaded, 'ok');
+    if (onFeedback) onFeedback(sm.downloaded, 'ok');
   }
 </script>
 

@@ -33,7 +33,7 @@ export function dnsExitType(exit: DNSExit): DNSExit['type'] {
   return exit.type;
 }
 
-export function exitTypeLabel(type: DNSExit['type'], locale: Locale = 'zh-CN'): string {
+function exitTypeLabel(type: DNSExit['type'], locale: Locale = 'zh-CN'): string {
   const labels = getMessages(locale).common.exitType;
   switch (type) {
     case 'proxy': return labels.proxy;
@@ -46,9 +46,7 @@ export function exitTypeLabel(type: DNSExit['type'], locale: Locale = 'zh-CN'): 
 export function resolveUsageKind(
   info: Pick<IPIntel, 'usage_type' | 'usage_type_raw' | 'access_type' | 'is_hosting' | 'is_mobile' | 'relay_provider'>,
 ): IPUsageKind {
-  if (info.relay_provider === 'icloud_private_relay' || info.usage_type_raw === 'relay') {
-    return 'relay';
-  }
+  if (info.relay_provider === 'icloud_private_relay' || info.usage_type_raw === 'relay') return 'relay';
   if (
     info.is_hosting ||
     info.usage_type === 'hosting' ||
@@ -57,26 +55,17 @@ export function resolveUsageKind(
   ) {
     return 'hosting';
   }
-  if (info.access_type === 'satellite' || info.usage_type_raw === 'satellite') {
-    return 'satellite';
-  }
+  if (info.access_type === 'satellite' || info.usage_type_raw === 'satellite') return 'satellite';
   const tok = (info.usage_type_raw || info.usage_type || '').toLowerCase();
   switch (tok) {
-    case 'residential':
-      return 'residential';
+    case 'residential': return 'residential';
     case 'cellular':
-    case 'mobile':
-      return 'cellular';
-    case 'business':
-      return 'business';
-    case 'education':
-      return 'education';
-    case 'government':
-      return 'government';
-    case 'traveler':
-      return 'traveler';
-    case 'isp':
-      return info.is_mobile ? 'cellular' : 'isp';
+    case 'mobile': return 'cellular';
+    case 'business': return 'business';
+    case 'education': return 'education';
+    case 'government': return 'government';
+    case 'traveler': return 'traveler';
+    case 'isp': return info.is_mobile ? 'cellular' : 'isp';
   }
   if (info.is_mobile || info.access_type === 'mobile') return 'cellular';
   return 'unknown';
@@ -90,6 +79,11 @@ export function exitUsageLabel(exit: DNSExit | null | undefined, locale: Locale 
   return exitTypeLabel(dnsExitType(exit), locale);
 }
 
+function verdictNetworkLabel(verdict: DNSVerdict, locale: Locale): string | undefined {
+  const names = verdict.networks ? verdict.networks.map((x) => dnsProvider(x)).filter(Boolean) : [];
+  return names.length ? joinList(names, locale) : undefined;
+}
+
 export function dnsVerdictNote(
   verdict: DNSVerdict | undefined,
   tense: 'current' | 'previous' = 'current',
@@ -101,22 +95,14 @@ export function dnsVerdictNote(
   const n = getMessages(locale).dns.verdictNote;
   switch (verdict.reason) {
     case 'cross-region-isp':
-    case 'mainland-carrier': {
-      const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
-      return n.crossRegion(names.length ? joinList(names, locale) : undefined);
-    }
-    case 'proxy-isp-bypass': {
-      const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
-      return n.proxyBypass(names.length ? joinList(names, locale) : undefined, exitType);
-    }
-    case 'ecs-cross-region-isp': {
-      const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
-      return n.ecsCrossRegion(names.length ? joinList(names, locale) : undefined);
-    }
-    case 'ecs-proxy-isp-bypass': {
-      const names = verdict.networks?.map((x) => dnsProvider(x)).filter(Boolean) ?? [];
-      return n.ecsProxyBypass(names.length ? joinList(names, locale) : undefined);
-    }
+    case 'mainland-carrier':
+      return n.crossRegion(verdictNetworkLabel(verdict, locale));
+    case 'proxy-isp-bypass':
+      return n.proxyBypass(verdictNetworkLabel(verdict, locale), exitType);
+    case 'ecs-cross-region-isp':
+      return n.ecsCrossRegion(verdictNetworkLabel(verdict, locale));
+    case 'ecs-proxy-isp-bypass':
+      return n.ecsProxyBypass(verdictNetworkLabel(verdict, locale));
     case 'same-isp-exit':
     case 'domestic-exit':
       return cur ? n.sameIspCurrent : n.sameIspPrevious;
@@ -144,9 +130,9 @@ function isAccessExitConflict(
   asn?: string,
   networkType?: string,
 ): boolean {
-  if (!exit?.country || networkType !== 'access' || !country) return false;
-  const exitASN = (exit.asn ?? '').trim().toUpperCase();
-  const sampleASN = (asn ?? '').trim().toUpperCase();
+  if (!exit || !exit.country || networkType !== 'access' || !country) return false;
+  const exitASN = exit.asn ? exit.asn.trim().toUpperCase() : '';
+  const sampleASN = asn ? asn.trim().toUpperCase() : '';
   if (exitASN && sampleASN && exitASN === sampleASN) return false;
   if (country.toUpperCase() !== exit.country.toUpperCase()) return true;
   return exit.type === 'proxy' || exit.type === 'hosting';
@@ -156,49 +142,50 @@ export function isLiveResolverSuspect(
   exit: DNSExit | null | undefined,
   resolver: { country?: string; asn?: string; network_type?: string; ecs?: { country?: string; asn?: string; network_type?: string; suspect?: boolean } },
 ): boolean {
-  if (resolver.ecs?.suspect) return true;
-  if (isAccessExitConflict(exit, resolver.ecs?.country, resolver.ecs?.asn, resolver.ecs?.network_type)) return true;
+  const ecs = resolver.ecs;
+  if (ecs && ecs.suspect) return true;
+  if (ecs && isAccessExitConflict(exit, ecs.country, ecs.asn, ecs.network_type)) return true;
   return isAccessExitConflict(exit, resolver.country, resolver.asn, resolver.network_type);
 }
 
 function formatASN(raw: string | undefined): string | undefined {
-  const s = (raw ?? '').trim().toUpperCase();
+  const s = raw ? raw.trim().toUpperCase() : '';
   if (!s) return undefined;
   const num = s.startsWith('AS') ? s.slice(2) : s;
   return /^\d+$/.test(num) ? `AS${num}` : s;
 }
 
 export function normalizeGeoBucket(info: Pick<IPIntel, 'country' | 'region' | 'country_name' | 'city'>): string {
-  const code = (info.country ?? '').trim().toUpperCase();
+  const code = info.country ? info.country.trim().toUpperCase() : '';
   if (code === 'CN') {
     return detectGreaterChinaCode(info.region, info.country_name, info.city);
   }
   return code;
 }
 
+const ACCESS_USAGE_TYPES = new Set(['isp', 'residential', 'cellular', 'business', 'education', 'government', 'traveler']);
+const ACCESS_RAW_TYPES = new Set([...ACCESS_USAGE_TYPES, 'mobile', 'satellite']);
+
 export function browserExit(info: IPIntel): DNSExit {
   let type: DNSExit['type'];
-  if (
-    info.is_vpn ||
-    info.is_proxy ||
-    info.is_residential_proxy ||
-    info.is_tor ||
-    info.is_relay ||
-    info.is_anonymous
-  ) {
+  if (info.is_vpn || info.is_proxy || info.is_residential_proxy || info.is_tor || info.is_relay || info.is_anonymous) {
     type = 'proxy';
+  } else if (info.is_mobile || info.usage_type === 'cellular') {
+    type = info.is_hosting ? 'hosting' : 'access';
+  } else if (info.is_hosting || info.usage_type_raw === 'hosting' || info.usage_type_raw === 'datacenter' || info.usage_type === 'hosting') {
+    type = 'hosting';
+  } else if (ACCESS_USAGE_TYPES.has(info.usage_type) || (info.usage_type_raw ? ACCESS_RAW_TYPES.has(info.usage_type_raw) : false)) {
+    type = 'access';
   }
-  else if (info.is_mobile || info.usage_type === 'cellular') type = info.is_hosting ? 'hosting' : 'access';
-  else if (info.is_hosting || ['hosting', 'datacenter'].includes(info.usage_type_raw || info.usage_type)) type = 'hosting';
-  else if (
-    ['isp', 'residential', 'cellular', 'business', 'education', 'government', 'traveler'].includes(info.usage_type) ||
-    ['residential', 'cellular', 'mobile', 'isp', 'business', 'education', 'government', 'satellite', 'traveler'].includes(info.usage_type_raw ?? '')
-  ) type = 'access';
   const usageKind = resolveUsageKind(info);
+  const isp = info.isp ? info.isp : '';
+  const org = info.org ? info.org : '';
   return {
-    ip: canonicalIP(info.ip), country: normalizeGeoBucket(info),
-    network: dnsProvider(info.isp ?? '') || dnsProvider(info.org ?? ''),
-    asn: formatASN(info.asn), type,
+    ip: canonicalIP(info.ip),
+    country: normalizeGeoBucket(info),
+    network: dnsProvider(isp) || dnsProvider(org),
+    asn: formatASN(info.asn),
+    type,
     ...(usageKind !== 'unknown' ? { usageKind } : {}),
   };
 }

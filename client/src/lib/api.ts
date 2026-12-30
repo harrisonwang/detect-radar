@@ -10,6 +10,7 @@ import type {
   ScanRequest,
   ScanResponse,
   ScanScenario,
+  FeedbackCategory,
   DNSLeakTestResponse,
   DNSLeakResult,
   DNSAssessmentInput,
@@ -94,11 +95,7 @@ export const getScan = async (id: string, scenario?: ScanScenario, locale?: Loca
   );
 };
 
-export type FeedbackCategory =
-  | 'false_positive'
-  | 'missed_detection'
-  | 'data_wrong'
-  | 'other';
+export type { FeedbackCategory };
 
 export const submitScanFeedback = (
   id: string,

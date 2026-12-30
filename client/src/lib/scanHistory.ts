@@ -1,6 +1,6 @@
 import type { RadarQuadrantId, RadarRing } from './radarSolver';
 import type { IdentityReadout, ReportModel, SignalState } from './report';
-import { safeLocalSet } from './safeBrowser';
+import { safeLocalGet, safeLocalSet } from './safeBrowser';
 import type { RadarGrade, ScanScenario } from './types';
 
 export interface SnapshotBlip {
@@ -277,14 +277,14 @@ function trimSnapshots(list: ScanSnapshot[]): ScanSnapshot[] {
 }
 
 export function loadScanHistory(): ScanSnapshot[] {
-  if (typeof window === 'undefined') return [];
+  const raw = safeLocalGet(HISTORY_KEY);
+  if (!raw) return [];
   try {
-    const raw = window.localStorage.getItem(HISTORY_KEY);
-    if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return trimSnapshots(parsed.filter(isValidSnapshot));
   } catch {
+    /* code-guard: allow-empty-catch -- corrupted scan history JSON falls back to empty */
     return [];
   }
 }

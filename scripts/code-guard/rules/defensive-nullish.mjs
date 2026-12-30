@@ -11,7 +11,7 @@ export const meta = {
   id: 'defensive-nullish',
   title: '非边界层 ?. / ?? 过度防御控制',
   campaigns: ['2', '4'],
-  mode: 'ratchet',
+  mode: 'enforce',
   unit: 'weight',
   why: '在业务/展示层堆砌 ?. 与多层 ?? 兜底会掩盖契约漂移，增加分支噪音与排障成本。',
   fixHint: '把数据归一化收敛到边界层（api.ts / scanHistory.ts），内部直接使用强类型非空字段。',

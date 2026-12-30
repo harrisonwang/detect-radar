@@ -63,3 +63,24 @@
 .dfs-inspector > button {
   flex-shrink: 0;
 }
+@media (min-width: 40rem) {
+  .dfs-status {
+    position: absolute;
+    top: 0.75rem;
+    left: 1.5rem;
+    z-index: 2;
+    padding: 0;
+  }
+  .dfs-inspector {
+    margin-inline: 1.5rem;
+  }
+  .dfs-svg-mobile {
+    display: none;
+  }
+  .dfs-svg-desktop {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+}

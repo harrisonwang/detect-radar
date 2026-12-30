@@ -270,3 +270,48 @@ export function solveAllRadarBlips(
   }
   return out;
 }
+
+export const DIAL_TICKS = Array.from({ length: 12 }, (_, idx) => {
+  const deg = idx * 30;
+  const rad = (deg * Math.PI) / 180;
+  const cardinal = deg % 90 === 0;
+  const innerR = cardinal ? RADAR_GEO.R_outer - 5 : RADAR_GEO.R_outer - 3.2;
+  const quadrant: RadarQuadrantId | null = cardinal
+    ? null
+    : deg < 90 ? 'BR' : deg < 180 ? 'BL' : deg < 270 ? 'TL' : 'TR';
+  return {
+    x1: +(RADAR_GEO.cx + innerR * Math.cos(rad)).toFixed(2),
+    y1: +(RADAR_GEO.cy + innerR * Math.sin(rad)).toFixed(2),
+    x2: +(RADAR_GEO.cx + RADAR_GEO.R_outer * Math.cos(rad)).toFixed(2),
+    y2: +(RADAR_GEO.cy + RADAR_GEO.R_outer * Math.sin(rad)).toFixed(2),
+    cardinal,
+    quadrant,
+  };
+});
+
+export function ringStyle(ring: RadarRing) {
+  if (ring === 'inner') {
+    return { tick: 'rgba(248, 113, 113, 0.55)', text: '#fca5a5', border: 'rgba(248, 113, 113, 0.36)', ping: RADAR_COLORS.coral };
+  }
+  if (ring === 'middle') {
+    return { tick: 'rgba(251, 191, 36, 0.55)', text: '#fde68a', border: 'rgba(251, 191, 36, 0.34)', ping: RADAR_COLORS.amber };
+  }
+  if (ring === 'outer_hint') {
+    return { tick: 'rgba(56, 189, 248, 0.45)', text: '#bae6fd', border: 'rgba(56, 189, 248, 0.28)', ping: '' };
+  }
+  return { tick: 'rgba(148, 163, 184, 0.45)', text: '#cbd5e1', border: 'rgba(100, 116, 139, 0.42)', ping: '' };
+}
+
+export function connectorStart(dx: number, dy: number, x1: number, y1: number, x2: number, y2: number) {
+  const nearX = Math.max(x1, Math.min(dx, x2));
+  const nearY = Math.max(y1, Math.min(dy, y2));
+  const vx = nearX - dx;
+  const vy = nearY - dy;
+  const dist = Math.hypot(vx, vy) || 1;
+  return {
+    lx1: +(dx + (vx / dist) * Math.min(5.2, dist)).toFixed(2),
+    ly1: +(dy + (vy / dist) * Math.min(5.2, dist)).toFixed(2),
+    lx2: +nearX.toFixed(1),
+    ly2: +nearY.toFixed(1),
+  };
+}

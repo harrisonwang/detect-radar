@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"log"
 	"strings"
 	"sync"
@@ -19,6 +20,7 @@ const cliReputationTimeout = 1500 * time.Millisecond
 
 type IPIntelHandler struct {
 	svc             *service.IPIntelService
+	lookupSvc       *service.IPLookupService
 	inspectTCP      func(*fiber.Ctx) *service.TCPConnMeta
 	reputationCheck func(context.Context, string) *model.ReputationResult
 }
@@ -28,6 +30,10 @@ func NewIPIntelHandler(svc *service.IPIntelService) *IPIntelHandler {
 		svc:        svc,
 		inspectTCP: inspectRequestTCPConnection,
 	}
+}
+
+func (h *IPIntelHandler) SetLookupService(lookup *service.IPLookupService) {
+	h.lookupSvc = lookup
 }
 
 func (h *IPIntelHandler) SetReputationService(rep *service.ReputationService) {
@@ -124,6 +130,45 @@ func (h *IPIntelHandler) GetMyIPIntel(c *fiber.Ctx) error {
 	projected := service.ProjectIPIntel(intel, i18n.Resolve(c))
 	projected.Connection = h.inspectConnection(c, intel)
 	return c.JSON(projected)
+}
+
+func (h *IPIntelHandler) LookupIP(c *fiber.Ctx) error {
+	if h.lookupSvc == nil || !h.lookupSvc.HasServing() {
+		return util.RFC7807Error(
+			c,
+			util.ProblemTypeServiceUnavailable,
+			i18n.TC(c, "err.title.internal"),
+			fiber.StatusServiceUnavailable,
+			"offline IP serving database is not configured",
+		)
+	}
+
+	rawTarget := strings.TrimSpace(c.Query("ip", ""))
+	if rawTarget == "" {
+		rawTarget = strings.TrimSpace(c.Query("q", ""))
+	}
+
+	clientIP := util.CanonicalIP(c.IP())
+	isSelf := false
+	targetIP := rawTarget
+	if targetIP == "" {
+		targetIP = clientIP
+		isSelf = true
+	} else if clientIP != "" && util.CanonicalIP(targetIP) == clientIP {
+		isSelf = true
+	}
+
+	res, err := h.lookupSvc.Lookup(c.Context(), targetIP, i18n.Resolve(c), isSelf)
+	if err != nil {
+		if errors.Is(err, service.ErrServingInvalidIP) || errors.Is(err, service.ErrServingNonPublicIP) {
+			return util.InvalidParameter(c, err.Error())
+		}
+		log.Printf("[IPLookup] lookup failed for %q: %v", targetIP, err)
+		return util.InternalError(c, i18n.TC(c, "err.lookup_failed"))
+	}
+
+	setNoStoreHeaders(c)
+	return c.JSON(res)
 }
 
 func parseCLIFormat(raw string) string {

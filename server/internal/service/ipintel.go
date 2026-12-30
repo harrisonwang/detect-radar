@@ -156,6 +156,16 @@ func (s *IPIntelService) lookupRadar(ctx context.Context, asn string, opts Looku
 	return ratio
 }
 
+func (s *IPIntelService) LookupRadar(ctx context.Context, asn string, wait time.Duration) *float64 {
+	if s == nil {
+		return nil
+	}
+	return s.lookupRadar(ctx, asn, LookupOptions{
+		RadarMode: RadarDefault,
+		RadarWait: wait,
+	})
+}
+
 func (s *IPIntelService) Lookup(ctx context.Context, ip string, opts LookupOptions) (*model.IPIntel, error) {
 	ip = util.CanonicalIP(ip)
 

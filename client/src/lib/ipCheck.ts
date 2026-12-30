@@ -1,6 +1,6 @@
 import { countryName, formatTimezoneZone, getLocaleConfig, getMessages, joinList, type Locale } from '../i18n';
 import { isIPv6Address, isPublicGlobalIP, parseStrictIP } from './ip';
-import type { AccessType, IPASNDetail, IPIntel } from './types';
+import type { AccessType, IPASNDetail, IPIntel, IPLookupResponse } from './types';
 
 export type IPCheckTone = 'clean' | 'neutral' | 'caution' | 'flagged';
 export type LedgerTone = 'neutral' | 'muted' | 'good' | 'warn' | 'leak' | 'info';
@@ -319,6 +319,8 @@ function resolveOrigin(intel: IPIntel): {
   switch (o.status) {
     case 'native':
       return { origin: 'native', registryCountry, geoCountry };
+    case 'leased':
+      return { origin: 'leased', registryCountry, geoCountry };
     case 'broadcast':
     case 'cloud_region':
       return { origin: 'broadcast', registryCountry, geoCountry };
@@ -411,6 +413,26 @@ export function formatBgpFootprint(bgp: IPBgpFootprint | undefined, locale: Loca
 }
 
 const PUBLIC_DNSBL_CHECKS = ['Spamhaus', 'SpamCop', 'Barracuda', 'DroneBL'] as const;
+
+function normalizeBlacklistLabels(items: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of items) {
+    const trimmed = (raw ?? '').trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    let label = trimmed;
+    if (lower.includes('spamhaus')) label = 'Spamhaus';
+    else if (lower.includes('spamcop')) label = 'SpamCop';
+    else if (lower.includes('barracuda')) label = 'Barracuda';
+    else if (lower.includes('dronebl')) label = 'DroneBL';
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+  }
+  return out;
+}
 
 export function buildReputationChecklist(profile: IPCheckProfile, locale: Locale): IPReputationAudit {
   const m = getMessages(locale);
@@ -559,9 +581,7 @@ export function profileFromLiveExit(intel: IPIntel, locale: Locale): IPCheckProf
   const extra = intel as { hostname?: string; rdns?: string };
   const rdns = (extra.hostname || extra.rdns || '').trim();
   const orgName = (intel.org || intel.isp || '').trim();
-  const blacklists = (intel.blacklist_hits ?? intel.blacklist_sources ?? [])
-    .map((x) => (x ?? '').trim())
-    .filter(Boolean);
+  const blacklists = normalizeBlacklistLabels(intel.blacklist_hits ?? intel.blacklist_sources ?? []);
   const asnRole = normalizeAsnRole(rawAsnRoleStr, usageType);
   const asnDomain = (intel.asn_domain || rawAsnObj?.domain || '').trim();
   const rir = formatRirLabel(intel.ip_origin?.rir || intel.rir || rawAsnObj?.rir);
@@ -669,6 +689,261 @@ export function profileFromLiveExit(intel: IPIntel, locale: Locale): IPCheckProf
     registryCountry,
     geoCountry,
     blacklists,
+    proxyFlags,
+    anonymity,
+    humanRatio,
+    verdictTone,
+    verdictTitle,
+    notes,
+  };
+}
+
+export function profileFromLookupResponse(res: IPLookupResponse, locale: Locale): IPCheckProfile {
+  const m = getMessages(locale);
+  const ic = m.ipCheck;
+
+  const asnObj = res.asn;
+  const asnStr = asnObj?.number && asnObj.number > 0 ? `AS${asnObj.number}` : '';
+  const rawAsnTypeStr = (asnObj?.type ?? '').trim().toLowerCase();
+  const rawAsnRoleStr = (asnObj?.role ?? '').trim().toLowerCase();
+
+  const rawUsage = (res.usage_type ?? '').trim().toLowerCase();
+  const accessType: AccessType =
+    res.access_type === 'fixed' ||
+    res.access_type === 'mobile' ||
+    res.access_type === 'satellite' ||
+    res.access_type === 'dialup'
+      ? res.access_type
+      : 'unknown';
+
+  let usageType: IPCheckUsageType = canonicalUsageFromToken(rawUsage) ?? 'unknown';
+  if (usageType === 'unknown') {
+    if (accessType === 'satellite') usageType = 'residential';
+    else if (accessType === 'mobile') usageType = 'cellular';
+    else if (rawAsnRoleStr === 'transit') usageType = 'transit';
+    else if (rawAsnTypeStr === 'isp') usageType = 'isp';
+  }
+
+  const tags = new Set((res.side_tags ?? []).map((t) => t.trim().toLowerCase()));
+  const priv = res.privacy;
+  const service = (priv?.service ?? '').trim().toLowerCase();
+  let sideTag: IPSideTagKind | undefined;
+  if (tags.has('icloud_private_relay') || service === 'icloud_private_relay') sideTag = 'icloud_relay';
+  else if (tags.has('warp') || service === 'cloudflare_warp') sideTag = 'warp';
+  else if (tags.has('cdn')) sideTag = 'cdn';
+  else if (tags.has('dual_isp')) sideTag = 'dual_isp';
+  else if (tags.has('single_isp')) sideTag = 'single_isp';
+
+  const asnTypeNorm = normalizeEntityKind(rawAsnTypeStr);
+  const asnType = asnTypeNorm !== 'unknown' ? asnTypeNorm : defaultEntityFromUsage(usageType);
+  const regTypeNorm = normalizeEntityKind(res.registrant?.type);
+  const companyType =
+    regTypeNorm !== 'unknown'
+      ? regTypeNorm
+      : res.registrant?.same_as_asn
+        ? asnType
+        : sideTag === 'dual_isp' || usageType === 'hosting'
+          ? asnType
+          : 'unknown';
+
+  const relayKind: IPRelayFlagKind =
+    service === 'icloud_private_relay' || sideTag === 'icloud_relay'
+      ? 'icloud_relay'
+      : service === 'cloudflare_warp' || sideTag === 'warp'
+        ? 'warp'
+        : sideTag === 'cdn'
+          ? 'cdn'
+          : priv?.is_relay === true
+            ? 'relay'
+            : '';
+
+  const hasResProxy = priv?.is_residential_proxy === true;
+  const hasProxy = priv?.is_proxy === true;
+  const hasVPN = priv?.is_vpn === true;
+  const hasTor = priv?.is_tor === true || priv?.is_tor_exit === true;
+
+  const anonymity: IPAnonymityMatrix = {
+    proxy: hasProxy || hasResProxy,
+    residentialProxy: hasResProxy,
+    vpn: hasVPN,
+    tor: hasTor,
+    relay: relayKind,
+  };
+
+  const proxyFlags: string[] = [];
+  if (hasTor) proxyFlags.push(m.common.privacyFlags.tor);
+  if (hasVPN) proxyFlags.push(m.common.privacyFlags.vpn);
+  if (hasResProxy) proxyFlags.push(m.common.privacyFlags.residentialProxy);
+  else if (hasProxy) proxyFlags.push(m.common.privacyFlags.proxy);
+
+  const blacklists = normalizeBlacklistLabels(res.blacklist_hits ?? []);
+  const isMobileCgnat =
+    usageType === 'cellular' && blacklists.length === 1 && proxyFlags.length === 0;
+
+  const originStatus = res.ip_origin?.status;
+  let origin: IPOriginKind = 'unknown';
+  if (originStatus === 'native') origin = 'native';
+  else if (originStatus === 'leased') origin = 'leased';
+  else if (originStatus === 'broadcast' || originStatus === 'cloud_region') origin = 'broadcast';
+  else if (originStatus === 'anycast') origin = 'anycast';
+
+  const registryCountry = (res.ip_origin?.registry_country ?? '').trim().toUpperCase();
+  const geoCountry = (res.ip_origin?.geo_country || res.country || '').trim().toUpperCase();
+
+  const humanRatio =
+    typeof res.human_ratio === 'number' && Number.isFinite(res.human_ratio)
+      ? Math.max(0, Math.min(100, Number(res.human_ratio.toFixed(1))))
+      : null;
+
+  const notes: IPCheckNote[] = [];
+  if (origin === 'leased') {
+    notes.push({
+      text: ic.notes.leased,
+      guidePath: '/guides/datacenter-vs-residential-ip/',
+      guideLabel: ic.notes.guideDc,
+    });
+  }
+  if (blacklists.length > 0) {
+    const blText = joinList(blacklists, locale);
+    if (isMobileCgnat) {
+      notes.push({
+        text: ic.notes.blacklistMobile(blText),
+        guidePath: '/guides/dnsbl-ip-blacklist-check-explained/',
+        guideLabel: ic.notes.guideBlacklist,
+      });
+    } else {
+      notes.push({
+        text: ic.notes.blacklistHit(blText),
+        guidePath: '/guides/dnsbl-ip-blacklist-check-explained/',
+        guideLabel: ic.notes.guideBlacklist,
+      });
+      if (usageType === 'residential' || usageType === 'isp') {
+        notes.push({ text: ic.notes.blacklistDynamicRes });
+      }
+    }
+  }
+  if (proxyFlags.length > 0) {
+    notes.push({
+      text: ic.notes.proxyFlag(joinList(proxyFlags, locale)),
+      guidePath: '/guides/datacenter-vs-residential-ip/',
+      guideLabel: ic.notes.guideDc,
+    });
+  }
+
+  let verdictTone: IPCheckTone = 'neutral';
+  let verdictTitle = ic.verdict.cleanNoAdverseTitle;
+  const hasFlaggedRisk = proxyFlags.length > 0 || (blacklists.length > 0 && !isMobileCgnat);
+
+  if (origin === 'leased' && hasFlaggedRisk) {
+    verdictTone = 'flagged';
+    verdictTitle = ic.verdict.leasedFlaggedTitle;
+  } else if (origin === 'leased') {
+    verdictTone = 'caution';
+    verdictTitle = ic.verdict.leasedCautionTitle;
+  } else if (isMobileCgnat) {
+    verdictTone = 'caution';
+    verdictTitle = ic.verdict.mobileCgnatTitle;
+  } else if (proxyFlags.length > 0) {
+    verdictTone = 'flagged';
+    verdictTitle = ic.verdict.proxyFlaggedTitle;
+  } else if (blacklists.length > 0) {
+    verdictTone = 'flagged';
+    verdictTitle =
+      usageType === 'residential' || usageType === 'isp'
+        ? ic.verdict.resBlacklistTitle
+        : ic.verdict.dcBlacklistTitle;
+  } else if (sideTag === 'warp' || sideTag === 'icloud_relay') {
+    verdictTone = 'neutral';
+    verdictTitle = ic.verdict.relayCleanTitle;
+  } else if (usageType === 'hosting') {
+    verdictTone = 'neutral';
+    if (origin === 'native') verdictTitle = ic.verdict.vpsNativeCleanTitle;
+    else if (origin === 'broadcast') verdictTitle = ic.verdict.vpsBroadcastTitle;
+    else verdictTitle = ic.verdict.vpsCleanTitle;
+  } else if (usageType === 'residential') {
+    verdictTone = 'clean';
+    verdictTitle =
+      accessType === 'satellite'
+        ? ic.verdict.satelliteCleanTitle
+        : origin === 'native'
+          ? ic.verdict.cleanResTitle
+          : ic.verdict.resGenericTitle;
+  } else if (usageType === 'isp') {
+    verdictTone = 'clean';
+    verdictTitle = ic.verdict.cleanIspTitle;
+  } else if (usageType === 'cellular') {
+    verdictTone = 'clean';
+    verdictTitle = ic.verdict.cleanMobileTitle;
+  } else if (usageType === 'transit') {
+    verdictTone = 'neutral';
+    verdictTitle = ic.verdict.transitCleanTitle;
+  } else if (usageType === 'unknown') {
+    verdictTone = 'neutral';
+    verdictTitle = ic.verdict.cleanNoAdverseTitle;
+  }
+
+  const orgName = (res.org || asnObj?.org_name || asnObj?.as_name || res.isp || '').trim();
+  const operator = (res.isp || orgName || m.common.unknownNetwork).trim();
+  const asnRole = normalizeAsnRole(rawAsnRoleStr, usageType);
+  const asnDomain = (asnObj?.domain ?? '').trim() || undefined;
+  const rir = formatRirLabel(res.ip_origin?.rir || asnObj?.rir) || undefined;
+  const registrant: IPRegistrantInfo | undefined = res.registrant?.name
+    ? {
+        name: res.registrant.name.trim(),
+        domain: (res.registrant.domain ?? '').trim() || undefined,
+        country: (res.registrant.country ?? '').trim().toUpperCase() || undefined,
+        sameAsAsn: Boolean(res.registrant.same_as_asn),
+      }
+    : undefined;
+  const v4Pref = asnObj?.v4_prefixes;
+  const v6Pref = asnObj?.v6_prefixes;
+  const bgp: IPBgpFootprint | undefined =
+    (typeof v4Pref === 'number' && v4Pref > 0) || (typeof v6Pref === 'number' && v6Pref > 0)
+      ? { v4Prefixes: v4Pref, v6Prefixes: v6Pref, customers: asnObj?.customers }
+      : undefined;
+
+  const locIntel: IPIntel = {
+    ip: res.ip,
+    country: res.country ?? '',
+    country_name: res.country_name,
+    region: res.region,
+    city: res.city,
+    asn: asnStr,
+    usage_type: 'unknown',
+  };
+
+  return {
+    ip: res.ip,
+    ipVersion: res.ip_version === 6 || isIPv6Address(res.ip) ? 'IPv6' : 'IPv4',
+    isSelf: Boolean(res.is_self),
+    checkedAt: res.checked_at || Date.now(),
+    country: (res.country ?? '').toUpperCase(),
+    location: formatLocation(locIntel, locale),
+    timezone: (res.timezone ?? '').trim(),
+    latitude: typeof res.latitude === 'number' && Number.isFinite(res.latitude) ? res.latitude : undefined,
+    longitude: typeof res.longitude === 'number' && Number.isFinite(res.longitude) ? res.longitude : undefined,
+    postal: (res.postal ?? '').trim() || undefined,
+    asn: asnStr,
+    asnRole,
+    asnDomain,
+    cidr: (res.cidr ?? '').trim() || undefined,
+    rir,
+    registrant,
+    bgp,
+    operator,
+    orgName,
+    rdns: (res.rdns ?? '').trim(),
+    usageType,
+    accessType,
+    sideTag,
+    asnType,
+    companyType,
+    origin,
+    registryCountry,
+    geoCountry,
+    blacklists,
+    reputationUnavailable: Boolean(res.reputation_unavailable),
+    isMobileCgnat,
     proxyFlags,
     anonymity,
     humanRatio,

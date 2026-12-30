@@ -36,6 +36,7 @@ const (
 	IPOriginNative      IPOriginStatus = "native"
 	IPOriginBroadcast   IPOriginStatus = "broadcast"
 	IPOriginCloudRegion IPOriginStatus = "cloud_region"
+	IPOriginLeased      IPOriginStatus = "leased"
 	IPOriginAnycast     IPOriginStatus = "anycast"
 	IPOriginUnknown     IPOriginStatus = "unknown"
 )

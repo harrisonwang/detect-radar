@@ -83,6 +83,8 @@ type TelemetryConfig struct {
 }
 
 type IPIntelConfig struct {
+	ServingDBPath string `mapstructure:"serving_db_path"`
+
 	CityDBPath string `mapstructure:"city_db_path"`
 	ASNDBPath  string `mapstructure:"asn_db_path"`
 

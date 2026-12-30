@@ -7,10 +7,10 @@
   import ReportToast from './report/ReportToast.svelte';
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
-  import { getBrowserExit } from '../lib/api';
+  import { ApiError, getBrowserExit, lookupIPProfile } from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { isIPv6Address, isPublicGlobalIP } from '../lib/ip';
+  import { isPublicGlobalIP } from '../lib/ip';
   import { V4_IP_URL, V6_IP_URL } from '../lib/ipv6Check';
   import {
     buildLedgerViewModel,
@@ -22,6 +22,7 @@
     formatLocalTime,
     formatRirLabel,
     profileFromLiveExit,
+    profileFromLookupResponse,
     type IPCheckProfile,
     type IPCheckTone,
     type LedgerTone,
@@ -30,7 +31,7 @@
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { isMobileOrInAppBrowser } from '../lib/shareImage';
   import { createShareController, type ShareLayout } from '../lib/shareController.svelte';
-  import type { IPIntel } from '../lib/types';
+  import type { IPIntel, IPLookupResponse } from '../lib/types';
 
   interface Props {
     locale?: Locale;
@@ -255,19 +256,47 @@
     }
   }
 
-  async function fetchStackExit(url: string): Promise<IPIntel | null> {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 3200);
+  function syncQueryParam(targetIP?: string) {
     try {
-      const sep = url.includes('?') ? '&' : '?';
-      const res = await fetch(`${url}${sep}lang=${apiLang(locale)}`, {
+      const url = new URL(window.location.href);
+      if (targetIP) {
+        url.searchParams.set('q', targetIP);
+        url.searchParams.delete('demo');
+      } else {
+        url.searchParams.delete('q');
+      }
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch {
+    }
+  }
+
+  async function fetchStackProfile(baseUrl: string): Promise<IPCheckProfile | null> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3500);
+    try {
+      const lookupUrl = baseUrl.replace(/\/api\/v1\/ip$/, '/api/v1/ip/lookup');
+      const sep = lookupUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${lookupUrl}${sep}lang=${apiLang(locale)}`, {
         cache: 'no-store',
         signal: controller.signal,
         headers: { Accept: 'application/json' },
       });
-      if (!res.ok) return null;
-      const data = (await res.json()) as IPIntel;
-      return data?.ip && isPublicGlobalIP(data.ip) ? data : null;
+      if (res.ok) {
+        const data = (await res.json()) as IPLookupResponse;
+        if (data?.ip && isPublicGlobalIP(data.ip)) {
+          return profileFromLookupResponse({ ...data, is_self: true }, locale);
+        }
+      }
+      // Graceful fallback to /api/v1/ip if lookup DB is not yet deployed on stack host
+      const fbSep = baseUrl.includes('?') ? '&' : '?';
+      const fb = await fetch(`${baseUrl}${fbSep}lang=${apiLang(locale)}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (!fb.ok) return null;
+      const data = (await fb.json()) as IPIntel;
+      return data?.ip && isPublicGlobalIP(data.ip) ? profileFromLiveExit(data, locale) : null;
     } catch {
       return null;
     } finally {
@@ -280,6 +309,30 @@
     inputError = '';
     infoNotice = '';
     try {
+      const rich = await lookupIPProfile(undefined, locale);
+      if (rich?.ip && isPublicGlobalIP(rich.ip)) {
+        const next = profileFromLookupResponse({ ...rich, is_self: true }, locale);
+        profile = next;
+        if (next.ipVersion === 'IPv6') selfV6 = next;
+        else selfV4 = next;
+        pushRecent(next);
+        devDemoId = null;
+        loading = false;
+
+        if (!import.meta.env.DEV) {
+          const otherUrl = next.ipVersion === 'IPv6' ? V4_IP_URL : V6_IP_URL;
+          void fetchStackProfile(otherUrl).then((other) => {
+            if (!other) return;
+            if (other.ipVersion === 'IPv6' && !selfV6) selfV6 = other;
+            else if (other.ipVersion === 'IPv4' && !selfV4) selfV4 = other;
+          });
+        }
+        return;
+      }
+    } catch {
+    }
+
+    try {
       const live = await getBrowserExit(locale);
       if (live?.ip && isPublicGlobalIP(live.ip)) {
         const next = profileFromLiveExit(live, locale);
@@ -290,17 +343,12 @@
         devDemoId = null;
         loading = false;
 
-        // Quietly probe complementary stack for dual-stack IPv4/IPv6 switcher
         if (!import.meta.env.DEV) {
           const otherUrl = next.ipVersion === 'IPv6' ? V4_IP_URL : V6_IP_URL;
-          void fetchStackExit(otherUrl).then((other) => {
+          void fetchStackProfile(otherUrl).then((other) => {
             if (!other) return;
-            const otherIsV6 = isIPv6Address(other.ip);
-            if (otherIsV6 && !selfV6) {
-              selfV6 = profileFromLiveExit(other, locale);
-            } else if (!otherIsV6 && !selfV4) {
-              selfV4 = profileFromLiveExit(other, locale);
-            }
+            if (other.ipVersion === 'IPv6' && !selfV6) selfV6 = other;
+            else if (other.ipVersion === 'IPv4' && !selfV4) selfV4 = other;
           });
         }
         return;
@@ -322,6 +370,7 @@
     inputValue = '';
     inputError = '';
     infoNotice = '';
+    syncQueryParam();
     profile = { ...target, isSelf: true };
     pushRecent(profile);
   }
@@ -348,18 +397,53 @@
 
     if (selfV4 && selfV4.ip === parsed.ip) {
       profile = { ...selfV4, isSelf: true, checkedAt: Date.now() };
+      syncQueryParam();
       pushRecent(profile);
       return;
     }
     if (selfV6 && selfV6.ip === parsed.ip) {
       profile = { ...selfV6, isSelf: true, checkedAt: Date.now() };
+      syncQueryParam();
       pushRecent(profile);
       return;
     }
 
+    loading = true;
+    try {
+      const res = await lookupIPProfile(parsed.ip, locale);
+      if (res?.ip) {
+        const next = profileFromLookupResponse(res, locale);
+        profile = next;
+        if (next.isSelf) {
+          if (next.ipVersion === 'IPv6') selfV6 = next;
+          else selfV4 = next;
+        }
+        devDemoId = null;
+        syncQueryParam(next.isSelf ? undefined : next.ip);
+        pushRecent(next);
+        loading = false;
+        return;
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 503) {
+        loading = false;
+        infoNotice = ic.lookupPendingNotice;
+        return;
+      }
+      if (err instanceof ApiError && err.status === 400) {
+        loading = false;
+        inputError = ic.privateInput;
+        return;
+      }
+      if (!import.meta.env.DEV) {
+        loading = false;
+        infoNotice = ic.lookupFailed;
+        return;
+      }
+    }
+
     if (import.meta.env.DEV) {
       clearDevTimer();
-      loading = true;
       const mod = devDemoMod ?? (await import('../lib/devDemo'));
       devDemoMod = mod;
       const matchedId = mod.resolveIPDevDemoId(parsed.ip);
@@ -367,13 +451,15 @@
       devDemoTimer = window.setTimeout(() => {
         const next = mod.lookupIPDevDemoByAddress(parsed.ip, locale);
         profile = next;
+        syncQueryParam(next.ip);
         pushRecent(next);
         loading = false;
       }, 280);
       return;
     }
 
-    infoNotice = ic.lookupPendingNotice;
+    loading = false;
+    infoNotice = ic.lookupFailed;
   }
 
   function handleSubmit(e: SubmitEvent) {
@@ -385,6 +471,7 @@
     inputValue = '';
     inputError = '';
     infoNotice = '';
+    syncQueryParam();
     if (selfPrimary) {
       profile = { ...selfPrimary, isSelf: true };
       if (import.meta.env.DEV && devDemoMod) {

@@ -38,12 +38,16 @@ export interface IPPrivacyFlags {
 export interface IPASNDetail {
   number?: number;
   name?: string;
+  as_name?: string;
   org?: string;
+  org_name?: string;
   domain?: string;
   country?: string;
   rir?: string;
   type?: string;
   role?: string;
+  is_mixed?: boolean;
+  canonical_brand?: string;
   v4_prefixes?: number;
   v6_prefixes?: number;
   customers?: number;
@@ -54,6 +58,7 @@ export interface IPRegistrantDetail {
   domain?: string;
   country?: string;
   type?: string;
+  same_as_asn?: boolean;
 }
 
 export interface IPBgpDetail {
@@ -62,7 +67,37 @@ export interface IPBgpDetail {
   customers?: number;
 }
 
-export type IPOriginStatus = 'native' | 'broadcast' | 'cloud_region' | 'anycast' | 'unknown';
+export type IPOriginStatus = 'native' | 'broadcast' | 'cloud_region' | 'leased' | 'anycast' | 'unknown';
+
+export interface IPLookupResponse {
+  ip: string;
+  ip_version: number;
+  is_self: boolean;
+  routed: boolean;
+  cidr?: string;
+  country?: string;
+  country_name?: string;
+  region?: string;
+  city?: string;
+  postal?: string;
+  timezone?: string;
+  latitude?: number;
+  longitude?: number;
+  isp?: string;
+  org?: string;
+  rdns?: string;
+  usage_type: string;
+  access_type?: AccessType;
+  side_tags?: string[];
+  asn?: IPASNDetail;
+  registrant?: IPRegistrantDetail;
+  ip_origin?: IPOrigin;
+  privacy?: IPPrivacyFlags;
+  blacklist_hits?: string[];
+  reputation_unavailable?: boolean;
+  human_ratio?: number | null;
+  checked_at?: number;
+}
 
 export interface IPOrigin {
   status: IPOriginStatus;

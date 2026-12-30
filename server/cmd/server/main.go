@@ -28,6 +28,8 @@ import (
 
 type Services struct {
 	IPIntel     *service.IPIntelService
+	IPLookup    *service.IPLookupService
+	Serving     *service.ServingReader
 	Scan        *service.ScanService
 	Consistency *service.ConsistencyService
 	DNS         *service.DNSService
@@ -94,6 +96,24 @@ func main() {
 
 	consistencyService := service.NewConsistencyService()
 	reputationService := service.NewReputationService(cfg.Reputation)
+
+	var servingReader *service.ServingReader
+	if strings.TrimSpace(cfg.IPIntel.ServingDBPath) != "" {
+		sr, err := service.OpenServingReader(cfg.IPIntel.ServingDBPath)
+		if err != nil {
+			log.Printf("警告：加载离线 Schema 5 IP 库失败（%s）：%v", cfg.IPIntel.ServingDBPath, err)
+		} else {
+			servingReader = sr
+			meta := sr.Meta()
+			log.Printf("已加载离线 IP Serving 库：%s（schema=%d，L1=%d，L2=%d，ASN=%d，version=%s）",
+				cfg.IPIntel.ServingDBPath, meta.SchemaVersion, meta.L1RangeCount, meta.L2OverlayCount, meta.ASNDictCount, sr.VersionKey())
+		}
+	}
+	var ipLookupService *service.IPLookupService
+	if servingReader != nil {
+		ipLookupService = service.NewIPLookupService(servingReader, ipIntelService, reputationService)
+	}
+
 	dnsService := service.NewDNSService(cfg.DNS, ipIntelService, journal)
 	dnsService.SetCatalog(infra.Catalog)
 	dnsTapService := service.NewDNSTapService(cfg.DNS.Domain, dnsService)
@@ -103,6 +123,8 @@ func main() {
 
 	services := &Services{
 		IPIntel:     ipIntelService,
+		IPLookup:    ipLookupService,
+		Serving:     servingReader,
 		Consistency: consistencyService,
 		Reputation:  reputationService,
 		DNS:         dnsService,
@@ -121,6 +143,9 @@ func main() {
 	defer dnsService.Close()
 	defer reputationService.Close()
 	defer services.Scan.Close()
+	if servingReader != nil {
+		defer servingReader.Close()
+	}
 
 	if cfg.DNS.DNSTapAddr != "" {
 		if err := dnsTapService.Start(cfg.DNS.DNSTapAddr); err != nil {
@@ -206,11 +231,22 @@ func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 	api := app.Group("/api/v1")
 
 	api.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{
+		resp := fiber.Map{
 			"status":    "healthy",
 			"version":   "1.0.1",
 			"timestamp": time.Now().UTC().Format(time.RFC3339),
-		})
+		}
+		if services.Serving != nil {
+			meta := services.Serving.Meta()
+			resp["serving_db"] = fiber.Map{
+				"schema_version":   meta.SchemaVersion,
+				"built_at":         meta.BuiltAt,
+				"l1_range_count":   meta.L1RangeCount,
+				"l2_overlay_count": meta.L2OverlayCount,
+				"version_key":      services.Serving.VersionKey(),
+			}
+		}
+		return c.JSON(resp)
 	})
 
 	api.Get("/ping", func(c *fiber.Ctx) error {
@@ -242,7 +278,12 @@ func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 
 	ipIntelHandler := handler.NewIPIntelHandler(services.IPIntel)
 	ipIntelHandler.SetReputationService(services.Reputation)
+	ipIntelHandler.SetLookupService(services.IPLookup)
 	api.Get("/ip", ipIntelHandler.GetMyIPIntel)
+	api.Get("/ip/lookup", middleware.RateLimit(config.RateLimitConfig{
+		Max:        40,
+		Expiration: time.Minute,
+	}), ipIntelHandler.LookupIP)
 	api.Get("/ip/text", ipIntelHandler.GetMyIPText)
 	api.Get("/card.svg", ipIntelHandler.GetMyIPCardSVG)
 

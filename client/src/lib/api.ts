@@ -9,6 +9,7 @@ import type {
   DNSAssessmentResult,
   WebRTCAssessmentResponse,
   IPIntel,
+  IPLookupResponse,
   CompareSession,
   CreateCompareResponse,
   SplitExitLookupResponse,
@@ -153,6 +154,11 @@ export const getDNSLeakResult = (
 
 export const getBrowserExit = (locale?: Locale) =>
   request<IPIntel>('/ip', { cache: 'no-store' }, 15_000, locale);
+
+export const lookupIPProfile = (ip?: string, locale?: Locale) => {
+  const qs = ip ? `?ip=${encodeURIComponent(ip)}` : '';
+  return request<IPLookupResponse>(`/ip/lookup${qs}`, { cache: 'no-store' }, 12_000, locale);
+};
 
 export const assessDNSObservation = (observation: DNSAssessmentInput, locale?: Locale) =>
   request<DNSAssessmentResult>(

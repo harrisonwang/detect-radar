@@ -12,9 +12,9 @@ locale: "en"
 order: 3
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-14"
-toolHref: "/en/"
-toolLabel: "Inspect Your Exit IP"
+dateModified: "2026-12-30"
+toolHref: "/en/ip/"
+toolLabel: "Check Any IP on IP Check"
 relatedSlugs:
   - "understanding-score-and-modes"
   - "ai-terminal-exit-mismatch"
@@ -24,8 +24,8 @@ relatedSlugs:
 
 Seeing "Residential" on one site and "Datacenter" on another for the exact same node usually comes down to three differences in underlying data:
 
-1. **Single static GeoIP lookup**: Many hosting providers lease legacy IPv4 blocks originally registered to consumer ISPs (broadcast or leased ranges). Checkers reading one static file often keep the old residential label, whereas cross-checking cloud CIDR lists, live BGP routing (ASN), and rDNS reveals hosting ownership.
-2. **Classification standards**: DetectRadar evaluates cloud ranges, global access-network ASN catalogs, and routing signals, then reports standardized types (Datacenter, Residential, ISP, Mobile, Business, and more) alongside the raw ASN and operator name so you can verify the source yourself.
+1. **Single static GeoIP lookup**: Many hosting providers lease legacy IPv4 blocks originally registered to consumer ISPs (broadcast or leased ranges). Checkers reading one static file often keep the old residential label, whereas cross-checking 5-RIR public registrations, public routing attribution, and rDNS clarifies hosting ownership.
+2. **Classification standards**: DetectRadar combines public RIR registrations, routing attribution, and network metadata, then reports standardized types (Datacenter, Residential, ISP, Mobile, Business, and more) alongside the raw ASN and operator name so you can verify the source yourself.
 3. **Refresh schedules**: IPv4 ranges change hands constantly and vendor databases update anywhere from days to months apart. Inspecting the raw ASN and network operator is far more reliable than trusting an opaque single score.
 
 ## Why a Private, Dedicated VPS Still Flags as Datacenter
@@ -42,9 +42,11 @@ DetectRadar skips invented user counts and shows three verifiable signals instea
 
 | Signal | What Is Checked | What It Does (and Does Not) Prove |
 | --- | --- | --- |
-| **Exit Type & ASN** | Cloud CIDR lists, access-network ASN catalog, BGP routing, and rDNS | Distinguishes hosting from consumer access networks; cannot prove whether a VPS is private or shared |
+| **Exit Type & ASN** | Public RIR registrations, routing attribution, and rDNS | Distinguishes hosting from consumer access networks; cannot prove whether a VPS is private or shared |
 | **ASN Human Share (Cloudflare Radar)** | 30-day global HTTP human vs. bot share for the IP's ASN | Shows overall automation density across the entire ASN (datacenter ASNs below 10% flag as Low-Human ASN in Strict mode); not a single-IP score |
 | **Public Blocklists & Tor** | Spamhaus, SpamCop, Barracuda, DroneBL, and Tor exit lists | Indicates recent public abuse listings or known Tor exit status on that exact IP |
+
+To inspect any candidate VPS or public IPv4/IPv6 address before switching routes — including network class, Dual-ISP/Single-ISP, native vs. broadcast origin, public blocklists, and 30-day ASN human share — use [IP Check](/en/ip/). To audit your live connection for DNS, WebRTC, and IPv6 leaks alongside browser consistency, run the full check on the [DetectRadar home page](/en/).
 
 <h2 id="blacklist">What to Do If Your Exit IP Hits a Blocklist</h2>
 

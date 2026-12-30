@@ -26,7 +26,7 @@ export const enCommon = {
   },
   footer: {
     ariaLabel: 'Site links',
-    tagline: 'Free, open-source network consistency and leak diagnostics.',
+    tagline: 'Free, open-source IP check, network consistency, and leak diagnostics.',
     colEcosystem: 'Ecosystem',
     colResources: 'Resources',
     colAbout: 'About',

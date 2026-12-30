@@ -26,7 +26,7 @@ export const deCommon = {
   },
   footer: {
     ariaLabel: 'Seitenlinks',
-    tagline: 'Kostenlose Open-Source-Diagnose für Netzwerkkonsistenz und Leaks.',
+    tagline: 'Kostenlose Open-Source-Diagnose für IP-Prüfung, Netzwerkkonsistenz und Leaks.',
     colEcosystem: 'Ökosystem',
     colResources: 'Ressourcen',
     colAbout: 'Über',

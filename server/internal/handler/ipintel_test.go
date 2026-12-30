@@ -34,7 +34,7 @@ func (s *stubAdapter) Lookup(_ context.Context, ip string) (*model.IPIntel, erro
 	return &cp, nil
 }
 
-func TestGetMyIPIntel_DefaultLocalOnlyAndNoStoreHeader(t *testing.T) {
+func TestGetMyIPIntel_BackendAutoPolicyAndNoStoreHeader(t *testing.T) {
 	local := &stubAdapter{
 		name: "local",
 		tier: "L1",
@@ -66,7 +66,7 @@ func TestGetMyIPIntel_DefaultLocalOnlyAndNoStoreHeader(t *testing.T) {
 	reg.AddRemote(remote)
 
 	svc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
-	svc.SetL3DailyLimit(10)
+	svc.SetL3DailyLimit(1)
 	h := NewIPIntelHandler(svc)
 
 	app := fiber.New(fiber.Config{
@@ -77,8 +77,8 @@ func TestGetMyIPIntel_DefaultLocalOnlyAndNoStoreHeader(t *testing.T) {
 	})
 	app.Get("/api/v1/ip", h.GetMyIPIntel)
 
-	// 默认调用：禁止客户端缓存，且不得触发 L3 远程 API
-	req := httptest.NewRequest("GET", "/api/v1/ip", nil)
+	// 后端按离线判定与配额自行决策：忽略外部 ?deep=false，对未解析段自动补查一次 L3
+	req := httptest.NewRequest("GET", "/api/v1/ip?deep=false&source=unknown", nil)
 	req.Header.Set("X-Real-IP", "8.8.8.8")
 	resp, err := app.Test(req)
 	if err != nil {
@@ -92,32 +92,35 @@ func TestGetMyIPIntel_DefaultLocalOnlyAndNoStoreHeader(t *testing.T) {
 	if cc := resp.Header.Get("Cache-Control"); !strings.Contains(cc, "no-store") {
 		t.Errorf("Cache-Control = %q, want no-store", cc)
 	}
-	if remote.calls.Load() != 0 {
-		t.Fatalf("default GET /api/v1/ip must not invoke L3 remote adapter, got %d calls", remote.calls.Load())
+	if remote.calls.Load() != 1 {
+		t.Fatalf("unresolved GET /api/v1/ip should auto-invoke L3 once under backend policy, got %d calls", remote.calls.Load())
 	}
 
 	var body model.IPIntel
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}
-	if body.IP != "8.8.8.8" || body.Tier != "L1" {
-		t.Errorf("got IP=%q Tier=%q, want 8.8.8.8 / L1", body.IP, body.Tier)
+	if body.IP != "8.8.8.8" || body.Tier != "L1+L3" {
+		t.Errorf("got IP=%q Tier=%q, want 8.8.8.8 / L1+L3", body.IP, body.Tier)
 	}
 
-	// 显式 ?deep=true 才允许触发 L3
+	// 配额耗尽后即便显式传 ?deep=true 也不得突破每日上限，平稳降级 L1
 	deepReq := httptest.NewRequest("GET", "/api/v1/ip?deep=true", nil)
-	deepReq.Header.Set("X-Real-IP", "8.8.8.8")
+	deepReq.Header.Set("X-Real-IP", "8.8.4.4")
 	deepResp, err := app.Test(deepReq)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer deepResp.Body.Close()
+	if deepResp.StatusCode != fiber.StatusOK {
+		t.Fatalf("quota-limited status = %d, want 200", deepResp.StatusCode)
+	}
 	if remote.calls.Load() != 1 {
-		t.Fatalf("GET /api/v1/ip?deep=true should invoke L3 once, got %d", remote.calls.Load())
+		t.Fatalf("daily L3 limit = 1 must block further remote calls even with ?deep=true, got %d", remote.calls.Load())
 	}
 }
 
-func TestGetMyIPText_PlainFormatLocalOnlyAndDeep(t *testing.T) {
+func TestGetMyIPText_PlainFormatAndAutoPolicy(t *testing.T) {
 	ratio := 81.5
 	local := &stubAdapter{
 		name: "local",
@@ -152,13 +155,11 @@ func TestGetMyIPText_PlainFormatLocalOnlyAndDeep(t *testing.T) {
 			Tier:         "L3",
 		},
 	}
-	reg := adapter.NewRegistry()
-	reg.SetLocal(local)
-	reg.AddRemote(remote)
+	regLocal := adapter.NewRegistry()
+	regLocal.SetLocal(local)
 
-	svc := ipintel.NewIPIntelService(reg, nil, nil, nil, nil)
-	svc.SetL3DailyLimit(10)
-	h := NewIPIntelHandler(svc)
+	svcLocal := ipintel.NewIPIntelService(regLocal, nil, nil, nil, nil)
+	hLocal := NewIPIntelHandler(svcLocal)
 
 	app := fiber.New(fiber.Config{
 		EnableTrustedProxyCheck: true,
@@ -166,9 +167,9 @@ func TestGetMyIPText_PlainFormatLocalOnlyAndDeep(t *testing.T) {
 		ProxyHeader:             "X-Real-IP",
 		EnableIPValidation:      true,
 	})
-	app.Get("/api/v1/ip/text", h.GetMyIPText)
+	app.Get("/api/v1/ip/text", hLocal.GetMyIPText)
 
-	// 1. 默认仅走本地库 + 标准头 + 人类流量输出
+	// 1. 纯本地库场景：标准头 + 人类流量输出
 	req := httptest.NewRequest("GET", "/api/v1/ip/text", nil)
 	req.Header.Set("X-Real-IP", "73.162.1.1")
 	resp, err := app.Test(req)
@@ -191,9 +192,6 @@ func TestGetMyIPText_PlainFormatLocalOnlyAndDeep(t *testing.T) {
 	}
 	if vary := resp.Header.Get("Vary"); !strings.Contains(vary, "User-Agent") {
 		t.Errorf("Vary = %q, want User-Agent", vary)
-	}
-	if remote.calls.Load() != 0 {
-		t.Fatalf("default GET /api/v1/ip/text must not invoke L3, got %d", remote.calls.Load())
 	}
 	buf := make([]byte, 4096)
 	n, _ := resp.Body.Read(buf)
@@ -228,21 +226,35 @@ func TestGetMyIPText_PlainFormatLocalOnlyAndDeep(t *testing.T) {
 		t.Errorf("private IP should omit 网段真人占比 line:\n%s", privBody)
 	}
 
-	// 3. 显式 ?deep=true 触发 L3 并附加 [VPN] 标记
-	deepReq := httptest.NewRequest("GET", "/api/v1/ip/text?deep=true", nil)
+	// 3. 配置远程适配器后，后端按策略自动对未解析段补查 L3 并附加 [VPN] 标记（无需传 ?deep=true）
+	regRemote := adapter.NewRegistry()
+	regRemote.SetLocal(local)
+	regRemote.AddRemote(remote)
+	svcRemote := ipintel.NewIPIntelService(regRemote, nil, nil, nil, nil)
+	svcRemote.SetL3DailyLimit(1)
+	hRemote := NewIPIntelHandler(svcRemote)
+	appRemote := fiber.New(fiber.Config{
+		EnableTrustedProxyCheck: true,
+		TrustedProxies:          []string{"0.0.0.0/0"},
+		ProxyHeader:             "X-Real-IP",
+		EnableIPValidation:      true,
+	})
+	appRemote.Get("/api/v1/ip/text", hRemote.GetMyIPText)
+
+	deepReq := httptest.NewRequest("GET", "/api/v1/ip/text", nil)
 	deepReq.Header.Set("X-Real-IP", "8.8.4.4")
-	deepResp, err := app.Test(deepReq)
+	deepResp, err := appRemote.Test(deepReq)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer deepResp.Body.Close()
 	if remote.calls.Load() != 1 {
-		t.Fatalf("GET /api/v1/ip/text?deep=true should invoke L3 once, got %d", remote.calls.Load())
+		t.Fatalf("unresolved GET /api/v1/ip/text should auto-invoke L3 once under backend policy, got %d", remote.calls.Load())
 	}
 	dn, _ := deepResp.Body.Read(buf)
 	deepBody := string(buf[:dn])
 	if !strings.Contains(deepBody, "数据中心 [VPN]") {
-		t.Errorf("deep body missing hosting + [VPN]:\n%s", deepBody)
+		t.Errorf("auto-deep body missing hosting + [VPN]:\n%s", deepBody)
 	}
 
 	enReq := httptest.NewRequest("GET", "/api/v1/ip/text?lang=en", nil)

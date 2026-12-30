@@ -58,6 +58,7 @@ Pushing a `macos-v<version>` tag (e.g. `macos-v0.1.3`) triggers `.github/workflo
 ## Related Links
 
 - DetectRadar Web App: [https://detectradar.com/en/](https://detectradar.com/en/)
+- IP Check (Any Public IP): [https://detectradar.com/en/ip/](https://detectradar.com/en/ip/)
 - macOS Download Page: [https://detectradar.com/en/macos/](https://detectradar.com/en/macos/)
 - IPv6 Leak Test: [https://detectradar.com/en/ipv6-leak-test/](https://detectradar.com/en/ipv6-leak-test/)
 - Terminal / AI Agent Skill: [https://detectradar.com/en/SKILL.md](https://detectradar.com/en/SKILL.md)

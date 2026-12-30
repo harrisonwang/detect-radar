@@ -61,7 +61,7 @@ const copiedFallback = p.copiedFallback;
   featureList={p.features}
   faqs={p.faqs}
   datePublished="2026-12-28"
-  dateModified="2026-12-28"
+  dateModified="2026-12-30"
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: p.crumbLabel, href: canonical },
@@ -81,16 +81,13 @@ const copiedFallback = p.copiedFallback;
       </div>
 
       <header class="mb-8">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white text-balance">{p.h1}</h1>
-        <p class="mt-3 text-sm sm:text-[15px] text-(--slate-400) leading-relaxed max-w-2xl">{p.subtitle}</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white">{p.h1}</h1>
+        <p class="mt-3 text-sm sm:text-[15px] text-(--slate-400) leading-relaxed">{p.subtitle}</p>
       </header>
 
       <section id="install" class="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         <div class="lg:col-span-7 min-w-0">
-          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 class="text-base font-semibold text-white">{p.clientsHeading}</h2>
-            <p class="text-xs text-(--slate-400)">{p.clientsIntro}</p>
-          </div>
+          <h2 class="mb-3 text-base font-semibold text-white">{p.clientsHeading}</h2>
 
           <div class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
             {PROXY_MODULES.map((mod) => (
@@ -207,7 +204,7 @@ const copiedFallback = p.copiedFallback;
       <section id="arguments" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-5">
         <div>
           <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{p.argsHeading}</h2>
-          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{p.argsIntro}</p>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed">{p.argsIntro}</p>
         </div>
 
         <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
@@ -224,14 +221,14 @@ const copiedFallback = p.copiedFallback;
       <section id="faq" class="scroll-mt-20 mt-12 pt-10 border-t border-white/[0.08] space-y-5">
         <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{p.faqHeading}</h2>
 
-        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+        <div class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
           {p.faqs.map((item) => (
-            <div class="py-4 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-2">
-              <dt class="text-sm font-medium text-white leading-relaxed">{item.question}</dt>
-              <dd class="text-sm text-(--slate-300) leading-7">{item.answer}</dd>
+            <div class="py-4">
+              <h3 class="text-sm font-medium leading-6 text-white">{item.question}</h3>
+              <p class="mt-1.5 text-sm leading-7 text-(--slate-300)">{item.answer}</p>
             </div>
           ))}
-        </dl>
+        </div>
       </section>
 
       <p class="mt-8 text-sm text-(--slate-400) flex flex-wrap items-center gap-x-2 gap-y-1">

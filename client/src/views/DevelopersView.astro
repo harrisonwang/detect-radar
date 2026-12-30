@@ -43,9 +43,7 @@ const sampleJson = `{
     "peer_mss": 1460,
     "est_mtu": 1500,
     "ip_version": 4
-  },
-  "source": "serving-s5",
-  "tier": "S5"
+  }
 }`;
 ---
 
@@ -80,19 +78,19 @@ const sampleJson = `{
       </div>
 
       <header class="mb-10">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white text-balance">{d.h1}</h1>
-        <p class="mt-3 text-sm sm:text-[15px] text-(--slate-400) leading-relaxed max-w-2xl">{d.subtitle}</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white">{d.h1}</h1>
+        <p class="mt-3 text-sm sm:text-[15px] text-(--slate-400) leading-relaxed">{d.subtitle}</p>
       </header>
 
       <section id="api" class="scroll-mt-20 space-y-7">
         <div>
           <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.apiHeading}</h2>
-          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{d.apiIntro}</p>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed">{d.apiIntro}</p>
         </div>
 
         <div class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
           {d.endpoints.map((ep) => (
-            <div class="py-3.5 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[24rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5">
+            <div class="py-3.5 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[25rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5">
               <code class="min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--radar-400) pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] lg:pr-0 lg:[mask-image:none]">
                 <span class="text-(--slate-500) mr-2">{ep.method}</span>{ep.path}
               </code>
@@ -159,66 +157,33 @@ const sampleJson = `{
         </div>
       </section>
 
-      <section id="cli" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-6">
+      <section id="cli" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-5">
         <div>
           <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.cliHeading}</h2>
-          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{d.cliIntro}</p>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed">{d.cliIntro}</p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rounded-xl border border-white/[0.08] bg-[#050b18]/80 overflow-hidden flex flex-col">
-            <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] bg-slate-900/50 flex items-center justify-between gap-3">
-              <span class="text-xs font-medium text-(--slate-200)">{d.cliExitTitle}</span>
+        <div class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+          {d.cliCommands.map((item) => (
+            <div class="py-3.5 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[25rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5">
+              <code class="min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--slate-200) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] lg:pr-0 lg:[mask-image:none]">
+                <span aria-hidden="true" class="text-(--slate-500) mr-2 select-none">$</span>{item.cmd}
+              </code>
+              <p class="col-span-2 lg:col-span-1 order-3 lg:order-none text-sm text-(--slate-300) leading-relaxed min-w-0">
+                {item.desc}
+              </p>
               <button
                 type="button"
-                data-copy-text={d.cliExitCmd}
+                data-copy-text={item.cmd}
                 title={d.copyBtn}
-                aria-label={`${d.copyBtn}: ${d.cliExitTitle}`}
-                class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                aria-label={`${d.copyBtn}: ${item.cmd}`}
+                class="dev-copy-btn justify-self-end inline-flex items-center justify-center w-8 h-8 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
               >
-                <Icon name="copy" class="copy-icon-idle text-[11px]" />
-                <Icon name="check" class="copy-icon-done text-[11px]" />
+                <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                <Icon name="check" class="copy-icon-done text-[12px]" />
               </button>
             </div>
-            <pre class="p-4 sm:p-5 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed m-0 flex-1"><code>{d.cliExitCmd}</code></pre>
-          </div>
-
-          <div class="rounded-xl border border-white/[0.08] bg-[#050b18]/80 overflow-hidden flex flex-col">
-            <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] bg-slate-900/50 flex items-center justify-between gap-3">
-              <span class="text-xs font-medium text-(--slate-200)">{d.cliDnsTitle}</span>
-              <button
-                type="button"
-                data-copy-text={d.cliDnsCmd}
-                title={d.copyBtn}
-                aria-label={`${d.copyBtn}: ${d.cliDnsTitle}`}
-                class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                <Icon name="copy" class="copy-icon-idle text-[11px]" />
-                <Icon name="check" class="copy-icon-done text-[11px]" />
-              </button>
-            </div>
-            <pre class="p-4 sm:p-5 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed m-0 flex-1"><code>{d.cliDnsCmd}</code></pre>
-          </div>
-        </div>
-
-        <div class="rounded-xl border border-white/[0.08] bg-[#050b18]/80 overflow-hidden">
-          <div class="px-4 sm:px-5 py-2.5 border-b border-white/[0.06] bg-slate-900/50 flex items-center justify-between gap-3">
-            <span class="text-xs font-medium text-(--slate-200)">{d.cliPairTitle}</span>
-            <button
-              type="button"
-              data-copy-text={d.cliPairCmd}
-              title={d.copyBtn}
-              aria-label={`${d.copyBtn}: ${d.cliPairTitle}`}
-              class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--slate-400) hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-            >
-              <Icon name="copy" class="copy-icon-idle text-[11px]" />
-              <Icon name="check" class="copy-icon-done text-[11px]" />
-            </button>
-          </div>
-          <pre class="p-4 sm:p-5 text-xs font-mono text-(--slate-200) overflow-x-auto leading-relaxed m-0"><code>{d.cliPairCmd}</code></pre>
-          <p class="px-4 sm:px-5 py-3 border-t border-white/[0.06] text-sm text-(--slate-300) leading-relaxed">
-            {d.cliPairNote}
-          </p>
+          ))}
         </div>
 
         <p class="text-sm text-(--slate-400) flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -242,7 +207,7 @@ const sampleJson = `{
       <section id="agent" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-5">
         <div>
           <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.agentHeading}</h2>
-          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed max-w-2xl">{d.agentDesc}</p>
+          <p class="mt-2 text-sm text-(--slate-400) leading-relaxed">{d.agentDesc}</p>
         </div>
 
         <div class="rounded-xl border border-white/[0.08] bg-slate-900/45 overflow-hidden">
@@ -280,16 +245,20 @@ const sampleJson = `{
         </div>
       </section>
 
-      <section id="conventions" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-5">
+      <section id="conventions" class="scroll-mt-20 mt-14 pt-10 border-t border-white/[0.08] space-y-4">
         <h2 class="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em]">{d.conventionsHeading}</h2>
-        <dl class="divide-y divide-white/[0.06] border-y border-white/[0.08]">
+        <ul class="space-y-2.5 text-sm text-(--slate-300) leading-relaxed">
           {d.conventions.map((item) => (
-            <div class="py-3.5 grid grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1.5">
-              <dt class="text-sm font-medium text-white">{item.label}</dt>
-              <dd class="text-sm text-(--slate-300) leading-relaxed">{item.detail}</dd>
-            </div>
+            <li class="flex items-baseline gap-2.5">
+              <span aria-hidden="true" class="size-1 rounded-full bg-(--slate-500) shrink-0 -translate-y-0.5"></span>
+              <span>
+                <strong class="font-medium text-white">{item.label}</strong>
+                <span aria-hidden="true" class="text-(--slate-500)">{localeCfg.colonSeparator}</span>
+                {item.detail}
+              </span>
+            </li>
           ))}
-        </dl>
+        </ul>
       </section>
 
       <p class="mt-8 text-sm text-(--slate-400) flex flex-wrap items-center gap-x-2 gap-y-1">

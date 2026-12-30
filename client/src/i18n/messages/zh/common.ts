@@ -24,7 +24,7 @@ export const zhCommon = {
   },
   footer: {
     ariaLabel: '站点导航',
-    tagline: '开源、免注册的网络环境一致性与泄露检测工具。',
+    tagline: '开源、免注册的 IP 检测、网络环境一致性与泄露诊断工具。',
     colEcosystem: '生态',
     colResources: '文档',
     colAbout: '关于',

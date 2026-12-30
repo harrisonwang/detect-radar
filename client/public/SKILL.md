@@ -8,8 +8,8 @@ description: 用 DetectRadar（检测雷达）免费接口排查终端出口 IP�
 给具备终端执行能力的 AI 助手（Antigravity、Claude Code、Codex、OpenClaw 等）直接照着跑，不用装任何客户端，全接口免鉴权。
 English version: https://detectradar.com/en/SKILL.md
 
-- **能测什么**：当前终端的出口 IP（IPv4 / IPv6）、任意指定公网 IPv4 / IPv6 的网络属性与公开信誉（`/api/v1/ip/lookup?ip=<ip>`）、地区/运营商/ASN、基于五大 RIR 与 BGP/RPKI 的原生/广播/租借 IP 归属、住宅/数据中心/移动蜂窝等网络属性、所属 ASN 近 30 天网段真人占比、TCP 估算 MTU 链路特征、实际使用的 DNS 服务器，以及配合网页端一次性短码（`/c/<code>`）对比浏览器与终端出口差异。
-- **测不到什么**：拒绝私网/保留地址；也测不到网页端多站点出口分流视图、应用层延迟差、浏览器 WebRTC、时区/语言一致性和指纹。
+- **能测什么**：当前终端的出口 IP（IPv4 / IPv6）、地区/运营商/ASN、基于公开 RIR 的原生/广播/租借 IP 归属、住宅/数据中心/移动蜂窝等网络属性、所属 ASN 近 30 天网段真人占比、TCP 估算 MTU 链路特征、实际使用的 DNS 服务器，以及配合网页端一次性短码（`/c/<code>`）对比浏览器与终端出口差异。
+- **测不到什么**：公开终端接口仅观测当前连接，不支持通过 API 查询任意指定 IP（如需核验其他公网 IP，请引导用户打开网页版 `https://detectradar.com/ip/?q=<ip>`）；也测不到网页端多站点出口分流视图、应用层延迟差、浏览器 WebRTC、时区/语言一致性和指纹。
 
 ---
 
@@ -32,9 +32,6 @@ curl -sS -m 5 https://detectradar.com/api/v1/ip
 # 分别测纯 IPv4 / 纯 IPv6（排查 IPv6 绕过代理直连）
 curl -sS -m 5 https://4.detectradar.com/api/v1/ip
 curl -sS -m 4 https://6.detectradar.com/api/v1/ip || echo "(无 IPv6 连通)"
-
-# 查任意指定公网 IPv4 / IPv6（限流 40 次/分钟；网页直链：https://detectradar.com/ip/?q=<ip>）
-curl -sS -m 5 "https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1"
 
 # 需要直接输出发帖用的脱敏表格时，可拉取 Markdown 或 BBCode（加 &mask=0 显示完整 IP）
 curl -sS -m 5 "https://detectradar.com/?format=md"
@@ -87,11 +84,11 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 | 项目 | 准确含义 / 判定口径 |
 | --- | --- |
-| `usage_type` | 标准 Schema 5 枚举：`residential`（住宅固网；配合 `access_type=satellite` 为住宅卫星）、`hosting`（数据中心）、`cellular`（移动蜂窝）、`business`（企业网络）、`education`（教育网）、`government`（政府机构）、`traveler`（公共热点）、`isp`（综合运营商）、`unknown`（未知）；统一使用 `hosting` 而**没有** `datacenter`；搭配 `access_type`（`fixed`/`mobile`/`satellite`/`dialup`/`unknown`）、`side_tags`（`dual_isp`/`single_isp`/`warp`/`icloud_private_relay`/`cdn`）与三态 `privacy` 对象（`true`/`false`/`null`） |
-| `ip_origin` | 可选，基于五大 RIR 与 BGP/RPKI 注册归属及离线定位比对得出的归属对象：`status` 为 `native`（原生 IP）、`broadcast`（跨区广播）、`cloud_region`（云跨区部署）、`leased`（租借段）、`anycast`（全球节点）或 `unknown`（归属待确认），附 `rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`；不保证流媒体解锁或绕过风控 |
+| `usage_type` | 标准枚举：`residential`（住宅固网；配合 `access_type=satellite` 为住宅卫星）、`hosting`（数据中心）、`cellular`（移动蜂窝）、`business`（企业网络）、`education`（教育网）、`government`（政府机构）、`traveler`（公共热点）、`isp`（综合运营商）、`unknown`（未知）；统一使用 `hosting` 而**没有** `datacenter`；搭配 `access_type`（`fixed`/`mobile`/`satellite`/`dialup`/`unknown`）、`side_tags`（`dual_isp`/`single_isp`/`warp`/`icloud_private_relay`/`cdn`）与三态 `privacy` 对象（`true`/`false`/`null`） |
+| `ip_origin` | 可选，基于公开 RIR 注册与地理定位比对得出的归属对象：`status` 为 `native`（原生 IP）、`broadcast`（跨区广播）、`cloud_region`（云跨区部署）、`leased`（租借段）、`anycast`（全球节点）或 `unknown`（归属待确认），附 `rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`；不保证流媒体解锁或绕过风控 |
 | `human_ratio` | Cloudflare Radar 近 30 天**所属 ASN 网段**的网段真人占比（HTTP 人类流量百分比，`0–100`）；只作网段参考，**不是单个 IP 的评分**；没返回说明该网段暂无数据 |
 | `connection` | 可选，当前单次 TCP 连接观测到的 `peer_mss`、`est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、`mtu_clamped` 与链路特征（`suspected_tunneling` 疑似 VPN）；无应用层延迟差，未触发异常不证明未走代理 |
-| `is_vpn` / `is_proxy` / `privacy` | 默认由离线 Schema 5 情报库直接判定；三态字段 `privacy.*` 为 `null` 表示未标记，别说成“绝对不是代理”。仅离线未覆盖的少数回退网段才在 `?deep=true` / 首页扫描时触发受每日配额保护的远程补全 |
+| `is_vpn` / `is_proxy` / `privacy` | 三态字段 `privacy.*` 为 `null` 表示未标记，别说成“绝对不是代理”；布尔字段为 `false` 同样仅代表当前未检出对应标记 |
 | **DNS 泄露** | **判泄露条件（Policy v3）**：抓到与出口不同地区（大陆与港澳台分开算）的接入网运营商 DNS（`network_type == "access"`），**或**当前为机房/代理出口却抓到不同 ASN 的同地区接入网运营商 DNS，**或**递归 DNS 附带的公网 EDNS Client Subnet（`ecs`）暴露了跨区/旁路本地接入网（`ecs-cross-region-isp` / `ecs-proxy-isp-bypass`）。同地区直连，以及未暴露本地接入网 ECS 的 Cloudflare/Google/Quad9/OpenDNS/NextDNS/Control D/AdGuard/Mullvad/阿里/DNSPod 等公共 DNS 和常规机房 DNS，**均不算泄露** |
 | **IPv6 泄露** | **判泄露条件**：IPv6 经跨地区（大陆与港澳台分开算）接入网运营商直连，**或** IPv4 为机房/代理出口而 IPv6 经不同 ASN 的同地区接入网运营商直连。仅 IPv4、仅 IPv6、同地区直连双栈以及机房/WARP 双栈分流**均不算泄露** |
 

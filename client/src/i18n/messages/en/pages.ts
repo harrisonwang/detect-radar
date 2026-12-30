@@ -79,8 +79,8 @@ export const enPages = {
     defaultDescription: 'DetectRadar free IP quality, leak & fingerprint test (SS–D): check residential vs. datacenter IP, blocklists, ASN human share, DNS/WebRTC/IPv6 leaks & traits.',
     defaultHomeFeatures: [
       'SS–D six-tier grading (plus ? Limited) with a 4-quadrant anomaly radar (Strict & Daily modes)',
-      'Exit IP geolocation, ASN, ISP/organization, and residential vs. datacenter classification',
-      'Public DNSBL blocklist check, fraud score, and proxy / Tor exit flags',
+      'Exit IP geolocation, public RIR native vs. broadcast origin, ASN, operator, and residential vs. datacenter classification',
+      'Public DNSBL blocklist check and proxy / Tor exit flags',
       'Cloudflare Radar 30-day ASN human share',
       'Connection characteristics (HTTP / TCP RTT delta and estimated MTU proxy / VPN hints)',
       'Authoritative NS + DNSTap DNS leak test',
@@ -92,15 +92,15 @@ export const enPages = {
     ],
     homeNoscript: 'Please enable JavaScript to run the live diagnostic.',
     ip: {
-      title: 'IP Lookup & Reputation Check: Residential vs. Datacenter & Blocklists',
-      description: 'Free IP address check: inspect any IPv4 or IPv6 for residential vs. datacenter type, native vs. broadcast/leased origin, blocklists, and 30-day ASN human share.',
+      title: 'IP Check & Lookup: Residential vs. Datacenter & Blocklists',
+      description: 'Free online IP check & reputation lookup: inspect any public IPv4 or IPv6 for residential vs. datacenter type, native/broadcast/leased origin, public blocklists, and 30-day ASN human share.',
       appName: 'DetectRadar IP Check',
-      noscript: 'Please enable JavaScript to run the IP check.',
+      noscript: 'DetectRadar IP Check: free online lookup for your live exit or any public IPv4/IPv6 — inspect network type (Residential, Datacenter, Mobile, ISP), native vs. broadcast/leased origin, public DNSBL/Tor status, and 30-day ASN human share. Enable JavaScript to run live checks.',
       features: [
-        'Inspect any public IPv4 or IPv6 for network type, geolocation, and operator ASN',
-        'Distinguishes native IP allocations from cross-region broadcast and leased hosting ranges',
-        'Checks live blocklists and known proxy / Tor flags with reduced false positives',
-        'Displays 30-day ASN human share with one-click masked share cards',
+        'Inspect your live exit or any public IPv4/IPv6 for network class, geolocation, routed CIDR, and operator ASN',
+        'Distinguishes native IP allocations from cross-region broadcast, leased ranges, and Anycast edge networks',
+        'Checks live public DNSBL blocklists and Tor / proxy flags with reduced false positives',
+        'Displays Cloudflare Radar 30-day ASN human share, session multi-IP comparison, and masked share cards',
       ],
     },
     dns: {
@@ -165,10 +165,9 @@ export const enPages = {
         'One-click import for Surge (.sgmodule), Stash (.stoverride), and Loon (.plugin)',
         'Displays IPv4/IPv6 exit, region, ASN, network type, and Cloudflare Radar 30-day ASN human share',
         'Concurrently probes dedicated IPv4 and IPv6 endpoints to flag local ISP IPv6 bypass leaks',
-        'Supports lang, title, ipv6, and hide_ip module arguments using fast local L1+L2 lookup',
+        'Supports lang, title, ipv6, and hide_ip module arguments with fast local lookup',
       ],
       clientsHeading: 'One-Click Install',
-      clientsIntro: 'Tap Install to open directly in your client, or copy the link to import manually.',
       previewGroupAria: 'Switch panel preview',
       previewCleanTab: 'Normal Exit',
       previewLeakTab: 'IPv6 Leak',
@@ -180,7 +179,6 @@ export const enPages = {
         { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
         { k: 'Type', v: 'Datacenter' },
         { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
-        { k: 'IPv6', v: 'Unreachable' },
       ],
       previewLeakLines: [
         { k: 'Exit IP', v: '203.0.113.42' },
@@ -188,7 +186,7 @@ export const enPages = {
         { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
         { k: 'Type', v: 'Datacenter' },
         { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
-        { k: 'IPv6', v: 'Leak (ISP bypass 2001:db8:42::1)', alert: true },
+        { k: 'IPv6', v: 'Leak · 2001:db8:42::1', alert: true },
       ],
       surgeDesc: 'Home info panel — tap to refresh manually, zero background polling',
       stashDesc: 'Home Tile widget — tap to open full web diagnostics',
@@ -235,7 +233,7 @@ export const enPages = {
       quickVerifyLead: 'Check your live status:',
       tocAria: 'Section navigation',
       verifyHeading: 'Verify your changes live',
-      verifySub: 'Zero signup, current connection only, with local before/after comparison.',
+      verifySub: 'Zero signup — live diagnostics with local browser comparison.',
       faqHeading: 'Frequently Asked Questions',
       relatedHeading: 'Related Guides',
       ctaHeading: 'Looking for full methodology, CLI scripts, or live SVG cards?',
@@ -330,7 +328,7 @@ export const enPages = {
       features: [
         'No-key read-only JSON exit IP API with dedicated IPv4 and IPv6 endpoints',
         'Plain-text curl egress summaries, Markdown, and BBCode forum scorecards',
-        '3-step terminal DNS resolver probe and AI coding agent SKILL.md guide',
+        'AI coding agent SKILL.md guide for automated terminal egress, IPv6, and DNS checks',
       ],
       apiHeading: 'Read-Only JSON API',
       apiIntro: 'No signup or API key required. Responses include Cache-Control: no-store so proxy switches appear immediately.',
@@ -342,58 +340,31 @@ export const enPages = {
       queryParams: [
         { name: 'lang', value: 'zh | en | de | ja', note: 'Response language for region names, operators, and CLI text summaries' },
         { name: 'radar', value: 'true | false (default true)', note: 'Set false to skip cached Cloudflare Radar lookup for minimum latency' },
-        { name: 'deep', value: 'false | true (default false)', note: 'Uses fast local databases by default; set true for deep proxy lookup (subject to global daily quota with local fallback)' },
         { name: 'format', value: 'md | bbcode (root CLI)', note: 'Returns a Markdown table or BBCode card from root curl requests (masked by default; add &mask=0 for full IP)' },
       ],
       keyFieldsHeading: 'Key fields',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=en', desc: 'Current exit JSON (ASN, network type, 30d ASN human share, Est. MTU)' },
-        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1&lang=en', desc: 'Any public IPv4/IPv6 network type, RIR origin, BGP footprint & blocklists (40/min)' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv4-only exit JSON for dual-stack scripts' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=en', desc: 'Force IPv6-only exit JSON for dual-stack checks' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=en', desc: 'Dynamic visitor SVG card (theme=dark|light, style=card|compact, mask=0|1)' },
       ],
       fields: [
-        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: 'Canonical network usage enum (always hosting, never datacenter)' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: 'Standardized network usage type (residential, hosting, cellular, business, isp, etc.)' },
         { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: 'Access medium (fixed broadband, cellular, satellite, etc.)' },
-        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'RIR & BGP/RPKI registration vs. observed deployment origin' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'Public RIR registration vs. observed geolocation status' },
         { name: 'human_ratio', value: 'number (0–100, optional)', note: 'Cloudflare Radar 30-day ASN human share (ASN-wide HTTP human traffic percentage)' },
         { name: 'connection.est_mtu', value: 'integer (optional)', note: 'Estimated path MTU derived from peer TCP MSS on the active connection' },
       ],
-      cliHeading: 'Terminal CLI (curl & dig)',
-      cliIntro: 'Request the root path from a terminal for a plain-text exit summary, or run the 3-step probe to inspect real recursive DNS resolvers.',
-      cliExitTitle: 'Exit IP & Forum Cards',
-      cliDnsTitle: 'Terminal DNS Resolver Probe',
-      cliPairTitle: 'Browser vs. Terminal Pairing (/c/<code>)',
-      cliPairNote: 'Click “Compare Terminal” on Home or “Check Terminal & AI” on Split Routing to mint a 15-minute one-time code. Read-only /c/<code>.sh and /c/<code>.ps1 scripts can be inspected before running and never transmit credentials or API keys.',
-      cliPairCmd: `# Compare browser vs. terminal exit IP & Est. MTU
-curl -sS https://detectradar.com/c/<code>
-
-# "+AI & Region" mode: local proxy route, AI reachability & platform regions (macOS / Linux)
-curl -fsSL https://detectradar.com/c/<code>.sh | sh
-
-# Windows (works in cmd or PowerShell)
-powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`,
-      cliExitCmd: `# Current exit summary (blocklist & Est. MTU)
-curl -sS https://detectradar.com/en/
-
-# Force IPv4-only / IPv6-only
-curl -sS "https://4.detectradar.com/?lang=en"
-curl -sS "https://6.detectradar.com/?lang=en"
-
-# Masked Markdown scorecard (format=bbcode, &mask=0)
-curl -sL "https://detectradar.com/en/?format=md"`,
-      cliDnsCmd: `# 1. Create a one-time probe subdomain
-curl -sS -X POST https://detectradar.com/api/v1/leaks/dns \\
-  -H "Content-Type: application/json" -d '{}'
-
-# 2. Trigger a live lookup against test_domain
-dig +short "r1.<test_domain>"
-
-# 3. Wait 1–2s and fetch observed resolvers
-curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"`,
-      cliMoreLead: 'Need complete field details or terminal proxy troubleshooting?',
-      cliAboutLink: 'Full CLI & Methodology docs',
+      cliHeading: 'Terminal CLI',
+      cliIntro: 'No install needed — run a single command to inspect your live terminal exit or generate a masked scorecard.',
+      cliCommands: [
+        { cmd: 'curl -sS https://detectradar.com/en/', desc: 'Live terminal exit summary with ASN, blocklists, and Est. MTU' },
+        { cmd: 'curl -sS "https://4.detectradar.com/?lang=en"', desc: 'IPv4-only exit (switch to 6.detectradar.com for IPv6)' },
+        { cmd: 'curl -sL "https://detectradar.com/en/?format=md"', desc: 'Masked Markdown table (supports format=bbcode and &mask=0)' },
+      ],
+      cliMoreLead: 'Need terminal DNS probing, browser pairing, or full field specs?',
+      cliAboutLink: 'Full CLI docs',
       cliGuideLink: 'AI Terminal Exit Mismatch Guide',
       agentHeading: 'AI Coding Agent Self-Check (SKILL.md)',
       agentDesc: 'Paste this prompt into Antigravity, Claude Code, or Codex to inspect terminal egress, IPv6, and DNS leaks with zero install.',
@@ -404,7 +375,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"`,
       agentCopied: 'Agent prompt copied',
       conventionsHeading: 'Good to Know',
       conventions: [
-        { label: 'Live exit vs. public IP lookup', detail: 'Environment and leak endpoints inspect only the caller’s live connection; use /api/v1/ip/lookup to query any public IPv4/IPv6 address (private and reserved ranges are rejected).' },
+        { label: 'Current connection only', detail: 'Public API endpoints inspect only the caller’s live connection and do not accept arbitrary IP parameters. To look up any public IPv4/IPv6 address, use the IP Check web page at detectradar.com/en/ip/.' },
         { label: 'Always live & rate-limited', detail: 'Responses are never cached so proxy switches show up immediately; endpoints are rate-limited per IP — avoid tight polling loops.' },
         { label: 'Terminal vs. browser scope', detail: 'CLI and JSON endpoints cannot see browser WebRTC, timezone/language, or fingerprints — use the web app for browser checks.' },
       ],
@@ -420,7 +391,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"`,
       },
       {
         question: 'What is the difference between a datacenter IP and a residential IP?',
-        answer: 'Residential IPs belong to consumer broadband or mobile ISPs, while datacenter IPs belong to cloud or hosting providers and are commonly shared by multiple users or automated services. On the DetectRadar home page, the Network Identity card displays exit type labels (Datacenter, Residential, ISP, Mobile, Business, Education, etc.), ASN, ISP/organization, Cloudflare Radar 30-day ASN human share, and public blocklists.',
+        answer: 'Residential IPs belong to consumer broadband or mobile ISPs, while datacenter IPs belong to cloud or hosting providers and are commonly shared by multiple users or automated services. On the DetectRadar home page, the Network Identity card displays your exit type (Datacenter, Residential, ISP, Mobile, Business, Education, etc.), ASN, operator, and 30-day ASN human share; to inspect any other public IPv4/IPv6 address for type, native/broadcast origin, and blocklists, open the dedicated IP Check page.',
       },
       {
         question: 'What are WebRTC leaks and IPv6 leaks?',

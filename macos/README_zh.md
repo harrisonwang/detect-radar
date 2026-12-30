@@ -58,6 +58,7 @@ open dist/DetectRadarBar.app
 ## 相关链接
 
 - DetectRadar 网页端：[https://detectradar.com/](https://detectradar.com/)
+- IP 检测（查任意公网 IP）：[https://detectradar.com/ip/](https://detectradar.com/ip/)
 - macOS 下载专页：[https://detectradar.com/macos/](https://detectradar.com/macos/)
 - IPv6 泄露专项检测：[https://detectradar.com/ipv6-leak-test/](https://detectradar.com/ipv6-leak-test/)
 - 终端 / AI Agent 自检技能文件：[https://detectradar.com/SKILL.md](https://detectradar.com/SKILL.md)

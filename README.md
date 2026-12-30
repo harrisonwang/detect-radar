@@ -12,13 +12,13 @@
 
 - **SS–D Pure-Color Radar Diagnostics (Strict & Daily Modes)**: Evaluates exit IP geolocation, ASN, operator, residential ISP vs. hosting/datacenter classification, Cloudflare Radar 30-day ASN human share, public DNSBLs, and connection characteristics (HTTP/TCP RTT delta & estimated MTU) alongside browser timezone, locale, Canvas / Audio / WebGL consistency, automation flags, and live browser-vs-terminal pairing—without active port probing.
 - **Five Standalone Diagnostic & Leak Checkers**:
-  - [IP Check](https://detectradar.com/en/ip/) — Inspect your live exit or any public IPv4/IPv6 address (`/en/ip/?q=<ip>`) for network class, RIR/BGP native/broadcast/leased origin, and public DNSBL reputation.
+  - [IP Check](https://detectradar.com/en/ip/) — Inspect your live exit or any public IPv4/IPv6 address online (`/en/ip/?q=<ip>`) for network class, public RIR native/broadcast/leased origin, and public DNSBL reputation.
   - [DNS Leak Test](https://detectradar.com/en/dns-leak-test/) — Self-hosted authoritative DNS (`CoreDNS` + `DNSTap`) observing actual recursive resolvers without false-alarming on public Anycast DNS.
   - [WebRTC Leak Test](https://detectradar.com/en/webrtc-leak-test/) — Same-domain UDP STUN (`:3478`) inspecting public ICE candidates and reverse split-tunnel mismatches.
   - [IPv6 Leak Test](https://detectradar.com/en/ipv6-leak-test/) — Dedicated single-stack `4.` / `6.` endpoints catching dual-stack ISP bypasses behind IPv4-only tunnels.
   - [Split Routing Test](https://detectradar.com/en/split-routing-test/) — Client-side egress topology matrix across 34 common global, regional, and AI endpoints.
 - **Bilingual Troubleshooting Guides & Empirical Data**: Step-by-step client fixes under [`/en/guides/`](https://detectradar.com/en/guides/) covering [DNS leaks](https://detectradar.com/en/guides/fix-dns-leak/), [IPv6 leaks](https://detectradar.com/en/guides/fix-ipv6-leak/), [WebRTC leaks](https://detectradar.com/en/guides/fix-webrtc-leak/), [AI terminal exit mismatches](https://detectradar.com/en/guides/ai-terminal-exit-mismatch/), [timezone/language alignment](https://detectradar.com/en/guides/timezone-language-mismatch/), and the [2026 Exit IP, ASN & Proxy Leak Benchmark (22,909 anonymized scans)](https://detectradar.com/en/guides/exit-ip-leak-benchmark-2026/).
-- **Live Visitor SVG Card & Zero-Key Read-Only API**: [`/en/card/`](https://detectradar.com/en/card/) renders a real-time visitor exit SVG badge (`GET /api/v1/card.svg`, supporting dark/light themes, compact layout, IP masking, and Markdown / BBCode / HTML snippets) plus a free, no-key JSON API (`GET /api/v1/ip` across default, `4.`, and `6.` endpoints with `human_ratio` and estimated TCP MTU, plus `GET /api/v1/ip/lookup?ip=<ip>` for public IP lookups).
+- **Live Visitor SVG Card & Zero-Key Read-Only API**: [`/en/card/`](https://detectradar.com/en/card/) renders a real-time visitor exit SVG badge (`GET /api/v1/card.svg`, supporting dark/light themes, compact layout, IP masking, and Markdown / BBCode / HTML snippets) plus a free, no-key JSON API (`GET /api/v1/ip` across default, `4.`, and `6.` endpoints with `human_ratio` and estimated TCP MTU).
 - **Terminal CLI & AI Coding Agent Self-Check**: Run `curl -s https://detectradar.com/en/` in any terminal (supports `?format=md` and `?format=bbcode`), or point Claude Code, Codex, or Antigravity to [`SKILL.md`](https://detectradar.com/en/SKILL.md) (`client/public/en/SKILL.md`) for automated zero-install terminal routing diagnostics.
 - **Native macOS Menu Bar Companion & Proxy Panel Modules**: Includes **[DetectRadarBar](macos/README.md)** (pure Swift 6 + AppKit, zero third-party dependencies, displaying live exit IP, unified network type badge (Datacenter / Residential / ISP / Mobile, etc.), `TUN / PAC / System Proxy` routing state, IPv6 leak alerts, and on-demand Claude / OpenAI / Gemini reachability) plus [Surge / Stash / Loon modules](modules/README.md).
 
@@ -30,7 +30,7 @@
 
 ## Scope, Non-Goals & Privacy
 
-- **Live connection vs. public IP lookup**: Environment, connection-trait, and leak checks inspect only the caller's live connection; arbitrary public IPv4/IPv6 network & reputation lookup is served separately on [IP Check](https://detectradar.com/en/ip/) (`GET /api/v1/ip/lookup`, rejecting private/reserved ranges).
+- **Live connection vs. web public IP lookup**: Public APIs, environment diagnostics, and leak checks inspect only the caller's live connection; arbitrary public IPv4/IPv6 network & reputation lookup is available on the [IP Check](https://detectradar.com/en/ip/) web page (rejecting private/reserved ranges).
 - **No anti-ban / risk-control guarantees**: "No obvious issues" only means observed network and browser signals are internally consistent with no detected leaks during this run—never a guarantee against any third-party platform's internal fraud or account checks. DetectRadar does not sell proxies, VPNs, or fingerprint-spoofing tools.
 - **Privacy by design**: Canvas rendering is reduced locally to an irreversible hash before transmission (raw pixel data is never uploaded), Audio checks only verify native interface integrity, WebGL reads only renderer strings for OS alignment, and share cards are rendered locally with IPs masked by default. Full details in [How It Works](https://detectradar.com/en/about/) and [Privacy Policy](https://detectradar.com/en/privacy/).
 
@@ -88,7 +88,7 @@ See [deploy/README.md](deploy/README.md) for operations and troubleshooting, and
 
 ### 4. Local Development
 
-Prepare the offline Schema 5 intelligence database (`ip_intel_serving.sqlite`) and GeoIP databases under `server/data/` before starting the backend:
+Prepare the local IP and GeoIP data files under `server/data/` (see `server/configs/config.yaml.example`) before starting the backend:
 
 ```bash
 # Backend (Go)

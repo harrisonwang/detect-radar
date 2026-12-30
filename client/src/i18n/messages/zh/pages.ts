@@ -1,7 +1,7 @@
 export const zhPages = {
   macos: {
     heroAria: 'DetectRadarBar 介绍与下载',
-    subtitle: '在 Mac 菜单栏随时查看当前出口 IP、机房或住宅类型和代理状态，IPv6 漏走本地宽带时自动提醒',
+    subtitle: '在 Mac 菜单栏随时查看当前出口 IP、数据中心或住宅类型和代理状态，IPv6 漏走本地宽带时自动提醒',
     downloadLabel: '下载 DetectRadarBar',
     downloadGithubAria: '前往 GitHub Releases 下载 DetectRadarBar',
     downloadDirectAria: '直接下载 DetectRadarBar 安装包 (.dmg)',
@@ -16,7 +16,7 @@ export const zhPages = {
     previewGroupAria: '切换预览状态',
     previews: {
       cleanLabel: '正常状态',
-      cleanAlt: 'DetectRadarBar 正常状态预览：菜单栏显示出口地区与机房标签，弹窗展示出口 IP、运营商与快捷操作',
+      cleanAlt: 'DetectRadarBar 正常状态预览：菜单栏显示出口地区与数据中心标签，弹窗展示出口 IP、运营商与快捷操作',
       alertLabel: 'IPv6 泄露提醒',
       alertAlt: 'DetectRadarBar IPv6 泄露提醒预览：菜单栏出现感叹号，弹窗提示 IPv6 经本地运营商直连',
     },
@@ -77,8 +77,8 @@ export const zhPages = {
     defaultDescription: 'DetectRadar 检测雷达：免费免注册 IP 纯净度与网络环境检测（SS–D 分级），一键核查住宅/机房出口、公开黑名单、网段真人占比、连接特征、DNS/WebRTC/IPv6 泄露与浏览器指纹，支持终端与前后对比。',
     defaultHomeFeatures: [
       'SS–D 六档分级（另设 ? 检测受限）与四象限异常扫描雷达（严格 / 日常双模式）',
-      '出口 IP 归属地、ASN、运营商与住宅 / 数据中心分类识别',
-      '公开黑名单（DNSBL）记录、欺诈评分与代理 / Tor 标记核查',
+      '出口 IP 归属地、公开 RIR 原生 / 广播归属、ASN、运营商与住宅 / 数据中心分类识别',
+      '公开黑名单（DNSBL）记录与代理 / Tor 出口标记核查',
       'Cloudflare Radar 近 30 天网段真人占比',
       '连接特征观测（HTTP / TCP 延迟差与估算 MTU 代理 / VPN 提示）',
       '自建权威 NS + DNSTap 的 DNS 泄露检测',
@@ -91,14 +91,14 @@ export const zhPages = {
     homeNoscript: '请启用 JavaScript 后运行实时检测。',
     ip: {
       title: 'IP 检测与 IP 纯净度核验：查住宅/机房、原生归属与黑名单',
-      description: '免费在线 IP 检测与 IP 纯净度核验：输入任意 IPv4 / IPv6，实时检测住宅或数据中心类型、原生/广播/租借归属、黑名单记录与近 30 天网段真人占比。',
+      description: '免费免注册在线 IP 检测与纯净度核验：输入任意公网 IPv4 / IPv6，实时检测住宅固网/数据中心/移动蜂窝类型、原生/广播/租借归属、公开黑名单与近 30 天网段真人占比。',
       appName: 'DetectRadar 检测雷达 · IP 检测',
-      noscript: '请启用 JavaScript 后运行 IP 检测。',
+      noscript: 'DetectRadar IP 检测：免费在线核验本机出口及任意公网 IPv4 / IPv6 的网络属性（住宅固网、数据中心、移动蜂窝、综合运营商等）、原生/广播/租借归属、公开黑名单与近 30 天网段真人占比。请启用 JavaScript 运行实时查询。',
       features: [
-        '支持检测任意公网 IPv4 与 IPv6 地址的网络类型、归属地与运营商 ASN',
-        '区分原生 IP、跨区广播与机房租借段，不虚构黑盒分数或共享人数',
-        '实时核验黑名单与已知代理 / Tor 标记，减少误报干扰',
-        '展示近 30 天网段真人占比，并支持一键生成脱敏分享图',
+        '免费在线核验本机出口与任意公网 IPv4 / IPv6 的网络属性、归属地、所在网段与运营商 ASN',
+        '区分原生 IP、跨区广播、租借段与全球节点，不虚构黑盒分数或共享人数',
+        '实时核验公开 DNSBL 黑名单与 Tor / 匿名代理标记，减少家宽与移动网误报',
+        '展示 Cloudflare Radar 近 30 天网段真人占比，支持同会话多 IP 对比与脱敏分享图',
       ],
     },
     dns: {
@@ -157,16 +157,15 @@ export const zhPages = {
       title: 'Surge / Stash / Loon 代理面板：客户端内查出口 IP 与 IPv6 泄露',
       h1: 'Surge / Stash / Loon 代理面板',
       crumbLabel: '代理面板',
-      description: '在 Surge、Stash 或 Loon 中一键安装 DetectRadar 出口检测面板，切完节点直接在客户端里查看出口 IP、机房或住宅类型、网段真人占比与 IPv6 泄露。',
-      subtitle: '装进代理客户端后，切完节点直接在软件里就能看当前出口 IP、机房或住宅类型与 IPv6 泄露，不用每次再开浏览器。',
+      description: '在 Surge、Stash 或 Loon 中一键安装 DetectRadar 出口检测面板，切完节点直接在客户端里查看出口 IP、数据中心或住宅类型、网段真人占比与 IPv6 泄露。',
+      subtitle: '装进代理客户端后，切完节点直接在软件里就能看当前出口 IP、数据中心或住宅类型与 IPv6 泄露，不用每次再开浏览器。',
       features: [
         '支持 Surge (.sgmodule)、Stash (.stoverride) 与 Loon (.plugin) 一键导入',
-        '在客户端内直接看出口 IP、归属地、ASN、住宅/机房类型与 30 天网段真人占比',
+        '在客户端内直接看出口 IP、归属地、ASN、数据中心/住宅类型与 30 天网段真人占比',
         '同步检查 IPv4 与 IPv6 出口，发现 IPv6 漏走本地宽带时直接标红提醒',
         '支持自定义语言、标题、关闭 IPv6 检测及自动隐藏 IP 方便截图',
       ],
       clientsHeading: '一键安装到客户端',
-      clientsIntro: '点「一键安装」会自动拉起对应客户端，也可以复制链接手动导入。',
       previewGroupAria: '切换面板效果预览',
       previewCleanTab: '正常出口',
       previewLeakTab: 'IPv6 泄露',
@@ -178,7 +177,6 @@ export const zhPages = {
         { k: '运营商', v: 'Example Cloud (AS64500)' },
         { k: '类型', v: '数据中心' },
         { k: '网段真人占比', v: '29.0%（近30天）' },
-        { k: 'IPv6', v: '未连通' },
       ],
       previewLeakLines: [
         { k: '出口 IP', v: '203.0.113.42' },
@@ -186,7 +184,7 @@ export const zhPages = {
         { k: '运营商', v: 'Example Cloud (AS64500)' },
         { k: '类型', v: '数据中心' },
         { k: '网段真人占比', v: '29.0%（近30天）' },
-        { k: 'IPv6', v: '泄露（经接入网直连 2001:db8:42::1）', alert: true },
+        { k: 'IPv6', v: '泄露 · 2001:db8:42::1', alert: true },
       ],
       surgeDesc: '显示在首页信息面板，默认手动点一下刷新，不后台偷跑流量',
       stashDesc: '显示在首页磁贴，点一下可直接跳到网页版做完整检测',
@@ -313,7 +311,7 @@ export const zhPages = {
         },
         {
           question: '卡片上的小圆点颜色和「网段真人占比」是什么意思？',
-          answer: '绿色代表家庭宽带、住宅、手机流量或普通商用宽带，黄色代表云服务器/机房或官方隐私中继，红色代表命中常见代理或 Tor 标记；网段真人占比来自 Cloudflare Radar 近 30 天该运营商网段的整体人类流量比例，仅作网段参考，不是给单个 IP 打分。',
+          answer: '绿色代表家庭宽带、住宅、手机流量或普通商用宽带，黄色代表云服务器/数据中心或官方隐私中继，红色代表命中常见代理或 Tor 标记；网段真人占比来自 Cloudflare Radar 近 30 天该运营商网段的整体人类流量比例，仅作网段参考，不是给单个 IP 打分。',
         },
       ],
       apiNoteLead: '需要 JSON 接口、终端命令或 AI 助手排查？',
@@ -328,7 +326,7 @@ export const zhPages = {
       features: [
         '免注册、免 API Key 的只读 JSON 接口，支持纯 IPv4 与纯 IPv6 独立端点',
         '终端 curl 直接输出纯文本摘要、Markdown 或 BBCode 论坛卡片',
-        '支持终端 DNS 泄露排查、浏览器-终端双端对比与 AI 助手 SKILL.md',
+        '支持 AI 编程助手 SKILL.md 自动排查终端出口、IPv6 与 DNS 泄露',
       ],
       apiHeading: '只读 JSON 接口',
       apiIntro: '免注册免 Key 直接请求，切换节点后立刻返回最新出口信息，无需等缓存过期。',
@@ -340,58 +338,31 @@ export const zhPages = {
       queryParams: [
         { name: 'lang', value: 'zh | en | de | ja', note: '指定返回的地区、运营商及文本摘要语言' },
         { name: 'radar', value: 'true | false（默认 true）', note: '脚本测速追求极限响应时，可设为 false 跳过网段真人占比查询' },
-        { name: 'deep', value: 'false | true（默认 false）', note: '默认查本地库（最快）；设为 true 追加深度代理核查（受每日配额限制，超限自动回退本地）' },
         { name: 'format', value: 'md | bbcode（根路径 CLI）', note: '命令行直接请求根路径时，输出带默认打码的 Markdown 表格或 BBCode 论坛卡片（加 &mask=0 显示完整 IP）' },
       ],
       keyFieldsHeading: '核心返回字段',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip', desc: '获取当前出口 JSON（地区、ASN、线路类型、网段真人占比与估算 MTU）' },
-        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1', desc: '查询任意公网 IPv4 / IPv6 的网络属性、路由归属与公开黑名单（40 次/分钟）' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip', desc: '强制走纯 IPv4，排查双栈或只测 IPv4 节点时用' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip', desc: '强制走纯 IPv6，检查 IPv6 是否走代理或直连本地宽带' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg', desc: '实时访客 SVG 卡片（支持 theme / style / mask / lang 参数）' },
       ],
       fields: [
-        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: '标准网络用途枚举（统一使用 hosting，不再输出 datacenter）' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: '标准网络用途（住宅固网、数据中心、移动蜂窝、企业网络、综合运营商等）' },
         { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: '接入形态（固网宽带、移动蜂窝、卫星宽带等）' },
-        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: '基于 RIR 与 BGP/RPKI 的注册归属与部署状态' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: '基于公开 RIR 注册与地理定位的归属状态' },
         { name: 'human_ratio', value: 'number (0–100，可选)', note: '所属运营商 ASN 近 30 天真人流量占比（参考整个网段，非单 IP 打分）' },
         { name: 'connection.est_mtu', value: 'integer（可选）', note: '按当前连接估算的链路 MTU，辅助判断是否存在代理或隧道封装' },
       ],
-      cliHeading: '命令行快速查询（curl / dig）',
-      cliIntro: '不用装任何工具，终端里直接 curl 即可看出口摘要；怀疑终端 DNS 泄露时可按右侧 3 步实测。',
-      cliExitTitle: '查出口 IP 与生成论坛卡片',
-      cliDnsTitle: '查终端实际使用的 DNS 服务器',
-      cliPairTitle: '对比浏览器和终端是不是同一个出口（/c/<配对码>）',
-      cliPairNote: '在首页点「对比终端 IP」或出口分流页点「测终端与 AI 连通」生成 15 分钟一次性短码。/c/<配对码>.sh 与 /c/<配对码>.ps1 均为只读开源脚本（支持点开先审源码），不读取也不上传代理密码或 API Key。',
-      cliPairCmd: `# 对比浏览器与终端出口 IP 是否一致
-curl -sS https://detectradar.com/c/<配对码>
-
-# 「+AI 与平台地区」模式：核查本机代理模式、AI 连通性与平台地区（macOS / Linux）
-curl -fsSL https://detectradar.com/c/<配对码>.sh | sh
-
-# Windows（cmd 或 PowerShell 通用）
-powershell -c "irm https://detectradar.com/c/<配对码>.ps1|iex"`,
-      cliExitCmd: `# 查看当前终端出口摘要（含黑名单与估算 MTU）
-curl -sS https://detectradar.com
-
-# 分别查纯 IPv4 / 纯 IPv6 出口
-curl -sS https://4.detectradar.com
-curl -sS https://6.detectradar.com
-
-# 直接输出隐藏 IP 的 Markdown 表格（也支持 format=bbcode）
-curl -sL "https://detectradar.com/?format=md"`,
-      cliDnsCmd: `# 1. 生成一次性测试域名
-curl -sS -X POST https://detectradar.com/api/v1/leaks/dns \\
-  -H "Content-Type: application/json" -d '{}'
-
-# 2. 用返回的 test_domain 触发一次解析
-dig +short "r1.<test_domain>"
-
-# 3. 1–2 秒后查实际抓到的 DNS 服务器
-curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>"`,
-      cliMoreLead: '想看更详细的字段说明，或排查终端与浏览器出口不一致？',
-      cliAboutLink: '查看完整检测说明',
+      cliHeading: '命令行快速查询',
+      cliIntro: '无需安装任何工具，终端直接运行即可查看当前出口摘要或输出脱敏卡片。',
+      cliCommands: [
+        { cmd: 'curl -sS https://detectradar.com', desc: '查看当前终端出口 IP、地区、ASN、黑名单与估算 MTU' },
+        { cmd: 'curl -sS https://4.detectradar.com', desc: '仅查 IPv4 出口（测 IPv6 时改为 6.detectradar.com）' },
+        { cmd: 'curl -sL "https://detectradar.com/?format=md"', desc: '输出自动脱敏的 Markdown 表格（支持 bbcode，加 &mask=0 显示完整 IP）' },
+      ],
+      cliMoreLead: '需要终端 DNS 探测、浏览器双端对比或完整字段说明？',
+      cliAboutLink: '查看完整命令行说明',
       cliGuideLink: 'AI 终端出口不一致排查指南',
       agentHeading: '让 AI 编程助手帮你查终端网络',
       agentDesc: '把下面这句话发给 Antigravity、Claude Code 或 Codex，它会自动帮你查完终端出口、IPv6 和 DNS 有没有泄露。',
@@ -402,7 +373,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>"`,
       agentCopied: '已复制 AI 助手指令',
       conventionsHeading: '调用须知',
       conventions: [
-        { label: '当前连接与公网查询分离', detail: '环境、分流与泄露接口仅检测发起请求的当前连接；查询任意指定公网 IPv4 / IPv6 请使用 /api/v1/ip/lookup（拒绝内网与保留地址）。' },
+        { label: '仅检测当前连接', detail: '公开 API 仅检测发起请求的当前出口，不接受指定第三方 IP 参数；如需核验任意公网 IPv4 / IPv6，请直接使用网页版「IP 检测」（detectradar.com/ip/）。' },
         { label: '实时生效与频率限制', detail: '接口默认不走缓存，切换代理后马上生效；按 IP 限流，请勿在脚本里高频死循环轮询。' },
         { label: '与网页版检测的区别', detail: '命令行和 API 测不到浏览器里的 WebRTC、时区语言和指纹特征，排查网页环境请直接用网页版。' },
       ],
@@ -418,7 +389,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>"`,
       },
       {
         question: '机房 IP（数据中心）和住宅 IP 有什么区别？怎么看当前是什么类型？',
-        answer: '住宅 IP 归属面向个人用户的宽带或移动运营商，数据中心 IP 归属云服务器或托管机房网段，常由多用户或自动化服务共享。在 DetectRadar 首页的「网络身份」卡片里，可以直接查看出口类型标签（数据中心、住宅固网、综合运营商、移动蜂窝、企业网络、教育网等）、运营商、ASN 及 Cloudflare Radar 近 30 天网段真人占比，同时核对有没有被列入公开黑名单或代理标记。',
+        answer: '住宅 IP 归属面向个人用户的宽带或移动运营商，数据中心 IP 归属云服务器或托管机房网段，常由多用户或自动化服务共享。在 DetectRadar 首页的「网络身份」卡片里，可以直接查看当前出口类型标签（数据中心、住宅固网、综合运营商、移动蜂窝、企业网络、教育网等）、运营商、ASN 及 Cloudflare Radar 近 30 天网段真人占比；如需核验其他指定公网 IPv4 / IPv6 的属性、原生或广播归属与黑名单，也可以直接前往独立的「IP 检测」页查询。',
       },
       {
         question: '什么是 WebRTC 泄露和 IPv6 泄露？为什么开了代理还会暴露真实地址？',

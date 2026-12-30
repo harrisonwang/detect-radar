@@ -12,7 +12,7 @@ locale: "en"
 order: 12
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-28"
-dateModified: "2026-12-28"
+dateModified: "2026-12-30"
 toolHref: "/en/"
 toolLabel: "Run Live DNSBL & Exit Check"
 relatedSlugs:
@@ -91,7 +91,7 @@ In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **
 
 ## Step-by-Step Troubleshooting & Delisting Checklist
 
-Choose the path matching your actual connection type on [DetectRadar](/en/):
+Check your live exit type and local leaks on [DetectRadar](/en/) first (or enter any candidate VPS or public IP directly on [IP Check](/en/ip/) to inspect its public DNSBL status without switching routes), then follow the matching checklist:
 
 ### 1. Home Broadband (`Residential` / `ISP`)
 1. Confirm your router and local devices are not running unintended relays or compromised software, and ensure router remote-admin interfaces are locked down.

@@ -11,7 +11,7 @@ web (+ companion macOS menu bar app in `macos/`)
 1. **Proxy / VPN evaluators & daily users**: verifying whether a newly enabled or switched node actually hides their real ISP/region without DNS, WebRTC, or IPv6 leaks.
 2. **AI & developer tool users (Claude Code / Codex / Gemini CLI)**: diagnosing browser-vs-terminal exit split (`对比终端 IP`), proxy mode mismatches (`TUN` / system proxy / env vars), and Google/Apple/Cloudflare platform region recognition.
 3. **Cross-border operations & privacy-sensitive workflows**: auditing exit IP classification (residential / ISP / mobile vs datacenter), public blocklists, 30-day ASN human share, timezone/language alignment, and browser environment consistency under strict mode.
-4. **Network consistency & split-routing troubleshooters**: inspecting per-site exit drift across Chinese, global, AI, and CDN probes on `/split-routing-test/` and specialist leak tools (`/dns-leak-test/`, `/webrtc-leak-test/`, `/ipv6-leak-test/`).
+4. **Network consistency & IP evaluators**: inspecting per-site exit drift across Chinese, global, AI, and CDN probes on `/split-routing-test/`, auditing arbitrary public IPv4/IPv6 addresses (VPS, residential proxies, or disputed ranges) on `/ip/`, and running specialist leak tools (`/dns-leak-test/`, `/webrtc-leak-test/`, `/ipv6-leak-test/`).
 
 ## Product Purpose
 
@@ -19,7 +19,7 @@ DetectRadar (**检测雷达**, `detectradar.com`) is a **network environment con
 
 ## Positioning
 
-- **Consistency over black-box scores**: instead of opaque "anonymity percentages" or unverified fraud numbers, DetectRadar cross-checks measurable signals across four quadrants — Leaks (WebRTC / DNS / IPv6), IP Reputation (blocklists / proxy flags / 30d Cloudflare Radar ASN human share), Exit & Connection (exit classification / native vs broadcast origin / TCP RTT & MTU), and Browser Environment (timezone & language / GPU & fingerprint / automation).
+- **Consistency over black-box scores**: instead of opaque "anonymity percentages" or unverified fraud numbers, DetectRadar cross-checks measurable signals across four quadrants — Leaks (WebRTC / DNS / IPv6), IP Reputation (blocklists / proxy flags / 30d Cloudflare Radar ASN human share), Exit & Connection (exit classification / native vs broadcast origin / TCP RTT & MTU), and Browser Environment (timezone & language / GPU & fingerprint / automation) — plus a dedicated web-only `/ip/` inspector for arbitrary public IPv4/IPv6 addresses (internal backend lookup is not exposed as a public API).
 - **Two calibrated operating modes**: **Strict mode** (flags datacenter exits, timezone/language mismatches, and subtle inconsistencies) and **Daily mode** (focuses on real leaks and severe reputation hits, downgrading datacenter/region hints to advisory).
 - **Privacy-first by default**: specialist WebRTC candidate details stay in the browser; share cards and default readouts support one-click IP masking; scan history stays in browser storage.
 

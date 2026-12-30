@@ -102,19 +102,15 @@ func (h *IPIntelHandler) resolveClientIPIntel(c *fiber.Ctx, radarWait time.Durat
 		return privateIPResponse(clientIP), nil
 	}
 
-	deepScan := c.QueryBool("deep", false)
 	opts := ipintel.LookupOptions{
-		DeepScan:  deepScan,
-		LocalOnly: !deepScan,
+		DeepScan:  true,
+		LocalOnly: false,
 	}
 	if !c.QueryBool("radar", true) {
 		opts.RadarMode = ipintel.RadarSkip
 	} else {
 		opts.RadarMode = ipintel.RadarDefault
 		opts.RadarWait = radarWait
-	}
-	if deepScan {
-		opts.PreferSource = c.Query("source", "")
 	}
 
 	return h.svc.Lookup(c.Context(), clientIP, opts)

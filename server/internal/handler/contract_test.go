@@ -118,8 +118,8 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 	const callerIP = "73.162.1.1"
 	const targetIP = "1.1.1.1"
 
-	t.Run("GET /api/v1/ip ignores query ip and enforces usage_type + no-store", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/api/v1/ip?ip="+targetIP, nil)
+	t.Run("GET /api/v1/ip ignores query ip/deep and enforces usage_type + no-store + daily L3 quota", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/api/v1/ip?ip="+targetIP+"&deep=false", nil)
 		req.Header.Set("X-Real-IP", callerIP)
 		resp, err := app.Test(req)
 		if err != nil {
@@ -140,33 +140,15 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 		if body.IP != callerIP {
 			t.Fatalf("IP = %q, want caller IP %q (must ignore ?ip=)", body.IP, callerIP)
 		}
-		if !body.UsageType.IsValidPublic() {
-			t.Fatalf("UsageType = %q, want isp/hosting/unknown", body.UsageType)
+		if body.UsageType != model.UsageTypeHosting || !body.UsageType.IsValidPublic() {
+			t.Fatalf("UsageType = %q, want hosting", body.UsageType)
 		}
-		if remote.calls.Load() != 0 {
-			t.Fatalf("default GET /api/v1/ip must stay on L1+L2, got %d L3 calls", remote.calls.Load())
+		if remote.calls.Load() != 1 {
+			t.Fatalf("unresolved GET /api/v1/ip should auto-invoke L3 once under backend policy, got %d L3 calls", remote.calls.Load())
 		}
 	})
 
-	t.Run("GET /api/v1/ip?deep=true respects daily L3 quota circuit breaker", func(t *testing.T) {
-		req1 := httptest.NewRequest("GET", "/api/v1/ip?deep=true", nil)
-		req1.Header.Set("X-Real-IP", "8.8.8.8")
-		resp1, err := app.Test(req1)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer resp1.Body.Close()
-		var body1 model.IPIntel
-		if err := json.NewDecoder(resp1.Body).Decode(&body1); err != nil {
-			t.Fatal(err)
-		}
-		if remote.calls.Load() != 1 {
-			t.Fatalf("first ?deep=true should call L3 once, got %d", remote.calls.Load())
-		}
-		if body1.UsageType != model.UsageTypeHosting || !body1.UsageType.IsValidPublic() {
-			t.Fatalf("deep response UsageType = %q, want hosting", body1.UsageType)
-		}
-
+	t.Run("GET /api/v1/ip respects daily L3 quota circuit breaker even when ?deep=true is passed", func(t *testing.T) {
 		req2 := httptest.NewRequest("GET", "/api/v1/ip?deep=true", nil)
 		req2.Header.Set("X-Real-IP", "8.8.4.4")
 		resp2, err := app.Test(req2)
@@ -175,7 +157,7 @@ func TestAPIContract_CurrentConnectionOnlyAndUsageTypeEnum(t *testing.T) {
 		}
 		defer resp2.Body.Close()
 		if resp2.StatusCode != fiber.StatusOK {
-			t.Fatalf("quota-limited ?deep=true status = %d, want 200 fallback", resp2.StatusCode)
+			t.Fatalf("quota-limited status = %d, want 200 fallback", resp2.StatusCode)
 		}
 		if remote.calls.Load() != 1 {
 			t.Fatalf("L3 daily limit = 1 must block second L3 call, got %d", remote.calls.Load())

@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import IPCheckPage from '../components/IPCheckPage.svelte';
 import ReportBackdrop from '../components/ReportBackdrop.svelte';
 import SiteFooter from '../components/SiteFooter.svelte';
-import { getLocaleConfig, getMessages, localePath, type Locale } from '../i18n';
+import { getMessages, localePath, ogImagePath, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -11,7 +11,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
-const localeCfg = getLocaleConfig(locale);
 const canonical = localePath('/ip/', locale);
 ---
 
@@ -19,12 +18,12 @@ const canonical = localePath('/ip/', locale);
   title={m.seo.ip.title}
   canonical={canonical}
   locale={locale}
-  ogImage={localeCfg.defaultOgImage}
+  ogImage={ogImagePath('ip', locale)}
   description={m.seo.ip.description}
   pageType="tool"
   appName={m.seo.ip.appName}
   featureList={m.seo.ip.features}
-  dateModified="2026-12-29"
+  dateModified="2026-12-30"
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: m.nav.ip, href: canonical },
@@ -36,6 +35,11 @@ const canonical = localePath('/ip/', locale);
     <div data-nosnippet>
       <noscript>
         <p class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-0 text-sm text-(--slate-300)">{m.seo.ip.noscript}</p>
+        <p class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 text-xs text-(--slate-400)">
+          <a href={localePath('/', locale)} class="underline hover:text-(--slate-200)">{m.nav.home}</a>
+          {' · '}
+          <a href={localePath('/guides/datacenter-vs-residential-ip/', locale)} class="underline hover:text-(--slate-200)">{m.nav.guides}</a>
+        </p>
       </noscript>
     </div>
     <SiteFooter {locale} />

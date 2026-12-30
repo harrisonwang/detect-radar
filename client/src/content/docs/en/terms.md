@@ -5,7 +5,7 @@ description: "DetectRadar Terms of Service: diagnostic reports are provided as-i
 canonical: "/en/terms/"
 locale: "en"
 pageType: "static"
-dateModified: "2026-12-14"
+dateModified: "2026-12-30"
 ---
 
 By using DetectRadar, you agree to these terms.
@@ -18,7 +18,7 @@ DetectRadar inspects and displays observable network identity, leak, and browser
 
 - A "No obvious issues" result does not guarantee that any third-party website or platform will trust your connection. External risk systems are opaque; DetectRadar only reports observable facts from its own probes.
 - We do not guarantee that diagnostic outputs are completely accurate, exhaustive, or real-time, and we are not liable for decisions made based on these results.
-- Third-party signals (blocklists, fraud scores, ASN human share) come from external data sources and are provided without warranty.
+- Public blocklists, anonymity indicators, ASN human share, and third-party reputation feeds come from external data sources and are provided without warranty.
 
 ## Acceptable Use
 

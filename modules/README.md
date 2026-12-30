@@ -15,7 +15,7 @@ Inspect your active proxy node's live exit IP directly inside Surge, Stash, or L
   - **Surge**: Home info panel with manual refresh by default (`update-interval=-1`) to avoid background polling.
   - **Stash**: Home Tile widget; tapping opens [detectradar.com/en/](https://detectradar.com/en/) (or `/` in Chinese).
   - **Loon**: Long-press any node in the node list to run the plugin exclusively through that selected node.
-- **Scope Boundary**: Requests use DetectRadar's offline Schema 5 intelligence database (`LocalOnly`, without consuming external deep-scan quotas). **Client panels cannot inspect browser DNS leaks, WebRTC, timezone/language alignment, or browser fingerprints**—use [https://detectradar.com/en/](https://detectradar.com/en/) for full browser diagnostics.
+- **Scope Boundary**: Requests use fast local lookup without consuming deep-scan quotas. **Client panels cannot inspect browser DNS leaks, WebRTC, timezone/language alignment, or browser fingerprints**—use [https://detectradar.com/en/](https://detectradar.com/en/) for full browser diagnostics.
 
 ---
 

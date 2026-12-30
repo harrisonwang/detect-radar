@@ -177,7 +177,11 @@ func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 	ipIntelHandler.SetReputationService(services.Reputation)
 	ipIntelHandler.SetLookupService(services.IPLookup)
 	api.Get("/ip", ipIntelHandler.GetMyIPIntel)
-	api.Get("/ip/lookup", middleware.RateLimit(config.RateLimitConfig{
+	var lookupAllowedOrigins []string
+	if cfg != nil {
+		lookupAllowedOrigins = cfg.CORS.AllowOrigins
+	}
+	api.Get("/ip/lookup", middleware.SameSiteOnly(lookupAllowedOrigins), middleware.RateLimit(config.RateLimitConfig{
 		Max:        40,
 		Expiration: time.Minute,
 	}), ipIntelHandler.LookupIP)

@@ -1,7 +1,7 @@
 ---
 title: "診断仕様・判定基準：DNS/WebRTC/IPv6リークとIP判定の仕組み"
 h1: "DetectRadar の診断仕様と判定基準"
-description: "出口 IP 判定、SS–D 6段階評価、DNS・WebRTC・IPv6 リーク検査、接続特徴、使用データソース、CLI 連携、プライバシー方針の仕様を解説します。"
+description: "任意の公開 IP 診断、出口 IP 判定、SS–D 6段階評価、DNS・WebRTC・IPv6 リーク検査、接続特徴、データソース、CLI 連携、プライバシー方針の仕様を解説します。"
 canonical: "/ja/about/"
 locale: "ja"
 ogImage: "/og-about-en.png"
@@ -11,12 +11,12 @@ dateModified: "2026-12-30"
 hasFaqs: true
 ---
 
-DetectRadar は、ページを開くだけで現在の出口 IP（住宅固定回線 / データセンター判定）、ASN および 30 日間 ASN 人間トラフィック比率、タイムゾーンと言語の整合性、DNS / WebRTC / IPv6 リーク、接続特徴、ブラウザ指紋を一括診断します。症状別の対処手順は [排障ガイド（英語）](/en/guides/)、macOS メニューバー版は [DetectRadarBar（英語）](/en/macos/)、埋め込み用リアルタイム SVG バッジは [訪問者 IP カード（英語）](/en/card/)、読み取り専用 JSON API・CLI・AI エージェント連携は [オープン API・CLI（英語）](/en/developers/) をご覧ください。
+DetectRadar は、ページを開くだけで現在の出口 IP（住宅固定回線 / データセンター判定）、ASN および 30 日間 ASN 人間トラフィック比率、タイムゾーンと言語の整合性、DNS / WebRTC / IPv6 リーク、接続特徴、ブラウザ指紋を一括診断し、さらに [IP 診断](/ja/ip/) ページでは任意の公開 IPv4 / IPv6 アドレスの回線属性・帰属・ブラックリスト確認も行えます。症状別の対処手順は [排障ガイド（英語）](/en/guides/)、macOS メニューバー版は [DetectRadarBar（英語）](/en/macos/)、埋め込み用リアルタイム SVG バッジは [訪問者 IP カード（英語）](/en/card/)、読み取り専用 JSON API・CLI・AI エージェント連携は [オープン API・CLI（英語）](/en/developers/) をご覧ください。
 
 ## 診断項目と仕組み
 
 - **出口 IP・ネイティブ/ブロードキャスト判定・回線種別**：位置情報・ISP/組織・ASN（デュアルスタック時は IPv4/IPv6 両方と優先表示）を判定し、一般向け住宅/モバイル ISP、クラウド・ホスティング帯域、および Apple 公式の **iCloud プライベートリレー**（独立した `プライバシーリレー` 種別：厳格モードでは中周の黄、日常モードでは減点なしの外周青ヒント扱いとなり、悪性プロキシ/VPN 警告や低人間比率 ASN の対象外）を区別します。さらに 5 大 RIR（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）公式 `delegated` 登録情報と現在地を照合して **ネイティブ IP**・**ブロードキャスト IP**・**グローバルエッジ**（Anycast は対象外）・**帰属未確認** を表示します（厳格モードでブロードキャスト IP は外周の参考サインとなり上限 `S` 止め、`B`/`C`/`D` への減点なし、日常モードは対象外）。あわせて Cloudflare Radar 30 日間 ASN 人間比率（単一 IP スコアではなく ASN 全体の統計）、公開ブラックリスト、Tor 出口リストを照合します。ユーザー端末へのポートスキャンは一切行いません。
-- **[IP 診断](/ja/ip/)**：現在の出口および任意の公開 IPv4 / IPv6 アドレス（`GET /api/v1/ip/lookup?ip=<ip>`、共有リンク `/ja/ip/?q=<ip>` 対応）を検査する専用ページです。オフライン集計の BGP / RPKI / 5 大 RIR ネットワーク DB とリアルタイム DNSBL・Tor 照合を組み合わせ、回線属性、登録帰属（ネイティブ / ブロードキャスト / リース帯域 / Anycast）、経路プレフィックス、位置情報、公開信誉マトリクスを表示します。
+- **[IP 診断](/ja/ip/)**：現在の出口および任意の公開 IPv4 / IPv6 アドレスをオンラインで検査する無料専用ページ（共有リンク `/ja/ip/?q=<ip>` 対応）です。公開 RIR 登録・経路・位置情報とリアルタイム DNSBL・Tor 照合を組み合わせ、回線属性、登録帰属（ネイティブ / ブロードキャスト / リース帯域 / Anycast）、経路プレフィックス、位置情報、30 日間 ASN 人間比率、公開レピュテーションを表示します。
 - **接続特徴**：同一ウィンドウ内の HTTP RTT とサーバー側 TCP RTT の差（遅延差）、および読み取り専用カーネルソケット照会（`NETLINK_SOCK_DIAG`）で得た対向 TCP MSS からの推定経路 MTU（IPv4 は `MSS+40`、IPv6 は `MSS+60`）を独立観測します。ラベルは相互排他ではなく（`明らかな異常なし`・`VPN 疑い`・`プロキシ疑い`・`判定不可`、両方該当時はレーダー外周に `プロキシ/VPN`）、厳格モードでは参考サインまたは未測定時に上限を `S` 止めとし（`B`/`C`/`D` への減点はなし）、正常確認時のみ `SS` となります。日常モードでは対象外です。
 - **[スプリットルーティング確認](/ja/split-routing-test/)**：ブラウザから国内外 34 サイトの公開エンドポイントを並列測定し、Cloudflare `WARP` 出口の自動表示や HTTP/3（UDP）経由のプロキシ迂回検出を行い、オフライン DB のみの `POST /api/v1/split/exits`（上限 8 IP・保存なし）で各出口の地域・ISP・ASN を解決します。交差なし平面分岐図、ローカル前回比較、ターミナル比較および **`+AI・地域判定`**（AI 疎通確認と Google / Apple / Cloudflare の地域判定比較）に対応しています。
 - **タイムゾーン・言語**：ブラウザのタイムゾーンと優先言語が出口 IP 地域と整合するか確認します。CPU コア数・メモリ等の端末情報は参考表示のみで減点しません。
@@ -50,13 +50,13 @@ DetectRadar は、ページを開くだけで現在の出口 IP（住宅固定�
 
 <h2 id="boundaries">診断範囲とプライバシー</h2>
 
-- ブラウザ環境・接続特徴・リーク検査は呼び出し元の現在の接続のみを対象とし、任意の公開 IPv4 / IPv6 アドレスの回線種別・RIR 帰属・公開ブラックリスト確認には専用の [IP チェック](/ja/ip/)（`GET /api/v1/ip/lookup?ip=<ip>`、公開アドレスのみ対象）を利用できます。
+- 公開 API・ブラウザ環境・接続特徴・リーク検査は呼び出し元の現在の接続のみを対象とし、任意の公開 IPv4 / IPv6 アドレスの回線種別・RIR 帰属・公開ブラックリスト確認は専用の Web ページ [IP 診断](/ja/ip/)（公開アドレスのみ対象）から利用できます。
 - 「明らかな異常なし」は今回の計測で矛盾やリークが観測されなかったことを示すものであり、外部サイトのアカウント審査やリスク判定の通過を保証するものではありません。
 - Canvas 描画結果はブラウザ内で不可逆ハッシュ化してから送信され、生ピクセルはアップロードされません。共有テキストや PNG カードもブラウザ内で生成し、IP アドレスは自動マスクされます。詳細は [プライバシーポリシー（英語）](/en/privacy/)・[利用規約（英語）](/en/terms/) を参照してください。
 
 <h2 id="sources">データソースとオープンソース</h2>
 
-- **地域・ASN**：オフライン集計した BGP・RPKI・5 大 RIR（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）・PeeringDB ネットワークデータベース、IP2Location / DB-IP・ip2region 地域 DB、Apple 公式 iCloud プライベートリレーおよび Cloudflare WARP 帯域を組み合わせて判定します。
+- **地域・ASN**：公開 5 大 RIR（ARIN・RIPE NCC・APNIC・LACNIC・AFRINIC）登録情報、公開経路・位置情報、Apple 公式 iCloud プライベートリレーおよび Cloudflare WARP 帯域を組み合わせて判定します。
 - **レピュテーション**：公開 DNSBL（Spamhaus・SpamCop・Barracuda・DroneBL）および公式 Tor 出口リスト。
 - **ASN 人間比率**：Cloudflare Radar 30 日間 ASN HTTP 人間トラフィック統計（24 時間キャッシュ）。
 - **オープンソース**：無料・登録不要・MIT ライセンスで <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">GitHub</a> に公開しています。
@@ -71,4 +71,4 @@ curl -sSL "https://6.detectradar.com/?lang=ja"
 curl -sSL "https://detectradar.com/?lang=ja&format=md"
 ```
 
-JSON が必要な場合は現在の出口を返す `/api/v1/ip?lang=ja` および任意の公開 IPv4/IPv6 を調べる `/api/v1/ip/lookup?ip=<ip>&lang=ja`（`Cache-Control: no-store`、正規化 `usage_type` は `residential` | `hosting` | `cellular` | `business` | `education` | `government` | `traveler` | `unknown` 等、`datacenter` は返却せず `access_type`・`side_tags`・`privacy`・`ip_origin` を返却）を利用できます。[トップページ](/ja/) の **ターミナル比較** または [スプリットルーティング確認](/ja/split-routing-test/) の **端末・AI 疎通確認** から 15 分間有効のワンタイムコードを発行し、`curl -sS https://detectradar.com/c/<code>`（`+AI・地域判定` は macOS/Linux で `curl -fsSL https://detectradar.com/c/<code>.sh | sh`、Windows で `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`）を実行するとブラウザとターミナルの出口・MTU 差分や AI 疎通を同画面で確認できます。
+JSON が必要な場合は現在の出口を返す `/api/v1/ip?lang=ja`（`Cache-Control: no-store`、正規化 `usage_type` は `residential` | `hosting` | `cellular` | `business` | `education` | `government` | `traveler` | `unknown` 等に加え `access_type`・`side_tags`・`privacy`・`ip_origin` を返却）を利用できます。任意の公開 IPv4/IPv6 の確認は Web ページの [IP 診断](/ja/ip/) をご利用ください。[トップページ](/ja/) の **ターミナル比較** または [スプリットルーティング確認](/ja/split-routing-test/) の **端末・AI 疎通確認** から 15 分間有効のワンタイムコードを発行し、`curl -sS https://detectradar.com/c/<code>`（`+AI・地域判定` は macOS/Linux で `curl -fsSL https://detectradar.com/c/<code>.sh | sh`、Windows で `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`）を実行するとブラウザとターミナルの出口・MTU 差分や AI 疎通を同画面で確認できます。

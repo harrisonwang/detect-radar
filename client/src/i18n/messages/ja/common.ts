@@ -26,7 +26,7 @@ export const jaCommon = {
   },
   footer: {
     ariaLabel: 'サイトリンク',
-    tagline: '無料・登録不要のオープンソースネットワーク整合性・リーク診断ツール。',
+    tagline: '無料・登録不要のオープンソース IP 診断・ネットワーク整合性・リーク診断ツール。',
     colEcosystem: 'ツール・連携',
     colResources: 'ドキュメント',
     colAbout: 'サイト情報',

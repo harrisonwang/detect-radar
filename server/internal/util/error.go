@@ -21,6 +21,7 @@ const (
 	ProblemTypeInternalError      = "https://detectradar.com/problems/internal-error"
 	ProblemTypeServiceUnavailable = "https://detectradar.com/problems/service-unavailable"
 	ProblemTypeRateLimitExceeded  = "https://detectradar.com/problems/rate-limit-exceeded"
+	ProblemTypeForbidden          = "https://detectradar.com/problems/forbidden"
 )
 
 func Error(c *fiber.Ctx, status int, title, detail string) error {
@@ -61,4 +62,8 @@ func InternalError(c *fiber.Ctx, detail string) error {
 
 func RateLimitExceeded(c *fiber.Ctx, detail string) error {
 	return RFC7807Error(c, ProblemTypeRateLimitExceeded, i18n.TC(c, "err.title.rate_limit"), fiber.StatusTooManyRequests, detail)
+}
+
+func Forbidden(c *fiber.Ctx, detail string) error {
+	return RFC7807Error(c, ProblemTypeForbidden, i18n.TC(c, "err.title.forbidden"), fiber.StatusForbidden, detail)
 }

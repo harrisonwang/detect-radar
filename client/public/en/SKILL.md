@@ -8,8 +8,8 @@ description: Run zero-signup terminal exit IP (IPv4/IPv6), residential vs. datac
 Designed for AI coding agents with terminal access (Antigravity, Claude Code, Codex, OpenClaw, etc.). Zero installation, zero API keys required.
 Chinese version: https://detectradar.com/SKILL.md
 
-- **What this checks**: Current terminal exit IP (IPv4 / IPv6), arbitrary public IPv4/IPv6 network & reputation lookup (`/api/v1/ip/lookup?ip=<ip>`), region / ISP / ASN, RIR/RPKI-based native / broadcast / leased IP origin, canonical network type (`residential`, `hosting`, `cellular`, etc.), Cloudflare Radar 30-day ASN human share, server-observed TCP estimated MTU characteristics, real recursive DNS resolvers, and browser-vs-terminal pairing (`/c/<code>`) when a user provides a pairing code.
-- **What this cannot check**: Private/reserved IPs, or browser-side per-site split routing, HTTP RTT delta, WebRTC, timezone/language consistency, and browser fingerprints.
+- **What this checks**: Current terminal exit IP (IPv4 / IPv6), region / ISP / ASN, public RIR-based native / broadcast / leased IP origin, canonical network type (`residential`, `hosting`, `cellular`, etc.), Cloudflare Radar 30-day ASN human share, server-observed TCP estimated MTU characteristics, real recursive DNS resolvers, and browser-vs-terminal pairing (`/c/<code>`) when a user provides a pairing code.
+- **What this cannot check**: Public CLI/API endpoints inspect the caller's live connection only (for looking up another public IPv4/IPv6 address, direct users to the web page `https://detectradar.com/en/ip/?q=<ip>`). Cannot observe browser-side per-site split routing, HTTP RTT delta, WebRTC, timezone/language consistency, or browser fingerprints.
 
 ---
 
@@ -32,9 +32,6 @@ curl -sS -m 5 "https://detectradar.com/api/v1/ip?lang=en"
 # Dedicated IPv4-only and IPv6-only endpoints (detects IPv6 proxy bypass)
 curl -sS -m 5 "https://4.detectradar.com/api/v1/ip?lang=en"
 curl -sS -m 4 "https://6.detectradar.com/api/v1/ip?lang=en" || echo "(no IPv6 connectivity)"
-
-# Look up any public IPv4 or IPv6 address (40 req/min per IP; shareable page: https://detectradar.com/en/ip/?q=<ip>)
-curl -sS -m 5 "https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1&lang=en"
 
 # Ready-to-paste masked forum card in Markdown or BBCode (add &mask=0 for full IP)
 curl -sS -m 5 "https://detectradar.com/en/?format=md"
@@ -86,11 +83,11 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 | Field / Check | Canonical Definition |
 | --- | --- |
-| `usage_type` | Canonical Schema 5 enum: `residential`, `hosting` (datacenter/cloud/VPS), `cellular`, `business`, `education`, `government`, `traveler`, `isp`, or `unknown` — always `hosting`, **never** `datacenter`; paired with `access_type` (`fixed`/`mobile`/`satellite`/`dialup`/`unknown`), `side_tags` (`dual_isp`/`single_isp`/`warp`/`icloud_private_relay`/`cdn`), and tri-state `privacy` flags (`true`/`false`/`null`) |
-| `ip_origin` | Optional RIR/RPKI-based origin object comparing registration and routing ownership against observed geolocation: `status` is `native`, `broadcast`, `cloud_region`, `leased`, `anycast`, or `unknown`, with `rir`, `registry_country`, `geo_country`, `asn_country`, and `cross_rir`; never guarantees streaming unlock or passing risk checks |
+| `usage_type` | Canonical enum: `residential`, `hosting` (datacenter/cloud/VPS), `cellular`, `business`, `education`, `government`, `traveler`, `isp`, or `unknown` — always `hosting`, **never** `datacenter`; paired with `access_type` (`fixed`/`mobile`/`satellite`/`dialup`/`unknown`), `side_tags` (`dual_isp`/`single_isp`/`warp`/`icloud_private_relay`/`cdn`), and tri-state `privacy` flags (`true`/`false`/`null`) |
+| `ip_origin` | Optional RIR-based origin object comparing public registration against geolocation: `status` is `native`, `broadcast`, `cloud_region`, `leased`, `anycast`, or `unknown`, with `rir`, `registry_country`, `geo_country`, `asn_country`, and `cross_rir`; never guarantees streaming unlock or passing risk checks |
 | `human_ratio` | Cloudflare Radar 30-day **ASN-level** human share (HTTP human traffic percentage, `0–100`); network background context only, **not** an individual IP score; omitted when unavailable |
 | `connection` | Optional per-TCP-connection observation (`peer_mss`, `est_mtu` via `MSS+40`/`MSS+60`, `mtu_clamped`, and single-link `characteristic`: `suspected_tunneling` suspected VPN); no HTTP RTT delta is measured here, and an empty characteristic does not prove a direct path |
-| `is_vpn` / `is_proxy` / `privacy` | Backed directly by the offline Schema 5 serving database; tri-state `privacy.*` `null` means not flagged (never claim "guaranteed not a proxy"). Only unresolved offline fallback ranges invoke quota-protected remote enrichment |
+| `is_vpn` / `is_proxy` / `privacy` | Tri-state `privacy.*` `null` means not flagged (never claim "guaranteed not a proxy"); `false` likewise indicates no active flag was observed |
 | **DNS Leak** | **Policy v3**: Flagged as a leak when a local ISP resolver (`network_type == "access"`) is observed in a different region than the exit IP (Mainland China, HK, MO, TW treated as distinct regions), **or** when a datacenter/proxy exit leaks to a local ISP resolver on a different ASN, **or** when a resolver forwards a public EDNS0 Client Subnet (`ecs`) exposing a cross-region or proxy-bypass local ISP (`ecs-cross-region-isp` / `ecs-proxy-isp-bypass`). Same-region direct ISP traffic, public DNS (Cloudflare, Google, Quad9, OpenDNS, NextDNS, Control D, AdGuard, Mullvad DNS, AliDNS, DNSPod, etc.) without a mismatching local ISP ECS prefix, and datacenter resolvers are **not** leaks |
 | **IPv6 Leak** | Flagged as a leak when IPv6 connects directly through an ISP in a different region than IPv4 (Mainland China, HK, MO, TW treated as distinct regions), **or** when IPv4 exits via a datacenter/proxy while IPv6 connects directly via a local ISP on a different ASN. IPv4-only, IPv6-only, same-region direct dual-stack, and datacenter/WARP split routing are **not** leaks |
 
@@ -100,7 +97,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 1. **State the observed path first**: Clarify whether the terminal used `HTTPS_PROXY` or connected directly, and never confuse terminal routing with browser routing.
 2. **Mask full IPs by default**: Write `203.0.*.*` or `2001:db8:*` unless the user explicitly asks for the full address.
-3. **Respect rate limits**: Never poll in a loop; prefer fast default endpoints unless `?deep=true` is needed.
+3. **Respect rate limits**: Never poll in a loop; keep requests on demand.
 4. **Point browser issues to the web app**: Never claim "No obvious issues" guarantees passing third-party fraud checks. For connection characteristics (RTT delta & estimated MTU), WebRTC, browser timezone/language, or fingerprints, link directly:
    - Full Environment Check: https://detectradar.com/en/
    - IP Check (any public IP): https://detectradar.com/en/ip/

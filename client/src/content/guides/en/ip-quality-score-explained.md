@@ -12,7 +12,7 @@ locale: "en"
 order: 11
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-28"
-dateModified: "2026-12-28"
+dateModified: "2026-12-30"
 toolHref: "/en/"
 toolLabel: "Audit Your Exit IP Signals"
 relatedSlugs:
@@ -84,7 +84,7 @@ Focusing exclusively on an opaque IP fraud percentage while ignoring a local DNS
 On [DetectRadar](/en/), every exit audit breaks your connection into four inspectable facts rather than one black-box percentage:
 
 ### 1. Exit Classification, ASN & RIR Origin
-Inspect the raw ASN, operator name, standardized exit type (`Residential`, `ISP`, `Mobile`, `Datacenter`, `Business`, `Education`, `Government`, `Privacy Relay`), deterministic side-tags (`iCloud Private Relay`, `WARP`, `CDN`, `Dual-ISP` / `Single-ISP`), and whether the IP block's RIR registration country matches its current announced geolocation (`Native` vs. `Broadcast` / `Cloud Region`). See [Datacenter vs. Residential IP](/en/guides/datacenter-vs-residential-ip/) for why dedicated VPS exits still classify as hosting.
+Inspect the raw ASN, operator name, standardized exit type (`Residential`, `ISP`, `Mobile`, `Datacenter`, `Business`, `Education`, `Government`, `Privacy Relay`), deterministic side-tags (`iCloud Private Relay`, `WARP`, `CDN`, `Dual-ISP` / `Single-ISP`), and whether the IP block's RIR registration country matches its current announced geolocation (`Native` vs. `Broadcast` / `Cloud Region`). If you want to audit any candidate or VPS public IPv4/IPv6 before switching routes, use [IP Check](/en/ip/); see [Datacenter vs. Residential IP](/en/guides/datacenter-vs-residential-ip/) for why dedicated VPS exits still classify as hosting.
 
 ### 2. Public Blocklists (With PBL & CGNAT Context)
 Check real-time reversed-IPv4 lookups against public DNSBLs (`zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`, `dnsbl.dronebl.org`) and the official Tor exit list. Good diagnostics filter out Spamhaus Policy Block List residential codes (`127.0.0.10` / `127.0.0.11`) and distinguish shared mobile CGNAT hits from dedicated server abuse — details covered in our [DNSBL & IP Blacklist Guide](/en/guides/dnsbl-ip-blacklist-check-explained/).

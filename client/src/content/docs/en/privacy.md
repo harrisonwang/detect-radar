@@ -5,7 +5,7 @@ description: "DetectRadar Privacy Policy explaining diagnostic telemetry, local 
 canonical: "/en/privacy/"
 locale: "en"
 pageType: "static"
-dateModified: "2026-12-29"
+dateModified: "2026-12-30"
 ---
 
 ## Diagnostic Data
@@ -13,6 +13,10 @@ dateModified: "2026-12-29"
 We process your exit IP, browser environment metadata, and network leak test signals to generate your report, and retain diagnostic telemetry records to debug false positives and improve accuracy. Canvas rendering output is submitted only as an irreversible local hash (raw pixels are never uploaded); Audio checks inspect only whether native methods appear overridden, and WebGL submits the GPU renderer string solely to check OS consistency.
 
 Recent exits on the home page (`localStorage`) as well as the last two successful runs on the dedicated DNS, WebRTC, and IPv6 leak test pages (`IndexedDB`) are stored locally inside your browser only so you can compare configuration changes, and can be cleared at any time.
+
+## IP Check
+
+When you use the dedicated [IP Check](/en/ip/) page, it queries your current exit or a manually entered public IPv4/IPv6 address for network classification, native/broadcast status, public blocklists, and 30-day ASN human share. Manually entered lookup targets are used solely to return the live result and are not retained by our servers; recent lookup entries and masked share cards stay locally inside your browser (`localStorage`) and can be cleared at any time.
 
 ## Split-Routing Test
 

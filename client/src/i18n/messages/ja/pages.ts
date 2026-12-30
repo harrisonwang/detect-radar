@@ -58,8 +58,8 @@ export const jaPages = {
     defaultDescription: '無料・登録不要のIPアドレス確認＆ネットワーク診断（SS–D評価）。住宅IP・データセンター判定、ブラックリスト、ASN人間率、DNS・WebRTC・IPv6リーク、接続特徴を一括チェック。',
     defaultHomeFeatures: [
       'SS–D 6段階評価（＋? 判定保留）と 4象限異常レーダー（厳格・日常モード対応）',
-      '出口 IP 地域・ASN・ISP/組織・住宅固定回線/データセンター判定',
-      '公開 DNSBL ブラックリスト照合・不正スコア・プロキシ/Tor 出口判定',
+      '出口 IP 地域・公開 RIR 帰属（ネイティブ/ブロードキャスト）・ASN・事業者・住宅固定回線/データセンター判定',
+      '公開 DNSBL ブラックリスト照合・プロキシ/Tor 出口判定',
       'Cloudflare Radar 30日間 ASN 人間トラフィック比率',
       '接続特徴（HTTP/TCP RTT 遅延差と推定 MTU によるプロキシ/VPN サイン）',
       '自前権威 NS + DNSTap による実リゾルバ DNS リークテスト',
@@ -72,14 +72,14 @@ export const jaPages = {
     homeNoscript: 'リアルタイム診断を実行するには JavaScript を有効にしてください。',
     ip: {
       title: 'IP 診断・レピュテーション確認：住宅/データセンター判定・ブラックリスト',
-      description: '無料・登録不要の IP 診断：任意の IPv4 / IPv6 の住宅・データセンター種別、ネイティブ/リース帰属、ブラックリスト、30日間 ASN 人間比率を確認。',
+      description: '無料・登録不要のオンライン IP 診断：任意の公開 IPv4 / IPv6 の住宅固定回線・データセンター・モバイル種別、ネイティブ/ブロードキャスト/リース帰属、公開ブラックリスト、30日間 ASN 人間比率を確認。',
       appName: 'DetectRadar IP 診断',
-      noscript: 'IP 診断を実行するには JavaScript を有効にしてください。',
+      noscript: 'DetectRadar IP 診断：現在の出口および任意の公開 IPv4 / IPv6 の回線種別、RIR 帰属、公開ブラックリスト、30日間 ASN 人間比率を無料で確認できます。JavaScript を有効にしてご利用ください。',
       features: [
-        '任意のグローバル IPv4・IPv6 の回線種別、地域、事業者 ASN を確認',
-        'ネイティブ IP・越境ブロードキャスト・リース帯域を客観データで判別',
-        'ブラックリストと既知プロキシ / Tor 出口をリアルタイム照合',
-        '30日間 ASN 人間比率の表示とマスク済み共有カード生成に対応',
+        '現在の出口および任意の公開 IPv4・IPv6 の回線種別、地域、プレフィックス、事業者 ASN を確認',
+        'ネイティブ IP・越境ブロードキャスト・リース帯域・Anycast を客観データで判別',
+        '公開 DNSBL ブラックリストと既知プロキシ / Tor 出口をリアルタイム照合',
+        'Cloudflare Radar 30日間 ASN 人間比率、複数 IP 比較、マスク済み共有カード生成に対応',
       ],
     },
     dns: {
@@ -147,7 +147,6 @@ export const jaPages = {
         'lang / title / ipv6 / hide_ip オプション引数に対応',
       ],
       clientsHeading: 'ワンクリック追加・モジュール URL',
-      clientsIntro: '「追加」でクライアントを起動するか、URL をコピーして手動登録してください。ローカル DB のみ使用します。',
       previewGroupAria: 'パネル出力例を切替',
       previewCleanTab: '通常出口',
       previewLeakTab: 'IPv6 リーク',
@@ -159,7 +158,6 @@ export const jaPages = {
         { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
         { k: 'Type', v: 'Datacenter' },
         { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
-        { k: 'IPv6', v: 'Unreachable' },
       ],
       previewLeakLines: [
         { k: 'Exit IP', v: '203.0.113.42' },
@@ -167,7 +165,7 @@ export const jaPages = {
         { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
         { k: 'Type', v: 'Datacenter' },
         { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
-        { k: 'IPv6', v: 'Leak (ISP bypass 2001:db8:42::1)', alert: true },
+        { k: 'IPv6', v: 'Leak · 2001:db8:42::1', alert: true },
       ],
       surgeDesc: 'ホーム情報パネル（既定で手動更新 update-interval=-1、バックグラウンド巡回なし）',
       stashDesc: 'ホーム Tile ウィジェット（タップで Web 詳細診断へ移動）',
@@ -205,7 +203,7 @@ export const jaPages = {
       quickVerifyLead: '現在の状態を確認：',
       tocAria: '目次',
       verifyHeading: '設定変更をライブ検証',
-      verifySub: '登録不要・現在接続のみ測定・前回結果との自動比較。',
+      verifySub: '登録不要・ライブ診断・ブラウザ内ローカル比較に対応。',
       faqHeading: 'よくある質問',
       relatedHeading: '関連ガイド',
       ctaHeading: '詳細な仕様、CLI スクリプト、SVG カードをお探しですか？',
@@ -285,7 +283,7 @@ export const jaPages = {
       features: [
         'API キー不要の読み取り専用 JSON API（IPv4/IPv6 専用エンドポイント付き）',
         'curl プレーンテキスト要約・Markdown・BBCode 出力に対応',
-        '3 ステップ DNS リゾルバ検証と AI エージェント SKILL.md ガイド',
+        'AI エージェント SKILL.md によるターミナル出口・IPv6・DNS 自動診断に対応',
       ],
       apiHeading: '読み取り専用 JSON API',
       apiIntro: '登録・キー不要。全レスポンスに Cache-Control: no-store を付与し、ノード切替を即座に反映します。',
@@ -297,58 +295,31 @@ export const jaPages = {
       queryParams: [
         { name: 'lang', value: 'zh | en | de | ja', note: '地域・事業者名およびテキスト出力の言語' },
         { name: 'radar', value: 'true | false（既定 true）', note: 'false で Cloudflare Radar キャッシュ参照を省略' },
-        { name: 'deep', value: 'false | true（既定 false）', note: '既定はローカル DB のみ；true で詳細プロキシ判定（日次上限超過時は自動フォールバック）' },
         { name: 'format', value: 'md | bbcode（ルート CLI）', note: 'Markdown または BBCode 形式で出力（既定 mask=1、&mask=0 で全桁表示）' },
       ],
       keyFieldsHeading: '主なフィールド',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=ja', desc: '現在出口の JSON（ASN・回線種別・30日 ASN 人間比・推定 MTU）' },
-        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1&lang=ja', desc: '任意の公開 IPv4 / IPv6 の回線種別・RIR 帰属・公開ブラックリスト照会（40回/分）' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=ja', desc: 'IPv4 専用出口 JSON（デュアルスタックスクリプト向け）' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=ja', desc: 'IPv6 専用出口 JSON（デュアルスタック検証向け）' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=ja', desc: '動的訪問者 SVG カード（theme / style / mask 指定可）' },
       ],
       fields: [
-        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: '標準ネットワーク種別（hosting に統一、datacenter なし）' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: '標準ネットワーク用途区分（住宅・データセンター・モバイル・企業・ISP など）' },
         { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: '接続種別（固定回線・モバイル・衛星など）' },
-        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'RIR / BGP・RPKI 登録情報と現在地の照合結果' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: '公開 RIR 登録情報と現在地の照合結果' },
         { name: 'human_ratio', value: 'number (0–100, 任意)', note: 'Cloudflare Radar 30日 ASN 人間トラフィック比（ASN 全体統計）' },
         { name: 'connection.est_mtu', value: 'integer (任意)', note: '接続中 TCP MSS から推定した経路 MTU' },
       ],
-      cliHeading: 'ターミナル CLI（curl / dig）',
-      cliIntro: 'ルート URL へ直接リクエストするとプレーンテキスト要約を返却します。DNS リゾルバも 3 ステップで確認できます。',
-      cliExitTitle: '出口 IP・フォーラムカード',
-      cliDnsTitle: 'ターミナル DNS リゾルバ検証',
-      cliPairTitle: 'ブラウザ対ターミナル比較（/c/<code>）',
-      cliPairNote: 'ホームまたは分流確認ページで 15 分間有効なワンタイムコードを発行します。/c/<code>.sh と /c/<code>.ps1 は読み取り専用で認証情報は送信しません。',
-      cliPairCmd: `# ブラウザとターミナルの出口 IP・推定 MTU を比較
-curl -sS https://detectradar.com/c/<code>
-
-# +AI 疎通・プラットフォーム地域確認（macOS / Linux）
-curl -fsSL https://detectradar.com/c/<code>.sh | sh
-
-# Windows（cmd / PowerShell 共通）
-powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`,
-      cliExitCmd: `# 現在出口の要約（ブラックリスト・推定 MTU 含む）
-curl -sSL "https://detectradar.com/?lang=ja"
-
-# IPv4 専用 / IPv6 専用
-curl -sSL "https://4.detectradar.com/?lang=ja"
-curl -sSL "https://6.detectradar.com/?lang=ja"
-
-# マスク済み Markdown テーブル
-curl -sSL "https://detectradar.com/?lang=ja&format=md"`,
-      cliDnsCmd: `# 1. 使い捨て検証ドメインを作成
-curl -sS -X POST https://detectradar.com/api/v1/leaks/dns \\
-  -H "Content-Type: application/json" -d '{}'
-
-# 2. test_domain を名前解決
-dig +short "r1.<test_domain>"
-
-# 3. 1〜2 秒後に観測されたリゾルバ一覧を取得
-curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=ja"`,
-      cliMoreLead: 'ブラウザ対ターミナル比較や詳細仕様が必要ですか？',
-      cliAboutLink: 'CLI・診断仕様の詳細',
+      cliHeading: 'ターミナル CLI',
+      cliIntro: 'インストール不要 — ターミナルから 1 行実行するだけで現在の出口要約やマスク済みカードを取得できます。',
+      cliCommands: [
+        { cmd: 'curl -sSL "https://detectradar.com/?lang=ja"', desc: '現在出口の要約（ASN・ブラックリスト・推定 MTU 含む）' },
+        { cmd: 'curl -sSL "https://4.detectradar.com/?lang=ja"', desc: 'IPv4 専用出口（IPv6 は 6.detectradar.com を指定）' },
+        { cmd: 'curl -sSL "https://detectradar.com/?lang=ja&format=md"', desc: '自動マスク済み Markdown テーブル（bbcode・&mask=0 対応）' },
+      ],
+      cliMoreLead: 'DNS リゾルバ検証・ブラウザ比較や詳細仕様が必要ですか？',
+      cliAboutLink: 'CLI 仕様の詳細',
       cliGuideLink: 'AI ターミナル出口不一致ガイド',
       agentHeading: 'AI コーディングエージェント自動診断（SKILL.md）',
       agentDesc: 'Antigravity・Claude Code・Codex へ送るだけで、インストール不要のまま出口 IP・IPv6・DNS リークを確認できます。',
@@ -359,7 +330,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=ja"`,
       agentCopied: 'プロンプトをコピーしました',
       conventionsHeading: '仕様と利用範囲',
       conventions: [
-        { label: '現在接続と公開 IP 照会の分離', detail: '環境・リーク系 API は呼び出し元自身の接続のみを対象とし、任意の公開 IPv4 / IPv6 照会は /api/v1/ip/lookup で提供します（プライベート帯域は対象外）。' },
+        { label: '現在接続のみ対象', detail: '公開 API は呼び出し元自身の現在接続のみを対象とし、任意の IP 指定には対応していません。任意の公開 IPv4 / IPv6 確認は Web ページ detectradar.com/ja/ip/ をご利用ください。' },
         { label: '非キャッシュと制限', detail: '全応答が Cache-Control: no-store 付きで IP 単位のレート制限があります。' },
         { label: 'ブラウザ診断との違い', detail: 'CLI/API では WebRTC・HTTP 遅延差・タイムゾーン・指紋は取得できないため、ブラウザ検証は Web 版をご利用ください。' },
       ],
@@ -375,7 +346,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=ja"`,
       },
       {
         question: 'データセンター IP と住宅 IP（レジデンシャル IP）の違いは何ですか？',
-        answer: '住宅 IP は一般家庭向けブロードバンドやモバイル通信事業者の帯域、データセンター IP はクラウドやホスティング事業者の帯域で、複数ユーザーや自動サービスで共有されることが一般的です。DetectRadar では回線種別・ASN・事業者・30日 ASN 人間比率・ブラックリストをまとめて確認できます。',
+        answer: '住宅 IP は一般家庭向けブロードバンドやモバイル通信事業者の帯域、データセンター IP はクラウドやホスティング事業者の帯域で、複数ユーザーや自動サービスで共有されることが一般的です。DetectRadar では現在出口の回線種別・ASN・事業者・30日 ASN 人間比率・ブラックリストをまとめて確認でき、任意の公開 IPv4/IPv6 は専用の「IP 診断」ページでも調べられます。',
       },
       {
         question: 'WebRTC リークと IPv6 リークとは何ですか？',

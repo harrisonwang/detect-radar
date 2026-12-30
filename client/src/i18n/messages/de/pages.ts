@@ -58,8 +58,8 @@ export const dePages = {
     defaultDescription: 'Kostenloser IP-Check & Leak-Test mit SS–D-Stufe: Wohn- vs. Rechenzentrum-IP, Sperrlisten, ASN-Menschanteil, DNS-/WebRTC-/IPv6-Leaks & Browser-Check.',
     defaultHomeFeatures: [
       'SS–D sechsstufige Bewertung (plus ? Eingeschränkt) mit 4-Quadranten-Radar (Streng- & Alltagsmodus)',
-      'Exit-IP-Standort, ASN, ISP/Organisation sowie Privatanschluss- vs. Rechenzentrum-Erkennung',
-      'Öffentliche DNSBL-Sperrlisten, Risikoscore und Proxy-/Tor-Exit-Flags',
+      'Exit-IP-Standort, öffentliche RIR-Herkunft (Native/Broadcast), ASN, Betreiber sowie Privatanschluss- vs. Rechenzentrum-Erkennung',
+      'Öffentliche DNSBL-Sperrlisten und Proxy-/Tor-Exit-Flags',
       'Cloudflare Radar 30-Tage-ASN-Menschanteil',
       'Verbindungsmerkmale (HTTP-/TCP-RTT-Delta und geschätzte MTU für Proxy-/VPN-Hinweise)',
       'Autoritativer NS + DNSTap DNS-Leak-Test',
@@ -72,14 +72,14 @@ export const dePages = {
     homeNoscript: 'Bitte aktiviere JavaScript, um die Live-Diagnose auszuführen.',
     ip: {
       title: 'IP-Prüfung & Reputation: Privatanschluss vs. Rechenzentrum & Sperrlisten',
-      description: 'Kostenlose IP-Prüfung für beliebige IPv4- & IPv6-Adressen: Netztyp, native vs. gemietete Herkunft, Sperrlisten und 30-Tage-ASN-Menschanteil.',
+      description: 'Kostenlose Online-IP-Prüfung für beliebige öffentliche IPv4- & IPv6-Adressen: Netztyp, native/Broadcast-/gemietete Herkunft, öffentliche Sperrlisten und 30-Tage-ASN-Menschanteil.',
       appName: 'DetectRadar IP-Prüfung',
-      noscript: 'Bitte aktiviere JavaScript, um die IP-Prüfung auszuführen.',
+      noscript: 'DetectRadar IP-Prüfung: Kostenlose Online-Analyse beliebiger öffentlicher IPv4-/IPv6-Adressen (Netztyp, RIR-Herkunft, Sperrlisten, 30-Tage-ASN-Menschanteil). Bitte JavaScript aktivieren.',
       features: [
-        'Prüft beliebige öffentliche IPv4- und IPv6-Adressen auf Netztyp, Standort und ASN',
-        'Unterscheidet native Zuweisungen von Broadcast- und gemieteten Hosting-Bereichen',
-        'Prüft Sperrlisten und Proxy-/Tor-Flags mit reduzierten Fehlalarmen',
-        'Zeigt den 30-Tage-ASN-Menschanteil und erzeugt maskierte Teilen-Karten',
+        'Prüft deinen aktuellen Exit oder beliebige öffentliche IPv4-/IPv6-Adressen auf Netztyp, Standort, Präfix und ASN',
+        'Unterscheidet native Zuweisungen, Broadcast-, gemietete Bereiche und Anycast-Netzwerke',
+        'Prüft öffentliche DNSBL-Sperrlisten und Tor-/Proxy-Flags mit reduzierten Fehlalarmen',
+        'Zeigt den 30-Tage-ASN-Menschanteil, Sitzungsvergleich mehrerer IPs und maskierte Teilen-Karten',
       ],
     },
     dns: {
@@ -147,7 +147,6 @@ export const dePages = {
         'Unterstützt optionale Parameter lang, title, ipv6 und hide_ip',
       ],
       clientsHeading: 'Ein-Klick-Installation & Modul-URLs',
-      clientsIntro: 'Auf Installieren tippen oder die Modul-URL manuell kopieren. Nutzt schnelle lokale Abfragen ohne Deep-Scan-Kontingent.',
       previewGroupAria: 'Beispiel-Ausgabe wechseln',
       previewCleanTab: 'Normaler Exit',
       previewLeakTab: 'IPv6-Leak',
@@ -159,7 +158,6 @@ export const dePages = {
         { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
         { k: 'Type', v: 'Datacenter' },
         { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
-        { k: 'IPv6', v: 'Unreachable' },
       ],
       previewLeakLines: [
         { k: 'Exit IP', v: '203.0.113.42' },
@@ -167,7 +165,7 @@ export const dePages = {
         { k: 'ISP / Org', v: 'Example Cloud (AS64500)' },
         { k: 'Type', v: 'Datacenter' },
         { k: 'ASN Human Share', v: '29.0% (30d ASN)' },
-        { k: 'IPv6', v: 'Leak (ISP bypass 2001:db8:42::1)', alert: true },
+        { k: 'IPv6', v: 'Leak · 2001:db8:42::1', alert: true },
       ],
       surgeDesc: 'Info-Panel auf der Startseite mit manuellem Abruf (update-interval=-1), ohne Hintergrund-Polling',
       stashDesc: 'Startseiten-Tile; Antippen öffnet die vollständige Web-Diagnose',
@@ -205,7 +203,7 @@ export const dePages = {
       quickVerifyLead: 'Live-Status prüfen:',
       tocAria: 'Abschnittsnavigation',
       verifyHeading: 'Änderungen live prüfen',
-      verifySub: 'Ohne Registrierung, nur aktuelle Verbindung, mit lokalem Vorher/Nachher-Vergleich.',
+      verifySub: 'Ohne Registrierung — Live-Prüfung mit lokalem Browser-Vergleich.',
       faqHeading: 'Häufig gestellte Fragen',
       relatedHeading: 'Weitere Anleitungen',
       ctaHeading: 'Methodik, CLI-Skripte oder Live-SVG-Karten gesucht?',
@@ -285,7 +283,7 @@ export const dePages = {
       features: [
         'Kostenlose Read-Only-JSON-API ohne Key mit dedizierten IPv4- und IPv6-Endpunkten',
         'Klartext-Zusammenfassungen, Markdown- und BBCode-Karten per curl',
-        '3-Schritte-DNS-Resolver-Test und SKILL.md für KI-Coding-Agents',
+        'SKILL.md-Leitfaden für automatisierte Terminal-Exit-, IPv6- und DNS-Prüfungen',
       ],
       apiHeading: 'Read-Only-JSON-API',
       apiIntro: 'Ohne Registrierung oder API-Key. Jede Antwort sendet Cache-Control: no-store für sofort sichtbare Node-Wechsel.',
@@ -297,58 +295,31 @@ export const dePages = {
       queryParams: [
         { name: 'lang', value: 'zh | en | de | ja', note: 'Sprache für Regionen, Betreiber und CLI-Textausgaben' },
         { name: 'radar', value: 'true | false (Standard true)', note: 'false überspringt den Cloudflare-Radar-Cache für minimale Latenz' },
-        { name: 'deep', value: 'false | true (Standard false)', note: 'Standardmäßig lokal; true aktiviert tiefe Proxy-Prüfung mit automatischem Fallback' },
         { name: 'format', value: 'md | bbcode (Root-CLI)', note: 'Markdown- oder BBCode-Ausgabe per curl (Standard mask=1, &mask=0 für volle IP)' },
       ],
       keyFieldsHeading: 'Wichtige Felder',
       endpoints: [
         { method: 'GET', path: 'https://detectradar.com/api/v1/ip?lang=de', desc: 'Aktueller Exit als JSON (ASN, Netztyp, 30T-ASN-Menschanteil, gesch. MTU)' },
-        { method: 'GET', path: 'https://detectradar.com/api/v1/ip/lookup?ip=1.1.1.1&lang=de', desc: 'Beliebige öffentliche IPv4/IPv6 (Netztyp, RIR-Herkunft, BGP & Sperrlisten, 40/Min.)' },
         { method: 'GET', path: 'https://4.detectradar.com/api/v1/ip?lang=de', desc: 'Reines IPv4-Exit-JSON für Dual-Stack-Skripte' },
         { method: 'GET', path: 'https://6.detectradar.com/api/v1/ip?lang=de', desc: 'Reines IPv6-Exit-JSON für Dual-Stack-Prüfungen' },
         { method: 'GET', path: 'https://detectradar.com/api/v1/card.svg?lang=de', desc: 'Dynamische Besucher-SVG-Karte (theme, style, mask)' },
       ],
       fields: [
-        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: 'Kanonischer Netztyp (immer hosting, kein datacenter)' },
+        { name: 'usage_type', value: 'residential | hosting | cellular | business | …', note: 'Standardisierter Netztyp (Privatanschluss, Rechenzentrum, Mobilfunk, Unternehmen, ISP usw.)' },
         { name: 'access_type', value: 'fixed | mobile | satellite | dialup | unknown', note: 'Zugangsart (Festnetz, Mobilfunk, Satellit usw.)' },
-        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'RIR- & BGP/RPKI-Herkunft im Abgleich mit dem Standort' },
+        { name: 'ip_origin.status', value: 'native | broadcast | cloud_region | leased | anycast', note: 'Abgleich von öffentlicher RIR-Registrierung und Standort' },
         { name: 'human_ratio', value: 'number (0–100, optional)', note: 'Cloudflare Radar 30-Tage-ASN-Menschanteil (netzweiter HTTP-Kontext)' },
         { name: 'connection.est_mtu', value: 'integer (optional)', note: 'Geschätzte Pfad-MTU aus der Peer-TCP-MSS der aktiven Verbindung' },
       ],
-      cliHeading: 'Terminal-CLI (curl & dig)',
-      cliIntro: 'Abfragen auf die Startseite liefern im Terminal eine kompakte Textzusammenfassung; DNS-Resolver lassen sich in 3 Schritten prüfen.',
-      cliExitTitle: 'Exit-IP & Foren-Karten',
-      cliDnsTitle: 'Terminal-DNS-Resolver-Probe',
-      cliPairTitle: 'Browser-vs.-Terminal-Abgleich (/c/<code>)',
-      cliPairNote: 'Erzeuge auf der Start- oder Split-Routing-Seite einen 15-Minuten-Einmalcode. Die schreibgeschützten Skripte /c/<code>.sh und /c/<code>.ps1 senden keine Zugangsdaten oder API-Keys.',
-      cliPairCmd: `# Browser- vs. Terminal-Exit und gesch. MTU vergleichen
-curl -sS https://detectradar.com/c/<code>
-
-# "+AI & Region" Modus (macOS / Linux)
-curl -fsSL https://detectradar.com/c/<code>.sh | sh
-
-# Windows (cmd oder PowerShell)
-powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`,
-      cliExitCmd: `# Aktuelle Exit-Zusammenfassung
-curl -sSL "https://detectradar.com/?lang=de"
-
-# Reines IPv4 / IPv6
-curl -sSL "https://4.detectradar.com/?lang=de"
-curl -sSL "https://6.detectradar.com/?lang=de"
-
-# Maskierte Markdown-Karte
-curl -sSL "https://detectradar.com/?lang=de&format=md"`,
-      cliDnsCmd: `# 1. Einmal-Testdomain erzeugen
-curl -sS -X POST https://detectradar.com/api/v1/leaks/dns \\
-  -H "Content-Type: application/json" -d '{}'
-
-# 2. Live-Auflösung auslösen
-dig +short "r1.<test_domain>"
-
-# 3. Nach 1–2s erfasste Resolver abrufen
-curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=de"`,
-      cliMoreLead: 'Browser-vs.-Terminal-Vergleich oder vollständige Feld-Doku?',
-      cliAboutLink: 'Vollständige CLI- & Methodik-Doku',
+      cliHeading: 'Terminal-CLI',
+      cliIntro: 'Ohne Installation — ein einzelner curl-Befehl zeigt deinen aktuellen Terminal-Exit oder erzeugt eine maskierte Karte.',
+      cliCommands: [
+        { cmd: 'curl -sSL "https://detectradar.com/?lang=de"', desc: 'Aktuelle Exit-Zusammenfassung mit ASN, Sperrlisten und gesch. MTU' },
+        { cmd: 'curl -sSL "https://4.detectradar.com/?lang=de"', desc: 'Reines IPv4 (für IPv6 stattdessen 6.detectradar.com verwenden)' },
+        { cmd: 'curl -sSL "https://detectradar.com/?lang=de&format=md"', desc: 'Maskierte Markdown-Tabelle (auch format=bbcode und &mask=0)' },
+      ],
+      cliMoreLead: 'DNS-Resolver-Probe, Browser-Abgleich oder vollständige Feld-Doku?',
+      cliAboutLink: 'Vollständige CLI-Doku',
       cliGuideLink: 'Terminal-Proxy-Anleitung',
       agentHeading: 'KI-Coding-Agent Selbsttest (SKILL.md)',
       agentDesc: 'Prompt direkt an Antigravity, Claude Code oder Codex senden — prüft Exit-IP, IPv6 und DNS ohne Installation.',
@@ -359,7 +330,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=de"`,
       agentCopied: 'Agent-Prompt kopiert',
       conventionsHeading: 'Konventionen & Grenzen',
       conventions: [
-        { label: 'Eigener Exit & IP-Abfrage', detail: 'Umgebungs- und Leak-Endpunkte prüfen nur die aktuelle Verbindung; beliebige öffentliche IPv4-/IPv6-Adressen lassen sich über /api/v1/ip/lookup abfragen (keine privaten Netze).' },
+        { label: 'Nur aktuelle Verbindung', detail: 'Die offene API prüft ausschließlich den aktuellen Exit des Aufrufers; für beliebige öffentliche IPv4-/IPv6-Adressen nutze bitte die Webseite detectradar.com/de/ip/.' },
         { label: 'No-Store & Rate-Limit', detail: 'Alle Antworten enthalten Cache-Control: no-store und sind pro IP ratenbegrenzt.' },
         { label: 'Browser-Grenze', detail: 'CLI/API erfassen kein WebRTC, kein HTTP-RTT-Delta, keine Zeitzone und keine Browser-Fingerprints.' },
       ],
@@ -375,7 +346,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=de"`,
       },
       {
         question: 'Was ist der Unterschied zwischen Rechenzentrum-IP und Privatanschluss-IP?',
-        answer: 'Privatanschluss-IPs gehören zu klassischen Internet- oder Mobilfunkanbietern, Rechenzentrum-IPs zu Cloud- oder Hosting-Anbietern und werden häufig von mehreren Nutzern oder automatisierten Diensten geteilt. DetectRadar zeigt Netztyp, ASN, ISP, 30-Tage-ASN-Menschanteil und öffentliche Sperrlisten gesammelt an.',
+        answer: 'Privatanschluss-IPs gehören zu klassischen Internet- oder Mobilfunkanbietern, Rechenzentrum-IPs zu Cloud- oder Hosting-Anbietern und werden häufig von mehreren Nutzern oder automatisierten Diensten geteilt. DetectRadar zeigt Netztyp, ASN, ISP, 30-Tage-ASN-Menschanteil und öffentliche Sperrlisten für deinen Exit an; beliebige weitere öffentliche IPv4-/IPv6-Adressen kannst du auf der IP-Prüfung-Seite nachschlagen.',
       },
       {
         question: 'Was sind WebRTC-Leaks und IPv6-Leaks?',

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { buildIpOgPages } from './og-ip-graphic.mjs';
 
 const execFileAsync = promisify(execFile);
 const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -451,6 +452,7 @@ const EN_FOOT = ['Free', 'No signup', 'Open source'];
 
 function buildPages(macosZhDataUri, macosEnDataUri) {
   return [
+    ...buildIpOgPages(ZH_FOOT, EN_FOOT),
     {
       file: 'og-default.png',
       lang: 'zh-CN',
@@ -845,7 +847,7 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       lang: 'zh-CN',
       h1: 'DetectRadar<em>Bar</em>',
       h1Class: 'is-compact',
-      sub: '在 Mac 菜单栏随时查看出口 IP、机房或住宅类型与代理状态，IPv6 泄露即时提醒',
+      sub: '在 Mac 菜单栏随时查看出口 IP、数据中心或住宅类型与代理状态，IPv6 泄露即时提醒',
       rightHtml: renderMacOSPreviewGraphic({
         dataUri: macosZhDataUri,
         alt: 'DetectRadarBar for macOS',
@@ -1015,7 +1017,7 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: '测什么、怎么判泄露、数据从哪来，<br/>全部公开透明',
       rightHtml: renderAboutIndexGraphic({
         items: [
-          { title: '测什么', desc: '出口类型、黑名单、三项泄露与浏览器环境' },
+          { title: '测什么', desc: '出口与任意 IP 检测、黑名单、三项泄露与浏览器环境' },
           { title: '怎么判泄露', desc: '绕开代理走回本地宽带才算泄露，公共 DNS 不误报' },
           { title: 'SS–D 分级', desc: '按异常项直接定级，支持严格与日常双模式' },
           { title: '隐私说明', desc: '免费免注册，不保存个人检测记录' },
@@ -1030,7 +1032,7 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: 'What we check, how leaks are judged,<br/>and how we protect your privacy.',
       rightHtml: renderAboutIndexGraphic({
         items: [
-          { title: 'What We Check', desc: 'Exit type, blocklists, leaks & browser setup' },
+          { title: 'What We Check', desc: 'Public IP lookup, exit class, leaks & browser' },
           { title: 'Leak Rules', desc: 'Flags ISP bypass; common public DNS exempt' },
           { title: 'SS–D Grading', desc: 'Clear grade from findings in Strict or Daily mode' },
           { title: 'Privacy First', desc: 'Free, no signup, no retained user logs' },
@@ -1341,13 +1343,9 @@ async function main() {
     pngDataUri('images/macos-bar-preview-alert-en-v3.png'),
   ]);
   const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
-  const onlySet = onlyArg
-    ? new Set(onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean))
-    : null;
+  const onlySet = onlyArg ? new Set(onlyArg.slice(7).split(',').map((s) => s.trim()).filter(Boolean)) : null;
   const allPages = buildPages(macosZhDataUri, macosEnDataUri);
-  const pages = onlySet
-    ? allPages.filter((p) => Array.from(onlySet).some((key) => p.file === `og-${key}.png` || p.file === `og-${key}-en.png`))
-    : allPages;
+  const pages = onlySet ? allPages.filter((p) => [...onlySet].some((k) => p.file === `og-${k}.png` || p.file === `og-${k}-en.png`)) : allPages;
   const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'detectradar-og-'));
   try {
     for (const page of pages) {

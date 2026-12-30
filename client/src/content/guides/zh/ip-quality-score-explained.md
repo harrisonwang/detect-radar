@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 11
 ogImage: "/og-default.png"
 datePublished: "2026-12-28"
-dateModified: "2026-12-28"
+dateModified: "2026-12-30"
 toolHref: "/"
 toolLabel: "核对当前出口 4 项客观信号"
 relatedSlugs:
@@ -84,7 +84,7 @@ faqs:
 在 [DetectRadar 首页](/)，整套诊断不虚构黑盒权重，而是把每一次连接拆成 4 项可独立核验的事实：
 
 ### 1. 出口类型、ASN 与来源特征
-直接看原始 ASN、运营商名称、标准化出口分类（住宅固网、综合运营商、移动蜂窝、数据中心、企业网络、教育网、政府机构、隐私中继）、确定性副标签（`iCloud 专用代理`、`WARP`、`CDN`、`双 ISP` / `单 ISP`），以及注册局归属地与实际地理位置的原生/广播关系。为什么独享 VPS 依然显示数据中心，可参考 [机房 IP 与住宅 IP 区别说明](/guides/datacenter-vs-residential-ip/)。
+直接看原始 ASN、运营商名称、标准化出口分类（住宅固网、综合运营商、移动蜂窝、数据中心、企业网络、教育网、政府机构、隐私中继）、确定性副标签（`iCloud 专用代理`、`WARP`、`CDN`、`双 ISP` / `单 ISP`），以及注册局归属地与实际地理位置的原生/广播关系。如果你想在切换线路前先单独查某个候选或 VPS 公网 IPv4 / IPv6 的档案，可直接前往 [IP 检测](/ip/)；为什么独享 VPS 依然显示数据中心，可参考 [机房 IP 与住宅 IP 区别说明](/guides/datacenter-vs-residential-ip/)。
 
 ### 2. 公开黑名单（结合 PBL 过滤与移动 CGNAT 语境）
 实时查询公开 DNSBL（`zen.spamhaus.org`、`bl.spamcop.net`、`b.barracudacentral.org`、`dnsbl.dronebl.org`）与官方 Tor 出口列表，同时剔除仅针对动态家宽的 Spamhaus PBL 政策条目（`127.0.0.10` / `127.0.0.11`），并将移动网 CGNAT 共享池命中单独降级区分。具体原理与处理步骤见 [DNSBL 黑名单排查指南](/guides/dnsbl-ip-blacklist-check-explained/)。

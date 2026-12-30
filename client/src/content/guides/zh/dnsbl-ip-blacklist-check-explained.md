@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 12
 ogImage: "/og-default.png"
 datePublished: "2026-12-28"
-dateModified: "2026-12-28"
+dateModified: "2026-12-30"
 toolHref: "/"
 toolLabel: "实时检测当前出口 DNSBL 状态"
 relatedSlugs:
@@ -91,7 +91,7 @@ DetectRadar 实时并发查询 **4 个公开 DNSBL 区域**以及**官方 Tor �
 
 ## 按出口类型分类的排查与处理清单
 
-先在 [DetectRadar 首页](/) 确认当前出口类型，再按对应场景处理：
+先在 [DetectRadar 首页](/) 确认当前出口类型与是否存在本地泄露（如果只是想快速查某台 VPS 或候选公网 IP 的公开 DNSBL 状态，也可以直接用 [IP 检测](/ip/) 输入该 IP），再按对应场景处理：
 
 ### 1. 家庭宽带（`住宅固网` / `综合运营商`）
 1. 检查家中路由器与局域网设备，确认路由器远程管理未暴露在公网、设备未运行异常发信或无鉴权中继服务。

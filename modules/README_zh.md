@@ -15,7 +15,7 @@
   - **Surge**：首页信息面板展示，默认仅手动点击刷新（`update-interval=-1`），避免后台轮询。
   - **Stash**：首页 Tile 磁贴展示，点击可跳转 [detectradar.com](https://detectradar.com/)（英文版跳转 `/en/`）。
   - **Loon**：在节点列表长按任意节点运行插件，只走该选中节点发起检测。
-- **能力边界**：接口默认走 DetectRadar 服务端离线 Schema 5 情报库（`LocalOnly`，不触发第三方深度扫描限额）；**客户端面板无法检测浏览器 DNS 泄露、WebRTC、时区/语言或指纹特征**，完整排查请访问 [https://detectradar.com/](https://detectradar.com/)。
+- **能力边界**：接口默认使用快速本地查询（不消耗深度扫描配额）；**客户端面板无法检测浏览器 DNS 泄露、WebRTC、时区/语言或指纹特征**，完整排查请访问 [https://detectradar.com/](https://detectradar.com/)。
 
 ---
 

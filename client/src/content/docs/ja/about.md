@@ -11,7 +11,7 @@ dateModified: "2026-12-29"
 hasFaqs: true
 ---
 
-DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 / データセンター判定）、ASN および 30 日間 ASN 人間トラフィック比率、タイムゾーンと言語の整合性、DNS / WebRTC / IPv6 リーク、接続特徴、ブラウザ指紋を一括診断します。症状別の対処手順は [排障ガイド（英語）](/en/guides/)、埋め込み用リアルタイム SVG バッジは [訪問者 IP カード（英語）](/en/card/)、読み取り専用 JSON API・CLI・AI エージェント連携は [オープン API・CLI（英語）](/en/developers/) をご覧ください。
+DetectRadar は、ページを開くだけで現在の出口 IP（住宅回線 / データセンター判定）、ASN および 30 日間 ASN 人間トラフィック比率、タイムゾーンと言語の整合性、DNS / WebRTC / IPv6 リーク、接続特徴、ブラウザ指紋を一括診断します。症状別の対処手順は [排障ガイド（英語）](/en/guides/)、macOS メニューバー版は [DetectRadarBar（英語）](/en/macos/)、埋め込み用リアルタイム SVG バッジは [訪問者 IP カード（英語）](/en/card/)、読み取り専用 JSON API・CLI・AI エージェント連携は [オープン API・CLI（英語）](/en/developers/) をご覧ください。
 
 ## 診断項目と仕組み
 

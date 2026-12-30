@@ -33,6 +33,34 @@ export interface IPCheckNote {
   guideLabel?: string;
 }
 
+export type IPASNRole = 'access' | 'hosting' | 'transit' | 'content' | 'enterprise' | 'mixed' | 'unknown';
+
+export interface IPRegistrantInfo {
+  name: string;
+  domain?: string;
+  country?: string;
+  sameAsAsn?: boolean;
+}
+
+export interface IPBgpFootprint {
+  v4Prefixes?: number;
+  v6Prefixes?: number;
+  customers?: number;
+}
+
+export interface IPReputationAuditItem {
+  id: string;
+  label: string;
+  value: string;
+  tone: LedgerTone;
+}
+
+export interface IPReputationAudit {
+  items: IPReputationAuditItem[];
+  summaryText: string;
+  summaryTone: LedgerTone;
+}
+
 export interface IPCheckProfile {
   ip: string;
   ipVersion: 'IPv4' | 'IPv6';
@@ -41,7 +69,16 @@ export interface IPCheckProfile {
   country: string;
   location: string;
   timezone: string;
+  latitude?: number;
+  longitude?: number;
+  postal?: string;
   asn: string;
+  asnRole?: IPASNRole;
+  asnDomain?: string;
+  cidr?: string;
+  rir?: string;
+  registrant?: IPRegistrantInfo;
+  bgp?: IPBgpFootprint;
   operator: string;
   orgName: string;
   rdns: string;
@@ -304,13 +341,174 @@ export function formatLocation(intel: IPIntel, locale: Locale): string {
   return parts.filter(Boolean).join(cfg.locationSeparator) || getMessages(locale).common.unknownRegion;
 }
 
+function normalizeAsnRole(raw?: string, usageType?: IPCheckUsageType): IPASNRole {
+  const norm = (raw ?? '').trim().toLowerCase();
+  if (norm === 'access') return 'access';
+  if (norm === 'hosting' || norm === 'datacenter') return 'hosting';
+  if (norm === 'transit') return 'transit';
+  if (norm === 'content' || norm === 'cdn' || norm === 'cloud') return 'content';
+  if (norm === 'enterprise' || norm === 'business') return 'enterprise';
+  if (norm === 'mixed') return 'mixed';
+  if (usageType === 'transit') return 'transit';
+  if (usageType === 'hosting') return 'hosting';
+  if (usageType === 'residential' || usageType === 'cellular' || usageType === 'isp') return 'access';
+  if (usageType === 'business' || usageType === 'education' || usageType === 'government') return 'enterprise';
+  return 'unknown';
+}
+
+export function formatRirLabel(rir?: string): string {
+  const norm = (rir ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  if (norm === 'arin') return 'ARIN';
+  if (norm === 'ripencc' || norm === 'ripe') return 'RIPE NCC';
+  if (norm === 'apnic') return 'APNIC';
+  if (norm === 'lacnic') return 'LACNIC';
+  if (norm === 'afrinic') return 'AFRINIC';
+  return (rir ?? '').trim().toUpperCase();
+}
+
+export function formatCoordinates(lat?: number, lon?: number): string {
+  if (
+    typeof lat !== 'number' ||
+    typeof lon !== 'number' ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    (lat === 0 && lon === 0)
+  ) {
+    return '';
+  }
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lon >= 0 ? 'E' : 'W';
+  return `${Math.abs(lat).toFixed(2)}°${ns}, ${Math.abs(lon).toFixed(2)}°${ew}`;
+}
+
+export function formatLocalTime(tz: string): string {
+  const raw = (tz ?? '').trim();
+  if (!raw || raw === '-' || raw.toLowerCase() === 'unknown') return '';
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: raw,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date());
+  } catch {
+    return '';
+  }
+}
+
+export function formatBgpFootprint(bgp: IPBgpFootprint | undefined, locale: Locale): string {
+  if (!bgp) return '';
+  const d = getMessages(locale).ipCheck.detail;
+  const parts: string[] = [];
+  if (typeof bgp.v4Prefixes === 'number' && bgp.v4Prefixes > 0) {
+    parts.push(`${bgp.v4Prefixes.toLocaleString('en-US')} ${d.bgpV4Suffix}`);
+  }
+  if (typeof bgp.v6Prefixes === 'number' && bgp.v6Prefixes > 0) {
+    parts.push(`${bgp.v6Prefixes.toLocaleString('en-US')} ${d.bgpV6Suffix}`);
+  }
+  if (parts.length === 0) return '';
+  return `${parts.join(' · ')} ${d.bgpPrefixUnit}`;
+}
+
+const PUBLIC_DNSBL_CHECKS = ['Spamhaus', 'SpamCop', 'Barracuda', 'DroneBL'] as const;
+
+export function buildReputationChecklist(profile: IPCheckProfile, locale: Locale): IPReputationAudit {
+  const m = getMessages(locale);
+  const d = m.ipCheck.detail;
+  const et = m.home.identity.exitTag;
+
+  const hitSet = new Set(profile.blacklists.map((b) => b.trim().toLowerCase()));
+  const unavailable = Boolean(profile.reputationUnavailable);
+
+  let flaggedCount = 0;
+  const items: IPReputationAuditItem[] = PUBLIC_DNSBL_CHECKS.map((source) => {
+    const isHit = [...hitSet].some((h) => h.includes(source.toLowerCase()));
+    if (unavailable && !isHit) {
+      return { id: source.toLowerCase(), label: source, value: d.repUnavailable, tone: 'muted' };
+    }
+    if (isHit) {
+      flaggedCount += 1;
+      return {
+        id: source.toLowerCase(),
+        label: source,
+        value: d.repHit,
+        tone: profile.isMobileCgnat ? 'warn' : 'leak',
+      };
+    }
+    return { id: source.toLowerCase(), label: source, value: d.repUnlisted, tone: 'muted' };
+  });
+
+  // Tor Exit
+  if (profile.anonymity.tor) {
+    flaggedCount += 1;
+    items.push({ id: 'tor', label: d.repTorLabel, value: d.repHit, tone: 'leak' });
+  } else {
+    items.push({
+      id: 'tor',
+      label: d.repTorLabel,
+      value: unavailable ? d.repUnavailable : d.repNotFlagged,
+      tone: 'muted',
+    });
+  }
+
+  // Anonymous Proxy / VPN / Relay
+  const anonHitFlags: string[] = [];
+  if (profile.anonymity.vpn) anonHitFlags.push(m.common.privacyFlags.vpn);
+  if (profile.anonymity.residentialProxy) anonHitFlags.push(m.common.privacyFlags.residentialProxy);
+  else if (profile.anonymity.proxy) anonHitFlags.push(m.common.privacyFlags.proxy);
+
+  if (anonHitFlags.length > 0) {
+    flaggedCount += 1;
+    items.push({
+      id: 'anon',
+      label: d.repAnonLabel,
+      value: joinList(anonHitFlags, locale),
+      tone: 'leak',
+    });
+  } else if (profile.anonymity.relay === 'warp') {
+    items.push({ id: 'anon', label: d.repAnonLabel, value: et.warp, tone: 'info' });
+  } else if (profile.anonymity.relay === 'icloud_relay') {
+    items.push({ id: 'anon', label: d.repAnonLabel, value: et.icloudRelay, tone: 'info' });
+  } else {
+    items.push({
+      id: 'anon',
+      label: d.repAnonLabel,
+      value: unavailable ? d.repUnavailable : d.repNotFlagged,
+      tone: 'muted',
+    });
+  }
+
+  if (flaggedCount > 0) {
+    return {
+      items,
+      summaryText: d.repFlaggedCount(flaggedCount),
+      summaryTone: profile.isMobileCgnat && !profile.proxyFlags.length ? 'warn' : 'leak',
+    };
+  }
+  if (unavailable) {
+    return {
+      items,
+      summaryText: d.repUnavailable,
+      summaryTone: 'muted',
+    };
+  }
+  return {
+    items,
+    summaryText: d.repAllClear(items.length),
+    summaryTone: 'good',
+  };
+}
+
 export function profileFromLiveExit(intel: IPIntel, locale: Locale): IPCheckProfile {
   const m = getMessages(locale);
   const ic = m.ipCheck;
   const { usageType, accessType } = resolveUsageAndAccess(intel);
   const sideTag = resolveSideTag(intel, usageType);
   const { origin, registryCountry, geoCountry } = resolveOrigin(intel);
-  const { asn, asnType: rawAsnTypeStr } = extractASNMeta(intel);
+  const { asn, asnType: rawAsnTypeStr, asnRole: rawAsnRoleStr } = extractASNMeta(intel);
+  const rawAsnObj = typeof (intel as { asn?: unknown }).asn === 'object'
+    ? ((intel as { asn?: IPASNDetail }).asn ?? undefined)
+    : undefined;
 
   const rawAsnType = normalizeEntityKind(rawAsnTypeStr);
   const asnType = rawAsnType !== 'unknown' ? rawAsnType : defaultEntityFromUsage(usageType);
@@ -361,6 +559,36 @@ export function profileFromLiveExit(intel: IPIntel, locale: Locale): IPCheckProf
   const extra = intel as { hostname?: string; rdns?: string };
   const rdns = (extra.hostname || extra.rdns || '').trim();
   const orgName = (intel.org || intel.isp || '').trim();
+  const blacklists = (intel.blacklist_hits ?? intel.blacklist_sources ?? [])
+    .map((x) => (x ?? '').trim())
+    .filter(Boolean);
+  const asnRole = normalizeAsnRole(rawAsnRoleStr, usageType);
+  const asnDomain = (intel.asn_domain || rawAsnObj?.domain || '').trim();
+  const rir = formatRirLabel(intel.ip_origin?.rir || intel.rir || rawAsnObj?.rir);
+  const cidr = (intel.cidr ?? '').trim() || undefined;
+  const regName = (intel.registrant?.name ?? '').trim();
+  const registrant: IPRegistrantInfo | undefined = regName
+    ? {
+        name: regName,
+        domain: (intel.registrant?.domain ?? '').trim() || undefined,
+        country: (intel.registrant?.country ?? '').trim().toUpperCase() || undefined,
+        sameAsAsn:
+          Boolean(orgName) &&
+          regName.toLowerCase() === orgName.toLowerCase(),
+      }
+    : undefined;
+  const v4Pref = intel.bgp?.v4_prefixes ?? rawAsnObj?.v4_prefixes;
+  const v6Pref = intel.bgp?.v6_prefixes ?? rawAsnObj?.v6_prefixes;
+  const customers = intel.bgp?.customers ?? rawAsnObj?.customers;
+  const bgp: IPBgpFootprint | undefined =
+    (typeof v4Pref === 'number' && v4Pref > 0) || (typeof v6Pref === 'number' && v6Pref > 0)
+      ? { v4Prefixes: v4Pref, v6Prefixes: v6Pref, customers }
+      : undefined;
+  const latitude =
+    typeof intel.latitude === 'number' && Number.isFinite(intel.latitude) ? intel.latitude : undefined;
+  const longitude =
+    typeof intel.longitude === 'number' && Number.isFinite(intel.longitude) ? intel.longitude : undefined;
+  const postal = (intel.postal ?? '').trim() || undefined;
 
   const humanRatio =
     typeof intel.human_ratio === 'number' && Number.isFinite(intel.human_ratio)
@@ -419,7 +647,16 @@ export function profileFromLiveExit(intel: IPIntel, locale: Locale): IPCheckProf
     country: intel.country ?? '',
     location: formatLocation(intel, locale),
     timezone: (intel.timezone ?? '').trim(),
+    latitude,
+    longitude,
+    postal,
     asn,
+    asnRole,
+    asnDomain: asnDomain || undefined,
+    cidr,
+    rir: rir || undefined,
+    registrant,
+    bgp,
     operator: intel.isp || intel.org || m.common.unknownNetwork,
     orgName,
     rdns,
@@ -431,7 +668,7 @@ export function profileFromLiveExit(intel: IPIntel, locale: Locale): IPCheckProf
     origin,
     registryCountry,
     geoCountry,
-    blacklists: [],
+    blacklists,
     proxyFlags,
     anonymity,
     humanRatio,

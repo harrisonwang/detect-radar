@@ -39,6 +39,12 @@ export const zhCommon = {
     contact: '联系我们',
     github: 'GitHub',
   },
+  macosDock: {
+    pillLabel: '菜单栏版',
+    title: '换节点不用再开网页',
+    subtitle: '在菜单栏看出口、代理模式与 IPv6 泄露',
+    ariaLabel: 'DetectRadarBar 菜单栏版',
+  },
   common: {
     idle: '待检测',
     scanning: '检测中',

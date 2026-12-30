@@ -33,19 +33,6 @@
           <ul class="space-y-2 text-xs text-(--slate-400)">
             <li>
               <a
-                href={localePath('/macos/', locale)}
-                data-umami-event="macos-open"
-                data-umami-event-from="footer"
-                data-umami-event-target="app"
-                data-umami-event-locale={locale}
-                class="inline-flex items-center gap-1.5 hover:text-white transition-colors"
-              >
-                <Icon name="apple" class="text-[13px] leading-none -translate-y-[0.5px] shrink-0" />
-                <span>{m.footer.macos}</span>
-              </a>
-            </li>
-            <li>
-              <a
                 href={localePath('/panels/', locale)}
                 data-umami-event="macos-open"
                 data-umami-event-from="footer"

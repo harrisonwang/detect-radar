@@ -680,11 +680,6 @@ export const enHome = {
             : 'Some built-in browser APIs appear overridden, common with privacy or anti-fingerprinting extensions',
       },
     },
-    macosRepeatHint: {
-      lead: 'Checking this exit often? Monitor it from your macOS menu bar',
-      action: 'Get DetectRadarBar',
-      dismiss: 'Dismiss',
-    },
     feedback: {
       trigger: 'Something wrong?',
       title: 'Report a mismatch',

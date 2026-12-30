@@ -41,6 +41,12 @@ export const deCommon = {
     contact: 'Kontakt',
     github: 'GitHub',
   },
+  macosDock: {
+    pillLabel: 'Menüleisten-App',
+    title: 'Kein Tab-Wechsel nach Node-Wechsel',
+    subtitle: 'Exit-IP, Proxy-Modus und IPv6-Leaks in der Menüleiste (EN)',
+    ariaLabel: 'DetectRadarBar für die macOS-Menüleiste (EN)',
+  },
   common: {
     idle: 'Bereit',
     scanning: 'Prüft',
@@ -164,4 +170,4 @@ export const deCommon = {
       anonymous: 'Anonym',
     },
   },
-} satisfies Pick<Messages, 'nav' | 'footer' | 'common'>;
+} satisfies Pick<Messages, 'nav' | 'footer' | 'macosDock' | 'common'>;

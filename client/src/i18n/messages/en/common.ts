@@ -41,6 +41,12 @@ export const enCommon = {
     contact: 'Contact',
     github: 'GitHub',
   },
+  macosDock: {
+    pillLabel: 'Menu Bar App',
+    title: 'Skip reopening this tab',
+    subtitle: 'Check exit IP, proxy mode, and IPv6 leaks in your menu bar',
+    ariaLabel: 'DetectRadarBar menu bar app for macOS',
+  },
   common: {
     idle: 'Ready',
     scanning: 'Scanning',
@@ -164,4 +170,4 @@ export const enCommon = {
       anonymous: 'Anonymous',
     },
   },
-} satisfies Pick<Messages, 'nav' | 'footer' | 'common'>;
+} satisfies Pick<Messages, 'nav' | 'footer' | 'macosDock' | 'common'>;

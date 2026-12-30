@@ -286,6 +286,23 @@ const sampleJson = `{
         </dl>
       </section>
 
+      <p class="mt-8 text-sm text-(--slate-400) flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>{d.footerLead}</span>
+        <a
+          href={localePath('/macos/', locale)}
+          class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+        >
+          {d.footerMacos}
+        </a>
+        <span aria-hidden="true" class="text-(--slate-600)">·</span>
+        <a
+          href={localePath('/panels/', locale)}
+          class="font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors"
+        >
+          {d.footerPanels}
+        </a>
+      </p>
+
       <span class="sr-only" aria-live="polite" data-dev-copy-status data-nosnippet></span>
     </main>
 

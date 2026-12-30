@@ -41,6 +41,12 @@ export const jaCommon = {
     contact: 'お問い合わせ',
     github: 'GitHub',
   },
+  macosDock: {
+    pillLabel: 'メニューバー版',
+    title: 'ノード切替のたび開く手間を省く',
+    subtitle: 'メニューバーで出口・プロキシ・IPv6 リークを確認（英語）',
+    ariaLabel: 'DetectRadarBar macOS メニューバー版（英語）',
+  },
   common: {
     idle: '待機中',
     scanning: '診断中',
@@ -164,4 +170,4 @@ export const jaCommon = {
       anonymous: '匿名回線',
     },
   },
-} satisfies Pick<Messages, 'nav' | 'footer' | 'common'>;
+} satisfies Pick<Messages, 'nav' | 'footer' | 'macosDock' | 'common'>;

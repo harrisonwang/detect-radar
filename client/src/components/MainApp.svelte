@@ -13,7 +13,7 @@
   import ResultShareBar from './report/ResultShareBar.svelte';
   import ShareImageModal from './report/ShareImageModal.svelte';
 
-  import { getMessages, isChineseLocale, localePath, type Locale } from '../i18n';
+  import { getMessages, isChineseLocale, type Locale } from '../i18n';
   import { collectDNSLeak } from '../lib/collectors/leaks';
   import * as api from '../lib/api';
   import { trackEvent } from '../lib/analytics';
@@ -70,8 +70,6 @@
   let emptyIdentity = $derived(createEmptyIdentity(locale));
 
   const SCENARIO_KEY = 'detectradar:scenario';
-  const SCAN_COUNT_KEY = 'detectradar:home_scan_count';
-  const MACOS_HINT_DISMISSED_KEY = 'detectradar:macos_hint_dismissed';
 
   let report = $state<ReportModel | null>(null);
   let scenario = $state<ScanScenario>('strict');
@@ -80,11 +78,7 @@
   let scanError = $state<string | null>(null);
   let dnsPending = $state(true);
   let ipRevealed = $derived(ipPrivacy.revealed);
-  let isMacDesktop = $state(false);
   let inAppWebview = $state<string | null>(null);
-  let homeScanCount = $state(0);
-  let macosHintDismissed = $state(true);
-  let showMacosRepeatHint = $derived(isMacDesktop && !macosHintDismissed && homeScanCount >= 3);
   let scanStage = $state<ScanStage>('identity');
   let completedStages = $state<ScanStage[]>([]);
   let revealedKeys = $state<DimensionKey[]>([]);
@@ -496,14 +490,6 @@
     ipPrivacy.toggle();
   }
 
-  function dismissMacosHint() {
-    macosHintDismissed = true;
-    try {
-      window.localStorage.setItem(MACOS_HINT_DISMISSED_KEY, '1');
-    } catch {
-    }
-  }
-
   function recordScanSnapshot(snap: ScanSnapshot) {
     if (import.meta.env.DEV && (devDemoId || snap.id.startsWith('dev-demo-'))) return;
     const diff = computeScanDiff(snap, scanHistory, scenario);
@@ -532,11 +518,6 @@
       });
     }
     scanHistory = upsertScanSnapshot(scanHistory, snap);
-    homeScanCount += 1;
-    try {
-      window.localStorage.setItem(SCAN_COUNT_KEY, String(homeScanCount));
-    } catch {
-    }
   }
 
   function openFeedback() {
@@ -569,15 +550,7 @@
       if (window.localStorage.getItem(SCENARIO_KEY) === 'daily') {
         scenario = 'daily';
       }
-      const ua = navigator.userAgent || '';
       inAppWebview = detectInAppWebview();
-      isMacDesktop =
-        /Macintosh|Mac OS X/i.test(ua) &&
-        !/iPhone|iPad|iPod/i.test(ua) &&
-        (navigator.maxTouchPoints ?? 0) <= 1;
-      const savedCount = Number.parseInt(window.localStorage.getItem(SCAN_COUNT_KEY) || '0', 10);
-      homeScanCount = Number.isFinite(savedCount) && savedCount > 0 ? savedCount : 0;
-      macosHintDismissed = window.localStorage.getItem(MACOS_HINT_DISMISSED_KEY) === '1';
     } catch {
     }
     if (isAutomatedCrawler()) {
@@ -883,25 +856,6 @@
             capturing={share.capturing}
             onSaveImage={() => handleScreenshot('bar')}
           />
-          {#if showMacosRepeatHint}
-            <div class="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 rounded-lg border border-white/10 bg-slate-900/65 px-3.5 py-2 text-xs text-(--slate-300) max-w-full">
-              <span class="inline-flex items-center gap-1.5 min-w-0">
-                <Icon name="apple" class="text-[13px] text-(--slate-200) shrink-0" />
-                <span>{m.home.macosRepeatHint.lead}</span>
-              </span>
-              <a
-                href={localePath('/macos/', locale)}
-                onclick={() => trackEvent('macos-open', { from: 'repeat-hint', target: 'app', locale })}
-                class="font-medium text-(--radar-400) hover:text-emerald-300 underline decoration-emerald-400/35 underline-offset-4 transition-colors whitespace-nowrap"
-              >{m.home.macosRepeatHint.action}</a>
-              <button
-                type="button"
-                onclick={dismissMacosHint}
-                aria-label={m.home.macosRepeatHint.dismiss}
-                class="inline-flex items-center justify-center min-w-8 min-h-8 -my-1 -mr-1.5 rounded-md text-(--slate-400) hover:text-white transition-colors cursor-pointer leading-none"
-              >✕</button>
-            </div>
-          {/if}
         </div>
       {/if}
     {/if}
@@ -1028,7 +982,7 @@
     <button
       type="button"
       onclick={() => (devDockOpen = true)}
-      class="fixed bottom-4 right-4 z-40 rounded-full border border-emerald-400/30 bg-slate-950/90 px-3 py-1.5 text-xs font-mono text-emerald-300 shadow-lg backdrop-blur-md hover:bg-slate-900 cursor-pointer"
+      class="fixed bottom-4 left-4 z-40 rounded-full border border-emerald-400/30 bg-slate-950/90 px-3 py-1.5 text-xs font-mono text-emerald-300 shadow-lg backdrop-blur-md hover:bg-slate-900 cursor-pointer"
       data-nosnippet
     >DEV {devDemoId ? `· ${devDemoId}` : !isChineseLocale(locale) ? '· Demo' : '· 场景'}</button>
   {/if}

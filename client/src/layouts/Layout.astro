@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import MacOSBarDock from '../components/MacOSBarDock.astro';
 import { AUTOMATED_CRAWLER_UA_RE } from '../lib/crawler';
 import type { FAQItem } from '../lib/seoContent';
 import {
@@ -433,6 +434,7 @@ for (const code of SUPPORTED_LOCALES) {
 			})();
 		</script>
 		<slot />
+		<MacOSBarDock locale={locale} currentPath={canonicalPathname} />
 		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel }}>
 			(() => {
 				const btn = document.querySelector('[data-nav-toggle="static"]');

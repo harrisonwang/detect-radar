@@ -1,0 +1,254 @@
+---
+import Icon from './Icon.astro';
+import { getMessages, localePath, stripLocalePrefix, type Locale } from '../i18n';
+import { AUTOMATED_CRAWLER_UA_RE } from '../lib/crawler';
+
+interface Props {
+  locale?: Locale;
+  currentPath: string;
+}
+
+const { locale = 'zh-CN', currentPath } = Astro.props;
+const isMacOSPage = stripLocalePrefix(currentPath) === '/macos/';
+const isDev = import.meta.env.DEV;
+const m = getMessages(locale);
+const d = m.macosDock;
+const macosHref = localePath('/macos/', locale);
+const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
+---
+
+{!isMacOSPage && (
+  <>
+    <div
+      class:list={['macos-dock', isDev && 'is-visible']}
+      role="complementary"
+      aria-label={d.ariaLabel}
+      data-macos-dock
+      data-nosnippet
+    >
+      <a
+        href={macosHref}
+        tabindex="-1"
+        class="macos-dock-card"
+        data-umami-event="macos-open"
+        data-umami-event-from="floating-bar"
+        data-umami-event-target="app"
+        data-umami-event-locale={locale}
+      >
+        <p class="macos-dock-title">{d.title}</p>
+        <p class="macos-dock-sub">{d.subtitle}</p>
+      </a>
+
+      <a
+        href={macosHref}
+        class="macos-dock-pill"
+        data-umami-event="macos-open"
+        data-umami-event-from="floating-bar"
+        data-umami-event-target="app"
+        data-umami-event-locale={locale}
+      >
+        <Icon name="apple" class="macos-dock-apple" />
+        <span class="macos-dock-label">{d.pillLabel}</span>
+      </a>
+    </div>
+
+    <style>
+      .macos-dock {
+        display: none;
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 35;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+
+      @media (min-width: 768px) {
+        .macos-dock.is-visible {
+          display: flex;
+        }
+      }
+
+      .macos-dock-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 9999px;
+        color: var(--slate-200);
+        text-decoration: none;
+        background: rgba(15, 23, 42, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow:
+          0 8px 24px rgba(2, 6, 23, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        transition:
+          color 160ms var(--ease-out),
+          border-color 180ms var(--ease-out),
+          background-color 180ms var(--ease-out),
+          box-shadow 180ms var(--ease-out),
+          transform 140ms var(--ease-out);
+      }
+
+      .macos-dock-pill:active {
+        transform: scale(0.97);
+      }
+
+      .macos-dock-pill:focus-visible {
+        outline: 2px solid var(--radar-400);
+        outline-offset: 2px;
+      }
+
+      .macos-dock-apple {
+        font-size: 13px;
+        line-height: 1;
+        color: var(--slate-300);
+        transform: translateY(-0.5px);
+        transition: color 160ms var(--ease-out);
+      }
+
+      .macos-dock-label {
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: -0.005em;
+        white-space: nowrap;
+      }
+
+      .macos-dock-card {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 10px);
+        width: max-content;
+        max-width: 286px;
+        padding: 11px 14px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        box-shadow:
+          0 16px 36px rgba(2, 6, 23, 0.56),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        text-decoration: none;
+        transform-origin: bottom right;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(4px) scale(0.97);
+        transition:
+          opacity 130ms var(--ease-out),
+          transform 130ms var(--ease-out),
+          visibility 0ms linear 130ms;
+      }
+
+      /* Invisible hover bridge covering the 10px gap between pill and card */
+      .macos-dock-card::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        height: 12px;
+      }
+
+      .macos-dock-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+        color: #ffffff;
+      }
+
+      .macos-dock-sub {
+        margin: 4px 0 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--slate-400);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .macos-dock-pill:hover {
+          color: #ffffff;
+          border-color: rgba(255, 255, 255, 0.18);
+          background: rgba(21, 31, 48, 0.94);
+          box-shadow:
+            0 10px 28px rgba(2, 6, 23, 0.54),
+            inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        }
+
+        .macos-dock-pill:hover .macos-dock-apple {
+          color: #ffffff;
+        }
+
+        .macos-dock-card:hover {
+          border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .macos-dock:hover .macos-dock-card {
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+          transform: translateY(0) scale(1);
+          transition:
+            opacity 170ms var(--ease-out) 50ms,
+            transform 170ms var(--ease-out) 50ms,
+            visibility 0ms linear 50ms;
+        }
+      }
+
+      .macos-dock:has(.macos-dock-pill:focus-visible) .macos-dock-card {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+        transition:
+          opacity 150ms var(--ease-out),
+          transform 150ms var(--ease-out),
+          visibility 0ms linear 0ms;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .macos-dock-pill,
+        .macos-dock-card {
+          transition-duration: 120ms;
+          transition-delay: 0ms;
+        }
+
+        .macos-dock-card,
+        .macos-dock-pill:active {
+          transform: none;
+        }
+      }
+    </style>
+
+    {!isDev && (
+      <script is:inline define:vars={{ crawlerUaPattern }}>
+        (() => {
+          try {
+            const dock = document.querySelector('[data-macos-dock]');
+            if (!dock) return;
+            const ua = navigator.userAgent || '';
+            const isCrawler =
+              /bot|crawl|spider/i.test(ua) ||
+              (crawlerUaPattern ? new RegExp(crawlerUaPattern, 'i').test(ua) : false);
+            if (isCrawler) return;
+
+            const isMacDesktop =
+              /Macintosh|Mac OS X/i.test(ua) &&
+              !/iPhone|iPad|iPod/i.test(ua) &&
+              (navigator.maxTouchPoints ?? 0) <= 1;
+            if (!isMacDesktop) return;
+
+            dock.classList.add('is-visible');
+          } catch {
+          }
+        })();
+      </script>
+    )}
+  </>
+)}

@@ -11,7 +11,7 @@ dateModified: "2026-12-29"
 hasFaqs: true
 ---
 
-Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human share, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check; for step-by-step fixes by symptom, visit [Troubleshooting Guides](/en/guides/), for embeddable live visitor SVG badges see [Visitor IP Card](/en/card/), and for the read-only JSON API, CLI commands, and AI agent integration see [Open API & CLI](/en/developers/).
+Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter), ASN and 30-day ASN human share, timezone and language consistency, DNS / WebRTC / IPv6 leaks, and browser fingerprint integrity. Below is the exact methodology behind each check; for step-by-step fixes by symptom, visit [Troubleshooting Guides](/en/guides/), for a macOS menu bar client see [DetectRadarBar](/en/macos/), for embeddable live visitor SVG badges see [Visitor IP Card](/en/card/), and for the read-only JSON API, CLI commands, and AI agent integration see [Open API & CLI](/en/developers/).
 
 ## What Is Checked
 

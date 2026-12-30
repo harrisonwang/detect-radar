@@ -664,11 +664,6 @@ export const zhHome = {
             : '检测到浏览器部分内置接口被改写，常见于隐私或反指纹插件',
       },
     },
-    macosRepeatHint: {
-      lead: '常测当前线路？试试 macOS 菜单栏常驻监控',
-      action: '了解 DetectRadarBar',
-      dismiss: '不再提示',
-    },
     feedback: {
       trigger: '数据有误？',
       title: '报告检测误差',

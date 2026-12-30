@@ -680,11 +680,6 @@ export const deHome = {
             : 'Einige integrierte Browser-APIs wirken überschrieben, häufig durch Datenschutz- oder Anti-Fingerprinting-Erweiterungen',
       },
     },
-    macosRepeatHint: {
-      lead: 'Prüfen Sie diesen Exit oft? Überwachen Sie ihn in der macOS-Menüleiste',
-      action: 'DetectRadarBar ansehen (EN)',
-      dismiss: 'Schließen',
-    },
     feedback: {
       trigger: 'Daten falsch?',
       title: 'Abweichung melden',

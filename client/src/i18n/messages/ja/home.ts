@@ -668,11 +668,6 @@ export const jaHome = {
             : 'ブラウザ標準 API の一部が上書きされています（プライバシー保護拡張などで発生）',
       },
     },
-    macosRepeatHint: {
-      lead: 'この回線をよく確認しますか？macOS メニューバー常駐アプリもあります',
-      action: 'DetectRadarBar を見る（英語）',
-      dismiss: '閉じる',
-    },
     feedback: {
       trigger: '判定に違和感？',
       title: '誤判定を報告',

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getMessages, isChineseLocale, localePath, type Locale } from '../i18n';
+  import { apiLang, getMessages, isChineseLocale, localePath, type Locale } from '../i18n';
   import Icon from './Icon.svelte';
+  import IPGeoMiniMap from './IPGeoMiniMap.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import ReportToast from './report/ReportToast.svelte';
   import ResultShareBar from './report/ResultShareBar.svelte';
@@ -9,11 +10,17 @@
   import { getBrowserExit } from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
-  import { isPublicGlobalIP } from '../lib/ip';
+  import { isIPv6Address, isPublicGlobalIP } from '../lib/ip';
+  import { V4_IP_URL, V6_IP_URL } from '../lib/ipv6Check';
   import {
     buildLedgerViewModel,
+    buildReputationChecklist,
     extractIPFromInput,
+    formatBgpFootprint,
     formatCheckedDate,
+    formatCoordinates,
+    formatLocalTime,
+    formatRirLabel,
     profileFromLiveExit,
     type IPCheckProfile,
     type IPCheckTone,
@@ -23,6 +30,7 @@
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { isMobileOrInAppBrowser } from '../lib/shareImage';
   import { createShareController, type ShareLayout } from '../lib/shareController.svelte';
+  import type { IPIntel } from '../lib/types';
 
   interface Props {
     locale?: Locale;
@@ -32,6 +40,10 @@
   let m = $derived(getMessages(locale));
   let ic = $derived(m.ipCheck);
   let ld = $derived(ic.ledger);
+  let dt = $derived(ic.detail);
+
+  const RECENT_KEY = 'detectradar:ip_check_recent:v1';
+  const MAX_RECENT = 6;
 
   let ready = $state(false);
   let loading = $state(false);
@@ -40,7 +52,9 @@
   let inputError = $state('');
   let infoNotice = $state('');
   let profile = $state.raw<IPCheckProfile | null>(null);
-  let selfProfile = $state.raw<IPCheckProfile | null>(null);
+  let selfV4 = $state.raw<IPCheckProfile | null>(null);
+  let selfV6 = $state.raw<IPCheckProfile | null>(null);
+  let recentProfiles = $state.raw<IPCheckProfile[]>([]);
   let copiedIP = $state(false);
   let inputEl = $state<HTMLInputElement | null>(null);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
@@ -83,13 +97,124 @@
     info: 'text-(--info) font-medium',
   };
 
+  let selfPrimary = $derived(selfV4 ?? selfV6);
+  let hasDualSelf = $derived(Boolean(selfV4 && selfV6));
   let ledger = $derived(profile ? buildLedgerViewModel(profile, locale) : null);
+  let repAudit = $derived(profile ? buildReputationChecklist(profile, locale) : null);
+  let coordText = $derived(profile ? formatCoordinates(profile.latitude, profile.longitude) : '');
+  let localTimeText = $derived(profile ? formatLocalTime(profile.timezone) : '');
+
+  interface RoutingRow {
+    id: string;
+    label: string;
+    value: string;
+    sub?: string;
+    mono?: boolean;
+    tone?: LedgerTone;
+  }
+
+  let routingRows = $derived.by((): RoutingRow[] => {
+    if (!profile) return [];
+    const rows: RoutingRow[] = [];
+    if (profile.cidr) {
+      rows.push({
+        id: 'cidr',
+        label: dt.cidrLabel,
+        value: profile.cidr,
+        mono: true,
+        tone: 'neutral',
+      });
+    }
+    if (profile.asn || profile.orgName || profile.operator) {
+      const org = profile.orgName || profile.operator;
+      rows.push({
+        id: 'asn',
+        label: dt.asnLabel,
+        value: profile.asn ? (org ? `${profile.asn} · ${org}` : profile.asn) : org,
+        sub: profile.asnDomain || undefined,
+        tone: 'neutral',
+      });
+    }
+    if (profile.asnRole && profile.asnRole !== 'unknown') {
+      rows.push({
+        id: 'role',
+        label: dt.roleLabel,
+        value: dt.roles[profile.asnRole] ?? dt.roles.unknown,
+        tone: 'neutral',
+      });
+    }
+    if (profile.registrant?.name) {
+      const same = Boolean(profile.registrant.sameAsAsn);
+      const regMeta = [profile.registrant.domain, profile.registrant.country]
+        .filter(Boolean)
+        .join(' · ');
+      rows.push({
+        id: 'registrant',
+        label: dt.registrantLabel,
+        value: same ? dt.sameAsAsn : profile.registrant.name,
+        sub: regMeta || undefined,
+        tone: same ? 'muted' : profile.origin === 'leased' ? 'warn' : 'neutral',
+      });
+    }
+    const rirLabel = formatRirLabel(profile.rir);
+    const regCC = (profile.registryCountry || '').trim().toUpperCase();
+    if (rirLabel || regCC) {
+      const rirParts = [rirLabel, regCC ? dt.rirRegCountry(regCC) : ''].filter(Boolean);
+      rows.push({
+        id: 'rir',
+        label: dt.rirLabel,
+        value: rirParts.join(' · '),
+        tone: 'neutral',
+      });
+    }
+    const bgpText = formatBgpFootprint(profile.bgp, locale);
+    if (bgpText) {
+      rows.push({
+        id: 'bgp',
+        label: dt.bgpScaleLabel,
+        value: bgpText,
+        mono: true,
+        tone: 'muted',
+      });
+    }
+    return rows;
+  });
 
   function countryFlag(code?: string): string {
     if (!code || code.length !== 2) return '';
     const cc = code.toUpperCase();
     if (!/^[A-Z]{2}$/.test(cc)) return '';
     return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+  }
+
+  function loadRecentFromSession(): IPCheckProfile[] {
+    try {
+      const raw = window.sessionStorage.getItem(RECENT_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((x): x is IPCheckProfile => Boolean(x && typeof x.ip === 'string')).slice(0, MAX_RECENT);
+    } catch {
+      return [];
+    }
+  }
+
+  function persistRecent(list: IPCheckProfile[]) {
+    try {
+      window.sessionStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, MAX_RECENT)));
+    } catch {
+    }
+  }
+
+  function pushRecent(next: IPCheckProfile) {
+    const updated = [next, ...recentProfiles.filter((item) => item.ip !== next.ip)].slice(0, MAX_RECENT);
+    recentProfiles = updated;
+    persistRecent(updated);
+  }
+
+  function clearRecent() {
+    recentProfiles = profile ? [profile] : [];
+    persistRecent(recentProfiles);
   }
 
   function clearDevTimer() {
@@ -111,7 +236,14 @@
     const commit = () => {
       const next = mod.buildIPDevDemoProfile(id, locale, asSelf);
       profile = next;
-      if (asSelf) selfProfile = next;
+      if (asSelf) {
+        if (next.ipVersion === 'IPv6') selfV6 = next;
+        else {
+          selfV4 = next;
+          if (!selfV6) selfV6 = mod.buildIPDevDemoSelfV6(locale);
+        }
+      }
+      pushRecent(next);
       loading = false;
     };
 
@@ -120,6 +252,26 @@
       devDemoTimer = window.setTimeout(commit, 320);
     } else {
       commit();
+    }
+  }
+
+  async function fetchStackExit(url: string): Promise<IPIntel | null> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3200);
+    try {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}lang=${apiLang(locale)}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as IPIntel;
+      return data?.ip && isPublicGlobalIP(data.ip) ? data : null;
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timer);
     }
   }
 
@@ -132,9 +284,25 @@
       if (live?.ip && isPublicGlobalIP(live.ip)) {
         const next = profileFromLiveExit(live, locale);
         profile = next;
-        selfProfile = next;
+        if (next.ipVersion === 'IPv6') selfV6 = next;
+        else selfV4 = next;
+        pushRecent(next);
         devDemoId = null;
         loading = false;
+
+        // Quietly probe complementary stack for dual-stack IPv4/IPv6 switcher
+        if (!import.meta.env.DEV) {
+          const otherUrl = next.ipVersion === 'IPv6' ? V4_IP_URL : V6_IP_URL;
+          void fetchStackExit(otherUrl).then((other) => {
+            if (!other) return;
+            const otherIsV6 = isIPv6Address(other.ip);
+            if (otherIsV6 && !selfV6) {
+              selfV6 = profileFromLiveExit(other, locale);
+            } else if (!otherIsV6 && !selfV4) {
+              selfV4 = profileFromLiveExit(other, locale);
+            }
+          });
+        }
         return;
       }
     } catch {
@@ -146,6 +314,16 @@
     }
     loading = false;
     infoNotice = ic.lookupFailed;
+  }
+
+  function handleSelectSelfStack(version: 'IPv4' | 'IPv6') {
+    const target = version === 'IPv6' ? selfV6 : selfV4;
+    if (!target || profile?.ip === target.ip) return;
+    inputValue = '';
+    inputError = '';
+    infoNotice = '';
+    profile = { ...target, isSelf: true };
+    pushRecent(profile);
   }
 
   async function runLookup(rawTarget: string, track = true) {
@@ -168,8 +346,14 @@
       trackEvent('scan-start', { page: 'ip', trigger: 'manual' });
     }
 
-    if (selfProfile && selfProfile.ip === parsed.ip) {
-      profile = { ...selfProfile, isSelf: true, checkedAt: Date.now() };
+    if (selfV4 && selfV4.ip === parsed.ip) {
+      profile = { ...selfV4, isSelf: true, checkedAt: Date.now() };
+      pushRecent(profile);
+      return;
+    }
+    if (selfV6 && selfV6.ip === parsed.ip) {
+      profile = { ...selfV6, isSelf: true, checkedAt: Date.now() };
+      pushRecent(profile);
       return;
     }
 
@@ -181,7 +365,9 @@
       const matchedId = mod.resolveIPDevDemoId(parsed.ip);
       devDemoId = matchedId ?? 'custom';
       devDemoTimer = window.setTimeout(() => {
-        profile = mod.lookupIPDevDemoByAddress(parsed.ip, locale);
+        const next = mod.lookupIPDevDemoByAddress(parsed.ip, locale);
+        profile = next;
+        pushRecent(next);
         loading = false;
       }, 280);
       return;
@@ -199,14 +385,24 @@
     inputValue = '';
     inputError = '';
     infoNotice = '';
-    if (selfProfile) {
-      profile = { ...selfProfile, isSelf: true };
+    if (selfPrimary) {
+      profile = { ...selfPrimary, isSelf: true };
       if (import.meta.env.DEV && devDemoMod) {
-        devDemoId = devDemoMod.resolveIPDevDemoId(selfProfile.ip);
+        devDemoId = devDemoMod.resolveIPDevDemoId(selfPrimary.ip);
       }
       return;
     }
     void loadCurrentExit();
+  }
+
+  function handleSelectRecent(item: IPCheckProfile) {
+    if (profile?.ip === item.ip) return;
+    inputError = '';
+    infoNotice = '';
+    profile = item;
+    if (import.meta.env.DEV && devDemoMod) {
+      devDemoId = devDemoMod.resolveIPDevDemoId(item.ip);
+    }
   }
 
   async function handleCopyIP() {
@@ -280,6 +476,7 @@
 
   onMount(() => {
     ipPrivacy.sync();
+    recentProfiles = loadRecentFromSession();
     ready = true;
 
     const params = new URLSearchParams(window.location.search);
@@ -298,7 +495,7 @@
         devDemoMod = mod;
         const resolved = mod.resolveIPDevDemoId(demoParam);
         if (resolved) {
-          await applyDevPreset(resolved, false, false);
+          await applyDevPreset(resolved, false, resolved === 'res-native');
           return;
         }
         if (qParam) {
@@ -335,8 +532,8 @@
   onScreenshot={() => void handleSaveShareImage('header')}
 />
 
-<main class="relative z-10 flex-1 mx-auto w-full max-w-[52rem] px-4 sm:px-6 pt-4 sm:pt-10 pb-12 sm:pb-16 min-w-0">
-  <header class="mb-3 sm:mb-5">
+<main class="relative z-10 flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 pb-12 sm:pb-16 min-w-0">
+  <header class="mb-3.5 sm:mb-5">
     <h1 class="text-xl sm:text-3xl font-bold tracking-[-0.02em] leading-snug text-white">
       <span class="text-(--radar-400)">{ic.titleAccent}</span>{ic.titleRest}
     </h1>
@@ -345,7 +542,7 @@
     </p>
   </header>
 
-  <form onsubmit={handleSubmit} class="mb-3 sm:mb-4 w-full" novalidate>
+  <form onsubmit={handleSubmit} class="mb-4 sm:mb-5 w-full" novalidate>
     <div
       class="flex items-center gap-1.5 rounded-xl border bg-slate-950/80 p-1.5 pl-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors {inputError
         ? 'border-rose-400/55 focus-within:border-rose-400/80'
@@ -407,6 +604,7 @@
     {/if}
   </form>
 
+  <!-- Band 1: Core IP Profile Card -->
   <section
     class="glass-card ip-ledger-card"
     data-tone={profile?.verdictTone ?? 'clean'}
@@ -422,19 +620,43 @@
     {/if}
 
     {#if profile && ledger}
-      <!-- Band A: Calm Hero Stage -->
       <div
         class="px-4 sm:px-7 pt-4 sm:pt-6 pb-4 sm:pb-6"
         style:--verdict-color={TONE_COLOR[profile.verdictTone]}
         style:--verdict-soft={TONE_SOFT[profile.verdictTone]}
       >
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-(--slate-400)">
             <span class="font-medium">
               {profile.isSelf ? ic.selfBadge : ic.targetBadge}
             </span>
-            <span class="text-(--slate-600)" aria-hidden="true">·</span>
-            <span class="font-mono text-(--slate-400)">{profile.ipVersion}</span>
+            {#if profile.isSelf && hasDualSelf}
+              <div
+                class="inline-flex items-center rounded-md border border-white/[0.09] bg-slate-950/65 p-0.5 font-mono text-[11px]"
+                role="group"
+                aria-label="IPv4 / IPv6"
+              >
+                <button
+                  type="button"
+                  onclick={() => handleSelectSelfStack('IPv4')}
+                  aria-pressed={profile.ipVersion === 'IPv4'}
+                  class="px-2 py-0.5 rounded-[4px] transition-colors cursor-pointer {profile.ipVersion === 'IPv4'
+                    ? 'bg-white/[0.11] text-white font-medium'
+                    : 'text-(--slate-400) hover:text-(--slate-200)'}"
+                >IPv4</button>
+                <button
+                  type="button"
+                  onclick={() => handleSelectSelfStack('IPv6')}
+                  aria-pressed={profile.ipVersion === 'IPv6'}
+                  class="px-2 py-0.5 rounded-[4px] transition-colors cursor-pointer {profile.ipVersion === 'IPv6'
+                    ? 'bg-white/[0.11] text-white font-medium'
+                    : 'text-(--slate-400) hover:text-(--slate-200)'}"
+                >IPv6</button>
+              </div>
+            {:else}
+              <span class="text-(--slate-600)" aria-hidden="true">·</span>
+              <span class="font-mono text-(--slate-400)">{profile.ipVersion}</span>
+            {/if}
             {#if !profile.isSelf}
               <span class="text-(--slate-600)" aria-hidden="true">·</span>
               <button
@@ -455,8 +677,8 @@
           <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <p
               class="font-mono tnum font-bold tracking-[-0.03em] text-white leading-tight min-w-0 {profile.ipVersion === 'IPv6'
-                ? 'text-[1.16rem] sm:text-[1.65rem] truncate'
-                : 'text-[1.4rem] min-[410px]:text-[1.58rem] sm:text-[2.1rem] whitespace-nowrap'}"
+                ? 'text-[1.16rem] sm:text-[1.7rem] truncate'
+                : 'text-[1.4rem] min-[410px]:text-[1.58rem] sm:text-[2.15rem] whitespace-nowrap'}"
               title={profile.ip}
             >
               {displayIP(profile.ip, revealIP)}
@@ -533,7 +755,7 @@
         <span></span>
       </div>
 
-      <!-- Band B: 5-Row Spec Ledger (Timezone moved to Row 5) -->
+      <!-- 4-Row Core Summary Ledger -->
       <dl class="divide-y divide-white/[0.06] transition-opacity duration-200 {loading ? 'opacity-55' : ''}">
         <div class="ledger-row">
           <dt class="ledger-label">{ld.networkLabel}</dt>
@@ -587,36 +809,7 @@
           </dd>
           <dd class="ledger-basis hidden sm:block">{ledger.human.basis}</dd>
         </div>
-
-        <div class="ledger-row">
-          <dt class="ledger-label">{ld.timezoneLabel}</dt>
-          <dd
-            class="ledger-value font-mono font-normal text-[13px] sm:text-[13.5px] truncate {ledger.timezone.tone === 'muted' ? 'text-(--slate-500)' : 'text-(--slate-200)'}"
-            title={ledger.timezone.tone === 'muted' ? undefined : ledger.timezone.value}
-          >
-            <span>{ledger.timezone.value}</span>{#if ledger.timezone.shortOffset}<span class="sm:hidden text-(--slate-400)"><span class="mx-1 text-(--slate-600)" aria-hidden="true">·</span>{ledger.timezone.shortOffset}</span>{/if}
-          </dd>
-          <dd class="ledger-basis hidden sm:block">{ledger.timezone.basis}</dd>
-        </div>
       </dl>
-
-      <!-- Band C: Minimalist Footer Bar -->
-      <div class="px-4 sm:px-7 py-3 sm:py-3.5 border-t border-white/[0.08] bg-slate-950/30 flex items-center justify-between gap-3">
-        <a
-          href={localePath('/', locale)}
-          class="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-(--slate-300) hover:text-(--radar-400) transition-colors whitespace-nowrap"
-        >
-          <span>{ic.fullCheckCta}</span>
-          <Icon name="chevron-right" class="text-[10px]" />
-        </a>
-
-        <ResultShareBar
-          {locale}
-          capturing={share.capturing}
-          disabled={loading}
-          onSaveImage={() => void handleSaveShareImage('bar')}
-        />
-      </div>
     {:else}
       <div class="px-5 sm:px-7 py-6 space-y-5 animate-pulse">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -630,12 +823,226 @@
           <div class="h-4 w-full rounded bg-slate-800/70"></div>
           <div class="h-4 w-full rounded bg-slate-800/70"></div>
           <div class="h-4 w-full rounded bg-slate-800/70"></div>
-          <div class="h-4 w-full rounded bg-slate-800/70"></div>
           <div class="h-4 w-3/4 rounded bg-slate-800/70"></div>
         </div>
       </div>
     {/if}
   </section>
+
+  <!-- Band 2: Two-Column Evidence Grid (Routing & Geo + Reputation Audit) -->
+  {#if profile && ledger && repAudit}
+    <div
+      class="mt-4 sm:mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 transition-opacity duration-200 {loading ? 'opacity-55' : ''}"
+      data-nosnippet
+    >
+      <!-- Left: Routing & Autonomous System -->
+      <section class="glass-card ip-detail-card flex flex-col">
+        <div class="px-4 sm:px-6 py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-3">
+          <p class="inline-flex items-center gap-2 text-sm font-semibold text-white">
+            <Icon name="network-wired" class="text-xs text-(--slate-400)" />
+            <span>{dt.routingHeading}</span>
+          </p>
+          <span class="font-mono text-[11px] text-(--slate-500) tracking-wide">{dt.routingEyebrow}</span>
+        </div>
+
+        <dl class="divide-y divide-white/[0.05] flex-1">
+          {#each routingRows as row (row.id)}
+            <div class="detail-row">
+              <dt class="detail-label">{row.label}</dt>
+              <dd class="detail-val min-w-0">
+                <span class="{row.mono ? 'font-mono tnum text-[13px]' : 'text-[13.5px]'} {LEDGER_TONE_CLASS[row.tone ?? 'neutral']} break-words">
+                  {row.value}
+                </span>
+                {#if row.sub}
+                  <span class="block mt-0.5 font-mono text-[11.5px] text-(--slate-500) truncate" title={row.sub}>
+                    {row.sub}
+                  </span>
+                {/if}
+              </dd>
+            </div>
+          {/each}
+        </dl>
+      </section>
+
+      <!-- Right: Geographic Location + Public Reputation Audit -->
+      <section class="glass-card ip-detail-card flex flex-col">
+        <div class="px-4 sm:px-6 py-3.5 border-b border-white/[0.06] flex items-center justify-between gap-3">
+          <p class="inline-flex items-center gap-2 text-sm font-semibold text-white">
+            <Icon name="globe" class="text-xs text-(--slate-400)" />
+            <span>{dt.geoHeading}</span>
+          </p>
+          <span class="font-mono text-[11px] text-(--slate-500) tracking-wide">{dt.geoEyebrow}</span>
+        </div>
+
+        <div class="px-4 sm:px-6 pt-4 pb-3.5 space-y-3">
+          <IPGeoMiniMap
+            latitude={profile.latitude}
+            longitude={profile.longitude}
+            locationLabel={profile.location}
+            {coordText}
+            postalText={profile.postal ? `${dt.postalPrefix} ${profile.postal}` : ''}
+            tone={profile.verdictTone}
+            emptyText={dt.mapNoCoord}
+          />
+
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+            <span class="text-(--slate-400)">{dt.timezoneLabel}</span>
+            <span class="font-mono tnum text-(--slate-200) text-right min-w-0">
+              {#if ledger.timezone.tone !== 'muted'}
+                <span>{ledger.timezone.value}</span>{#if ledger.timezone.shortOffset}<span class="text-(--slate-400)"><span class="mx-1.5 text-(--slate-600)" aria-hidden="true">·</span>{ledger.timezone.shortOffset}</span>{/if}{#if localTimeText}<span class="text-(--slate-400)"><span class="mx-1.5 text-(--slate-600)" aria-hidden="true">·</span>{dt.localTimePrefix} {localTimeText}</span>{/if}
+              {:else}
+                <span class="text-(--slate-500)">—</span>
+              {/if}
+            </span>
+          </div>
+        </div>
+
+        <div class="mt-auto px-4 sm:px-6 py-3.5 border-t border-white/[0.06] bg-slate-950/25">
+          <div class="flex items-center justify-between gap-3 mb-2.5">
+            <p class="text-xs font-medium text-(--slate-300)">{dt.repAuditHeading}</p>
+            <span class="font-mono tnum text-[11.5px] {LEDGER_TONE_CLASS[repAudit.summaryTone]}">
+              {repAudit.summaryText}
+            </span>
+          </div>
+
+          <ul class="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-1.5 text-xs">
+            {#each repAudit.items as item (item.id)}
+              <li class="flex items-baseline justify-between gap-2 min-w-0 py-0.5">
+                <span class="text-(--slate-400) truncate">{item.label}</span>
+                <span class="shrink-0 text-right {LEDGER_TONE_CLASS[item.tone]}">{item.value}</span>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- Band 3: Unified Share Action & Home Leak Cross-Link -->
+    <div class="mt-6 flex flex-col items-center gap-3.5" data-nosnippet>
+      <ResultShareBar
+        {locale}
+        capturing={share.capturing}
+        disabled={loading}
+        onSaveImage={() => void handleSaveShareImage('bar')}
+      />
+      <p class="text-center text-xs leading-relaxed text-(--slate-400)">
+        <span>{ic.fullCheckLead}</span>
+        <a
+          href={localePath('/', locale)}
+          onclick={() => trackEvent('tool-open', { from: 'ip', to: 'home', source: 'cta' })}
+          class="ml-1 inline-flex items-center gap-0.5 font-medium text-(--slate-200) hover:text-(--radar-400) transition-colors whitespace-nowrap"
+        >
+          <span>{ic.fullCheckCta}</span>
+          <Icon name="chevron-right" class="text-[9px] text-(--slate-500)" />
+        </a>
+      </p>
+    </div>
+
+    <!-- Band 4: Session Comparison (only renders once >= 2 distinct IPs have been checked) -->
+    {#if recentProfiles.length >= 2}
+      <section class="mt-7 glass-card ip-detail-card overflow-hidden" data-nosnippet>
+        <div class="px-4 sm:px-6 py-3 border-b border-white/[0.06] flex items-center justify-between gap-3">
+          <p class="inline-flex items-center gap-2 text-xs font-medium text-(--slate-200)">
+            <Icon name="clock-rotate-left" class="text-[11px] text-(--slate-400)" />
+            <span>{dt.recentHeading}</span>
+            <span class="font-mono text-(--slate-500)">· {dt.recentCount(recentProfiles.length)}</span>
+          </p>
+          <button
+            type="button"
+            onclick={clearRecent}
+            class="text-xs text-(--slate-400) hover:text-white transition-colors cursor-pointer"
+          >
+            {dt.recentClear}
+          </button>
+        </div>
+
+        <ul class="divide-y divide-white/[0.05]">
+          {#each recentProfiles as item (item.ip)}
+            {@const itemLedger = buildLedgerViewModel(item, locale)}
+            {@const isActive = profile.ip === item.ip}
+            <li>
+              <button
+                type="button"
+                onclick={() => handleSelectRecent(item)}
+                class="w-full px-4 sm:px-6 py-2.5 text-left transition-colors cursor-pointer block {isActive
+                  ? 'bg-white/[0.04]'
+                  : 'hover:bg-white/[0.025]'}"
+              >
+                <!-- Desktop aligned 5-col row -->
+                <span class="hidden sm:grid sm:grid-cols-[minmax(10.5rem,1.25fr)_minmax(8rem,1.1fr)_minmax(7.5rem,1fr)_minmax(5.5rem,0.7fr)_4.25rem] items-center gap-x-4">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="font-mono tnum text-[13px] text-white truncate" title={item.ip}>
+                      {displayIP(item.ip, revealIP)}
+                    </span>
+                    {#if isActive}
+                      <span class="px-1.5 py-0.5 rounded bg-emerald-400/12 text-[10px] font-medium text-(--radar-400) shrink-0">
+                        {dt.recentCurrent}
+                      </span>
+                    {/if}
+                  </span>
+
+                  <span class="flex items-center gap-1.5 text-xs text-(--slate-300) min-w-0">
+                    {#if countryFlag(item.country)}
+                      <span class="emoji shrink-0" aria-hidden="true">{countryFlag(item.country)}</span>
+                    {/if}
+                    <span class="truncate">{item.location}</span>
+                  </span>
+
+                  <span class="flex flex-wrap items-center gap-x-1.5 text-xs min-w-0">
+                    <span class="{LEDGER_TONE_CLASS[itemLedger.network.valueTone]} truncate">{itemLedger.network.value}</span>
+                    {#if itemLedger.network.tag}
+                      <span class="text-(--slate-600)" aria-hidden="true">·</span>
+                      <span class="{itemLedger.network.tagTone === 'neutral' ? 'text-(--slate-400)' : LEDGER_TONE_CLASS[itemLedger.network.tagTone]} truncate">{itemLedger.network.tag}</span>
+                    {/if}
+                  </span>
+
+                  <span class="text-xs {LEDGER_TONE_CLASS[itemLedger.origin.tone]} truncate">
+                    {itemLedger.origin.value}
+                  </span>
+
+                  <span class="font-mono tnum text-xs text-right text-(--slate-300)">
+                    {item.humanRatio !== null ? `${item.humanRatio.toFixed(1)}%` : '—'}
+                  </span>
+                </span>
+
+                <!-- Mobile compact 2-line card row -->
+                <span class="flex flex-col gap-1.5 sm:hidden">
+                  <span class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="flex items-center gap-1.5 min-w-0">
+                      <span class="font-mono tnum text-xs text-white truncate" title={item.ip}>
+                        {displayIP(item.ip, revealIP)}
+                      </span>
+                      {#if isActive}
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-400/12 text-[10px] font-medium text-(--radar-400) shrink-0">
+                          {dt.recentCurrent}
+                        </span>
+                      {/if}
+                    </span>
+                    <span class="font-mono tnum text-xs text-(--slate-300) shrink-0">
+                      {item.humanRatio !== null ? `${item.humanRatio.toFixed(1)}%` : '—'}
+                    </span>
+                  </span>
+                  <span class="flex items-center justify-between gap-2 text-xs min-w-0">
+                    <span class="flex items-center gap-1 text-(--slate-400) min-w-0 truncate">
+                      {#if countryFlag(item.country)}
+                        <span class="emoji shrink-0" aria-hidden="true">{countryFlag(item.country)}</span>
+                      {/if}
+                      <span class="truncate">{item.location}</span>
+                    </span>
+                    <span class="flex items-center gap-1 shrink-0">
+                      <span class={LEDGER_TONE_CLASS[itemLedger.network.valueTone]}>{itemLedger.network.value}</span>
+                      <span class="text-(--slate-600)" aria-hidden="true">·</span>
+                      <span class={LEDGER_TONE_CLASS[itemLedger.origin.tone]}>{itemLedger.origin.value}</span>
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  {/if}
 </main>
 
 <ShareImageModal
@@ -706,7 +1113,7 @@
     <button
       type="button"
       onclick={() => (devDockOpen = true)}
-      class="fixed bottom-4 right-4 z-40 rounded-full border border-emerald-400/30 bg-slate-950/90 px-3 py-1.5 text-xs font-mono text-emerald-300 shadow-lg backdrop-blur-md hover:bg-slate-900 cursor-pointer"
+      class="fixed bottom-4 left-4 z-40 rounded-full border border-emerald-400/30 bg-slate-950/90 px-3 py-1.5 text-xs font-mono text-emerald-300 shadow-lg backdrop-blur-md hover:bg-slate-900 cursor-pointer"
       data-nosnippet
     >DEV {devDemoId ? `· ${devDemoId}` : isChineseLocale(locale) ? '· IP 场景' : '· IP Demo'}</button>
   {/if}
@@ -717,6 +1124,13 @@
     border-radius: 0.875rem;
     overflow: hidden;
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .ip-detail-card {
+    border-radius: 0.875rem;
+    overflow: hidden;
+    background: rgba(16, 25, 42, 0.78);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.5);
   }
   .ip-ledger-card[data-tone="clean"] {
     background:
@@ -829,6 +1243,23 @@
     font-size: 0.75rem;
     line-height: 1.45;
   }
+  .detail-row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.2rem 0.85rem;
+    padding: 0.72rem 1rem;
+  }
+  .detail-label {
+    color: var(--slate-400);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+  .detail-val {
+    text-align: right;
+    line-height: 1.45;
+  }
   @media (min-width: 40rem) {
     .verdict-title {
       font-size: 0.96875rem;
@@ -840,7 +1271,7 @@
       grid-template-columns: 8.25rem minmax(0, 1fr) auto;
       align-items: center;
       gap: 0.25rem 1.25rem;
-      padding: 0.95rem 1.75rem;
+      padding: 0.9rem 1.75rem;
     }
     .ledger-value {
       text-align: left;
@@ -849,6 +1280,10 @@
     .ledger-basis {
       font-size: 0.8125rem;
       text-align: right;
+    }
+    .detail-row {
+      grid-template-columns: 6.25rem minmax(0, 1fr);
+      padding: 0.82rem 1.5rem;
     }
   }
   @media (prefers-reduced-motion: no-preference) {

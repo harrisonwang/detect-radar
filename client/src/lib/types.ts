@@ -37,8 +37,29 @@ export interface IPPrivacyFlags {
 
 export interface IPASNDetail {
   number?: number;
+  name?: string;
+  org?: string;
+  domain?: string;
+  country?: string;
+  rir?: string;
   type?: string;
   role?: string;
+  v4_prefixes?: number;
+  v6_prefixes?: number;
+  customers?: number;
+}
+
+export interface IPRegistrantDetail {
+  name?: string;
+  domain?: string;
+  country?: string;
+  type?: string;
+}
+
+export interface IPBgpDetail {
+  v4_prefixes?: number;
+  v6_prefixes?: number;
+  customers?: number;
 }
 
 export type IPOriginStatus = 'native' | 'broadcast' | 'cloud_region' | 'anycast' | 'unknown';
@@ -58,12 +79,20 @@ export interface NetworkIdentity {
   country_name?: string;
   city?: string;
   region?: string;
+  postal?: string;
   timezone?: string;
   latitude?: number;
   longitude?: number;
+  cidr?: string;
+  rir?: string;
   asn: string;
+  asn_domain?: string;
   org?: string;
   isp?: string;
+  registrant?: IPRegistrantDetail;
+  bgp?: IPBgpDetail;
+  blacklist_hits?: string[];
+  blacklist_sources?: string[];
   fraud_score?: number;
   fraud_score_known?: boolean;
   usage_type: UsageType;

@@ -1,4 +1,7 @@
 import type { Messages } from '../zh';
+import { deCommon } from './common';
+
+const u = deCommon.common.usageType;
 
 export const deHome = {
   home: {
@@ -186,17 +189,15 @@ export const deHome = {
         envDaily: 'Keine Automatisierungs-Flags; kein GPU-/OS-Konflikt',
         envDailyRegionExempt: 'Keine Automatisierungs-Flags oder GPU-Konflikte (Zeitzone/Sprache im Alltagsmodus nur Hinweis)',
         exitLabels: {
-          residential: 'Privatanschluss-Exit',
-          isp: 'ISP-Breitband-Exit',
-          cellular: 'Mobilfunk-Exit',
-          mobile: 'Mobilfunk-Exit',
-          hosting: 'Rechenzentrum-Exit',
-          datacenter: 'Rechenzentrum-Exit',
-          business: 'Geschäftsnetz-Exit',
+          residential: `${u.residential}-Exit`,
+          isp: `${u.isp}-Exit`,
+          cellular: `${u.cellular}-Exit`,
+          hosting: `${u.hosting}-Exit`,
+          business: 'Unternehmens-Exit',
           education: 'Bildungsnetz-Exit',
-          government: 'Behördennetz-Exit',
+          government: 'Behörden-Exit',
           satellite: 'Satelliten-Exit',
-          traveler: 'Reise-WLAN-Exit',
+          traveler: 'Öffentlicher Exit',
           relay: 'iCloud-Private-Relay-Exit',
           unknown: 'Aktueller Exit',
         },
@@ -337,13 +338,6 @@ export const deHome = {
         tipDualIspDefault: 'Sowohl ASN als auch IP-Inhaber sind als ISP klassifiziert',
         tipSingleIsp: (asnType: string, companyType: string) => `Nur einseitig ISP (ASN: ${asnType} · Inhaber: ${companyType})`,
         tipSingleIspDefault: 'Nur ASN oder IP-Inhaber ist als ISP klassifiziert',
-        entityType: {
-          isp: 'ISP',
-          hosting: 'Hosting',
-          business: 'Business',
-          education: 'Bildung',
-          government: 'Behörde',
-        },
       },
       asn: 'ASN',
       fraudScore: 'Risikoscore',
@@ -483,7 +477,7 @@ export const deHome = {
         diagRouteRow: 'Lokale Route',
         diagCliMismatch: 'Hinweis: TUN ist aus und Terminal-Proxy-Variablen sind leer — CLI-Tools umgehen ggf. den System-Proxy.',
         diagProxyMode: {
-          direct: 'Direkt (kein System-Proxy / TUN)',
+          direct: 'Direkt',
           system_proxy: 'System-Proxy',
           pac: 'PAC-Konfiguration',
           tun: 'TUN-Modus',

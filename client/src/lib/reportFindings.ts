@@ -16,7 +16,7 @@ import {
   type IdentityReadout,
   type Severity,
 } from './reportTypes';
-import type { IPIntel, ScanAnalysis, ScanScenario } from './types';
+import { USAGE_KIND, type IPIntel, type ScanAnalysis, type ScanScenario } from './types';
 
 export function buildFindings(
   a: ScanAnalysis,
@@ -76,7 +76,7 @@ export function buildFindings(
         ? browserExit(intel).type
         : id.flags.length > 0 || id.isICloudRelay
           ? 'proxy'
-          : id.ipType === 'hosting' || id.ipType === 'datacenter' ? 'hosting' : undefined;
+          : id.ipType === USAGE_KIND.HOSTING ? USAGE_KIND.HOSTING : undefined;
       const baseDnsFact = dnsVerdictNote(assessment, 'current', locale, dnsExitType).replace(/[。.]$/, '') || f.dnsLeak.factFallback;
       push({
         id: 'dns-leak',
@@ -96,8 +96,8 @@ export function buildFindings(
 
   if (id.blacklist.length > 0) {
     const isMobile = Boolean(
-      (intel && (intel.is_mobile || intel.usage_type === 'cellular')) ||
-        id.ipType === 'cellular' || id.ipType === 'mobile',
+      (intel && (intel.is_mobile || intel.usage_type === USAGE_KIND.CELLULAR)) ||
+        id.ipType === USAGE_KIND.CELLULAR,
     );
     const blIsYellow = isMobile || (scenario === 'daily' && id.blacklist.length === 1);
     const listText = joinList(id.blacklist, locale);
@@ -128,7 +128,7 @@ export function buildFindings(
   if (
     scenario === 'strict' &&
     !id.isICloudRelay &&
-    (a.identity.verdict === 'datacenter_fail' || id.ipType === 'hosting' || id.ipType === 'datacenter')
+    (a.identity.verdict === 'datacenter_fail' || id.ipType === USAGE_KIND.HOSTING)
   ) {
     const exitKind = id.exitTag ? id.exitTag.kind : '';
     const dcTag = exitKind === 'warp' ? 'WARP' : exitKind === 'cdn' ? 'CDN' : '';

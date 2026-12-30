@@ -53,9 +53,9 @@ type IPLookupResult struct {
 	ISP                   string             `json:"isp,omitempty"`
 	Org                   string             `json:"org,omitempty"`
 	RDNS                  string             `json:"rdns,omitempty"`
-	UsageType             string             `json:"usage_type"`
-	AccessType            string             `json:"access_type"`
-	SideTags              []string           `json:"side_tags,omitempty"`
+	UsageType             UsageType          `json:"usage_type"`
+	AccessType            AccessType         `json:"access_type"`
+	SideTags              []ExitSideTag      `json:"side_tags,omitempty"`
 	ASN                   *ServingASN        `json:"asn,omitempty"`
 	Registrant            *ServingRegistrant `json:"registrant,omitempty"`
 	IPOrigin              *IPOrigin          `json:"ip_origin,omitempty"`

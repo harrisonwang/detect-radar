@@ -173,20 +173,6 @@ public enum IPMasker {
         (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
-    private static func canonicalUsageToken(_ token: String) -> String? {
-        switch token {
-        case "hosting", "datacenter": return "hosting"
-        case "residential": return "residential"
-        case "cellular", "mobile": return "cellular"
-        case "business": return "business"
-        case "education": return "education"
-        case "government": return "government"
-        case "traveler": return "traveler"
-        case "satellite": return "satellite"
-        default: return nil
-        }
-    }
-
     private static func privacyService(_ intel: IPIntel) -> String {
         let nested = normalizedToken(intel.privacy?.service)
         if !nested.isEmpty { return nested }
@@ -284,15 +270,11 @@ public enum IPMasker {
             || intel.isAnonymous == true
     }
 
-    private static let accessResolvedTypes: Set<String> = [
-        "residential", "cellular", "business", "education", "government", "traveler", "satellite", "isp",
-    ]
-
     public static func isAccessNetwork(_ intel: IPIntel) -> Bool {
         if isProxyOrHosting(intel) { return false }
         let resolved = resolvedUsageType(for: intel)
-        if accessResolvedTypes.contains(resolved) { return true }
-        if resolved == "private" || resolved == "transit" { return false }
+        if resolved.isAccessNetwork { return true }
+        if resolved == .private || resolved == .transit { return false }
         let access = normalizedToken(intel.accessType)
         return ["fixed", "mobile", "satellite", "dialup"].contains(access)
     }
@@ -302,13 +284,13 @@ public enum IPMasker {
             return .caution
         }
         if isHosting(intel) { return .hosting }
-        if accessResolvedTypes.contains(resolvedUsageType(for: intel)) {
+        if resolvedUsageType(for: intel).isAccessNetwork {
             return .isp
         }
         return .unknown
     }
 
-    private static func resolvedUsageType(for intel: IPIntel) -> String {
+    private static func resolvedUsageType(for intel: IPIntel) -> UsageCategory {
         let usage = normalizedToken(intel.usageType)
         let raw = normalizedToken(intel.usageTypeRaw)
         let access = normalizedToken(intel.accessType)
@@ -316,28 +298,28 @@ public enum IPMasker {
         let asnRole = normalizedToken(intel.asnRole)
 
         if usage == "private" || raw == "private" || (intel.country ?? "").uppercased() == "LOCAL" {
-            return "private"
+            return .private
         }
-        if isHosting(intel) { return "hosting" }
-        if let canonical = canonicalUsageToken(usage) {
+        if isHosting(intel) { return .hosting }
+        if let canonical = UsageCategory.parseCanonicalToken(usage) {
             return canonical
         }
-        if let canonical = canonicalUsageToken(raw) {
+        if let canonical = UsageCategory.parseCanonicalToken(raw) {
             return canonical
         }
         if access == "mobile" || intel.isMobile == true {
-            return "cellular"
+            return .cellular
         }
         if access == "satellite" {
-            return "satellite"
+            return .satellite
         }
         if asnRole == "transit" {
-            return "transit"
+            return .transit
         }
         if asnType == "isp" || usage == "isp" || raw == "isp" {
-            return "isp"
+            return .isp
         }
-        return "unknown"
+        return .unknown
     }
 
     public static func usageShortLabel(for intel: IPIntel, language: AppLanguage = .zh) -> String {
@@ -347,36 +329,10 @@ public enum IPMasker {
     public static func usageBadgeLabel(for intel: IPIntel, language: AppLanguage = .zh) -> String {
         let resolved = resolvedUsageType(for: intel)
         let isSatelliteAccess = normalizedToken(intel.accessType) == "satellite"
-        if language == .en {
-            switch resolved {
-            case "private": return "Private"
-            case "hosting": return "Datacenter"
-            case "residential": return isSatelliteAccess ? "Satellite" : "Residential"
-            case "isp": return "ISP"
-            case "cellular": return "Mobile"
-            case "business": return "Business"
-            case "education": return "Education"
-            case "government": return "Government"
-            case "traveler": return "Public Access"
-            case "satellite": return "Satellite"
-            case "transit": return "Transit"
-            default: return "Unknown"
-            }
+        if resolved == .residential && isSatelliteAccess {
+            return UsageCategory.satellite.label(language: language)
         }
-        switch resolved {
-        case "private": return "内网"
-        case "hosting": return "数据中心"
-        case "residential": return isSatelliteAccess ? "住宅卫星" : "住宅固网"
-        case "isp": return "综合运营商"
-        case "cellular": return "移动蜂窝"
-        case "business": return "企业网络"
-        case "education": return "教育网"
-        case "government": return "政府机构"
-        case "traveler": return "公共热点"
-        case "satellite": return "住宅卫星"
-        case "transit": return "骨干网"
-        default: return "未知"
-        }
+        return resolved.label(language: language)
     }
 
     private static func nonRedundantCity(for intel: IPIntel?, language: AppLanguage = .zh) -> String? {

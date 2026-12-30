@@ -20,6 +20,23 @@ const (
 	UsageTypePrivate     UsageType = "private"
 )
 
+type IPUsageKind string
+
+const (
+	IPUsageResidential IPUsageKind = "residential"
+	IPUsageISP         IPUsageKind = "isp"
+	IPUsageCellular    IPUsageKind = "cellular"
+	IPUsageHosting     IPUsageKind = "hosting"
+	IPUsageBusiness    IPUsageKind = "business"
+	IPUsageEducation   IPUsageKind = "education"
+	IPUsageGovernment  IPUsageKind = "government"
+	IPUsageSatellite   IPUsageKind = "satellite"
+	IPUsageTraveler    IPUsageKind = "traveler"
+	IPUsageRelay       IPUsageKind = "relay"
+	IPUsageUnknown     IPUsageKind = "unknown"
+	IPUsagePrivate     IPUsageKind = "private"
+)
+
 func (u UsageType) IsValidPublic() bool {
 	switch u {
 	case UsageTypeResidential,
@@ -111,12 +128,12 @@ type IPOrigin struct {
 }
 
 type TCPConnectionInfo struct {
-	PeerMSS        int    `json:"peer_mss,omitempty"`
-	EstMTU         int    `json:"est_mtu,omitempty"`
-	ServerMTU      int    `json:"server_mtu,omitempty"`
-	MTUClamped     bool   `json:"mtu_clamped,omitempty"`
-	IPVersion      int    `json:"ip_version,omitempty"`
-	Characteristic string `json:"characteristic,omitempty"`
+	PeerMSS        int                      `json:"peer_mss,omitempty"`
+	EstMTU         int                      `json:"est_mtu,omitempty"`
+	ServerMTU      int                      `json:"server_mtu,omitempty"`
+	MTUClamped     bool                     `json:"mtu_clamped,omitempty"`
+	IPVersion      int                      `json:"ip_version,omitempty"`
+	Characteristic ConnectionCharacteristic `json:"characteristic,omitempty"`
 }
 
 type IPIntel struct {
@@ -150,8 +167,8 @@ type IPIntel struct {
 	IsAnonymous        bool   `json:"is_anonymous"`
 
 	UsageType       UsageType          `json:"usage_type"`
-	AccessType      string             `json:"access_type,omitempty"`
-	SideTags        []string           `json:"side_tags,omitempty"`
+	AccessType      AccessType         `json:"access_type,omitempty"`
+	SideTags        []ExitSideTag      `json:"side_tags,omitempty"`
 	UsageTypeRaw    string             `json:"usage_type_raw,omitempty"`
 	ASNType         string             `json:"asn_type,omitempty"`
 	ASNRole         string             `json:"asn_role,omitempty"`
@@ -253,48 +270,48 @@ func (i *IPIntel) IsAccessUsage() bool {
 	}
 }
 
-func (i *IPIntel) EffectiveIPType() string {
+func (i *IPIntel) EffectiveIPType() IPUsageKind {
 	if i == nil {
-		return "unknown"
+		return IPUsageUnknown
 	}
 	if i.UsageType == UsageTypePrivate || i.UsageTypeRaw == "private" || i.Country == "LOCAL" {
-		return "private"
+		return IPUsagePrivate
 	}
 	if i.IsICloudPrivateRelay() || strings.EqualFold(strings.TrimSpace(i.UsageTypeRaw), "relay") {
-		return "relay"
+		return IPUsageRelay
 	}
 	if i.IsHosting ||
 		i.UsageType == UsageTypeHosting ||
 		i.UsageType == "datacenter" ||
 		i.UsageTypeRaw == "hosting" ||
 		i.UsageTypeRaw == "datacenter" {
-		return "hosting"
+		return IPUsageHosting
 	}
-	if strings.EqualFold(strings.TrimSpace(i.AccessType), "satellite") || strings.EqualFold(strings.TrimSpace(i.UsageTypeRaw), "satellite") {
-		return "satellite"
+	if strings.EqualFold(strings.TrimSpace(string(i.AccessType)), string(AccessSatellite)) || strings.EqualFold(strings.TrimSpace(i.UsageTypeRaw), "satellite") {
+		return IPUsageSatellite
 	}
 	switch i.InferUsageType() {
 	case UsageTypeResidential:
-		return "residential"
+		return IPUsageResidential
 	case UsageTypeCellular:
-		return "cellular"
+		return IPUsageCellular
 	case UsageTypeBusiness:
-		return "business"
+		return IPUsageBusiness
 	case UsageTypeEducation:
-		return "education"
+		return IPUsageEducation
 	case UsageTypeGovernment:
-		return "government"
+		return IPUsageGovernment
 	case UsageTypeTraveler:
-		return "traveler"
+		return IPUsageTraveler
 	case UsageTypeISP:
 		if i.IsMobile {
-			return "cellular"
+			return IPUsageCellular
 		}
-		return "isp"
+		return IPUsageISP
 	default:
 		if i.IsMobile {
-			return "cellular"
+			return IPUsageCellular
 		}
-		return "unknown"
+		return IPUsageUnknown
 	}
 }

@@ -13,7 +13,7 @@ import (
 	"detect-radar/internal/util"
 )
 
-func formatTCPConnectionCharacteristic(code, lang string) string {
+func formatTCPConnectionCharacteristic(code model.ConnectionCharacteristic, lang string) string {
 	if code != model.ConnCharSuspectedTunneling {
 		return ""
 	}
@@ -109,7 +109,7 @@ func formatIPIntelText(intel *model.IPIntel, rep *model.ReputationResult, lang s
 		pct := fmt.Sprintf("%.1f", math.Max(0, math.Min(100, *intel.HumanRatio)))
 		b.WriteString(i18n.T(lang, "ip_cli.human_ratio", "pct", pct) + "\n")
 	}
-	if intel.UsageType != "private" {
+	if intel.UsageType != model.UsageTypePrivate {
 		if bl := formatBlocklistSummary(rep, lang); bl != "" {
 			b.WriteString(i18n.T(lang, "ip_cli.blocklists", "bl", bl) + "\n")
 		}
@@ -122,7 +122,7 @@ func formatIPIntelText(intel *model.IPIntel, rep *model.ReputationResult, lang s
 func formatIPIntelMarkdown(intel *model.IPIntel, rep *model.ReputationResult, lang string, mask bool) string {
 	var b strings.Builder
 	ipDisplay := intel.IP
-	if mask && intel.UsageType != "private" {
+	if mask && intel.UsageType != model.UsageTypePrivate {
 		ipDisplay = maskDisplayIP(intel.IP)
 	}
 	operator := strings.TrimSpace(intel.ISP)
@@ -146,7 +146,7 @@ func formatIPIntelMarkdown(intel *model.IPIntel, rep *model.ReputationResult, la
 		pct := fmt.Sprintf("%.1f", math.Max(0, math.Min(100, *intel.HumanRatio)))
 		b.WriteString(i18n.T(lang, "ip_md.row_human_ratio", "pct", pct) + "\n")
 	}
-	if intel.UsageType != "private" {
+	if intel.UsageType != model.UsageTypePrivate {
 		if bl := formatBlocklistSummary(rep, lang); bl != "" {
 			b.WriteString(i18n.T(lang, "ip_md.row_blocklists", "bl", mdCell(bl)) + "\n")
 		}
@@ -161,7 +161,7 @@ func formatIPIntelMarkdown(intel *model.IPIntel, rep *model.ReputationResult, la
 func formatIPIntelBBCode(intel *model.IPIntel, rep *model.ReputationResult, lang string, mask bool) string {
 	var b strings.Builder
 	ipDisplay := intel.IP
-	if mask && intel.UsageType != "private" {
+	if mask && intel.UsageType != model.UsageTypePrivate {
 		ipDisplay = maskDisplayIP(intel.IP)
 	}
 	operator := strings.TrimSpace(intel.ISP)
@@ -185,7 +185,7 @@ func formatIPIntelBBCode(intel *model.IPIntel, rep *model.ReputationResult, lang
 		pct := fmt.Sprintf("%.1f", math.Max(0, math.Min(100, *intel.HumanRatio)))
 		b.WriteString(i18n.T(lang, "ip_bbcode.row_human_ratio", "pct", pct) + "\n")
 	}
-	if intel.UsageType != "private" {
+	if intel.UsageType != model.UsageTypePrivate {
 		if bl := formatBlocklistSummary(rep, lang); bl != "" {
 			b.WriteString(i18n.T(lang, "ip_bbcode.row_blocklists", "bl", bl) + "\n")
 		}
@@ -198,7 +198,7 @@ func formatIPIntelBBCode(intel *model.IPIntel, rep *model.ReputationResult, lang
 }
 
 func formatIntelLocation(intel *model.IPIntel, lang string) string {
-	if intel.UsageType == "private" || intel.Country == "LOCAL" {
+	if intel.UsageType == model.UsageTypePrivate || intel.Country == "LOCAL" {
 		return i18n.T(lang, "common.private_network_local")
 	}
 	var parts []string
@@ -244,7 +244,7 @@ func formatIntelTypeLine(intel *model.IPIntel, lang string) string {
 		tags = append(tags, "[Tor]")
 	}
 	if intel.IsICloudPrivateRelay() {
-		tags = append(tags, i18n.T(lang, "ip_tag.icloud_relay"))
+		tags = append(tags, i18n.T(lang, "ip_tag.icloud_private_relay"))
 	} else if intel.IsRelay {
 		tags = append(tags, i18n.T(lang, "ip_tag.relay"))
 	}

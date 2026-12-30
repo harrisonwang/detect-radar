@@ -141,8 +141,8 @@ func TestEvaluateCompareDiff_Scenarios(t *testing.T) {
 		browserConn  *model.TCPConnectionInfo
 		terminal     *model.IPIntel
 		terminalConn *model.TCPConnectionInfo
-		wantState    string
-		wantReason   string
+		wantState    model.CompareState
+		wantReason   model.CompareReason
 		wantMTUAsym  bool
 	}{
 		{

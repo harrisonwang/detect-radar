@@ -91,9 +91,9 @@ type ServingRecord struct {
 	IPVersion       uint8
 	Routed          bool
 	CIDR            string
-	UsageType       string
-	AccessType      string
-	SideTags        []string
+	UsageType       model.UsageType
+	AccessType      model.AccessType
+	SideTags        []model.ExitSideTag
 	StatusCode      uint8
 	FallbackReason  uint8
 	Confidence      uint8
@@ -261,8 +261,8 @@ func (r *ServingReader) Lookup(rawIP string) (*ServingRecord, error) {
 			IP:         addr.String(),
 			IPVersion:  ipVer,
 			Routed:     false,
-			UsageType:  "unknown",
-			AccessType: "unknown",
+			UsageType:  model.UsageTypeUnknown,
+			AccessType: model.AccessUnknown,
 		}, nil
 	}
 
@@ -282,8 +282,8 @@ func (r *ServingReader) Lookup(rawIP string) (*ServingRecord, error) {
 	}
 
 	rec.ProviderKey = providerKey
-	rec.IsCDN = (traitMask&servingTraitCDN) != 0 || hasString(rec.SideTags, "cdn")
-	rec.IsWARP = (traitMask&servingTraitWARP) != 0 || hasString(rec.SideTags, "warp")
+	rec.IsCDN = (traitMask&servingTraitCDN) != 0 || hasElem(rec.SideTags, model.SideTagCDN)
+	rec.IsWARP = (traitMask&servingTraitWARP) != 0 || hasElem(rec.SideTags, model.SideTagWARP)
 	rec.Privacy = decodeServingPrivacy(traitMask, providerKey)
 
 	if hasL1 && asnNum > 0 {
@@ -316,13 +316,13 @@ func shouldSuppressLeasedFlag(rec *ServingRecord) bool {
 	if rec == nil {
 		return true
 	}
-	if rec.UsageType == "cellular" || rec.AccessType == "mobile" {
+	if rec.UsageType == model.UsageTypeCellular || rec.AccessType == model.AccessMobile {
 		return true
 	}
-	if rec.BothRegistryISP && rec.UsageType == "residential" {
+	if rec.BothRegistryISP && rec.UsageType == model.UsageTypeResidential {
 		return true
 	}
-	if rec.UsageType == "residential" && rec.Registrant != nil && rec.Registrant.SameAsASN {
+	if rec.UsageType == model.UsageTypeResidential && rec.Registrant != nil && rec.Registrant.SameAsASN {
 		return true
 	}
 	return false
@@ -401,8 +401,8 @@ func (r *ServingReader) populateServingL1Record(
 	rirCode uint8, regCountry string, netUsage, accessCode, statusCode, flagsMask, fallbackReason, sideTagMask, confidence uint8,
 ) string {
 	if !hasL1 {
-		rec.UsageType = "hosting"
-		rec.AccessType = "unknown"
+		rec.UsageType = model.UsageTypeHosting
+		rec.AccessType = model.AccessUnknown
 		rec.StatusCode = servingStatusResolved
 		rec.Confidence = 95
 		return ""

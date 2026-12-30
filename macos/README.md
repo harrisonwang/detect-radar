@@ -6,9 +6,9 @@ Native macOS 13+ menu bar companion for [DetectRadar](https://detectradar.com/en
 
 ## Features
 
-1. **At-a-Glance Menu Bar Status**: Displays your current exit country flag and standard network type short code (`🇺🇸 DCH` / `🇺🇸 RES` / `🇺🇸 ISP` / `🇺🇸 MOB` / `🇺🇸 COM` / `🇺🇸 EDU` / `🇺🇸 GOV` / `🇺🇸 SAT`), adding a warning indicator in the menu bar only when an IPv6 bypass leak is detected.
+1. **At-a-Glance Menu Bar Status**: Displays your current exit country flag and unified network type label (`🇺🇸 Datacenter` / `🇺🇸 Residential` / `🇺🇸 ISP` / `🇺🇸 Mobile` / `🇺🇸 Business` / `🇺🇸 Education` / `🇺🇸 Government` / `🇺🇸 Satellite`), adding a warning indicator in the menu bar only when an IPv6 bypass leak is detected.
 2. **Compact Popover & Local Route Inspection**:
-   - **Exit Summary**: Country/region, click-to-copy full IP, network type badge (with full hover label such as `Datacenter (DCH)` or `Residential (RES)`), and provider + city.
+   - **Exit Summary**: Country/region, click-to-copy full IP, unified network type badge (such as `Datacenter` or `Residential`), and provider + city.
    - **Local Proxy Route State**: Automatically inspects `SystemConfiguration`, `utun*` tunnel interfaces, and Fake-IP DNS (`198.18.0.0/15`) to display `Direct`, `System Proxy`, `PAC`, `TUN`, or `TUN + Proxy`.
    - **Dual-Stack IPv6 Leak Alert**: Displays an inline alert linking to [`/en/ipv6-leak-test/`](https://detectradar.com/en/ipv6-leak-test/) when IPv6 exits directly through a cross-region ISP (treating Mainland China, Hong Kong, Macao, and Taiwan as distinct regions) or via a different-ASN local ISP behind a datacenter/proxy IPv4 exit (no false positives on non-proxy same-region dual-stack or datacenter dual-stack).
 3. **On-Demand AI Connectivity Drawer**: Expandable on-demand native TLS reachability and latency probes to Anthropic (`api.anthropic.com`), OpenAI (`api.openai.com` + `auth.openai.com`), Gemini (`generativelanguage.googleapis.com`), and Antigravity (`cloudcode-pa.googleapis.com`) using your active proxy route—zero API keys required (measures network/region reachability only, never account risk scoring).

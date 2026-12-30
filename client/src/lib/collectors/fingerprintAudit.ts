@@ -4,6 +4,7 @@ function isNativeFunction(fn: Function): boolean {
   try {
     return Function.prototype.toString.call(fn).includes('[native code]');
   } catch {
+    /* code-guard: allow-empty-catch -- throwing toString indicates hooked/non-native function */
     return false;
   }
 }

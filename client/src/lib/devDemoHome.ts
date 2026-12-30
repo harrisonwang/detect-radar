@@ -1,3 +1,4 @@
+import { pickOwn } from './recordLookup';
 import { isChineseLocale, type Locale } from '../i18n';
 import type { AllCollectorResults } from './collectors/types';
 import { DNS_POLICY_VERSION } from './dnsPresentation';
@@ -35,7 +36,7 @@ export function resolveDevDemoId(raw: string | null | undefined): string | null 
   const norm = raw.trim().toLowerCase();
   if (!norm || norm === 'live') return null;
   if (DEV_DEMO_PRESETS.some((p) => p.id === norm)) return norm;
-  return Object.hasOwn(SHORTHAND, norm) ? SHORTHAND[norm] : null;
+  return pickOwn(SHORTHAND, norm, null);
 }
 
 function emptyCollectors(leakedCarrier?: string, ipv6Addr?: string): AllCollectorResults {
@@ -171,7 +172,7 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
           },
           consistency: cleanConsistency('Asia/Tokyo', 'Asia/Tokyo', 'ja-JP', ['ja'], 'JP'),
           automation: CLEAN_AUTO(),
-          rtt: rtt(41.2, 38.9, 1492, ['pppoe']),
+          rtt: rtt(41.2, 38.9, 1492, ['no_obvious_anomalies']),
         },
       };
     case 'b-dc':
@@ -186,7 +187,7 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
           },
         },
         analysis: {
-          identity: { ip_type: 'datacenter', ip_type_confidence: 96, verdict: 'datacenter_fail', fraud_score: 0, is_proxy: false, is_vpn: false, is_tor: false, is_hosting: true, human_ratio: 22, blacklist_hits: [] },
+          identity: { ip_type: 'hosting', ip_type_confidence: 96, verdict: 'datacenter_fail', fraud_score: 0, is_proxy: false, is_vpn: false, is_tor: false, is_hosting: true, human_ratio: 22, blacklist_hits: [] },
           fingerprint: CLEAN_FP(),
           privacy: { webrtc: { status: 'safe', reason: 'matches-exit', leaked_ips: [], matches_exit_ip: true }, dns: safeDnsClear(), ipv6: { status: 'safe', address: '2605:52c0:2:180::1' }, overall_status: 'safe' },
           consistency: cleanConsistency('Asia/Shanghai', 'America/Los_Angeles', 'zh-CN', ['en'], 'US', false),
@@ -222,7 +223,7 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
           privacy: { webrtc: { status: 'safe', reason: 'matches-exit', leaked_ips: [], matches_exit_ip: true }, dns: safeDnsClear(), ipv6: { status: 'disabled' }, overall_status: 'safe' },
           consistency: cleanConsistency('Asia/Taipei', 'Asia/Taipei', 'zh-TW', ['zh'], 'TW'),
           automation: CLEAN_AUTO(),
-          rtt: rtt(52.3, 49.5, 1492, ['pppoe']),
+          rtt: rtt(52.3, 49.5, 1492, ['no_obvious_anomalies']),
         },
       };
     case 'c-bot':
@@ -288,7 +289,7 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
           },
         },
         analysis: {
-          identity: { ip_type: 'datacenter', ip_type_confidence: 98, verdict: 'datacenter_fail', fraud_score: 0, is_proxy: false, is_vpn: false, is_tor: false, is_hosting: true, human_ratio: 4, blacklist_hits: ['Spamhaus'] },
+          identity: { ip_type: 'hosting', ip_type_confidence: 98, verdict: 'datacenter_fail', fraud_score: 0, is_proxy: false, is_vpn: false, is_tor: false, is_hosting: true, human_ratio: 4, blacklist_hits: ['Spamhaus'] },
           fingerprint: CLEAN_FP(),
           privacy: {
             webrtc: { status: 'danger', leaked_ips: ['114.242.1.2'], matches_exit_ip: false },
@@ -297,7 +298,7 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
           },
           consistency: cleanConsistency('Asia/Shanghai', 'Asia/Tokyo', 'zh-CN', ['ja'], 'JP', false),
           automation: CLEAN_AUTO(),
-          rtt: rtt(95.4, 34.1, 1400, ['suspected_proxy_relay', 'low_mtu']),
+          rtt: rtt(95.4, 34.1, 1400, ['suspected_proxy_relay']),
         },
       };
   }

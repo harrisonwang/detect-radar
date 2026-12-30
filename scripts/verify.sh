@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "==> [1/8] Client typecheck & build"
-(cd "$ROOT/client" && ASTRO_ISOLATED_CACHE=1 npx astro check && ASTRO_ISOLATED_CACHE=1 npm run build)
+(cd "$ROOT/client" && ASTRO_ISOLATED_CACHE=1 npx astro check --minimumSeverity hint && ASTRO_ISOLATED_CACHE=1 npm run build)
 
 echo "==> [2/8] Repo contract checks (SEO, snippets, headings, CSS, terminology, deploy, modules, macOS)"
 node "$ROOT/scripts/check-contracts.mjs"
@@ -19,9 +19,16 @@ node "$ROOT/scripts/check-golden.mjs"
 echo "==> [5/8] Layout zero-horizontal-overflow check (375px + 1440px)"
 node "$ROOT/scripts/check-overflow.mjs"
 
-echo "==> [6/8] Server tests & CGO_ENABLED=0 linux/amd64 build"
+echo "==> [6/8] Server gofmt, vet, tests & CGO_ENABLED=0 linux/amd64 build"
 (
   cd "$ROOT/server"
+  unformatted="$(gofmt -l .)"
+  if [ -n "$unformatted" ]; then
+    echo "gofmt needed:"
+    echo "$unformatted"
+    exit 1
+  fi
+  go vet ./...
   go test ./...
   tmp_bin="$(mktemp -t detectradar-server.XXXXXX)"
   trap 'rm -f "$tmp_bin"' EXIT

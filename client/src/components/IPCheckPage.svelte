@@ -52,7 +52,7 @@
     </p>
   </header>
 
-  <form onsubmit={handleSubmit} class="mb-4 sm:mb-5 w-full" novalidate>
+  <form onsubmit={handleSubmit} class="mb-4 sm:mb-5 w-full" novalidate data-nosnippet>
     <div
       class="flex items-center gap-1.5 rounded-xl border bg-slate-950/80 p-1.5 pl-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors {ip.inputError
         ? 'border-rose-400/55 focus-within:border-rose-400/80'

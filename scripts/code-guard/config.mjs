@@ -34,7 +34,7 @@ export default {
     '2': {
       id: '2',
       title: '战役2：单一契约与去过度防御',
-      rules: ['contract-sync', 'no-swallowed-error', 'defensive-nullish'],
+      rules: ['contract-sync', 'taxonomy-i18n-sync', 'no-swallowed-error', 'defensive-nullish', 'no-redundant-hasown', 'no-nested-ternary'],
       scopes: ['server/internal/model/', 'server/', 'client/src/', 'macos/Sources/'],
     },
     '3': {
@@ -46,7 +46,7 @@ export default {
     '4': {
       id: '4',
       title: '战役4：前端大组件切片与分层边界',
-      rules: ['file-budget', 'layer-boundaries', 'defensive-nullish'],
+      rules: ['file-budget', 'layer-boundaries', 'defensive-nullish', 'no-redundant-hasown', 'no-nested-ternary'],
       scopes: ['client/src/', 'macos/Sources/', 'scripts/'],
     },
   },
@@ -98,6 +98,7 @@ export default {
     forbiddenImportsInLeafUi: ['/lib/api', '/lib/collectors/'],
     forbidDirectFetchInLeafUi: true,
     featureSlicesPrefix: 'client/src/features/',
+    storageWrapperFile: 'client/src/lib/safeBrowser.ts',
   },
 
   contracts: {

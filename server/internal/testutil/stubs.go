@@ -129,7 +129,7 @@ func CleanAnalysis() model.ScanAnalysis {
 		},
 		RTT: model.RTTAnalysis{
 			Status:          "ok",
-			Characteristics: []string{model.ConnCharNoObviousAnomalies},
+			Characteristics: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 	}
 }

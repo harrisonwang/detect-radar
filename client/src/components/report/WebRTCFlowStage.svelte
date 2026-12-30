@@ -84,11 +84,14 @@
     revealExit, liveProgress, exitName, exitDisplayIP, exitAsn: activeExit ? activeExit.asn : undefined,
   }));
 
-  let stunAccent = $derived(
-    busy
-      ? livePhase === 'collected' || livePhase === 'comparing' ? '#38bdf8' : 'var(--warn)'
-      : effectiveVerdict === 'leaked' ? 'var(--leak)' : isHaltedBranch ? 'var(--unknown)' : effectiveVerdict === 'clear' ? 'var(--sig)' : 'var(--unknown)',
-  );
+  let stunAccent = $derived.by(() => {
+    if (busy) {
+      return livePhase === 'collected' || livePhase === 'comparing' ? '#38bdf8' : 'var(--warn)';
+    }
+    if (effectiveVerdict === 'leaked') return 'var(--leak)';
+    if (isHaltedBranch) return 'var(--unknown)';
+    return effectiveVerdict === 'clear' ? 'var(--sig)' : 'var(--unknown)';
+  });
   let judgeAccent = $derived(
     busy ? stunAccent : effectiveVerdict === 'leaked' ? 'var(--leak)' : effectiveVerdict === 'clear' ? 'var(--sig)' : 'var(--unknown)',
   );

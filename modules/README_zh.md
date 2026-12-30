@@ -8,14 +8,14 @@
 
 ## 展示内容与边界
 
-- **出口与线路**：IPv4 / IPv6 出口地址、归属地、运营商与 ASN、出口类型判断（`数据中心` / `住宅` / `ISP` / `移动网络` / `商业` / `教育` / `政府` / `卫星`，英文版对应 `Datacenter` / `Residential` / `ISP` / `Mobile` / `Business` 等）以及 VPN / 住宅代理 / 代理 / Tor 风险标记。
+- **出口与线路**：IPv4 / IPv6 出口地址、归属地、运营商与 ASN、出口类型判断（`数据中心` / `住宅固网` / `住宅卫星` / `综合运营商` / `移动蜂窝` / `企业网络` / `教育网` / `政府机构` / `公共热点` / `骨干网`，英文版对应 `Datacenter` / `Residential` / `Satellite` / `ISP` / `Mobile` / `Business` / `Public Access` 等）以及 VPN / 住宅代理 / 代理 / Tor 风险标记。
 - **网段背景**：所属 ASN 在 Cloudflare Radar 近 30 天的网段真人占比（网段参考，非单 IP 评分）。
 - **IPv6 旁路检测**：同时请求纯 IPv4（`4.detectradar.com`）与纯 IPv6（`6.detectradar.com`），当 IPv6 经与 IPv4 不同地区的接入网运营商直连（中国大陆与港澳台分开计算），或 IPv4 走机房/代理而 IPv6 走不同 ASN 的同地区接入网运营商直连时标红提醒泄露（非代理同地区双栈与机房双栈不误报）。
 - **各端交互差异**：
   - **Surge**：首页信息面板展示，默认仅手动点击刷新（`update-interval=-1`），避免后台轮询。
   - **Stash**：首页 Tile 磁贴展示，点击可跳转 [detectradar.com](https://detectradar.com/)（英文版跳转 `/en/`）。
   - **Loon**：在节点列表长按任意节点运行插件，只走该选中节点发起检测。
-- **能力边界**：接口默认走 DetectRadar 服务端本地库（`LocalOnly`，不触发第三方深度扫描限额）；**客户端面板无法检测浏览器 DNS 泄露、WebRTC、时区/语言或指纹特征**，完整排查请访问 [https://detectradar.com/](https://detectradar.com/)。
+- **能力边界**：接口默认走 DetectRadar 服务端离线 Schema 5 情报库（`LocalOnly`，不触发第三方深度扫描限额）；**客户端面板无法检测浏览器 DNS 泄露、WebRTC、时区/语言或指纹特征**，完整排查请访问 [https://detectradar.com/](https://detectradar.com/)。
 
 ---
 

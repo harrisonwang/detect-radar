@@ -26,7 +26,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 		minMS    float64
 		meta     *TCPConnMeta
 		intel    *model.IPIntel
-		wantTags []string
+		wantTags []model.ConnectionCharacteristic
 	}{
 		{
 			name:     "no_obvious_anomalies",
@@ -35,7 +35,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    154.7,
 			meta:     ethMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharNoObviousAnomalies},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 		{
 			name:     "gcp_clamped_direct_is_clean",
@@ -44,7 +44,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    51.4,
 			meta:     clampedMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharNoObviousAnomalies},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 		{
 			name:     "gcp_clamped_proxy_only_tags_relay",
@@ -53,7 +53,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    143.0,
 			meta:     clampedMeta,
 			intel:    hostingIntel,
-			wantTags: []string{model.ConnCharSuspectedProxyRelay},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharSuspectedProxyRelay},
 		},
 		{
 			name:     "isp_1492_mtu_is_clean",
@@ -62,7 +62,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    41.3,
 			meta:     pppoeMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharNoObviousAnomalies},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 		{
 			name:     "hosting_pppoe_mtu_suppresses_pppoe_tag",
@@ -71,7 +71,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    41.3,
 			meta:     pppoeMeta,
 			intel:    hostingIntel,
-			wantTags: []string{model.ConnCharNoObviousAnomalies},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 		{
 			name:     "hosting_low_mtu_tags_suspected_tunneling",
@@ -80,7 +80,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    197.8,
 			meta:     wgMeta,
 			intel:    hostingIntel,
-			wantTags: []string{model.ConnCharSuspectedTunneling},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharSuspectedTunneling},
 		},
 		{
 			name:     "isp_low_mtu_without_delta_is_clean",
@@ -89,7 +89,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    313.2,
 			meta:     cellularMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharNoObviousAnomalies},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 		{
 			name:     "mobile_low_mtu_without_delta_is_clean",
@@ -98,7 +98,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    197.8,
 			meta:     cellularMeta,
 			intel:    mobileIntel,
-			wantTags: []string{model.ConnCharNoObviousAnomalies},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 		{
 			name:     "mobile_low_mtu_with_proxy_delta_tags_relay_only",
@@ -107,7 +107,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    98.5,
 			meta:     cellularMeta,
 			intel:    mobileIntel,
-			wantTags: []string{model.ConnCharSuspectedProxyRelay},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharSuspectedProxyRelay},
 		},
 		{
 			name:     "suspected_proxy_relay",
@@ -116,7 +116,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    98.7,
 			meta:     ethMeta,
 			intel:    hostingIntel,
-			wantTags: []string{model.ConnCharSuspectedProxyRelay},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharSuspectedProxyRelay},
 		},
 		{
 			name:     "high_rtt_ratio_guards_minor_delta",
@@ -125,7 +125,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    200.0,
 			meta:     ethMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharNoObviousAnomalies},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies},
 		},
 		{
 			name:     "isp_1492_mtu_with_proxy_relay_tags_relay_only",
@@ -134,7 +134,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    41.2,
 			meta:     pppoeMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharSuspectedProxyRelay},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharSuspectedProxyRelay},
 		},
 		{
 			name:     "dual_isp_low_mtu_and_proxy_relay_upgrades_to_tunneling",
@@ -143,7 +143,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    98.5,
 			meta:     wgMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharSuspectedTunneling, model.ConnCharSuspectedProxyRelay},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharSuspectedTunneling, model.ConnCharSuspectedProxyRelay},
 		},
 		{
 			name:     "inconclusive_missing_mtu",
@@ -152,7 +152,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    154.7,
 			meta:     nil,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharInconclusive},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharInconclusive},
 		},
 		{
 			name:     "inconclusive_missing_delta",
@@ -161,7 +161,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    0,
 			meta:     ethMeta,
 			intel:    ispIntel,
-			wantTags: []string{model.ConnCharInconclusive},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharInconclusive},
 		},
 		{
 			name:     "partial_missing_delta_with_hosting_tunnel_mtu_tags_tunneling",
@@ -170,7 +170,7 @@ func TestDeriveRTTWithMeta_Characteristics(t *testing.T) {
 			minMS:    0,
 			meta:     wgMeta,
 			intel:    hostingIntel,
-			wantTags: []string{model.ConnCharSuspectedTunneling},
+			wantTags: []model.ConnectionCharacteristic{model.ConnCharSuspectedTunneling},
 		},
 		{
 			name:     "unavailable",

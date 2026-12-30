@@ -8,6 +8,7 @@ import { ipPrivacy } from '../../lib/ipPrivacy.svelte';
 import {
   compareIPv6,
   getIPv6Status,
+  hasExplicitStackEnv,
   ipv6History,
   ipv6MTUAsymmetry,
   ipv6VerdictNote,
@@ -20,6 +21,9 @@ import {
 import { emptyHistory } from '../../lib/recentHistory';
 import { createShareController, type ShareCopySource } from '../../lib/shareController.svelte';
 import { formatIPv6ShareText } from '../../lib/shareSummary';
+
+type DevDemoModule = typeof import('../../lib/devDemo');
+type IPv6DevDemoId = import('../../lib/devDemo').IPv6DevDemoId;
 
 export function createIpv6Controller(opts: {
   getLocale: () => Locale;
@@ -35,6 +39,9 @@ export function createIpv6Controller(opts: {
   let liveProgress = $state.raw<IPv6Progress | null>(null);
   let revealExit = $derived(ipPrivacy.revealed);
   let inAppWebview = $state<string | null>(null);
+  let devDemoMod = $state.raw<DevDemoModule | null>(null);
+  let devDemoId = $state<IPv6DevDemoId | null>(null);
+  let devDockOpen = $state(false);
 
   const share = createShareController({
     page: 'ipv6',
@@ -53,6 +60,13 @@ export function createIpv6Controller(opts: {
     if (isAutomatedCrawler()) { ready = true; return; }
     inAppWebview = detectInAppWebview();
     async function restore() {
+      if (import.meta.env.DEV && !hasExplicitStackEnv) {
+        devDockOpen = window.innerWidth >= 768;
+        const mod = await import('../../lib/devDemo');
+        devDemoMod = mod;
+        const params = new URLSearchParams(window.location.search);
+        devDemoId = mod.resolveIpv6DevDemoId(params.get('demo')) || 'matched-dual';
+      }
       try {
         history = await ipv6History();
       } catch { /* code-guard: allow-empty-catch -- optional history lookup must not block live test */ }
@@ -60,12 +74,20 @@ export function createIpv6Controller(opts: {
       const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
       const cur = history.current;
       const locale = opts.getLocale();
-      if (!cur || (nav && nav.type === 'navigate') || (cur.locale && cur.locale !== locale)) await run('auto');
+      if (!cur || (import.meta.env.DEV && devDemoId) || (nav && nav.type === 'navigate') || (cur.locale && cur.locale !== locale)) await run('auto');
     }
     void restore();
   });
 
-  async function run(mode: 'auto' | 'manual' | 'retest' = 'retest') {
+  async function applyDevPreset(id: string) {
+    if (!import.meta.env.DEV || !devDemoMod || busy || !ready) return;
+    const resolved = devDemoMod.resolveIpv6DevDemoId(id);
+    if (!resolved) return;
+    devDemoId = resolved;
+    await run('dev');
+  }
+
+  async function run(mode: 'auto' | 'manual' | 'retest' | 'dev' = 'retest') {
     if (busy || !ready) return;
     if (mode === 'retest') trackEvent('scan-retest', { page: 'ipv6' });
     else if (mode === 'manual') trackEvent('scan-start', { page: 'ipv6', trigger: mode });
@@ -73,7 +95,11 @@ export function createIpv6Controller(opts: {
     transientBothFailed = false;
     liveProgress = null;
     try {
-      const result = await measureIPv6((progress) => { liveProgress = progress; }, {}, opts.getLocale());
+      const onProgress = (progress: IPv6Progress) => { liveProgress = progress; };
+      const result =
+        import.meta.env.DEV && devDemoMod && devDemoId && !hasExplicitStackEnv
+          ? await devDemoMod.measureIpv6DevDemo(devDemoId, onProgress, opts.getLocale())
+          : await measureIPv6(onProgress, {}, opts.getLocale());
       if (result.verdict.reason === 'both-failed' && history.current && history.current.verdict.reason !== 'both-failed') {
         transientBothFailed = true;
       } else {
@@ -109,18 +135,27 @@ export function createIpv6Controller(opts: {
     };
   }
 
-  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
+  function prepareCardRender() {
     const payload = buildSharePayload();
-    if (!current || busy || !payload) return;
+    if (!current || busy || !payload) return null;
     const item = current;
     const locale = opts.getLocale();
-    await share.capture(
-      async () => {
-        const { renderIPv6ShareCard } = await import('../../lib/shareCards/ipv6');
-        return renderIPv6ShareCard({ ...payload, time: item.time, locale });
-      },
-      { prefix: 'detectradar-ipv6', source },
-    );
+    return async () => {
+      const { renderIPv6ShareCard } = await import('../../lib/shareCards/ipv6');
+      return renderIPv6ShareCard({ ...payload, time: item.time, locale });
+    };
+  }
+
+  async function handleScreenshot(source: 'header' | 'bar' = 'header') {
+    const render = prepareCardRender();
+    if (!render) return;
+    await share.capture(render, { prefix: 'detectradar-ipv6', source });
+  }
+
+  async function handleDevPreviewShareImage() {
+    const render = prepareCardRender();
+    if (!render) return;
+    await share.openPreview(render, { prefix: 'detectradar-ipv6' });
   }
 
   async function handleCopyText(source: ShareCopySource = 'header') {
@@ -149,7 +184,11 @@ export function createIpv6Controller(opts: {
     get verdictNote() { return verdictNote; },
     get mtuAsym() { return mtuAsym; },
     get status() { return status; },
-    run, handleScreenshot, handleCopyText,
+    get devDemoMod() { return devDemoMod; },
+    get devDemoId() { return devDemoId; },
+    get devDockOpen() { return devDockOpen; },
+    set devDockOpen(v: boolean) { devDockOpen = v; },
+    run, applyDevPreset, handleScreenshot, handleDevPreviewShareImage, handleCopyText,
     toggleReveal: () => ipPrivacy.toggle(),
   };
 }

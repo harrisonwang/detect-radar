@@ -2,7 +2,7 @@ import { apiLang, detectClientLocale, type Locale } from '../i18n';
 import { browserExit } from './dnsPresentation';
 import { evaluateIPv6, type IPv6Verdict } from './ipv6Verdict';
 import { recentHistory, type RecentHistory } from './recentHistory';
-import type { DNSExit, IPIntel, TCPConnectionInfo } from './types';
+import { USAGE_KIND, type DNSExit, type IPIntel, type TCPConnectionInfo, type UsageType } from './types';
 
 export { compareIPv6, evaluateIPv6, getIPv6Status, ipv6MTUAsymmetry, ipv6VerdictNote, stackRegionLabel } from './ipv6Verdict';
 
@@ -19,8 +19,13 @@ function defaultStackURL(prefix: '4' | '6'): string {
       return `${window.location.protocol}//${prefix}.${bare}${port}/api/v1/ip`;
     }
   }
-  return `https://${prefix}.detectradar.com/api/v1/ip`;
+  return `/api/v1/ip?stack=${prefix}`;
 }
+
+export const hasExplicitStackEnv = Boolean(
+  (typeof ENV.PUBLIC_V4_API_URL === 'string' && ENV.PUBLIC_V4_API_URL) ||
+  (typeof ENV.PUBLIC_V6_API_URL === 'string' && ENV.PUBLIC_V6_API_URL),
+);
 
 export const V4_IP_URL =
   typeof ENV.PUBLIC_V4_API_URL === 'string' && ENV.PUBLIC_V4_API_URL
@@ -54,7 +59,7 @@ export interface StackExit extends DNSExit {
   countryName?: string;
   city?: string;
   isHosting?: boolean;
-  usageType?: string;
+  usageType?: UsageType;
   latencyMs?: number;
   connection?: TCPConnectionInfo;
 }
@@ -83,9 +88,8 @@ function toStackExit(info: IPIntel, latencyMs?: number): StackExit {
   const base = browserExit(info);
   const isHosting = Boolean(
     info.is_hosting ||
-      info.usage_type === 'hosting' ||
-      info.usage_type_raw === 'datacenter' ||
-      base.type === 'hosting',
+      info.usage_type === USAGE_KIND.HOSTING ||
+      base.type === USAGE_KIND.HOSTING,
   );
   return {
     ...base,
@@ -148,6 +152,7 @@ export async function probeSingleStack(
   try {
     return await probeStackEndpoint(url, family, ms, effectiveLocale);
   } catch {
+    /* code-guard: allow-empty-catch -- optional single-stack probe reports null when unreachable */
     return null;
   }
 }
@@ -173,19 +178,25 @@ export async function measureIPv6(
     onProgress?.({ phase, v4Done, v6Done, v4, v6 });
   };
 
+  const runStack = (
+    url: string,
+    family: 'v4' | 'v6',
+    ms: number,
+    onResult: (res: StackExit) => void,
+    onErr: (kind: 'limited' | 'unreachable') => void,
+    onDone: () => void,
+  ) =>
+    probeStackEndpoint(url, family, ms, effectiveLocale)
+      .then(onResult)
+      .catch((err) => onErr(err instanceof StackProbeError ? err.kind : 'unreachable'))
+      .finally(() => { onDone(); emit(); });
+
   emit();
 
-  const v4Promise = probeStackEndpoint(V4_IP_URL, 'v4', v4Ms, effectiveLocale)
-    .then((res) => { v4 = res; })
-    .catch((err) => { v4Error = err instanceof StackProbeError ? err.kind : 'unreachable'; })
-    .finally(() => { v4Done = true; emit(); });
-
-  const v6Promise = probeStackEndpoint(V6_IP_URL, 'v6', v6Ms, effectiveLocale)
-    .then((res) => { v6 = res; })
-    .catch((err) => { v6Error = err instanceof StackProbeError ? err.kind : 'unreachable'; })
-    .finally(() => { v6Done = true; emit(); });
-
-  await Promise.all([v4Promise, v6Promise]);
+  await Promise.all([
+    runStack(V4_IP_URL, 'v4', v4Ms, (res) => { v4 = res; }, (k) => { v4Error = k; }, () => { v4Done = true; }),
+    runStack(V6_IP_URL, 'v6', v6Ms, (res) => { v6 = res; }, (k) => { v6Error = k; }, () => { v6Done = true; }),
+  ]);
   phase = 'comparing';
   emit();
 

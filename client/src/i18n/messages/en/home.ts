@@ -1,4 +1,7 @@
 import type { Messages } from '../zh';
+import { enCommon } from './common';
+
+const u = enCommon.common.usageType;
 
 export const enHome = {
   home: {
@@ -184,17 +187,15 @@ export const enHome = {
         envDaily: 'No automation flags; no GPU/OS conflicts',
         envDailyRegionExempt: 'No automation flags or GPU conflicts (timezone & language differences are reference-only in Daily mode)',
         exitLabels: {
-          residential: 'Residential exit',
-          isp: 'ISP broadband exit',
-          cellular: 'Cellular exit',
-          mobile: 'Mobile exit',
-          hosting: 'Datacenter exit',
-          datacenter: 'Datacenter exit',
-          business: 'Business exit',
-          education: 'Education exit',
-          government: 'Government exit',
-          satellite: 'Satellite exit',
-          traveler: 'Travel Wi-Fi exit',
+          residential: `${u.residential} exit`,
+          isp: `${u.isp} exit`,
+          cellular: `${u.cellular} exit`,
+          hosting: `${u.hosting} exit`,
+          business: `${u.business} exit`,
+          education: `${u.education} exit`,
+          government: `${u.government} exit`,
+          satellite: `${u.satellite} exit`,
+          traveler: `${u.traveler} exit`,
           relay: 'iCloud Private Relay exit',
           unknown: 'Current exit',
         },
@@ -337,13 +338,6 @@ export const enHome = {
         tipDualIspDefault: 'Both ASN and IP holder are classified as ISP',
         tipSingleIsp: (asnType: string, companyType: string) => `Single-side ISP only (ASN: ${asnType} · Holder: ${companyType})`,
         tipSingleIspDefault: 'Only one of ASN or IP holder is classified as ISP',
-        entityType: {
-          isp: 'ISP',
-          hosting: 'Hosting',
-          business: 'Business',
-          education: 'Education',
-          government: 'Government',
-        },
       },
       asn: 'ASN',
       fraudScore: 'Fraud Score',
@@ -483,7 +477,7 @@ export const enHome = {
         diagRouteRow: 'Local Route',
         diagCliMismatch: 'Note: TUN is off and terminal proxy env vars are unset — CLI tools may bypass system proxy and go direct.',
         diagProxyMode: {
-          direct: 'Direct (no system proxy or TUN)',
+          direct: 'Direct',
           system_proxy: 'System Proxy',
           pac: 'PAC Auto-Config',
           tun: 'TUN Mode',

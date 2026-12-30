@@ -61,7 +61,7 @@ func inspectRequestTCPConnection(c *fiber.Ctx) *netprobe.TCPConnMeta {
 }
 
 func (h *IPIntelHandler) inspectConnection(c *fiber.Ctx, intel *model.IPIntel) *model.TCPConnectionInfo {
-	if intel == nil || intel.UsageType == "private" {
+	if intel == nil || intel.UsageType == model.UsageTypePrivate {
 		return nil
 	}
 	fn := h.inspectTCP
@@ -79,7 +79,7 @@ func privateIPResponse(ip string) *model.IPIntel {
 		City:         "Local",
 		GeoZH:        &model.LocalizedGeo{CountryName: "内网地址", City: "本地"},
 		GeoEN:        &model.LocalizedGeo{CountryName: "Private Network", City: "Local"},
-		UsageType:    "private",
+		UsageType:    model.UsageTypePrivate,
 		UsageTypeRaw: "private",
 		Source:       "local",
 		Tier:         "L0",

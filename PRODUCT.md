@@ -32,7 +32,7 @@ DetectRadar (**检测雷达**, `detectradar.com`) is a **network environment con
 ## Capabilities and Constraints
 
 ### Exit Type Taxonomy (Primary Value vs Side-Tags)
-- **Primary exit type** aligns with standard single-value IP intelligence categories (`residential`, `isp`, `mobile`, `datacenter`, `business`, `education`, `government`, `satellite`, `relay`, `unknown`).
+- **Primary exit type** aligns with standard single-value IP intelligence categories (`residential`, `isp`, `cellular`, `hosting`, `business`, `education`, `government`, `satellite`, `traveler`, `relay`, `unknown`).
 - **Side-tags** are reserved strictly for **deterministic** secondary identities: `iCloud 专用代理`, `WARP`, `CDN`, and `双 ISP` / `单 ISP`. Never display a side-tag on guesswork; omit it when uncertain.
 - **No empty placeholder columns**: hide optional metrics when no real backing data exists (e.g., `fraud_score` renders only when `fraud_score_known === true`).
 

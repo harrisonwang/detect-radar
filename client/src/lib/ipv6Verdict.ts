@@ -2,7 +2,7 @@ import { getMessages, type Locale } from '../i18n';
 import { dnsProvider, dnsRegion } from './dnsPresentation';
 import { detectGreaterChinaCode, greaterChinaRegionLabel, resolveCountryBucket } from './geoRegion';
 import type { IPv6Check, IPv6VerdictReason, IPv6VerdictState, StackExit } from './ipv6Check';
-import type { DNSExit } from './types';
+import { USAGE_KIND, type DNSExit } from './types';
 
 export interface IPv6Verdict {
   state: IPv6VerdictState;
@@ -52,12 +52,12 @@ function stackGeoBucket(exit: StackExit | null | undefined): string {
 }
 
 function isProxyOrHostingStack(exit: StackExit): boolean {
-  return Boolean(exit.isHosting || exit.type === 'hosting' || exit.type === 'proxy' || exit.usageType === 'hosting');
+  return Boolean(exit.isHosting || exit.type === USAGE_KIND.HOSTING || exit.type === 'proxy' || exit.usageType === USAGE_KIND.HOSTING);
 }
 
 function isAccessStack(exit: StackExit): boolean {
   if (isProxyOrHostingStack(exit)) return false;
-  return Boolean(exit.type === 'access' || exit.usageType === 'isp');
+  return Boolean(exit.type === 'access' || exit.usageType === USAGE_KIND.ISP);
 }
 
 function carrierNameOf(verdict: Pick<IPv6Verdict, 'leakedCarrier'>, v6: StackExit | null): string {
@@ -87,8 +87,8 @@ export function ipv6VerdictNote(
         ? undefined
         : v4.type === 'proxy'
           ? 'proxy'
-          : v4.type === 'hosting' || v4.isHosting || v4.usageType === 'hosting'
-            ? 'hosting'
+          : v4.type === USAGE_KIND.HOSTING || v4.isHosting || v4.usageType === USAGE_KIND.HOSTING
+            ? USAGE_KIND.HOSTING
             : undefined;
       return n.proxyBypass(carrier || undefined, v4ExitType);
     }

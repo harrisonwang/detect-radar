@@ -251,7 +251,7 @@ const copiedFallback = p.copiedFallback;
         </a>
       </p>
 
-      <span class="sr-only" aria-live="polite" data-panel-copy-status data-nosnippet></span>
+      <span class="sr-only" aria-live="polite" data-panel-copy-status data-copied-fallback={copiedFallback} data-copy-failed={m.common.copyFailedShort} data-nosnippet></span>
     </main>
 
     <SiteFooter locale={locale} />
@@ -316,86 +316,39 @@ const copiedFallback = p.copiedFallback;
     }
   </style>
 
-  <script is:inline define:vars={{ copiedFallback, pageLocale: locale }}>
-    (() => {
-      const statusEl = document.querySelector('[data-panel-copy-status]');
+  <script>
+    import { initStaticCopyButtons } from '../lib/staticPageCopy';
 
-      const copyText = async (text) => {
-        if (navigator.clipboard?.writeText) {
-          try {
-            await navigator.clipboard.writeText(text);
-            return true;
-          } catch {
-          }
-        }
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand('copy');
-          ta.remove();
-          return ok;
-        } catch {
-          return false;
-        }
+    initStaticCopyButtons({
+      buttonSelector: '[data-copy-cmd]',
+      valueAttr: 'data-copy-cmd',
+      statusSelector: '[data-panel-copy-status]',
+    });
+
+    const previewCard = document.getElementById('panel-preview-card');
+    const panelTabs = Array.from(document.querySelectorAll<HTMLElement>('[data-panel-tab]'));
+    const panelViews = Array.from(document.querySelectorAll<HTMLElement>('[data-panel-view]'));
+    if (previewCard && panelTabs.length && panelViews.length) {
+      const activate = (id: string) => {
+        previewCard.setAttribute('data-state', id);
+        panelTabs.forEach((tab) => {
+          const active = tab.getAttribute('data-panel-tab') === id;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        panelViews.forEach((view) => {
+          const active = view.getAttribute('data-panel-view') === id;
+          view.classList.toggle('is-active', active);
+          if (active) view.removeAttribute('aria-hidden');
+          else view.setAttribute('aria-hidden', 'true');
+        });
       };
-
-      document.querySelectorAll('[data-copy-cmd]').forEach((btn) => {
-        let timer;
-        btn.addEventListener('click', async () => {
-          const cmd = btn.getAttribute('data-copy-cmd') || '';
-          const announce = btn.getAttribute('data-copy-announce') || copiedFallback;
-          const trackEv = btn.getAttribute('data-track-event');
-          const trackTarget = btn.getAttribute('data-track-target');
-          if (!cmd) return;
-          if (!(await copyText(cmd))) return;
-          if (trackEv && window.umami?.track) {
-            try {
-              window.umami.track(trackEv, {
-                locale: pageLocale,
-                ...(trackTarget ? { target: trackTarget } : {}),
-              });
-            } catch {
-            }
-          }
-          btn.classList.add('is-copied');
-          if (statusEl) statusEl.textContent = announce;
-          window.clearTimeout(timer);
-          timer = window.setTimeout(() => {
-            btn.classList.remove('is-copied');
-          }, 1600);
+      panelTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const id = tab.getAttribute('data-panel-tab');
+          if (id) activate(id);
         });
       });
-
-      const previewCard = document.getElementById('panel-preview-card');
-      const panelTabs = Array.from(document.querySelectorAll('[data-panel-tab]'));
-      const panelViews = Array.from(document.querySelectorAll('[data-panel-view]'));
-      if (previewCard && panelTabs.length && panelViews.length) {
-        const activate = (id) => {
-          previewCard.setAttribute('data-state', id);
-          panelTabs.forEach((tab) => {
-            const active = tab.getAttribute('data-panel-tab') === id;
-            tab.classList.toggle('is-active', active);
-            tab.setAttribute('aria-pressed', active ? 'true' : 'false');
-          });
-          panelViews.forEach((view) => {
-            const active = view.getAttribute('data-panel-view') === id;
-            view.classList.toggle('is-active', active);
-            if (active) view.removeAttribute('aria-hidden');
-            else view.setAttribute('aria-hidden', 'true');
-          });
-        };
-        panelTabs.forEach((tab) => {
-          tab.addEventListener('click', () => {
-            const id = tab.getAttribute('data-panel-tab');
-            if (id) activate(id);
-          });
-        });
-      }
-    })();
+    }
   </script>
 </Layout>

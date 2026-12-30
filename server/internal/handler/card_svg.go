@@ -26,9 +26,9 @@ func cardStatusColor(intel *model.IPIntel, pal cardPalette) string {
 		return pal.DotRed
 	}
 	switch intel.EffectiveIPType() {
-	case "datacenter", "hosting", "relay":
+	case model.IPUsageHosting, model.IPUsageRelay:
 		return pal.DotAmber
-	case "residential", "isp", "cellular", "mobile", "education", "business", "government", "satellite", "traveler":
+	case model.IPUsageResidential, model.IPUsageISP, model.IPUsageCellular, model.IPUsageEducation, model.IPUsageBusiness, model.IPUsageGovernment, model.IPUsageSatellite, model.IPUsageTraveler:
 		return pal.DotGreen
 	default:
 		return pal.DotSlate
@@ -60,7 +60,7 @@ func formatCardIP(intel *model.IPIntel, mask bool) string {
 	if intel == nil || strings.TrimSpace(intel.IP) == "" {
 		return "—"
 	}
-	if mask && intel.UsageType != "private" {
+	if mask && intel.UsageType != model.UsageTypePrivate {
 		return maskDisplayIP(intel.IP)
 	}
 	return intel.IP

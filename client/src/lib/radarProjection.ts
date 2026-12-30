@@ -3,18 +3,18 @@ import { emptyNormalizedIPIntel, normalizeIPIntel } from './apiNormalize';
 import { DNS_POLICY_VERSION } from './dnsPresentation';
 import { buildRadarHeadline } from './radarHeadline';
 import type { RadarBlip, RadarQuadrantId } from './radarSolver';
-import type {
-  ChannelState,
-  ConnectionCharacteristic,
-  HumanTrafficTier,
-  IPIntel,
-  IPOrigin,
-  IPUsageKind,
-  IdentityAnalysis,
-  RadarChannelKey,
-  RadarGrade,
-  ScanAnalysis,
-  ScanScenario,
+import {
+  USAGE_KIND,
+  type ChannelState,
+  type HumanTrafficTier,
+  type IPIntel,
+  type IPOrigin,
+  type IPUsageKind,
+  type IdentityAnalysis,
+  type RadarChannelKey,
+  type RadarGrade,
+  type ScanAnalysis,
+  type ScanScenario,
 } from './types';
 
 export interface RadarChannel {
@@ -92,7 +92,7 @@ export function classifyHumanTraffic(
   humanRatio?: number,
 ): HumanTrafficTier | undefined {
   if (typeof humanRatio !== 'number' || !Number.isFinite(humanRatio)) return undefined;
-  if ((ipType === 'hosting' || ipType === 'datacenter') && humanRatio < 10) return 'high_auto_cloud';
+  if (ipType === USAGE_KIND.HOSTING && humanRatio < 10) return 'high_auto_cloud';
   if (humanRatio >= 60) return 'high_human';
   return 'neutral';
 }
@@ -156,12 +156,9 @@ export function projectRadar(opts: {
   else if (isGray && !isDaily) pushBlip('exit_unknown', 'BL', bl.exitUnknown, 'outer_unknown');
 
   const rawRttChars = a.rtt && a.rtt.status !== 'unavailable' ? (a.rtt.characteristics || []) : [];
-  const filteredRtt = rawRttChars.filter((c) => c !== 'low_mtu' && c !== 'pppoe');
-  const normalizedRttChars: ConnectionCharacteristic[] =
-    filteredRtt.length > 0 ? filteredRtt : rawRttChars.length > 0 ? ['no_obvious_anomalies'] : [];
-  const hasTunnelChar = normalizedRttChars.includes('suspected_tunneling');
-  const hasRelayChar = normalizedRttChars.includes('suspected_proxy_relay');
-  const connClean = !hasTunnelChar && !hasRelayChar && normalizedRttChars.includes('no_obvious_anomalies');
+  const hasTunnelChar = rawRttChars.includes('suspected_tunneling');
+  const hasRelayChar = rawRttChars.includes('suspected_proxy_relay');
+  const connClean = !hasTunnelChar && !hasRelayChar && rawRttChars.includes('no_obvious_anomalies');
 
   if (!isDaily) {
     if (hasTunnelChar && hasRelayChar) pushBlip('conn_proxy_vpn', 'BL', bl.suspectedProxyVpn, 'outer_hint');
@@ -178,7 +175,7 @@ export function projectRadar(opts: {
   let d2State: ChannelState = 'coherent';
   const isMobile = Boolean(
     srcIntel.is_mobile || srcIntel.usage_type === 'cellular' ||
-      identity.ipType === 'cellular' || identity.ipType === 'mobile',
+      identity.ipType === 'cellular',
   );
   const blCount = identity.blacklist.length;
   const torFlagLabel = fullMessages.common.privacyFlags.tor;

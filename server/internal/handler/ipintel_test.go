@@ -202,7 +202,7 @@ func TestGetMyIPText_PlainFormatLocalOnlyAndDeep(t *testing.T) {
 		"IP:       73.162.1.1",
 		"地区:     美国 · California · Los Angeles (US)",
 		"运营商:   Comcast (AS7922)",
-		"类型:     ISP",
+		"类型:     综合运营商",
 		"网段真人占比: 81.5%（Cloudflare Radar 近 30 天 ASN 统计）",
 		"更多检测: https://detectradar.com/",
 	} {

@@ -46,9 +46,9 @@ var cdnAnycastASNs = map[uint64]struct{}{
 
 func normalizeEntityType(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "isp", "residential", "mobile":
+	case "isp", "residential", "mobile", "cellular":
 		return "isp"
-	case "hosting", "datacenter", "cdn":
+	case "hosting", "cdn":
 		return "hosting"
 	case "business", "commercial", "banking":
 		return "business"

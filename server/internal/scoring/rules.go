@@ -55,7 +55,7 @@ type diagnosisRule struct {
 
 var diagnosisRules = []diagnosisRule{
 	{"IP_DATACENTER", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
-		if a.Identity.Verdict == "datacenter_fail" {
+		if a.Identity.Verdict == model.VerdictDatacenterFail {
 			return "出口 IP 判定为数据中心/托管 IP"
 		}
 		return ""
@@ -67,7 +67,7 @@ var diagnosisRules = []diagnosisRule{
 		return ""
 	}},
 	{"IP_GRAY", "warning", func(a model.ScanAnalysis, _ *model.IPIntel) string {
-		if a.Identity.Verdict == "gray_unknown" {
+		if a.Identity.Verdict == model.VerdictGrayUnknown {
 			return "出口 IP 类型未知，无法高置信归类"
 		}
 		return ""
@@ -187,7 +187,7 @@ func GradeForScenario(a model.ScanAnalysis, intel *model.IPIntel, rawScenario st
 	diag := buildDiagnosisList(a, intel, isDaily)
 	coreExitFailed := (intel != nil && strings.EqualFold(strings.TrimSpace(intel.Country), "LOCAL")) ||
 		(a.Identity.Verdict == "" && (intel == nil || strings.TrimSpace(intel.IP) == "")) ||
-		(a.Identity.Verdict == "gray_unknown" && (intel == nil || (strings.TrimSpace(intel.Country) == "" && strings.TrimSpace(intel.ASN) == "" && strings.TrimSpace(intel.Org) == "")))
+		(a.Identity.Verdict == model.VerdictGrayUnknown && (intel == nil || (strings.TrimSpace(intel.Country) == "" && strings.TrimSpace(intel.ASN) == "" && strings.TrimSpace(intel.Org) == "")))
 
 	connClean, hasConnHint := evaluateConnTraits(a.RTT)
 	innerRed, middleYellow, outerHint, outerUnknown := countSignalRings(a, intel, isDaily, coreExitFailed, hasConnHint)
@@ -212,7 +212,7 @@ func GradeForScenario(a model.ScanAnalysis, intel *model.IPIntel, rawScenario st
 
 func buildDiagnosisList(a model.ScanAnalysis, intel *model.IPIntel, isDaily bool) []model.DiagnosisItem {
 	diag := make([]model.DiagnosisItem, 0, len(diagnosisRules)+1)
-	if a.Identity.Verdict == "residential_pass" {
+	if a.Identity.Verdict == model.VerdictResidentialPass {
 		diag = append(diag, model.DiagnosisItem{
 			Status: "success",
 			Text:   fmt.Sprintf("出口 IP 判定为 %s (置信度 %d)", FormatIPTypeLabel(a.Identity.IPType, i18n.DefaultLang), a.Identity.IPTypeConfidence),
@@ -236,13 +236,13 @@ func buildDiagnosisList(a model.ScanAnalysis, intel *model.IPIntel, isDaily bool
 
 func countSignalRings(a model.ScanAnalysis, intel *model.IPIntel, isDaily, coreExitFailed, hasConnHint bool) (innerRed, middleYellow, outerHint, outerUnknown int) {
 	if !coreExitFailed {
-		if isICloudPrivateRelay(a, intel) || a.Identity.Verdict == "datacenter_fail" {
+		if isICloudPrivateRelay(a, intel) || a.Identity.Verdict == model.VerdictDatacenterFail {
 			if isDaily {
 				outerHint++
 			} else {
 				middleYellow++
 			}
-		} else if a.Identity.Verdict == "gray_unknown" && !isDaily {
+		} else if a.Identity.Verdict == model.VerdictGrayUnknown && !isDaily {
 			outerUnknown++
 		}
 	}
@@ -334,7 +334,7 @@ func hasProxyIntel(a model.ScanAnalysis, intel *model.IPIntel) bool {
 
 func isMobileExit(a model.ScanAnalysis, intel *model.IPIntel) bool {
 	return (intel != nil && (intel.IsMobile || intel.UsageType == model.UsageTypeCellular)) ||
-		a.Identity.IPType == "mobile" || a.Identity.IPType == "cellular"
+		a.Identity.IPType == model.IPUsageCellular
 }
 
 func effectiveFraudScore(a model.ScanAnalysis, intel *model.IPIntel) int {
@@ -356,7 +356,7 @@ func effectiveHumanRatio(a model.ScanAnalysis, intel *model.IPIntel) *float64 {
 }
 
 func isHighAutoCloud(a model.ScanAnalysis, intel *model.IPIntel) bool {
-	if a.Identity.IPType != "hosting" && a.Identity.IPType != "datacenter" {
+	if a.Identity.IPType != model.IPUsageHosting {
 		return false
 	}
 	hr := effectiveHumanRatio(a, intel)
@@ -381,18 +381,8 @@ func evaluateConnTraits(rtt model.RTTAnalysis) (connClean bool, hasHint bool) {
 	if rtt.Status == "" || rtt.Status == "unavailable" || len(rtt.Characteristics) == 0 {
 		return false, false
 	}
-	filtered := make([]string, 0, len(rtt.Characteristics))
-	for _, c := range rtt.Characteristics {
-		if c == "low_mtu" || c == "pppoe" {
-			continue
-		}
-		filtered = append(filtered, c)
-	}
-	if len(filtered) == 0 {
-		filtered = []string{model.ConnCharNoObviousAnomalies}
-	}
 	hasNoAnomaly := false
-	for _, c := range filtered {
+	for _, c := range rtt.Characteristics {
 		switch c {
 		case model.ConnCharSuspectedTunneling, model.ConnCharSuspectedProxyRelay:
 			hasHint = true
@@ -412,29 +402,29 @@ func langUnknown(ipCountry string) bool {
 	return ipCountry == "" || ipCountry == "unknown" || ipCountry == "-" || ipCountry == "LOCAL"
 }
 
-func FormatIPTypeLabel(ipType, lang string) string {
+func FormatIPTypeLabel(ipType model.IPUsageKind, lang string) string {
 	switch ipType {
-	case "private":
+	case model.IPUsagePrivate:
 		return i18n.T(lang, "ip_type.private")
-	case "datacenter", "hosting":
-		return i18n.T(lang, "ip_type.datacenter")
-	case "residential":
+	case model.IPUsageHosting:
+		return i18n.T(lang, "ip_type.hosting")
+	case model.IPUsageResidential:
 		return i18n.T(lang, "ip_type.residential")
-	case "isp":
+	case model.IPUsageISP:
 		return i18n.T(lang, "ip_type.isp")
-	case "mobile", "cellular":
-		return i18n.T(lang, "ip_type.mobile")
-	case "business":
+	case model.IPUsageCellular:
+		return i18n.T(lang, "ip_type.cellular")
+	case model.IPUsageBusiness:
 		return i18n.T(lang, "ip_type.business")
-	case "education":
+	case model.IPUsageEducation:
 		return i18n.T(lang, "ip_type.education")
-	case "government":
+	case model.IPUsageGovernment:
 		return i18n.T(lang, "ip_type.government")
-	case "satellite":
+	case model.IPUsageSatellite:
 		return i18n.T(lang, "ip_type.satellite")
-	case "traveler":
+	case model.IPUsageTraveler:
 		return i18n.T(lang, "ip_type.traveler")
-	case "relay":
+	case model.IPUsageRelay:
 		return i18n.T(lang, "ip_type.relay")
 	default:
 		return i18n.T(lang, "ip_type.unknown")

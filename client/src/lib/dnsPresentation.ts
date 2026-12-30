@@ -1,7 +1,7 @@
 import { countryName, getMessages, joinList, type Locale } from '../i18n';
 import { detectGreaterChinaCode } from './geoRegion';
 import { canonicalIP } from './ip';
-import type { DNSExit, DNSVerdict, IPIntel, IPUsageKind } from './types';
+import { USAGE_KIND, type DNSExit, type DNSVerdict, type IPIntel, type IPUsageKind } from './types';
 
 export const DNS_POLICY_VERSION = 3;
 
@@ -46,34 +46,33 @@ function exitTypeLabel(type: DNSExit['type'], locale: Locale = 'zh-CN'): string 
 export function resolveUsageKind(
   info: Pick<IPIntel, 'usage_type' | 'usage_type_raw' | 'access_type' | 'is_hosting' | 'is_mobile' | 'relay_provider'>,
 ): IPUsageKind {
-  if (info.relay_provider === 'icloud_private_relay' || info.usage_type_raw === 'relay') return 'relay';
+  if (info.relay_provider === 'icloud_private_relay' || info.usage_type_raw === USAGE_KIND.RELAY) return USAGE_KIND.RELAY;
   if (
     info.is_hosting ||
-    info.usage_type === 'hosting' ||
-    info.usage_type_raw === 'hosting' ||
-    info.usage_type_raw === 'datacenter'
+    info.usage_type === USAGE_KIND.HOSTING ||
+    info.usage_type_raw === USAGE_KIND.HOSTING
   ) {
-    return 'hosting';
+    return USAGE_KIND.HOSTING;
   }
-  if (info.access_type === 'satellite' || info.usage_type_raw === 'satellite') return 'satellite';
+  if (info.access_type === USAGE_KIND.SATELLITE || info.usage_type_raw === USAGE_KIND.SATELLITE) return USAGE_KIND.SATELLITE;
   const tok = (info.usage_type_raw || info.usage_type || '').toLowerCase();
   switch (tok) {
-    case 'residential': return 'residential';
-    case 'cellular':
-    case 'mobile': return 'cellular';
-    case 'business': return 'business';
-    case 'education': return 'education';
-    case 'government': return 'government';
-    case 'traveler': return 'traveler';
-    case 'isp': return info.is_mobile ? 'cellular' : 'isp';
+    case USAGE_KIND.RESIDENTIAL: return USAGE_KIND.RESIDENTIAL;
+    case USAGE_KIND.CELLULAR:
+    case 'mobile': return USAGE_KIND.CELLULAR;
+    case USAGE_KIND.BUSINESS: return USAGE_KIND.BUSINESS;
+    case USAGE_KIND.EDUCATION: return USAGE_KIND.EDUCATION;
+    case USAGE_KIND.GOVERNMENT: return USAGE_KIND.GOVERNMENT;
+    case USAGE_KIND.TRAVELER: return USAGE_KIND.TRAVELER;
+    case USAGE_KIND.ISP: return info.is_mobile ? USAGE_KIND.CELLULAR : USAGE_KIND.ISP;
   }
-  if (info.is_mobile || info.access_type === 'mobile') return 'cellular';
-  return 'unknown';
+  if (info.is_mobile || info.access_type === 'mobile') return USAGE_KIND.CELLULAR;
+  return USAGE_KIND.UNKNOWN;
 }
 
 export function exitUsageLabel(exit: DNSExit | null | undefined, locale: Locale = 'zh-CN'): string {
   if (!exit) return '';
-  if (exit.usageKind && exit.usageKind !== 'unknown') {
+  if (exit.usageKind && exit.usageKind !== USAGE_KIND.UNKNOWN) {
     return getMessages(locale).common.usageType[exit.usageKind];
   }
   return exitTypeLabel(dnsExitType(exit), locale);
@@ -163,17 +162,20 @@ export function normalizeGeoBucket(info: Pick<IPIntel, 'country' | 'region' | 'c
   return code;
 }
 
-const ACCESS_USAGE_TYPES = new Set(['isp', 'residential', 'cellular', 'business', 'education', 'government', 'traveler']);
-const ACCESS_RAW_TYPES = new Set([...ACCESS_USAGE_TYPES, 'mobile', 'satellite']);
+const ACCESS_USAGE_TYPES = new Set<string>([
+  USAGE_KIND.ISP, USAGE_KIND.RESIDENTIAL, USAGE_KIND.CELLULAR,
+  USAGE_KIND.BUSINESS, USAGE_KIND.EDUCATION, USAGE_KIND.GOVERNMENT, USAGE_KIND.TRAVELER,
+]);
+const ACCESS_RAW_TYPES = new Set<string>([...ACCESS_USAGE_TYPES, 'mobile', USAGE_KIND.SATELLITE]);
 
 export function browserExit(info: IPIntel): DNSExit {
   let type: DNSExit['type'];
   if (info.is_vpn || info.is_proxy || info.is_residential_proxy || info.is_tor || info.is_relay || info.is_anonymous) {
     type = 'proxy';
-  } else if (info.is_mobile || info.usage_type === 'cellular') {
-    type = info.is_hosting ? 'hosting' : 'access';
-  } else if (info.is_hosting || info.usage_type_raw === 'hosting' || info.usage_type_raw === 'datacenter' || info.usage_type === 'hosting') {
-    type = 'hosting';
+  } else if (info.is_mobile || info.usage_type === USAGE_KIND.CELLULAR) {
+    type = info.is_hosting ? USAGE_KIND.HOSTING : 'access';
+  } else if (info.is_hosting || info.usage_type_raw === USAGE_KIND.HOSTING || info.usage_type === USAGE_KIND.HOSTING) {
+    type = USAGE_KIND.HOSTING;
   } else if (ACCESS_USAGE_TYPES.has(info.usage_type) || (info.usage_type_raw ? ACCESS_RAW_TYPES.has(info.usage_type_raw) : false)) {
     type = 'access';
   }
@@ -186,6 +188,6 @@ export function browserExit(info: IPIntel): DNSExit {
     network: dnsProvider(isp) || dnsProvider(org),
     asn: formatASN(info.asn),
     type,
-    ...(usageKind !== 'unknown' ? { usageKind } : {}),
+    ...(usageKind !== USAGE_KIND.UNKNOWN ? { usageKind } : {}),
   };
 }

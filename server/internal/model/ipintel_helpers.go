@@ -2,13 +2,6 @@ package model
 
 import "strings"
 
-const (
-	ConnCharNoObviousAnomalies  = "no_obvious_anomalies"
-	ConnCharSuspectedTunneling  = "suspected_tunneling"
-	ConnCharSuspectedProxyRelay = "suspected_proxy_relay"
-	ConnCharInconclusive        = "inconclusive"
-)
-
 func DetectGreaterChinaCode(fields ...string) string {
 	for _, field := range fields {
 		lower := strings.ToLower(field)
@@ -50,7 +43,7 @@ func (i *IPIntel) Clone() *IPIntel {
 		cp.IPOrigin = &orig
 	}
 	if len(i.SideTags) > 0 {
-		cp.SideTags = append([]string(nil), i.SideTags...)
+		cp.SideTags = append([]ExitSideTag(nil), i.SideTags...)
 	}
 	if i.Privacy != nil {
 		cp.Privacy = i.Privacy.Clone()

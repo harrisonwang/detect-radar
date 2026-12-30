@@ -32,7 +32,7 @@ export const enPages = {
     specs: [
       {
         label: 'Exit Region & IP Type at a Glance',
-        detail: 'Always shows your current exit country and whether it is a datacenter (DCH), residential (RES), ISP, or mobile (MOB) network. Open the popover to copy your full IP or check provider and city.',
+        detail: 'Always shows your current exit country and network type (Datacenter, Residential, ISP, Mobile, and more). Open the popover to copy your full IP or check provider and city.',
       },
       {
         label: 'See Whether Traffic Actually Uses Your Proxy',
@@ -153,7 +153,7 @@ export const enPages = {
     },
     macos: {
       title: 'DetectRadarBar: macOS Menu Bar Exit IP, Proxy & AI Check',
-      description: 'DetectRadarBar for macOS: view exit IP, network type (DCH / RES / ISP / MOB), TUN/PAC/System Proxy routing, IPv6 leak alerts, and on-demand Claude/OpenAI/Gemini connectivity in your menu bar.',
+      description: 'DetectRadarBar for macOS: view exit IP, network type (Datacenter / Residential / ISP / Mobile), TUN/PAC/System Proxy routing, IPv6 leak alerts, and on-demand Claude/OpenAI/Gemini connectivity in your menu bar.',
     },
     panels: {
       title: 'Surge, Stash & Loon Proxy Panels: Exit IP & IPv6 Leak Modules',
@@ -404,7 +404,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"`,
       agentCopied: 'Agent prompt copied',
       conventionsHeading: 'Good to Know',
       conventions: [
-        { label: 'Current connection only', detail: 'Every endpoint checks only the connection making the request; looking up arbitrary third-party IPs is not supported.' },
+        { label: 'Live exit vs. public IP lookup', detail: 'Environment and leak endpoints inspect only the caller’s live connection; use /api/v1/ip/lookup to query any public IPv4/IPv6 address (private and reserved ranges are rejected).' },
         { label: 'Always live & rate-limited', detail: 'Responses are never cached so proxy switches show up immediately; endpoints are rate-limited per IP — avoid tight polling loops.' },
         { label: 'Terminal vs. browser scope', detail: 'CLI and JSON endpoints cannot see browser WebRTC, timezone/language, or fingerprints — use the web app for browser checks.' },
       ],

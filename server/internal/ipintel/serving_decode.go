@@ -168,39 +168,39 @@ func isUint128Mask(hi, lo uint64) bool {
 	return lo == ^uint64(0) && (hi&(hi+1)) == 0
 }
 
-func decodeServingUsage(c uint8) string {
+func decodeServingUsage(c uint8) model.UsageType {
 	switch c {
 	case servingNetUsageResidential:
-		return "residential"
+		return model.UsageTypeResidential
 	case servingNetUsageBusiness:
-		return "business"
+		return model.UsageTypeBusiness
 	case servingNetUsageEducation:
-		return "education"
+		return model.UsageTypeEducation
 	case servingNetUsageGovernment:
-		return "government"
+		return model.UsageTypeGovernment
 	case servingNetUsageHosting:
-		return "hosting"
+		return model.UsageTypeHosting
 	case servingNetUsageTraveler:
-		return "traveler"
+		return model.UsageTypeTraveler
 	case servingNetUsageCellular:
-		return "cellular"
+		return model.UsageTypeCellular
 	default:
-		return "unknown"
+		return model.UsageTypeUnknown
 	}
 }
 
-func decodeServingAccess(c uint8) string {
+func decodeServingAccess(c uint8) model.AccessType {
 	switch c {
 	case servingAccessFixed:
-		return "fixed"
+		return model.AccessFixed
 	case servingAccessMobile:
-		return "mobile"
+		return model.AccessMobile
 	case servingAccessSatellite:
-		return "satellite"
+		return model.AccessSatellite
 	case servingAccessDialup:
-		return "dialup"
+		return model.AccessDialup
 	default:
-		return "unknown"
+		return model.AccessUnknown
 	}
 }
 
@@ -221,22 +221,22 @@ func decodeServingRIR(c uint8) string {
 	}
 }
 
-func decodeServingSideTags(mask uint8) []string {
-	var out []string
+func decodeServingSideTags(mask uint8) []model.ExitSideTag {
+	var out []model.ExitSideTag
 	if (mask & servingSideTagICloudRelay) != 0 {
-		out = append(out, "icloud_private_relay")
+		out = append(out, model.SideTagICloudPrivateRelay)
 	}
 	if (mask & servingSideTagWARP) != 0 {
-		out = append(out, "warp")
+		out = append(out, model.SideTagWARP)
 	}
 	if (mask & servingSideTagCDN) != 0 {
-		out = append(out, "cdn")
+		out = append(out, model.SideTagCDN)
 	}
 	if (mask & servingSideTagDualISP) != 0 {
-		out = append(out, "dual_isp")
+		out = append(out, model.SideTagDualISP)
 	}
 	if (mask & servingSideTagSingleISP) != 0 {
-		out = append(out, "single_isp")
+		out = append(out, model.SideTagSingleISP)
 	}
 	return out
 }
@@ -270,7 +270,7 @@ func decodeServingPrivacy(mask int, providerKey string) model.ServingPrivacy {
 	return p
 }
 
-func hasString(list []string, target string) bool {
+func hasElem[T comparable](list []T, target T) bool {
 	for _, s := range list {
 		if s == target {
 			return true

@@ -163,7 +163,7 @@ func DeriveRTTWithMeta(client *model.RTTData, tcpRTT, tcpRTTVar string, serverTC
 	return out
 }
 
-func deriveConnectionCharacteristics(out model.RTTAnalysis, intel *model.IPIntel) []string {
+func deriveConnectionCharacteristics(out model.RTTAnalysis, intel *model.IPIntel) []model.ConnectionCharacteristic {
 	haveDelta := out.DeltaMinMS != nil
 	haveMTU := out.EstMTU > 0
 	hasProxyRelay := false
@@ -173,9 +173,9 @@ func deriveConnectionCharacteristics(out model.RTTAnalysis, intel *model.IPIntel
 	}
 
 	isMobile := intel != nil && (intel.IsMobile || intel.UsageTypeRaw == "mobile")
-	isHosting := intel != nil && (intel.IsHosting || intel.InferUsageType() == "hosting")
+	isHosting := intel != nil && (intel.IsHosting || intel.InferUsageType() == model.UsageTypeHosting)
 
-	var tags []string
+	var tags []model.ConnectionCharacteristic
 	if haveMTU && !out.MTUClamped {
 		if out.EstMTU < PPPoEEstMTU && !isMobile && (isHosting || hasProxyRelay) {
 			tags = append(tags, model.ConnCharSuspectedTunneling)
@@ -188,10 +188,10 @@ func deriveConnectionCharacteristics(out model.RTTAnalysis, intel *model.IPIntel
 		return tags
 	}
 	if haveDelta && haveMTU {
-		return []string{model.ConnCharNoObviousAnomalies}
+		return []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies}
 	}
 	if out.Status != "" && out.Status != "unavailable" {
-		return []string{model.ConnCharInconclusive}
+		return []model.ConnectionCharacteristic{model.ConnCharInconclusive}
 	}
 	return nil
 }
@@ -209,7 +209,7 @@ func BuildTCPConnectionInfo(meta *TCPConnMeta, intel *model.IPIntel) *model.TCPC
 	}
 	if !meta.MTUClamped {
 		isMobile := intel != nil && (intel.IsMobile || intel.UsageTypeRaw == "mobile")
-		isHosting := intel != nil && (intel.IsHosting || intel.InferUsageType() == "hosting")
+		isHosting := intel != nil && (intel.IsHosting || intel.InferUsageType() == model.UsageTypeHosting)
 		if meta.EstMTU < PPPoEEstMTU && !isMobile && isHosting {
 			info.Characteristic = model.ConnCharSuspectedTunneling
 		}

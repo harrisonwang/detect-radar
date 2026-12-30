@@ -72,7 +72,7 @@ func TestScanService_GetWithScenarioDoesNotMutateCache(t *testing.T) {
 		Scenario: scoring.ScenarioStrict,
 		Analysis: func() model.ScanAnalysis {
 			a := testutil.CleanAnalysis()
-			a.Identity.IPType = "datacenter"
+			a.Identity.IPType = "hosting"
 			a.Identity.Verdict = "datacenter_fail"
 			a.Consistency.Timezone.Passed = false
 			return a

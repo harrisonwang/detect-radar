@@ -21,7 +21,7 @@ func TestScanEvent_PersistsDiagnosisAndAnalysis(t *testing.T) {
 	// 构造一个必然命中多条规则的分析：机房出口 + 黑名单 + WebRTC 泄露
 	a := testutil.CleanAnalysis()
 	a.Identity.Verdict = "datacenter_fail"
-	a.Identity.IPType = "datacenter"
+	a.Identity.IPType = "hosting"
 	a.Identity.BlacklistHits = []string{"zen.spamhaus.org"}
 	a.Privacy.WebRTC.Status = "danger"
 	// IsRelay 只存在于 intel（analysis.identity 不镜像），用它验证 HasProxy 输入可精确重放
@@ -212,7 +212,7 @@ func TestDistillRTT_IncludesConnectionCharacteristics(t *testing.T) {
 		IPVersion:       4,
 		TCPTimestamps:   &ts,
 		PeerWScale:      &ws,
-		Characteristics: []string{model.ConnCharSuspectedTunneling, model.ConnCharSuspectedProxyRelay},
+		Characteristics: []model.ConnectionCharacteristic{model.ConnCharSuspectedTunneling, model.ConnCharSuspectedProxyRelay},
 	})
 	if m == nil {
 		t.Fatal("expected non-nil distilled RTT")
@@ -220,7 +220,7 @@ func TestDistillRTT_IncludesConnectionCharacteristics(t *testing.T) {
 	if m["peer_mss"] != 1452 || m["est_mtu"] != 1492 || m["server_mtu"] != 1460 || m["mtu_clamped"] != true || m["ip_version"] != 4 || m["tcp_timestamps"] != true || m["peer_wscale"] != 6 {
 		t.Fatalf("unexpected distilled connection meta: %v", m)
 	}
-	chars, ok := m["characteristics"].([]string)
+	chars, ok := m["characteristics"].([]model.ConnectionCharacteristic)
 	if !ok || len(chars) != 2 || chars[0] != model.ConnCharSuspectedTunneling || chars[1] != model.ConnCharSuspectedProxyRelay {
 		t.Fatalf("unexpected characteristics: %v", m["characteristics"])
 	}

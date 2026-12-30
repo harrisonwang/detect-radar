@@ -1,8 +1,11 @@
 
 import type { CollectorResult, NavigatorData } from '../types';
 
-type ExtendedNavigator = Navigator & {
+// Re-declare legacy fingerprint fields so TS DOM @deprecated hints do not fail strict checks.
+type ExtendedNavigator = Omit<Navigator, 'platform' | 'plugins'> & {
   deviceMemory?: number;
+  readonly platform: string;
+  readonly plugins: { readonly length: number };
 };
 
 export const collectNavigator = async (): Promise<CollectorResult<NavigatorData>> => {
@@ -21,7 +24,7 @@ export const collectNavigator = async (): Promise<CollectorResult<NavigatorData>
         deviceMemory: nav.deviceMemory ?? null,
         maxTouchPoints: nav.maxTouchPoints || 0,
         webdriver: nav.webdriver,
-        plugins_length: nav.plugins?.length ?? 0
+        plugins_length: nav.plugins.length
       },
       timing: performance.now() - start
     };

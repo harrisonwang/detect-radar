@@ -1,7 +1,15 @@
-import { ALL_USAGE_TYPES, IP_ORIGIN_STATUSES, PUBLIC_USAGE_TYPES } from './generated/apiContracts';
+import {
+  ACCESS_TYPES,
+  ALL_USAGE_TYPES,
+  EXIT_SIDE_TAGS,
+  IP_ORIGIN_STATUSES,
+  PUBLIC_USAGE_TYPES,
+  USAGE_KIND,
+} from './generated/apiContracts';
 import type { AllCollectorResults } from './collectors/types';
 import type {
   AccessType,
+  ExitSideTag,
   IPASNDetail,
   IPBgpDetail,
   IPIntel,
@@ -78,7 +86,7 @@ export interface NormalizedIPIntel extends Omit<IPIntel, 'privacy' | 'registrant
   source: string;
   tier: string;
   detect_method: string;
-  side_tags: string[];
+  side_tags: ExitSideTag[];
   blacklist_hits: string[];
   blacklist_sources: string[];
   fraud_score: number;
@@ -113,7 +121,7 @@ export interface NormalizedIPLookupResponse extends Omit<IPLookupResponse, 'priv
   rdns: string;
   usage_type: PublicUsageType;
   access_type: AccessType;
-  side_tags: string[];
+  side_tags: ExitSideTag[];
   blacklist_hits: string[];
   reputation_unavailable: boolean;
   asn?: NormalizedASNDetail;
@@ -124,6 +132,14 @@ export interface NormalizedIPLookupResponse extends Omit<IPLookupResponse, 'priv
 const VALID_USAGE_SET = new Set<string>(ALL_USAGE_TYPES);
 const VALID_PUBLIC_USAGE_SET = new Set<string>(PUBLIC_USAGE_TYPES);
 const VALID_ORIGIN_SET = new Set<string>(IP_ORIGIN_STATUSES);
+const VALID_ACCESS_SET = new Set<string>(ACCESS_TYPES);
+const VALID_SIDE_TAG_SET = new Set<string>(EXIT_SIDE_TAGS);
+
+function normalizeSideTags(v: unknown): ExitSideTag[] {
+  return strList(v)
+    .map((t) => t.toLowerCase())
+    .filter((t): t is ExitSideTag => VALID_SIDE_TAG_SET.has(t));
+}
 
 function trimStr(v: unknown): string {
   return typeof v === 'string' ? v.trim() : '';
@@ -150,21 +166,21 @@ function posInt(v: unknown): number | undefined {
 
 export function normalizeUsageType(raw: unknown): UsageType {
   const tok = trimStr(raw).toLowerCase();
-  if (tok === 'datacenter') return 'hosting';
-  if (tok === 'satellite') return 'residential';
-  if (tok === 'mobile') return 'cellular';
-  if (tok === 'commercial') return 'business';
-  return VALID_USAGE_SET.has(tok) ? (tok as UsageType) : 'unknown';
+  if (tok === 'datacenter') return USAGE_KIND.HOSTING;
+  if (tok === 'satellite') return USAGE_KIND.RESIDENTIAL;
+  if (tok === 'mobile') return USAGE_KIND.CELLULAR;
+  if (tok === 'commercial') return USAGE_KIND.BUSINESS;
+  return VALID_USAGE_SET.has(tok) ? (tok as UsageType) : USAGE_KIND.UNKNOWN;
 }
 
 function normalizePublicUsageType(raw: unknown): PublicUsageType {
   const usage = normalizeUsageType(raw);
-  return VALID_PUBLIC_USAGE_SET.has(usage) ? (usage as PublicUsageType) : 'unknown';
+  return VALID_PUBLIC_USAGE_SET.has(usage) ? (usage as PublicUsageType) : USAGE_KIND.UNKNOWN;
 }
 
 function normalizeAccessType(raw: unknown, usageHint?: unknown, isMobile?: boolean): AccessType {
   const tok = trimStr(raw).toLowerCase();
-  if (tok === 'fixed' || tok === 'mobile' || tok === 'satellite' || tok === 'dialup') return tok;
+  if (tok !== 'unknown' && VALID_ACCESS_SET.has(tok)) return tok as AccessType;
   const uRaw = trimStr(usageHint).toLowerCase();
   if (uRaw === 'satellite') return 'satellite';
   if (uRaw === 'mobile' || uRaw === 'cellular' || isMobile === true) return 'mobile';
@@ -277,7 +293,7 @@ export function normalizeIPIntel(raw: IPIntel): NormalizedIPIntel {
     source: trimStr(raw.source),
     tier: trimStr(raw.tier),
     detect_method: trimStr(raw.detect_method),
-    side_tags: strList(raw.side_tags),
+    side_tags: normalizeSideTags(raw.side_tags),
     blacklist_hits: strList(raw.blacklist_hits),
     blacklist_sources: strList(raw.blacklist_sources),
     fraud_score: finiteNum(raw.fraud_score) ?? 0,
@@ -319,7 +335,7 @@ export function normalizeIPLookupResponse(raw: IPLookupResponse): NormalizedIPLo
     rdns: trimStr(raw.rdns),
     usage_type: normalizePublicUsageType(raw.usage_type),
     access_type: normalizeAccessType(raw.access_type, raw.usage_type),
-    side_tags: strList(raw.side_tags),
+    side_tags: normalizeSideTags(raw.side_tags),
     blacklist_hits: strList(raw.blacklist_hits),
     reputation_unavailable: raw.reputation_unavailable === true,
     human_ratio: finiteNum(raw.human_ratio) ?? null,

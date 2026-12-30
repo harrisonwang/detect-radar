@@ -5,18 +5,24 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"detect-radar/internal/model"
 )
 
-var allowedAIProbeGroup = map[string]string{
-	"claude_code": "tool",
-	"codex":       "tool",
-	"antigravity": "tool",
-	"claude_api":  "api",
-	"gpt_api":     "api",
-	"gemini_api":  "api",
+var allowedAIProbeGroup = map[model.AIProbeID]string{
+	model.AIProbeClaudeCode:  "tool",
+	model.AIProbeCodex:       "tool",
+	model.AIProbeAntigravity: "tool",
+	model.AIProbeClaudeAPI:   "api",
+	model.AIProbeGPTAPI:      "api",
+	model.AIProbeGeminiAPI:   "api",
 }
 
-var allowedPlatformRegionOrder = []string{"google", "apple", "cloudflare"}
+var allowedPlatformRegionOrder = []model.PlatformRegionID{
+	model.PlatformRegionGoogle,
+	model.PlatformRegionApple,
+	model.PlatformRegionCloudflare,
+}
 
 func normalizeISO2(raw string) string {
 	cc := strings.ToUpper(strings.TrimSpace(raw))
@@ -32,14 +38,14 @@ func evaluatePlatformRegionStatuses(items []PlatformRegionItem, exitCountry stri
 		cc := normalizeISO2(items[i].Country)
 		if cc == "" {
 			items[i].Country = ""
-			items[i].Status = "unavailable"
+			items[i].Status = model.PlatformStatusUnavailable
 			continue
 		}
 		items[i].Country = cc
 		if exitCC != "" && cc != exitCC {
-			items[i].Status = "mismatch"
+			items[i].Status = model.PlatformStatusMismatch
 		} else {
-			items[i].Status = "ok"
+			items[i].Status = model.PlatformStatusOK
 		}
 	}
 }
@@ -80,11 +86,11 @@ func sanitizeProxyInfo(in *TerminalProxyInfo) *TerminalProxyInfo {
 	if in == nil {
 		return nil
 	}
-	mode := strings.ToLower(strings.TrimSpace(in.Mode))
+	mode := model.ProxyMode(strings.ToLower(strings.TrimSpace(string(in.Mode))))
 	switch mode {
-	case "direct", "system_proxy", "pac", "tun", "tun_and_proxy", "env_proxy", "unknown":
+	case model.ProxyModeDirect, model.ProxyModeSystemProxy, model.ProxyModePAC, model.ProxyModeTUN, model.ProxyModeTUNAndProxy, model.ProxyModeEnvProxy, model.ProxyModeUnknown:
 	default:
-		mode = "unknown"
+		mode = model.ProxyModeUnknown
 	}
 	return &TerminalProxyInfo{
 		Mode:        mode,
@@ -103,9 +109,9 @@ func sanitizeAIProbes(items []AIProbeItem) []AIProbeItem {
 		return nil
 	}
 	var probes []AIProbeItem
-	seen := make(map[string]struct{}, len(items))
+	seen := make(map[model.AIProbeID]struct{}, len(items))
 	for _, item := range items {
-		id := strings.ToLower(strings.TrimSpace(item.ID))
+		id := model.AIProbeID(strings.ToLower(strings.TrimSpace(string(item.ID))))
 		group, ok := allowedAIProbeGroup[id]
 		if !ok {
 			continue
@@ -114,11 +120,11 @@ func sanitizeAIProbes(items []AIProbeItem) []AIProbeItem {
 			continue
 		}
 		seen[id] = struct{}{}
-		status := strings.ToLower(strings.TrimSpace(item.Status))
+		status := model.AIProbeStatus(strings.ToLower(strings.TrimSpace(string(item.Status))))
 		switch status {
-		case "available", "geo_blocked", "restricted", "tls_error", "timeout", "unreachable", "unknown":
+		case model.AIStatusAvailable, model.AIStatusGeoBlocked, model.AIStatusRestricted, model.AIStatusTLSError, model.AIStatusTimeout, model.AIStatusUnreachable, model.AIStatusUnknown:
 		default:
-			status = "unknown"
+			status = model.AIStatusUnknown
 		}
 		httpStatus := item.HTTPStatus
 		if httpStatus < 0 || httpStatus > 599 {
@@ -145,11 +151,11 @@ func sanitizePlatformRegions(items []PlatformRegionItem) []PlatformRegionItem {
 	if len(items) == 0 {
 		return nil
 	}
-	byID := make(map[string]PlatformRegionItem, len(allowedPlatformRegionOrder))
+	byID := make(map[model.PlatformRegionID]PlatformRegionItem, len(allowedPlatformRegionOrder))
 	for _, item := range items {
-		id := strings.ToLower(strings.TrimSpace(item.ID))
+		id := model.PlatformRegionID(strings.ToLower(strings.TrimSpace(string(item.ID))))
 		switch id {
-		case "google", "apple", "cloudflare":
+		case model.PlatformRegionGoogle, model.PlatformRegionApple, model.PlatformRegionCloudflare:
 		default:
 			continue
 		}
@@ -157,9 +163,9 @@ func sanitizePlatformRegions(items []PlatformRegionItem) []PlatformRegionItem {
 			continue
 		}
 		cc := normalizeISO2(item.Country)
-		status := "ok"
+		status := model.PlatformStatusOK
 		if cc == "" {
-			status = "unavailable"
+			status = model.PlatformStatusUnavailable
 		}
 		byID[id] = PlatformRegionItem{ID: id, Country: cc, Status: status}
 	}

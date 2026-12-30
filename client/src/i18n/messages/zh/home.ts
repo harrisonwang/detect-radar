@@ -1,3 +1,6 @@
+import { zhCommon } from './common';
+
+const u = zhCommon.common.usageType;
 const sp = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ` ${s}` : s);
 const spBoth = (s: string) =>
   `${/^[A-Za-z0-9]/.test(s) ? ' ' : ''}${s}${/[A-Za-z0-9]$/.test(s) ? ' ' : ''}`;
@@ -173,17 +176,15 @@ export const zhHome = {
         envDaily: '无自动化控制标记，未见显卡信息冲突',
         envDailyRegionExempt: '无自动化控制标记，未见显卡冲突（时区与语言差异在日常模式仅作参考）',
         exitLabels: {
-          residential: '住宅出口',
-          isp: '运营商宽带出口',
-          cellular: '移动蜂窝出口',
-          mobile: '移动网络出口',
-          hosting: '数据中心出口',
-          datacenter: '数据中心出口',
-          business: '企业专线出口',
-          education: '教育网出口',
-          government: '政府网络出口',
-          satellite: '卫星宽带出口',
-          traveler: '出行热点出口',
+          residential: `${u.residential}出口`,
+          isp: `${u.isp}出口`,
+          cellular: `${u.cellular}出口`,
+          hosting: `${u.hosting}出口`,
+          business: `${u.business}出口`,
+          education: `${u.education}出口`,
+          government: `${u.government}出口`,
+          satellite: `${u.satellite}出口`,
+          traveler: `${u.traveler}出口`,
           relay: 'iCloud 专用代理出口',
           unknown: '当前出口',
         },
@@ -324,13 +325,6 @@ export const zhHome = {
         tipDualIspDefault: 'ASN 与 IP 所属公司均为 ISP',
         tipSingleIsp: (asnType: string, companyType: string) => `仅单侧为 ISP（ASN：${asnType} · 所属公司：${companyType}）`,
         tipSingleIspDefault: '仅单侧归属为 ISP（ASN 与所属公司类型不一致）',
-        entityType: {
-          isp: 'ISP',
-          hosting: '数据中心',
-          business: '商业',
-          education: '教育',
-          government: '政府',
-        },
       },
       asn: 'ASN',
       fraudScore: '欺诈评分',
@@ -470,7 +464,7 @@ export const zhHome = {
         diagRouteRow: '本机链路',
         diagCliMismatch: '提示：本机未开启 TUN 且终端未配置代理变量，CLI 工具可能绕过系统代理走直连',
         diagProxyMode: {
-          direct: '直连（未检测到系统代理或 TUN）',
+          direct: '直连',
           system_proxy: '系统代理',
           pac: 'PAC 自动配置',
           tun: 'TUN 接管',

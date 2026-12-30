@@ -145,7 +145,7 @@ async function fileExists(p) {
     await access(p);
     return true;
   } catch {
-    return false;
+    return false; /* code-guard: allow-empty-catch -- ENOENT check helper returns false */
   }
 }
 

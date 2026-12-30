@@ -60,7 +60,7 @@ func TestFeedbackEvent_WithContext(t *testing.T) {
 
 	a := testutil.CleanAnalysis()
 	a.Identity.Verdict = "datacenter_fail"
-	a.Identity.IPType = "datacenter"
+	a.Identity.IPType = "hosting"
 	g, diag := scoring.Grade(a, &model.IPIntel{IP: "45.32.1.1", Country: "US", IsHosting: true})
 	resp := &model.ScanResponse{
 		ScanID: "scan_fb_1", Grade: g, Diagnosis: diag, Analysis: a,

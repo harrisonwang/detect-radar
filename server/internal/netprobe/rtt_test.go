@@ -386,7 +386,7 @@ func TestGrade_RTTNeverDowngradesBelowS(t *testing.T) {
 			GeoDistanceKM:   &dist,
 			GeoViolation:    &viol,
 			ConnReused:      &reused,
-			Characteristics: []string{model.ConnCharSuspectedProxyRelay, model.ConnCharSuspectedTunneling},
+			Characteristics: []model.ConnectionCharacteristic{model.ConnCharSuspectedProxyRelay, model.ConnCharSuspectedTunneling},
 		}
 	}
 
@@ -422,7 +422,7 @@ func codeSet(diag []model.DiagnosisItem) []string {
 	return out
 }
 
-func sameStringSet(a, b []string) bool {
+func sameStringSet[T ~string](a, b []T) bool {
 	if len(a) != len(b) {
 		return false
 	}

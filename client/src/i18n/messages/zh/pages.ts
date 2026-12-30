@@ -30,7 +30,7 @@ export const zhPages = {
     specs: [
       {
         label: '随时看出口地区和 IP 类型',
-        detail: '菜单栏常驻显示当前出口国家或地区，以及机房（DCH）、住宅（RES）、宽带（ISP）或移动（MOB）标签；点开面板可一键复制完整 IP、查看运营商和城市。',
+        detail: '菜单栏常驻显示当前出口国家或地区，以及数据中心、住宅固网、综合运营商或移动蜂窝标签；点开面板可一键复制完整 IP、查看运营商和城市。',
       },
       {
         label: '看清电脑现在走没走代理',
@@ -151,7 +151,7 @@ export const zhPages = {
     },
     macos: {
       title: 'DetectRadarBar：macOS 菜单栏出口 IP、代理链路与 AI 连通性',
-      description: 'DetectRadarBar（macOS 原生菜单栏工具）：实时查看出口 IP、网络类型（DCH / RES / ISP / MOB）、TUN/PAC/系统代理状态与 IPv6 泄露提醒，支持按需 AI 连通性快检。',
+      description: 'DetectRadarBar（macOS 原生菜单栏工具）：实时查看出口 IP、网络类型（数据中心 / 住宅固网 / 综合运营商 / 移动蜂窝）、TUN/PAC/系统代理状态与 IPv6 泄露提醒，支持按需 AI 连通性快检。',
     },
     panels: {
       title: 'Surge / Stash / Loon 代理面板：客户端内查出口 IP 与 IPv6 泄露',
@@ -402,7 +402,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>"`,
       agentCopied: '已复制 AI 助手指令',
       conventionsHeading: '调用须知',
       conventions: [
-        { label: '只查当前自己的出口', detail: '所有接口仅返回发起请求时的当前连接出口，不支持输入任意第三方 IP 反查。' },
+        { label: '当前连接与公网查询分离', detail: '环境、分流与泄露接口仅检测发起请求的当前连接；查询任意指定公网 IPv4 / IPv6 请使用 /api/v1/ip/lookup（拒绝内网与保留地址）。' },
         { label: '实时生效与频率限制', detail: '接口默认不走缓存，切换代理后马上生效；按 IP 限流，请勿在脚本里高频死循环轮询。' },
         { label: '与网页版检测的区别', detail: '命令行和 API 测不到浏览器里的 WebRTC、时区语言和指纹特征，排查网页环境请直接用网页版。' },
       ],
@@ -418,7 +418,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>"`,
       },
       {
         question: '机房 IP（数据中心）和住宅 IP 有什么区别？怎么看当前是什么类型？',
-        answer: '住宅 IP 归属面向个人用户的宽带或移动运营商，数据中心 IP 归属云服务器或托管机房网段，常由多用户或自动化服务共享。在 DetectRadar 首页的「网络身份」卡片里，可以直接查看出口类型标签（数据中心、住宅、ISP、移动网络、商业、教育等）、运营商、ASN 及 Cloudflare Radar 近 30 天网段真人占比，同时核对有没有被列入公开黑名单或代理标记。',
+        answer: '住宅 IP 归属面向个人用户的宽带或移动运营商，数据中心 IP 归属云服务器或托管机房网段，常由多用户或自动化服务共享。在 DetectRadar 首页的「网络身份」卡片里，可以直接查看出口类型标签（数据中心、住宅固网、综合运营商、移动蜂窝、企业网络、教育网等）、运营商、ASN 及 Cloudflare Radar 近 30 天网段真人占比，同时核对有没有被列入公开黑名单或代理标记。',
       },
       {
         question: '什么是 WebRTC 泄露和 IPv6 泄露？为什么开了代理还会暴露真实地址？',

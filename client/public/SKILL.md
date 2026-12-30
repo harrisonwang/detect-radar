@@ -87,7 +87,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 | 项目 | 准确含义 / 判定口径 |
 | --- | --- |
-| `usage_type` | 标准 Schema 5 枚举：`residential`（住宅）、`hosting`（数据中心/机房）、`cellular`（移动蜂窝）、`business`（商业）、`education`（教育）、`government`（政府）、`traveler`（出行热点）、`isp`（综合运营商）、`unknown`（未知）；统一使用 `hosting` 而**没有** `datacenter`；搭配 `access_type`（`fixed`/`mobile`/`satellite`/`dialup`/`unknown`）、`side_tags`（`dual_isp`/`single_isp`/`warp`/`icloud_private_relay`/`cdn`）与三态 `privacy` 对象（`true`/`false`/`null`） |
+| `usage_type` | 标准 Schema 5 枚举：`residential`（住宅固网；配合 `access_type=satellite` 为住宅卫星）、`hosting`（数据中心）、`cellular`（移动蜂窝）、`business`（企业网络）、`education`（教育网）、`government`（政府机构）、`traveler`（公共热点）、`isp`（综合运营商）、`unknown`（未知）；统一使用 `hosting` 而**没有** `datacenter`；搭配 `access_type`（`fixed`/`mobile`/`satellite`/`dialup`/`unknown`）、`side_tags`（`dual_isp`/`single_isp`/`warp`/`icloud_private_relay`/`cdn`）与三态 `privacy` 对象（`true`/`false`/`null`） |
 | `ip_origin` | 可选，基于五大 RIR 与 BGP/RPKI 注册归属及离线定位比对得出的归属对象：`status` 为 `native`（原生 IP）、`broadcast`（跨区广播）、`cloud_region`（云跨区部署）、`leased`（租借段）、`anycast`（全球节点）或 `unknown`（归属待确认），附 `rir`、`registry_country`、`geo_country`、`asn_country` 与 `cross_rir`；不保证流媒体解锁或绕过风控 |
 | `human_ratio` | Cloudflare Radar 近 30 天**所属 ASN 网段**的网段真人占比（HTTP 人类流量百分比，`0–100`）；只作网段参考，**不是单个 IP 的评分**；没返回说明该网段暂无数据 |
 | `connection` | 可选，当前单次 TCP 连接观测到的 `peer_mss`、`est_mtu`（IPv4 按 `MSS+40`、IPv6 按 `MSS+60`）、`mtu_clamped` 与链路特征（`suspected_tunneling` 疑似 VPN）；无应用层延迟差，未触发异常不证明未走代理 |
@@ -121,7 +121,7 @@ curl -sS -m 5 -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -
 
 ```text
 终端出口检测结果（已命中 HTTPS_PROXY，未测浏览器环境）：
-- IPv4 出口：203.0.*.*（美国洛杉矶 · Comcast · AS7922 · ISP）
+- IPv4 出口：203.0.*.*（美国洛杉矶 · Comcast · AS7922 · 综合运营商）
 - 网段真人占比：81.5%（Cloudflare Radar 近 30 天 ASN 统计）
 - IPv6 出口：未连通（无 IPv6 泄露）
 - DNS 检查：未泄露（抓到 Cloudflare 公共 DNS）

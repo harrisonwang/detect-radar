@@ -60,7 +60,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -286,7 +286,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -517,7 +517,7 @@
         "asn": "AS60614",
         "org": "Akari Networks",
         "ipType": "isp",
-        "usageLabel": "ISP",
+        "usageLabel": "综合运营商",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -754,7 +754,7 @@
         "asn": "AS60614",
         "org": "Akari Networks",
         "ipType": "isp",
-        "usageLabel": "ISP",
+        "usageLabel": "综合运营商",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -991,7 +991,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -1228,7 +1228,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -1471,7 +1471,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -1520,7 +1520,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -1644,7 +1644,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -1719,7 +1719,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -1768,7 +1768,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -1892,7 +1892,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -1984,7 +1984,7 @@
         "countryCode": "US",
         "asn": "AS906",
         "org": "DMIT",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "数据中心",
         "flags": [],
         "isICloudRelay": false,
@@ -2143,7 +2143,7 @@
         "countryCode": "US",
         "asn": "AS906",
         "org": "DMIT",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "Datacenter",
         "flags": [],
         "isICloudRelay": false,
@@ -2303,7 +2303,7 @@
         "countryCode": "US",
         "asn": "AS906",
         "org": "DMIT",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "数据中心",
         "flags": [],
         "isICloudRelay": false,
@@ -2447,7 +2447,7 @@
         "countryCode": "US",
         "asn": "AS906",
         "org": "DMIT",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "Datacenter",
         "flags": [],
         "isICloudRelay": false,
@@ -2581,7 +2581,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -2858,7 +2858,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -3061,7 +3061,7 @@
       "verdict": {
         "state": "leak",
         "headline": "出口 IP 信誉异常",
-        "sub": "属于住宅出口，但当前 IP 有黑名单记录。"
+        "sub": "属于住宅固网出口，但当前 IP 有黑名单记录。"
       },
       "modes": {
         "strict": {
@@ -3131,7 +3131,7 @@
         "asn": "AS3462",
         "org": "HiNet",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -3189,7 +3189,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -3326,7 +3326,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -3335,7 +3335,7 @@
       "verdict": {
         "state": "leak",
         "headline": "出口 IP 信誉异常",
-        "sub": "属于住宅出口，但当前 IP 有黑名单记录。"
+        "sub": "属于住宅固网出口，但当前 IP 有黑名单记录。"
       },
       "modes": {
         "daily": {
@@ -3405,7 +3405,7 @@
         "asn": "AS3462",
         "org": "HiNet",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -3463,7 +3463,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -3600,7 +3600,7 @@
         "estMTU": 1492,
         "ipVersion": 4,
         "characteristics": [
-          "pppoe"
+          "no_obvious_anomalies"
         ]
       }
     },
@@ -3679,7 +3679,7 @@
         "asn": "AS12271",
         "org": "Spectrum",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -3947,7 +3947,7 @@
         "asn": "AS12271",
         "org": "Spectrum",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -4231,7 +4231,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -4542,7 +4542,7 @@
         "asn": "AS17676",
         "org": "SoftBank",
         "ipType": "residential",
-        "usageLabel": "住宅",
+        "usageLabel": "住宅固网",
         "flags": [],
         "isICloudRelay": false,
         "exitTag": null,
@@ -4902,7 +4902,7 @@
         "countryCode": "JP",
         "asn": "AS16509",
         "org": "Amazon AWS",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "数据中心",
         "flags": [],
         "isICloudRelay": false,
@@ -4995,8 +4995,7 @@
         "estMTU": 1400,
         "ipVersion": 4,
         "characteristics": [
-          "suspected_proxy_relay",
-          "low_mtu"
+          "suspected_proxy_relay"
         ]
       }
     },
@@ -5140,7 +5139,7 @@
         "countryCode": "JP",
         "asn": "AS16509",
         "org": "Amazon AWS",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "Datacenter",
         "flags": [],
         "isICloudRelay": false,
@@ -5233,8 +5232,7 @@
         "estMTU": 1400,
         "ipVersion": 4,
         "characteristics": [
-          "suspected_proxy_relay",
-          "low_mtu"
+          "suspected_proxy_relay"
         ]
       }
     },
@@ -5380,7 +5378,7 @@
         "countryCode": "JP",
         "asn": "AS16509",
         "org": "Amazon AWS",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "数据中心",
         "flags": [],
         "isICloudRelay": false,
@@ -5453,8 +5451,7 @@
         "estMTU": 1400,
         "ipVersion": 4,
         "characteristics": [
-          "suspected_proxy_relay",
-          "low_mtu"
+          "suspected_proxy_relay"
         ]
       }
     },
@@ -5600,7 +5597,7 @@
         "countryCode": "JP",
         "asn": "AS16509",
         "org": "Amazon AWS",
-        "ipType": "datacenter",
+        "ipType": "hosting",
         "usageLabel": "Datacenter",
         "flags": [],
         "isICloudRelay": false,
@@ -5673,8 +5670,7 @@
         "estMTU": 1400,
         "ipVersion": 4,
         "characteristics": [
-          "suspected_proxy_relay",
-          "low_mtu"
+          "suspected_proxy_relay"
         ]
       }
     },
@@ -8462,7 +8458,7 @@
       "profile": {
         "usageType": "residential",
         "accessType": "satellite",
-        "sideTag": "icloud_relay",
+        "sideTag": "icloud_private_relay",
         "asnType": "isp",
         "companyType": "unknown",
         "origin": "anycast",
@@ -8476,7 +8472,7 @@
           "residentialProxy": false,
           "vpn": false,
           "tor": false,
-          "relay": "icloud_relay"
+          "relay": "icloud_private_relay"
         },
         "notes": []
       },
@@ -8561,7 +8557,7 @@
       "profile": {
         "usageType": "residential",
         "accessType": "satellite",
-        "sideTag": "icloud_relay",
+        "sideTag": "icloud_private_relay",
         "asnType": "isp",
         "companyType": "unknown",
         "origin": "anycast",
@@ -8575,7 +8571,7 @@
           "residentialProxy": false,
           "vpn": false,
           "tor": false,
-          "relay": "icloud_relay"
+          "relay": "icloud_private_relay"
         },
         "notes": []
       },

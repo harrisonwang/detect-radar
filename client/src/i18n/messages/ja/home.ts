@@ -1,4 +1,7 @@
 import type { Messages } from '../zh';
+import { jaCommon } from './common';
+
+const u = jaCommon.common.usageType;
 
 export const jaHome = {
   home: {
@@ -178,17 +181,15 @@ export const jaHome = {
         envDaily: '自動化フラグなし、GPU と OS の矛盾なし',
         envDailyRegionExempt: '自動化フラグ・GPU 矛盾なし（タイムゾーンと言語差は日常モードでは参考表示）',
         exitLabels: {
-          residential: '住宅回線出口',
-          isp: 'ISP ブロードバンド出口',
-          cellular: 'モバイル回線出口',
-          mobile: 'モバイル回線出口',
-          hosting: 'データセンター出口',
-          datacenter: 'データセンター出口',
-          business: '法人回線出口',
-          education: '教育機関出口',
-          government: '政府機関出口',
-          satellite: '衛星回線出口',
-          traveler: '旅行先Wi-Fi出口',
+          residential: `${u.residential}出口`,
+          isp: `${u.isp} 出口`,
+          cellular: `${u.cellular}出口`,
+          hosting: `${u.hosting}出口`,
+          business: `${u.business}出口`,
+          education: `${u.education}出口`,
+          government: `${u.government}出口`,
+          satellite: `${u.satellite}出口`,
+          traveler: `${u.traveler}出口`,
           relay: 'iCloud プライベートリレー出口',
           unknown: '現在の出口',
         },
@@ -327,13 +328,6 @@ export const jaHome = {
         tipDualIspDefault: 'ASN と IP 保有組織の双方が ISP です',
         tipSingleIsp: (asnType: string, companyType: string) => `片側のみ ISP（ASN：${asnType} · 保有組織：${companyType}）`,
         tipSingleIspDefault: 'ASN または IP 保有組織の片側のみ ISP です',
-        entityType: {
-          isp: 'ISP',
-          hosting: 'データセンター',
-          business: '法人',
-          education: '教育',
-          government: '行政',
-        },
       },
       asn: 'ASN',
       fraudScore: '不正スコア',
@@ -473,7 +467,7 @@ export const jaHome = {
         diagRouteRow: 'ローカル経路',
         diagCliMismatch: '注意：TUN がオフかつターミナルのプロキシ環境変数が未設定のため、CLI が直結している可能性があります。',
         diagProxyMode: {
-          direct: '直結（システムプロキシ・TUN なし）',
+          direct: '直結',
           system_proxy: 'システムプロキシ',
           pac: 'PAC 自動設定',
           tun: 'TUN モード',

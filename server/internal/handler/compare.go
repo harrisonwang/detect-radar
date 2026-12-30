@@ -77,7 +77,7 @@ func (h *CompareHandler) resolveLocalIPIntel(c *fiber.Ctx) (*model.IPIntel, erro
 }
 
 func (h *CompareHandler) inspectConn(c *fiber.Ctx, intel *model.IPIntel) *model.TCPConnectionInfo {
-	if intel == nil || intel.UsageType == "private" {
+	if intel == nil || intel.UsageType == model.UsageTypePrivate {
 		return nil
 	}
 	fn := h.inspectTCP
@@ -88,7 +88,7 @@ func (h *CompareHandler) inspectConn(c *fiber.Ctx, intel *model.IPIntel) *model.
 }
 
 func (h *CompareHandler) fallbackConnFromScan(scanID string, clientIP string, intel *model.IPIntel) *model.TCPConnectionInfo {
-	if h.scans == nil || !util.IsValidScanID(scanID) || intel == nil || intel.UsageType == "private" {
+	if h.scans == nil || !util.IsValidScanID(scanID) || intel == nil || intel.UsageType == model.UsageTypePrivate {
 		return nil
 	}
 	scan, ok := h.scans.Get(scanID)

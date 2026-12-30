@@ -136,36 +136,34 @@ export function leakRows(
 
   const exitIsV6 = Boolean(exitIP && isIPv6Address(exitIP));
   const effectiveV6 = pv.ipv6.address || (exitIsV6 ? exitIP : '');
-  const ipv6Kind: NonNullable<ReadoutRow['meta']>['ipv6Kind'] =
-    pv.ipv6.status === 'danger'
-      ? 'leaked'
-      : pv.ipv6.status === 'unknown'
-        ? 'unknown'
-        : !effectiveV6 || (pv.ipv6.status === 'disabled' && !exitIsV6)
-          ? 'none'
-          : hasDualStack
-            ? 'dual-stack'
-            : exitIsV6 && sameIP(effectiveV6, exitIP)
-              ? 'matches-exit'
-              : 'dual-stack';
+  const resolveIPv6Kind = (): NonNullable<ReadoutRow['meta']>['ipv6Kind'] => {
+    if (pv.ipv6.status === 'danger') return 'leaked';
+    if (pv.ipv6.status === 'unknown') return 'unknown';
+    if (!effectiveV6 || (pv.ipv6.status === 'disabled' && !exitIsV6)) return 'none';
+    if (hasDualStack) return 'dual-stack';
+    if (exitIsV6 && sameIP(effectiveV6, exitIP)) return 'matches-exit';
+    return 'dual-stack';
+  };
+  const ipv6Kind = resolveIPv6Kind();
 
   const cleanV6Carrier = ipv6Carrier ? dnsProvider(ipv6Carrier) : '';
-  const ipv6Value =
-    ipv6Kind === 'leaked'
-      ? cleanV6Carrier
-        ? r.ipv6LeakCarrier(cleanV6Carrier)
-        : r.ipv6Leak
-      : ipv6Kind === 'unknown'
-        ? r.ipv6Unknown
-        : ipv6Kind === 'none'
-          ? r.ipv6None
-          : ipv6Kind === 'matches-exit'
-            ? r.ipv6Only
-            : ipv6Reason === 'overseas-split'
-              ? r.ipv6DualSplit
-              : ipv6Reason === 'domestic-dual' || ipv6Reason === 'matched-dual'
-                ? r.ipv6DualMatched
-                : r.ipv6Dual;
+  const resolveIPv6Value = (): string => {
+    switch (ipv6Kind) {
+      case 'leaked':
+        return cleanV6Carrier ? r.ipv6LeakCarrier(cleanV6Carrier) : r.ipv6Leak;
+      case 'unknown':
+        return r.ipv6Unknown;
+      case 'none':
+        return r.ipv6None;
+      case 'matches-exit':
+        return r.ipv6Only;
+      default:
+        if (ipv6Reason === 'overseas-split') return r.ipv6DualSplit;
+        if (ipv6Reason === 'domestic-dual' || ipv6Reason === 'matched-dual') return r.ipv6DualMatched;
+        return r.ipv6Dual;
+    }
+  };
+  const ipv6Value = resolveIPv6Value();
 
   return [
     { key: 'webrtc', label: 'WebRTC', value: webrtcValue, state: webrtcState, href: localePath('/webrtc-leak-test/', locale) },

@@ -3,6 +3,7 @@ import { countryFlag } from './countryFlag';
 import { dnsProvider } from './dnsPresentation';
 import { canonicalIP, sameIP, sameIPv6Prefix64 } from './ip';
 import { ipv6MTUAsymmetry, type IPv6VerdictReason, type IPv6VerdictState, type StackExit } from './ipv6Check';
+import { pickOwn } from './recordLookup';
 import {
   cleanPeriod,
   formatExitLine,
@@ -248,7 +249,7 @@ export function formatSplitShareText(data: SplitShareTextInput, locale: Locale =
   const proxy = diag ? diag.proxy : undefined;
   if (proxy) {
     const modes: Record<string, string> = tc.diagProxyMode;
-    const modeLabel = Object.hasOwn(modes, proxy.mode) ? modes[proxy.mode] : tc.diagProxyMode.unknown;
+    const modeLabel = pickOwn(modes, proxy.mode, tc.diagProxyMode.unknown);
     const parts = [modeLabel];
     if (proxy.fake_ip_dns) parts.push(tc.diagFakeIP);
     if (!proxy.tun_active && proxy.mode !== 'direct') parts.push(tc.diagTunOff);
@@ -262,8 +263,8 @@ export function formatSplitShareText(data: SplitShareTextInput, locale: Locale =
     const items = SPLIT_AI_ORDER.map((id) => byId.get(id))
       .filter((item): item is NonNullable<typeof item> => Boolean(item))
       .map((item) => {
-        const name = Object.hasOwn(probeNames, item.id) ? probeNames[item.id] : item.id;
-        const status = Object.hasOwn(statusMap, item.status) ? statusMap[item.status] : item.status;
+        const name = pickOwn(probeNames, item.id, item.id);
+        const status = pickOwn(statusMap, item.status, item.status);
         const lat = formatAILatency(item.latency_ms);
         if (item.status === 'available') return `${name} ${lat || status}`;
         return lat && item.status !== 'timeout' && item.status !== 'unreachable' ? `${name} ${status} (${lat})` : `${name} ${status}`;

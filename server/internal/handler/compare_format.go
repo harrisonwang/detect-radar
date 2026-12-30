@@ -43,7 +43,7 @@ func formatCompareEndpointLine(ep *compare.CompareEndpoint, lang string) string 
 }
 
 func formatCompareLocation(ep *compare.CompareEndpoint, lang string) string {
-	if ep.UsageType == "private" || ep.Country == "LOCAL" {
+	if ep.UsageType == model.UsageTypePrivate || ep.Country == "LOCAL" {
 		return i18n.T(lang, "common.private_network")
 	}
 	var parts []string
@@ -72,7 +72,7 @@ func formatCompareLocation(ep *compare.CompareEndpoint, lang string) string {
 
 func formatCompareTypeShort(ep *compare.CompareEndpoint, lang string) string {
 	if ep == nil {
-		return scoring.FormatIPTypeLabel("unknown", lang)
+		return scoring.FormatIPTypeLabel(model.IPUsageUnknown, lang)
 	}
 	synthetic := &model.IPIntel{
 		Country:      ep.Country,
@@ -88,38 +88,38 @@ func formatCompareVerdictAndHint(diff *compare.CompareDiff, lang string) (string
 	if diff == nil {
 		return i18n.T(lang, "compare.waiting"), ""
 	}
-	verdictKey := "compare.verdict." + diff.Reason
+	verdictKey := "compare.verdict." + string(diff.Reason)
 	if !i18n.Has(lang, verdictKey) {
 		verdictKey = "compare.verdict.inconclusive"
 	}
-	hintKey := "compare.hint." + diff.Reason
+	hintKey := "compare.hint." + string(diff.Reason)
 	if !i18n.Has(lang, hintKey) {
 		hintKey = "compare.hint.inconclusive"
 	}
 	return i18n.T(lang, verdictKey), i18n.T(lang, hintKey)
 }
 
-func formatAIProbeName(id string) string {
+func formatAIProbeName(id model.AIProbeID) string {
 	switch id {
-	case "claude_code":
+	case model.AIProbeClaudeCode:
 		return "Claude Code"
-	case "codex":
+	case model.AIProbeCodex:
 		return "Codex"
-	case "antigravity":
+	case model.AIProbeAntigravity:
 		return "Antigravity"
-	case "claude_api":
+	case model.AIProbeClaudeAPI:
 		return "Claude API"
-	case "gpt_api":
+	case model.AIProbeGPTAPI:
 		return "GPT API"
-	case "gemini_api":
+	case model.AIProbeGeminiAPI:
 		return "Gemini API"
 	default:
-		return id
+		return string(id)
 	}
 }
 
-func formatAIProbeStatus(status, lang string) string {
-	key := "compare.ai." + status
+func formatAIProbeStatus(status model.AIProbeStatus, lang string) string {
+	key := "compare.ai." + string(status)
 	if !i18n.Has(lang, key) {
 		key = "compare.ai.unknown"
 	}
@@ -130,7 +130,7 @@ func formatProxyModeText(p *compare.TerminalProxyInfo, lang string) string {
 	if p == nil {
 		return ""
 	}
-	modeKey := "compare.proxy_mode." + p.Mode
+	modeKey := "compare.proxy_mode." + string(p.Mode)
 	if !i18n.Has(lang, modeKey) {
 		modeKey = "compare.proxy_mode.unknown"
 	}
@@ -151,16 +151,16 @@ func formatProxyModeText(p *compare.TerminalProxyInfo, lang string) string {
 	return strings.Join(parts, " · ")
 }
 
-func formatPlatformRegionName(id string) string {
+func formatPlatformRegionName(id model.PlatformRegionID) string {
 	switch id {
-	case "google":
+	case model.PlatformRegionGoogle:
 		return "Google"
-	case "apple":
+	case model.PlatformRegionApple:
 		return "Apple"
-	case "cloudflare":
+	case model.PlatformRegionCloudflare:
 		return "Cloudflare"
 	default:
-		return id
+		return string(id)
 	}
 }
 
@@ -187,9 +187,9 @@ func formatCompareText(sess *compare.CompareSession) string {
 				val := i18n.T(lang, "compare.region.unavailable")
 				if item.Country != "" {
 					switch item.Status {
-					case "mismatch":
+					case model.PlatformStatusMismatch:
 						val = fmt.Sprintf("%s  %s", item.Country, i18n.T(lang, "compare.region.mismatch"))
-						if item.ID == "google" {
+						if item.ID == model.PlatformRegionGoogle {
 							googleMismatch = item.Country
 						}
 					default:

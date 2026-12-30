@@ -1,7 +1,8 @@
 import type { RadarQuadrantId, RadarRing } from './radarSolver';
 import type { IdentityReadout, ReportModel, SignalState } from './report';
+import { pickOwn } from './recordLookup';
 import { safeLocalGet, safeLocalSet } from './safeBrowser';
-import type { RadarGrade, ScanScenario } from './types';
+import { USAGE_KIND, type RadarGrade, type ScanScenario } from './types';
 
 export interface SnapshotBlip {
   id: string;
@@ -93,7 +94,7 @@ function isValidGrade(v: unknown): v is RadarGrade {
 }
 
 function gradeRank(grade: RadarGrade): number {
-  return Object.hasOwn(GRADE_RANK, grade) ? GRADE_RANK[grade] : GRADE_RANK['?'];
+  return pickOwn(GRADE_RANK, grade, GRADE_RANK['?']);
 }
 
 export function snapshotGrade(s: ScanSnapshot, scenario?: ScanScenario): RadarGrade {
@@ -118,14 +119,14 @@ export function snapshotBlips(s: ScanSnapshot, scenario?: ScanScenario): Snapsho
     out.push({ id, quadrant, ring });
 
   if (mode === 'daily') {
-    if (s.ipType === 'relay') push('icloud_relay', 'BL', 'outer_hint');
-    else if (s.ipType === 'hosting' || s.ipType === 'datacenter') push('datacenter', 'BL', 'outer_hint');
+    if (s.ipType === USAGE_KIND.RELAY) push('icloud_relay', 'BL', 'outer_hint');
+    else if (s.ipType === USAGE_KIND.HOSTING) push('datacenter', 'BL', 'outer_hint');
   } else {
     if (fset.has('icloud-relay')) push('icloud_relay', 'BL', 'middle');
     else if (fset.has('datacenter')) push('datacenter', 'BL', 'middle');
   }
   if (fset.has('blacklist')) {
-    const yellow = s.ipType === 'cellular' || s.ipType === 'mobile' || (mode === 'daily' && s.blacklistCount === 1);
+    const yellow = s.ipType === USAGE_KIND.CELLULAR || (mode === 'daily' && s.blacklistCount === 1);
     push('blacklist', 'TR', yellow ? 'middle' : 'inner');
   }
   if (fset.has('proxy-flag') || fset.has('tor-exit')) push('proxy_flag', 'TR', 'inner');
@@ -282,7 +283,16 @@ export function loadScanHistory(): ScanSnapshot[] {
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return trimSnapshots(parsed.filter(isValidSnapshot));
+    return trimSnapshots(
+      parsed
+        .filter(isValidSnapshot)
+        .map((s) => {
+          const rawType = s.ipType as string;
+          if (rawType === 'datacenter') return { ...s, ipType: USAGE_KIND.HOSTING };
+          if (rawType === 'mobile') return { ...s, ipType: USAGE_KIND.CELLULAR };
+          return s;
+        }),
+    );
   } catch {
     /* code-guard: allow-empty-catch -- corrupted scan history JSON falls back to empty */
     return [];
@@ -366,8 +376,8 @@ function leakCount(s: ScanSnapshot): number {
 }
 
 function ipTypeRank(t: ScanSnapshot['ipType']): number {
-  if (t === 'hosting' || t === 'datacenter' || t === 'relay') return 2;
-  if (t === 'unknown') return 1;
+  if (t === USAGE_KIND.HOSTING || t === USAGE_KIND.RELAY) return 2;
+  if (t === USAGE_KIND.UNKNOWN) return 1;
   return 0;
 }
 

@@ -1,7 +1,28 @@
 import type { CollectorResult, RTTData } from './collectors/types';
-import type { IPOriginStatus, PublicUsageType, UsageType } from './generated/apiContracts';
+import {
+  USAGE_KIND,
+  type AccessType,
+  type ConnectionCharacteristic,
+  type ExitSideTag,
+  type IdentityVerdict,
+  type IPOriginStatus,
+  type IPUsageKind,
+  type PublicUsageType,
+  type UsageType,
+} from './generated/apiContracts';
 
-export type { CollectorResult, IPOriginStatus, PublicUsageType, UsageType };
+export { USAGE_KIND };
+export type {
+  AccessType,
+  CollectorResult,
+  ConnectionCharacteristic,
+  ExitSideTag,
+  IdentityVerdict,
+  IPOriginStatus,
+  IPUsageKind,
+  PublicUsageType,
+  UsageType,
+};
 export type {
   AIProbeID,
   AIProbeItem,
@@ -37,8 +58,6 @@ export interface TCPConnectionInfo {
   ip_version?: number;
   characteristic?: ConnectionCharacteristic;
 }
-
-export type AccessType = 'fixed' | 'mobile' | 'satellite' | 'dialup' | 'unknown';
 
 interface LocalizedGeo {
   country_name?: string;
@@ -106,9 +125,9 @@ export interface IPLookupResponse {
   isp?: string;
   org?: string;
   rdns?: string;
-  usage_type: string;
+  usage_type: UsageType;
   access_type?: AccessType;
-  side_tags?: string[];
+  side_tags?: ExitSideTag[];
   asn?: IPASNDetail;
   registrant?: IPRegistrantDetail;
   ip_origin?: IPOrigin;
@@ -179,16 +198,12 @@ export interface NetworkIdentity {
   asn_role?: string;
   company_type?: string;
   isp_class?: 'dual_isp' | 'single_isp';
-  side_tags?: string[];
+  side_tags?: ExitSideTag[];
   privacy?: IPPrivacyFlags;
   is_hosting?: boolean;
   is_mobile?: boolean;
   is_anonymous?: boolean;
 }
-
-export type IPUsageKind =
-  | 'residential' | 'isp' | 'cellular' | 'mobile' | 'hosting' | 'datacenter'
-  | 'business' | 'education' | 'government' | 'satellite' | 'traveler' | 'relay' | 'unknown';
 
 export interface FingerprintHookAudit {
   status: 'SAFE' | 'DANGER';
@@ -215,7 +230,7 @@ export interface ScanRequest {
 export interface IdentityAnalysis {
   ip_type: IPUsageKind;
   ip_type_confidence: number;
-  verdict: 'residential_pass' | 'datacenter_fail' | 'relay_notice' | 'gray_unknown';
+  verdict: IdentityVerdict;
   fraud_score: number;
   fraud_score_known?: boolean;
   is_proxy: boolean;
@@ -267,9 +282,6 @@ export interface ScanAnalysis {
   automation: AutomationAnalysis;
   rtt?: RTTAnalysis;
 }
-
-export type ConnectionCharacteristic =
-  | 'no_obvious_anomalies' | 'pppoe' | 'low_mtu' | 'suspected_tunneling' | 'suspected_proxy_relay' | 'inconclusive';
 
 export interface RTTAnalysis {
   status: 'ok' | 'partial' | 'unavailable';

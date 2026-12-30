@@ -145,8 +145,8 @@ func (a *IPRegistryAdapter) transform(resp *iprResponse) *model.IPIntel {
 		if intel.UsageTypeRaw == "" {
 			intel.UsageTypeRaw = "mobile"
 		}
-		if intel.UsageType == "" || intel.UsageType == "unknown" {
-			intel.UsageType = "isp"
+		if intel.UsageType == "" || intel.UsageType == model.UsageTypeUnknown {
+			intel.UsageType = model.UsageTypeISP
 		}
 	}
 

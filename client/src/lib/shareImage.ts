@@ -32,6 +32,7 @@ export function canNativeShareFile(file: File): boolean {
   try {
     return navigator.canShare({ files: [file] });
   } catch {
+    /* code-guard: allow-empty-catch -- unsupported file share probe reports false */
     return false;
   }
 }
@@ -51,6 +52,7 @@ export async function copyBlobToClipboard(blob: Blob): Promise<boolean> {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     return true;
   } catch {
+    /* code-guard: allow-empty-catch -- clipboard permission denial reports false to caller toast */
     return false;
   }
 }

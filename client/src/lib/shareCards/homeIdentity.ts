@@ -4,8 +4,9 @@ import { maskIP } from '../ipDisplay';
 import { GRADE_HEX, GRADE_RGB } from '../radarProjection';
 import { RADAR_COLORS } from '../radarSolver';
 import type { ReportModel } from '../report';
+import { pickOwn } from '../recordLookup';
 import type { ScanDiff } from '../scanHistory';
-import type { CompareSession, RadarGrade } from '../types';
+import { USAGE_KIND, type CompareSession, type RadarGrade } from '../types';
 import { C, MONO, SANS, drawBorderlessPill, drawText, font, truncate } from './canvas';
 
 export function resolvePosterFooterCta(grade: RadarGrade, locale: Locale): string {
@@ -92,7 +93,7 @@ export function drawImprovementWhisper(
 
   const resolved = [...diff.resolvedFindings].sort((a, b) => (a.endsWith('-leak') ? 0 : 1) - (b.endsWith('-leak') ? 0 : 1));
   const gradeFlow = diff.gradeChanged && diff.prevGrade !== '?' && diff.currentGrade !== '?' ? `${diff.prevGrade} → ${diff.currentGrade}` : '';
-  const firstLabel = resolved.length > 0 ? (Object.hasOwn(shortMap, resolved[0]) ? shortMap[resolved[0]] : resolved[0]) : '';
+  const firstLabel = resolved.length > 0 ? pickOwn(shortMap, resolved[0], resolved[0]) : '';
   const detail = resolved.length === 1
     ? hist.posterResolved(firstLabel)
     : resolved.length > 1
@@ -142,7 +143,7 @@ export function drawCompactIdentityBlock(
   const originBadge = id.status === 'ready' ? originBadgeForPoster(report, locale) : null;
   const tailParts = [id.asn && id.asn !== '—' ? id.asn : '', id.masked && id.masked !== '—' ? id.masked : ''].filter(Boolean);
   const line2Y = y + 36;
-  const usageColor = (id.ipType === 'hosting' || id.ipType === 'datacenter' || id.ipType === 'relay') && report.scenario === 'strict' ? RADAR_COLORS.amber : C.slate200;
+  const usageColor = (id.ipType === USAGE_KIND.HOSTING || id.ipType === USAGE_KIND.RELAY) && report.scenario === 'strict' ? RADAR_COLORS.amber : C.slate200;
   let line2X = x;
   const drawSep = () => {
     const sepFont = font(15.5, 400, SANS);

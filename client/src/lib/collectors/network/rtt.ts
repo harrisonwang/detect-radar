@@ -52,6 +52,7 @@ function readConnectTiming(urls: string[]): Pick<RTTData, 'connect_ms' | 'conn_r
     if (maxConnect > 0) return { connect_ms: round1(maxConnect), conn_reused: false };
     return { conn_reused: true };
   } catch {
+    /* code-guard: allow-empty-catch -- optional ResourceTiming metadata must not fail RTT probe */
     return {};
   }
 }

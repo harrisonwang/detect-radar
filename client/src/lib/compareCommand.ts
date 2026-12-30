@@ -10,6 +10,7 @@ function parseCompareUrl(url: string): { origin: string; code: string } | null {
     if (!match) return null;
     return { origin: parsed.origin, code: match[1].toLowerCase() };
   } catch {
+    /* code-guard: allow-empty-catch -- invalid URL returns null for caller fallback */
     return null;
   }
 }
@@ -51,6 +52,7 @@ export function consumeQueryCompareCode(): string | null {
     window.history.replaceState(window.history.state, '', clean);
     return raw;
   } catch {
+    /* code-guard: allow-empty-catch -- sandboxed webview URL/history access returns null */
     return null;
   }
 }

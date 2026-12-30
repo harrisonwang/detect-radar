@@ -1,6 +1,7 @@
 import { countryName, formatTimezoneZone, getMessages, joinList, type Locale } from '../i18n';
 import { isPublicGlobalIP, parseStrictIP } from './ip';
 import type { IPBgpFootprint, IPCheckProfile, IPSideTagKind } from './ipCheck';
+import { USAGE_KIND } from './types';
 
 export type LedgerTone = 'neutral' | 'muted' | 'good' | 'warn' | 'leak' | 'info';
 
@@ -182,7 +183,7 @@ export function buildReputationChecklist(profile: IPCheckProfile, locale: Locale
     items.push({ id: 'anon', label: d.repAnonLabel, value: joinList(anonHitFlags, locale), tone: 'leak' });
   } else if (profile.anonymity.relay === 'warp') {
     items.push({ id: 'anon', label: d.repAnonLabel, value: et.warp, tone: 'info' });
-  } else if (profile.anonymity.relay === 'icloud_relay') {
+  } else if (profile.anonymity.relay === 'icloud_private_relay') {
     items.push({ id: 'anon', label: d.repAnonLabel, value: et.icloudRelay, tone: 'info' });
   } else {
     items.push({ id: 'anon', label: d.repAnonLabel, value: unavailable ? d.repUnavailable : d.repNotFlagged, tone: 'muted' });
@@ -201,25 +202,26 @@ export function buildLedgerViewModel(profile: IPCheckProfile, locale: Locale): L
   const ld = ic.ledger;
   const et = m.home.identity.exitTag;
   const sideTagMap: Record<IPSideTagKind, string> = {
-    dual_isp: et.dualIsp, single_isp: et.singleIsp, warp: et.warp, icloud_relay: et.icloudRelay, cdn: et.cdn,
+    dual_isp: et.dualIsp, single_isp: et.singleIsp, warp: et.warp, icloud_private_relay: et.icloudRelay, cdn: et.cdn,
   };
-  const networkValue = profile.usageType === 'residential' && profile.accessType === 'satellite'
-    ? ic.usage.satellite : ic.usage[profile.usageType] || ic.usage.unknown;
-  const valueTone: LedgerTone = profile.usageType === 'unknown' || profile.usageType === 'transit' ? 'muted'
-    : profile.usageType === 'residential' && profile.verdictTone === 'clean' ? 'good' : 'neutral';
+  const u = m.common.usageType;
+  const networkValue = profile.usageType === USAGE_KIND.RESIDENTIAL && profile.accessType === USAGE_KIND.SATELLITE
+    ? u.satellite : u[profile.usageType] || u.unknown;
+  const valueTone: LedgerTone = profile.usageType === USAGE_KIND.UNKNOWN || profile.usageType === USAGE_KIND.TRANSIT ? 'muted'
+    : profile.usageType === USAGE_KIND.RESIDENTIAL && profile.verdictTone === 'clean' ? 'good' : 'neutral';
   const tag = profile.sideTag ? sideTagMap[profile.sideTag] : '';
   const tagTone: LedgerTone = profile.sideTag === 'single_isp' ? 'warn'
-    : profile.sideTag === 'warp' || profile.sideTag === 'icloud_relay' ? 'info' : 'neutral';
+    : profile.sideTag === 'warp' || profile.sideTag === 'icloud_private_relay' ? 'info' : 'neutral';
 
   let networkBasis = '';
   if (profile.sideTag === 'dual_isp') networkBasis = ld.basisDualIsp;
-  else if (profile.sideTag === 'warp' || profile.sideTag === 'icloud_relay') networkBasis = ld.basisRelay;
-  else if (profile.usageType === 'transit') networkBasis = ld.basisTransit;
-  else if (profile.asnType === 'isp' && profile.companyType === 'hosting') networkBasis = ld.basisMixedIspHosting;
-  else if (profile.asnType === 'hosting' && profile.companyType === 'isp') networkBasis = ld.basisMixedHostingIsp;
-  else if (profile.usageType === 'hosting' || (profile.asnType === 'hosting' && profile.companyType === 'hosting')) networkBasis = ld.basisHosting;
-  else if (profile.usageType === 'isp') networkBasis = ld.basisIsp;
-  else if (profile.usageType === 'unknown') networkBasis = ld.basisUnknown;
+  else if (profile.sideTag === 'warp' || profile.sideTag === 'icloud_private_relay') networkBasis = ld.basisRelay;
+  else if (profile.usageType === USAGE_KIND.TRANSIT) networkBasis = ld.basisTransit;
+  else if (profile.asnType === USAGE_KIND.ISP && profile.companyType === USAGE_KIND.HOSTING) networkBasis = ld.basisMixedIspHosting;
+  else if (profile.asnType === USAGE_KIND.HOSTING && profile.companyType === USAGE_KIND.ISP) networkBasis = ld.basisMixedHostingIsp;
+  else if (profile.usageType === USAGE_KIND.HOSTING || (profile.asnType === USAGE_KIND.HOSTING && profile.companyType === USAGE_KIND.HOSTING)) networkBasis = ld.basisHosting;
+  else if (profile.usageType === USAGE_KIND.ISP) networkBasis = ld.basisIsp;
+  else if (profile.usageType === USAGE_KIND.UNKNOWN) networkBasis = ld.basisUnknown;
 
   const originValue = ic.origin[profile.origin] || ic.origin.unknown;
   const originTone: LedgerTone = profile.origin === 'leased' ? 'leak' : profile.origin === 'unknown' ? 'muted' : 'neutral';
@@ -247,7 +249,7 @@ export function buildLedgerViewModel(profile: IPCheckProfile, locale: Locale): L
   if (!hasBl && !hasProxy) {
     if (profile.reputationUnavailable) {
       repValue = m.common.unavailable; repTone = 'muted'; repBasis = ld.repUnavailableBasis;
-    } else if (tag && (profile.anonymity.relay === 'warp' || profile.anonymity.relay === 'icloud_relay' || profile.anonymity.relay === 'cdn')) {
+    } else if (tag && (profile.anonymity.relay === 'warp' || profile.anonymity.relay === 'icloud_private_relay' || profile.anonymity.relay === 'cdn')) {
       repBasis = ld.repCleanRelayBasis(tag);
     }
   } else if (hasBl && hasProxy) {

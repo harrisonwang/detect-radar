@@ -37,18 +37,18 @@ func buildIdentity(intel *model.IPIntel) model.IdentityAnalysis {
 
 	ipType := intel.EffectiveIPType()
 	switch ipType {
-	case "relay":
-		ia.IPType = "relay"
-		ia.Verdict = "relay_notice"
-	case "hosting", "datacenter":
-		ia.IPType = "hosting"
-		ia.Verdict = "datacenter_fail"
-	case "residential", "isp", "cellular", "mobile", "business", "education", "government", "satellite", "traveler":
+	case model.IPUsageRelay:
+		ia.IPType = model.IPUsageRelay
+		ia.Verdict = model.VerdictRelayNotice
+	case model.IPUsageHosting:
+		ia.IPType = model.IPUsageHosting
+		ia.Verdict = model.VerdictDatacenterFail
+	case model.IPUsageResidential, model.IPUsageISP, model.IPUsageCellular, model.IPUsageBusiness, model.IPUsageEducation, model.IPUsageGovernment, model.IPUsageSatellite, model.IPUsageTraveler:
 		ia.IPType = ipType
-		ia.Verdict = "residential_pass"
+		ia.Verdict = model.VerdictResidentialPass
 	default:
-		ia.IPType = "unknown"
-		ia.Verdict = "gray_unknown"
+		ia.IPType = model.IPUsageUnknown
+		ia.Verdict = model.VerdictGrayUnknown
 	}
 	return ia
 }

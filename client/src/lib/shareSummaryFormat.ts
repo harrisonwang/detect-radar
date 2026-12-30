@@ -45,28 +45,15 @@ export function formatVerdictWithNote(title: string, note: string, locale: Local
 }
 
 export async function writeClipboardText(text: string): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+    return false;
+  }
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      textarea.style.pointerEvents = 'none';
-      document.body.appendChild(textarea);
-      try {
-        textarea.select();
-        return document.execCommand('copy');
-      } finally {
-        textarea.remove();
-      }
-    } catch {
-      /* code-guard: allow-empty-catch -- legacy execCommand fallback returns false below */
-      return false;
-    }
+    /* code-guard: allow-empty-catch -- clipboard permission denial returns false to caller toast */
+    return false;
   }
 }
 

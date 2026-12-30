@@ -19,7 +19,7 @@ func applyServingRecord(intel *model.IPIntel, rec *ServingRecord) {
 	intel.Tier = "S5"
 	intel.AccessType = rec.AccessType
 	if len(rec.SideTags) > 0 {
-		intel.SideTags = append([]string(nil), rec.SideTags...)
+		intel.SideTags = append([]model.ExitSideTag(nil), rec.SideTags...)
 	}
 	intel.Confidence = int(rec.Confidence)
 	intel.NeedsDeepScan = rec.NeedsDeepScan()
@@ -48,9 +48,9 @@ func applyServingRecord(intel *model.IPIntel, rec *ServingRecord) {
 		intel.CompanyType = "isp"
 	}
 
-	if hasString(rec.SideTags, ISPClassDual) {
+	if hasElem(rec.SideTags, model.SideTagDualISP) {
 		intel.ISPClass = ISPClassDual
-	} else if hasString(rec.SideTags, ISPClassSingle) {
+	} else if hasElem(rec.SideTags, model.SideTagSingleISP) {
 		intel.ISPClass = ISPClassSingle
 	}
 
@@ -76,13 +76,13 @@ func applyServingRecord(intel *model.IPIntel, rec *ServingRecord) {
 		intel.RelayProvider = strings.TrimSpace(*priv.Service)
 	}
 
-	intel.IsWARP = rec.IsWARP || hasString(rec.SideTags, "warp") || strings.EqualFold(intel.RelayProvider, "cloudflare_warp")
-	intel.IsCDN = rec.IsCDN || hasString(rec.SideTags, "cdn")
+	intel.IsWARP = rec.IsWARP || hasElem(rec.SideTags, model.SideTagWARP) || strings.EqualFold(intel.RelayProvider, "cloudflare_warp")
+	intel.IsCDN = rec.IsCDN || hasElem(rec.SideTags, model.SideTagCDN)
 	if intel.IsVPN || intel.IsProxy || intel.IsTor {
 		intel.IsAnonymous = true
 	}
 
-	if intel.IsICloudPrivateRelay() || hasString(rec.SideTags, "icloud_private_relay") {
+	if intel.IsICloudPrivateRelay() || hasElem(rec.SideTags, model.SideTagICloudPrivateRelay) {
 		intel.IsRelay = true
 		intel.RelayProvider = "icloud_private_relay"
 		intel.IsHosting = false
@@ -96,19 +96,19 @@ func applyServingRecord(intel *model.IPIntel, rec *ServingRecord) {
 		return
 	}
 
-	usage := model.UsageType(rec.UsageType)
+	usage := rec.UsageType
 	if !usage.IsValidPublic() {
 		usage = model.UsageTypeUnknown
 	}
 	intel.UsageType = usage
 	intel.IsHosting = usage == model.UsageTypeHosting || intel.IsWARP
-	intel.IsMobile = usage == model.UsageTypeCellular || rec.AccessType == "mobile"
+	intel.IsMobile = usage == model.UsageTypeCellular || rec.AccessType == model.AccessMobile
 
 	switch {
 	case intel.IsHosting:
 		intel.UsageType = model.UsageTypeHosting
 		intel.UsageTypeRaw = "hosting"
-	case rec.AccessType == "satellite":
+	case rec.AccessType == model.AccessSatellite:
 		intel.UsageTypeRaw = "satellite"
 	case usage != model.UsageTypeUnknown:
 		intel.UsageTypeRaw = string(usage)

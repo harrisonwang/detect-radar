@@ -31,7 +31,7 @@ func TestGradeICloudPrivateRelayStrictAndDaily(t *testing.T) {
 			IPv6:   model.PrivacyIPv6{Status: "disabled"},
 		},
 		Fingerprint: model.FingerprintAnalysis{WebGL: model.FPWebGLAnalysis{Status: "match"}},
-		RTT:         model.RTTAnalysis{Status: "ok", Characteristics: []string{model.ConnCharNoObviousAnomalies}},
+		RTT:         model.RTTAnalysis{Status: "ok", Characteristics: []model.ConnectionCharacteristic{model.ConnCharNoObviousAnomalies}},
 	}
 
 	if analysis.Identity.IPType != "relay" || analysis.Identity.Verdict != "relay_notice" {

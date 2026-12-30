@@ -2,6 +2,7 @@ import { DNS_POLICY_VERSION } from './dnsPresentation';
 import type {
   ConnectionCharacteristic,
   DNSVerdict,
+  ExitSideTag,
   HumanTrafficTier,
   IPOrigin,
   IPUsageKind,
@@ -37,7 +38,7 @@ export interface ReadoutRow {
   };
 }
 
-type ExitTagKind = 'icloud_relay' | 'warp' | 'cdn' | 'dual_isp' | 'single_isp';
+type ExitTagKind = ExitSideTag;
 
 interface ExitTagInfo {
   kind: ExitTagKind;

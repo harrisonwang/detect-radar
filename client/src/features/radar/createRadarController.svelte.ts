@@ -38,6 +38,7 @@ interface RadarControllerOptions {
 }
 
 const isAnomalyRing = (ring: RadarRing) => ring === 'inner' || ring === 'middle';
+const EMPTY_QUADRANTS = new Set<RadarQuadrantId>();
 
 export function createRadarController(opts: RadarControllerOptions) {
   let m = $derived(getMessages(opts.locale()));
@@ -75,9 +76,12 @@ export function createRadarController(opts: RadarControllerOptions) {
   let solvedBlips = $derived(blipSource.length ? solveAllRadarBlips(blipSource, cornerLabels) : []);
   let cleanSet = $derived.by(() => {
     const sum = opts.summary();
-    if (!sum || (!settled && !liveActive)) return new Set<RadarQuadrantId>();
-    const list = sum.grade.cleanQuadrants;
-    return new Set<RadarQuadrantId>(liveDnsPending ? list.filter((q) => q !== 'TL') : list);
+    let result = EMPTY_QUADRANTS;
+    if (sum && (settled || liveActive)) {
+      const list = sum.grade.cleanQuadrants;
+      result = new Set<RadarQuadrantId>(liveDnsPending ? list.filter((q) => q !== 'TL') : list);
+    }
+    return result;
   });
 
   let currentFinalIds = $derived.by(() => {

@@ -57,7 +57,7 @@ const PREVIEWS = [
     label: m.macos.previews.cleanLabel,
     src: `/images/macos-bar-preview-dark${PREVIEW_LANG_SUFFIX}-v3.png`,
     width: 672,
-    height: 502,
+    height: 634,
     alt: m.macos.previews.cleanAlt,
   },
   {
@@ -65,7 +65,7 @@ const PREVIEWS = [
     label: m.macos.previews.alertLabel,
     src: `/images/macos-bar-preview-alert${PREVIEW_LANG_SUFFIX}-v3.png`,
     width: 672,
-    height: 502,
+    height: 634,
     alt: m.macos.previews.alertAlt,
   },
 ] as const;
@@ -324,7 +324,7 @@ const copiedFallback = m.macos.copiedFallback;
         </a>
       </p>
 
-      <span class="sr-only" aria-live="polite" data-copy-status data-nosnippet></span>
+      <span class="sr-only" aria-live="polite" data-copy-status data-copied-fallback={copiedFallback} data-copy-failed={m.common.copyFailedShort} data-nosnippet></span>
     </main>
 
     <SiteFooter {locale} />
@@ -411,104 +411,57 @@ const copiedFallback = m.macos.copiedFallback;
     }
   </style>
 
-  <script is:inline define:vars={{ copiedFallback, pageLocale: locale }}>
-    (() => {
-      const statusRegion = document.querySelector('[data-copy-status]');
+  <script>
+    import { initStaticCopyButtons } from '../lib/staticPageCopy';
 
-      const copyText = async (text) => {
-        if (navigator.clipboard?.writeText) {
-          try {
-            await navigator.clipboard.writeText(text);
-            return true;
-          } catch {
-          }
+    initStaticCopyButtons({
+      buttonSelector: '[data-copy-cmd]',
+      valueAttr: 'data-copy-cmd',
+      statusSelector: '[data-copy-status]',
+    });
+
+    const stage = document.getElementById('macos-preview-stage');
+    const tabs = Array.from(document.querySelectorAll<HTMLElement>('[data-stage-tab]'));
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('[data-stage-img]'));
+
+    const warmImages = () => {
+      imgs.forEach((img) => {
+        if (img.getAttribute('loading') === 'lazy') {
+          img.setAttribute('loading', 'eager');
         }
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand('copy');
-          ta.remove();
-          return ok;
-        } catch {
-          return false;
-        }
+      });
+    };
+
+    if (stage && tabs.length && imgs.length) {
+      const activate = (id: string) => {
+        stage.setAttribute('data-state', id);
+        imgs.forEach((img) => {
+          const active = img.getAttribute('data-stage-img') === id;
+          img.classList.toggle('is-active', active);
+          if (active) img.removeAttribute('aria-hidden');
+          else img.setAttribute('aria-hidden', 'true');
+        });
+        tabs.forEach((tab) => {
+          const active = tab.getAttribute('data-stage-tab') === id;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
       };
 
-      document.querySelectorAll('[data-copy-cmd]').forEach((btn) => {
-        let timer;
-        btn.addEventListener('click', async () => {
-          const cmd = btn.getAttribute('data-copy-cmd') || '';
-          const announce = btn.getAttribute('data-copy-announce') || copiedFallback;
-          const trackEv = btn.getAttribute('data-track-event');
-          const trackTarget = btn.getAttribute('data-track-target');
-          if (!cmd) return;
-          if (!(await copyText(cmd))) return;
-          if (trackEv && window.umami?.track) {
-            try {
-              window.umami.track(trackEv, {
-                locale: pageLocale,
-                ...(trackTarget ? { target: trackTarget } : {}),
-              });
-            } catch {
-            }
-          }
-          btn.classList.add('is-copied');
-          if (statusRegion) statusRegion.textContent = announce;
-          clearTimeout(timer);
-          timer = setTimeout(() => {
-            btn.classList.remove('is-copied');
-          }, 1600);
+      tabs.forEach((tab) => {
+        tab.addEventListener('pointerenter', warmImages, { once: true });
+        tab.addEventListener('focus', warmImages, { once: true });
+        tab.addEventListener('click', () => {
+          const id = tab.getAttribute('data-stage-tab');
+          if (id) activate(id);
         });
       });
 
-      const stage = document.getElementById('macos-preview-stage');
-      const tabs = Array.from(document.querySelectorAll('[data-stage-tab]'));
-      const imgs = Array.from(document.querySelectorAll('[data-stage-img]'));
-
-      const warmImages = () => {
-        imgs.forEach((img) => {
-          if (img.getAttribute('loading') === 'lazy') {
-            img.setAttribute('loading', 'eager');
-          }
-        });
-      };
-
-      if (stage && tabs.length && imgs.length) {
-        const activate = (id) => {
-          stage.setAttribute('data-state', id);
-          imgs.forEach((img) => {
-            const active = img.getAttribute('data-stage-img') === id;
-            img.classList.toggle('is-active', active);
-            if (active) img.removeAttribute('aria-hidden');
-            else img.setAttribute('aria-hidden', 'true');
-          });
-          tabs.forEach((tab) => {
-            const active = tab.getAttribute('data-stage-tab') === id;
-            tab.classList.toggle('is-active', active);
-            tab.setAttribute('aria-pressed', active ? 'true' : 'false');
-          });
-        };
-
-        tabs.forEach((tab) => {
-          tab.addEventListener('pointerenter', warmImages, { once: true });
-          tab.addEventListener('focus', warmImages, { once: true });
-          tab.addEventListener('click', () => {
-            const id = tab.getAttribute('data-stage-tab');
-            if (id) activate(id);
-          });
-        });
-
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(warmImages, { timeout: 2500 });
-        } else {
-          window.addEventListener('load', warmImages, { once: true });
-        }
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(warmImages, { timeout: 2500 });
+      } else {
+        window.addEventListener('load', warmImages, { once: true });
       }
-    })();
+    }
   </script>
 </Layout>

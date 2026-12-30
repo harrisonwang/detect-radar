@@ -1,7 +1,8 @@
 import { getMessages, type Locale } from '../i18n';
+import { pickOwn } from './recordLookup';
 import { safeLocalGet, safeLocalSet } from './safeBrowser';
 import type { SplitView } from './splitRoute';
-import { SPLIT_TARGETS, type SplitTargetId } from './splitRouteTargets';
+import { SPLIT_TARGETS } from './splitRouteTargets';
 
 interface SplitTargetRecord {
   ip: string;
@@ -70,7 +71,7 @@ export function computeSplitDiff(
   const labelOf = (key: string) => {
     if (key === 'self') return s.selfLeaf;
     const sites: Record<string, string> = s.sites;
-    return Object.hasOwn(sites, key) ? sites[key as SplitTargetId] : key;
+    return pickOwn(sites, key, key);
   };
 
   const keys = SPLIT_TARGETS.map((t) => t.id);

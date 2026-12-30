@@ -6,9 +6,7 @@ import { rankHotspots } from '../core/hotspots.mjs';
 import { evaluateRule, tightenBaseline } from '../core/ratchet.mjs';
 import { lineAt, loadTypeScript, parseTsScripts, walkAst } from '../core/ts-ast.mjs';
 import { scanDefensiveNullish } from '../rules/defensive-nullish.mjs';
-import { evaluateGoArchFile } from '../rules/go-arch-dag.mjs';
-import { checkFeatureCrossImport } from '../rules/layer-boundaries.mjs';
-import { scanEmptyCatchTS, scanEmptyErrGo } from '../rules/no-swallowed-error.mjs';
+import { registerRuleTests } from './self-test-rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GUARD_DIR = path.resolve(HERE, '..');
@@ -37,7 +35,7 @@ export function runSelfTest() {
 
   checkCase('every .mjs file in scripts/code-guard/ is <= 160 lines', () => {
     const files = walkMjs(GUARD_DIR);
-    assert.ok(files.length >= 10, `expected >= 10 files, got ${files.length}`);
+    assert.ok(files.length >= 12, `expected >= 12 files, got ${files.length}`);
     for (const abs of files) {
       const text = fs.readFileSync(abs, 'utf8');
       const nl = (text.match(/\n/g) || []).length;
@@ -54,17 +52,6 @@ export function runSelfTest() {
       if (ts.isIdentifier(node) && node.text === 'y') yLine = lineAt(sf, node.getStart(sf));
     });
     assert.equal(yLine, 6, `expected y on line 6, got ${yLine}`);
-  });
-
-  checkCase('no-swallowed-error flags empty catch/if-err and respects allow marker', () => {
-    const tsBad = 'try { a(); } catch {}\ntry { b(); } catch { /* code-guard: allow-empty-catch */ }\n';
-    const hits = scanEmptyCatchTS(ts, 'sample.ts', tsBad);
-    assert.equal(hits.length, 1);
-    assert.equal(hits[0].line, 1);
-
-    const goBad = 'package p\nfunc f() {\n\t// if err != nil {}\n\tif err != nil {}\n\tif err := g(); err != nil { }\n}\n';
-    const goHits = scanEmptyErrGo(goBad);
-    assert.deepEqual(goHits.map((h) => h.line), [4, 5]);
   });
 
   checkCase('defensive-nullish counts a?.b.c.d once and flags ?? ladder', () => {
@@ -116,39 +103,6 @@ export function runSelfTest() {
     assert.equal(ranked[1].hotspotScore, 100);
   });
 
-  checkCase('go-arch-dag flags reverse, sibling L4, retired, and testutil prod imports', () => {
-    const cfg = {
-      modulePrefix: 'detect-radar/',
-      retiredPackages: ['internal/service'],
-      testOnlyPackages: ['internal/testutil'],
-      noSiblingImportsAtLayers: [2, 4],
-      layers: { 'internal/model': 0, 'internal/ipintel': 3, 'internal/scan': 4, 'internal/dnsleak': 4, 'internal/handler': 5 },
-    };
-    const bad = 'package dnsleak\nimport (\n  "detect-radar/internal/scan"\n  "detect-radar/internal/service"\n  "detect-radar/internal/testutil"\n)\n';
-    assert.equal(evaluateGoArchFile('server/internal/dnsleak/x.go', bad, cfg).length, 3);
-    const okExt = 'package dnsleak_test\nimport (\n  "detect-radar/internal/scan"\n  "detect-radar/internal/testutil"\n)\n';
-    assert.equal(evaluateGoArchFile('server/internal/dnsleak/x_test.go', okExt, cfg).length, 0);
-    const badUp = 'package ipintel\nimport "detect-radar/internal/handler"\n';
-    assert.equal(evaluateGoArchFile('server/internal/ipintel/x.go', badUp, cfg).length, 1);
-    const ignored = [
-      'package ipintel',
-      '// import "detect-radar/internal/service"',
-      'import (',
-      '  // "detect-radar/internal/handler"',
-      '  /* "detect-radar/internal/service" */',
-      ')',
-      'const doc = `\nimport "detect-radar/internal/service"\n`',
-    ].join('\n');
-    assert.equal(evaluateGoArchFile('server/internal/ipintel/doc.go', ignored, cfg).length, 0);
-  });
-
-  checkCase('layer-boundaries allows ../../lib/* and blocks cross-feature internals', () => {
-    const p = 'client/src/features/';
-    assert.equal(checkFeatureCrossImport(`${p}home/a.ts`, '../../lib/api', p), null);
-    assert.equal(checkFeatureCrossImport(`${p}home/a.ts`, '../radar/index', p), null);
-    assert.ok(checkFeatureCrossImport(`${p}home/a.ts`, '../radar/radarGeometry', p));
-    assert.ok(checkFeatureCrossImport(`${p}home/a.ts`, '../../features/radar/geom', p));
-  });
-
+  registerRuleTests(ts, checkCase);
   console.log(`PASSED: ${passed} self-tests.`);
 }

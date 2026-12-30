@@ -25,7 +25,14 @@ import {
   type Severity,
   type SignalState,
 } from './reportTypes';
-import type { ConnectionCharacteristic, IdentityAnalysis, ScanAnalysis, ScanResponse, ScanScenario } from './types';
+import {
+  USAGE_KIND,
+  type ConnectionCharacteristic,
+  type IdentityAnalysis,
+  type ScanAnalysis,
+  type ScanResponse,
+  type ScanScenario,
+} from './types';
 
 export {
   stateSoft,
@@ -64,15 +71,13 @@ function buildIdentity(
   );
   const isICloudRelay =
     src.relay_provider === 'icloud_private_relay' || a.relay_provider === 'icloud_private_relay';
-  const exitTag: IdentityReadout['exitTag'] = isICloudRelay
-    ? { kind: 'icloud_relay' }
-    : src.is_warp
-      ? { kind: 'warp' }
-      : src.is_cdn
-        ? { kind: 'cdn' }
-        : src.isp_class === 'dual_isp' || src.isp_class === 'single_isp'
-          ? { kind: src.isp_class, asnType: src.asn_type, companyType: src.company_type }
-          : undefined;
+  let exitTag: IdentityReadout['exitTag'];
+  if (isICloudRelay) exitTag = { kind: 'icloud_private_relay' };
+  else if (src.is_warp) exitTag = { kind: 'warp' };
+  else if (src.is_cdn) exitTag = { kind: 'cdn' };
+  else if (src.isp_class === 'dual_isp' || src.isp_class === 'single_isp') {
+    exitTag = { kind: src.isp_class, asnType: src.asn_type, companyType: src.company_type };
+  }
   const flags: string[] = [];
   if (src.is_vpn || a.is_vpn) flags.push(m.common.privacyFlags.vpn);
   if (src.is_residential_proxy) flags.push(m.common.privacyFlags.residentialProxy);
@@ -128,9 +133,8 @@ function intelToStackExit(intel: NormalizedIPIntel | undefined): StackExit | nul
   const base = browserExit(intel);
   const isHosting =
     intel.is_hosting ||
-    intel.usage_type === 'hosting' ||
-    intel.usage_type_raw === 'datacenter' ||
-    base.type === 'hosting';
+    intel.usage_type === USAGE_KIND.HOSTING ||
+    base.type === USAGE_KIND.HOSTING;
   return {
     ...base,
     region: intel.region || undefined,

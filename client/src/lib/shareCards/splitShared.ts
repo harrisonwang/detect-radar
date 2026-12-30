@@ -1,6 +1,7 @@
 import { getLocaleConfig, getMessages, localePath, type Locale } from '../../i18n';
 import { countryFlag } from '../countryFlag';
 import { maskIP } from '../ipDisplay';
+import { pickOwn } from '../recordLookup';
 import type { SplitGroup, SplitLeaf, SplitView } from '../splitRoute';
 import {
   SPLIT_AI_ORDER,
@@ -59,8 +60,8 @@ interface SplitCardContext {
 
 export function prioritizedSiteLeaves(g: SplitGroup): SplitLeaf[] {
   const normal = externalSiteLeaves(g).sort((a, b) => {
-    const pa = a.category && Object.hasOwn(SPLIT_CAT_PRIORITY, a.category) ? SPLIT_CAT_PRIORITY[a.category] : 9;
-    const pb = b.category && Object.hasOwn(SPLIT_CAT_PRIORITY, b.category) ? SPLIT_CAT_PRIORITY[b.category] : 9;
+    const pa = a.category ? pickOwn(SPLIT_CAT_PRIORITY, a.category, 9) : 9;
+    const pb = b.category ? pickOwn(SPLIT_CAT_PRIORITY, b.category, 9) : 9;
     return pa - pb;
   });
   return [...g.bypassLeaves, ...normal];
@@ -92,7 +93,7 @@ function formatProbeReadout(item: AIProbeItem, locale: Locale): string {
   const lat = formatAILatency(item.latency_ms);
   if (item.status === 'available') return lat || tc.aiShortStatus.available;
   const statusMap: Record<string, string> = tc.aiShortStatus;
-  const stLabel = Object.hasOwn(statusMap, item.status) ? statusMap[item.status] : item.status;
+  const stLabel = pickOwn(statusMap, item.status, item.status);
   return lat && item.status !== 'timeout' && item.status !== 'unreachable' ? `${stLabel} ${lat}` : stLabel;
 }
 
@@ -293,7 +294,7 @@ export function drawAIProbeMatrix(
     const cx0 = opts.x + opts.padX + col * (colW + opts.colGap);
     const cyMid = opts.y + opts.padTop + row * opts.rowH + opts.rowH / 2;
     const tone = aiProbeTone(item.status);
-    const serviceName = Object.hasOwn(probeNames, item.id) ? probeNames[item.id] : item.id;
+    const serviceName = pickOwn(probeNames, item.id, item.id);
     const readout = formatProbeReadout(item, locale);
     ctx.fillStyle = tone.color;
     ctx.beginPath();

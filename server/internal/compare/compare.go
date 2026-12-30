@@ -46,40 +46,40 @@ type CompareEndpoint struct {
 }
 
 type CompareDiff struct {
-	State          string `json:"state"`
-	Reason         string `json:"reason"`
-	SameIP         bool   `json:"same_ip"`
-	SameRegion     bool   `json:"same_region"`
-	SameASN        bool   `json:"same_asn"`
-	MTUAsymmetry   bool   `json:"mtu_asymmetry,omitempty"`
-	BrowserEstMTU  int    `json:"browser_est_mtu,omitempty"`
-	TerminalEstMTU int    `json:"terminal_est_mtu,omitempty"`
+	State          model.CompareState  `json:"state"`
+	Reason         model.CompareReason `json:"reason"`
+	SameIP         bool                `json:"same_ip"`
+	SameRegion     bool                `json:"same_region"`
+	SameASN        bool                `json:"same_asn"`
+	MTUAsymmetry   bool                `json:"mtu_asymmetry,omitempty"`
+	BrowserEstMTU  int                 `json:"browser_est_mtu,omitempty"`
+	TerminalEstMTU int                 `json:"terminal_est_mtu,omitempty"`
 }
 
 type TerminalProxyInfo struct {
-	Mode        string `json:"mode"`
-	SystemHost  string `json:"system_host,omitempty"`
-	PACHost     string `json:"pac_host,omitempty"`
-	TUNActive   bool   `json:"tun_active,omitempty"`
-	FakeIPDNS   bool   `json:"fake_ip_dns,omitempty"`
-	EnvProxy    string `json:"env_proxy,omitempty"`
-	NoProxySet  bool   `json:"no_proxy_set,omitempty"`
-	CLIMismatch bool   `json:"cli_mismatch,omitempty"`
+	Mode        model.ProxyMode `json:"mode"`
+	SystemHost  string          `json:"system_host,omitempty"`
+	PACHost     string          `json:"pac_host,omitempty"`
+	TUNActive   bool            `json:"tun_active,omitempty"`
+	FakeIPDNS   bool            `json:"fake_ip_dns,omitempty"`
+	EnvProxy    string          `json:"env_proxy,omitempty"`
+	NoProxySet  bool            `json:"no_proxy_set,omitempty"`
+	CLIMismatch bool            `json:"cli_mismatch,omitempty"`
 }
 
 type AIProbeItem struct {
-	ID         string `json:"id"`
-	Group      string `json:"group"`
-	Status     string `json:"status"`
-	HTTPStatus int    `json:"http_status,omitempty"`
-	LatencyMS  int    `json:"latency_ms,omitempty"`
-	Detail     string `json:"detail,omitempty"`
+	ID         model.AIProbeID     `json:"id"`
+	Group      string              `json:"group"`
+	Status     model.AIProbeStatus `json:"status"`
+	HTTPStatus int                 `json:"http_status,omitempty"`
+	LatencyMS  int                 `json:"latency_ms,omitempty"`
+	Detail     string              `json:"detail,omitempty"`
 }
 
 type PlatformRegionItem struct {
-	ID      string `json:"id"`
-	Country string `json:"country,omitempty"`
-	Status  string `json:"status"`
+	ID      model.PlatformRegionID     `json:"id"`
+	Country string                     `json:"country,omitempty"`
+	Status  model.PlatformRegionStatus `json:"status"`
 }
 
 type TerminalDiagnostics struct {

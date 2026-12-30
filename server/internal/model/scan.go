@@ -137,43 +137,43 @@ type ScanAnalysis struct {
 }
 
 type RTTAnalysis struct {
-	Status          string   `json:"status"`
-	ClientMinMS     float64  `json:"client_min_ms,omitempty"`
-	ClientMedianMS  float64  `json:"client_median_ms,omitempty"`
-	ClientJitterMS  float64  `json:"client_jitter_ms,omitempty"`
-	ServerTCPMS     float64  `json:"server_tcp_ms,omitempty"`
-	ServerTCPMinMS  float64  `json:"server_tcp_min_ms,omitempty"`
-	ServerRTTVarMS  float64  `json:"server_rtt_var_ms,omitempty"`
-	DeltaMinMS      *float64 `json:"delta_min_ms,omitempty"`
-	GeoMinMS        *float64 `json:"geo_min_ms,omitempty"`
-	GeoDistanceKM   *float64 `json:"geo_distance_km,omitempty"`
-	GeoViolation    *bool    `json:"geo_violation,omitempty"`
-	GeoSource       string   `json:"geo_source,omitempty"`
-	ConnectMS       *float64 `json:"connect_ms,omitempty"`
-	ConnReused      *bool    `json:"conn_reused,omitempty"`
-	PeerMSS         int      `json:"peer_mss,omitempty"`
-	EstMTU          int      `json:"est_mtu,omitempty"`
-	ServerMTU       int      `json:"server_mtu,omitempty"`
-	MTUClamped      bool     `json:"mtu_clamped,omitempty"`
-	IPVersion       int      `json:"ip_version,omitempty"`
-	TCPTimestamps   *bool    `json:"tcp_timestamps,omitempty"`
-	PeerWScale      *int     `json:"peer_wscale,omitempty"`
-	Characteristics []string `json:"characteristics,omitempty"`
+	Status          string                     `json:"status"`
+	ClientMinMS     float64                    `json:"client_min_ms,omitempty"`
+	ClientMedianMS  float64                    `json:"client_median_ms,omitempty"`
+	ClientJitterMS  float64                    `json:"client_jitter_ms,omitempty"`
+	ServerTCPMS     float64                    `json:"server_tcp_ms,omitempty"`
+	ServerTCPMinMS  float64                    `json:"server_tcp_min_ms,omitempty"`
+	ServerRTTVarMS  float64                    `json:"server_rtt_var_ms,omitempty"`
+	DeltaMinMS      *float64                   `json:"delta_min_ms,omitempty"`
+	GeoMinMS        *float64                   `json:"geo_min_ms,omitempty"`
+	GeoDistanceKM   *float64                   `json:"geo_distance_km,omitempty"`
+	GeoViolation    *bool                      `json:"geo_violation,omitempty"`
+	GeoSource       string                     `json:"geo_source,omitempty"`
+	ConnectMS       *float64                   `json:"connect_ms,omitempty"`
+	ConnReused      *bool                      `json:"conn_reused,omitempty"`
+	PeerMSS         int                        `json:"peer_mss,omitempty"`
+	EstMTU          int                        `json:"est_mtu,omitempty"`
+	ServerMTU       int                        `json:"server_mtu,omitempty"`
+	MTUClamped      bool                       `json:"mtu_clamped,omitempty"`
+	IPVersion       int                        `json:"ip_version,omitempty"`
+	TCPTimestamps   *bool                      `json:"tcp_timestamps,omitempty"`
+	PeerWScale      *int                       `json:"peer_wscale,omitempty"`
+	Characteristics []ConnectionCharacteristic `json:"characteristics,omitempty"`
 }
 
 type IdentityAnalysis struct {
-	IPType           string   `json:"ip_type"`
-	IPTypeConfidence int      `json:"ip_type_confidence"`
-	Verdict          string   `json:"verdict"`
-	FraudScore       int      `json:"fraud_score"`
-	FraudScoreKnown  bool     `json:"fraud_score_known,omitempty"`
-	IsProxy          bool     `json:"is_proxy"`
-	IsVPN            bool     `json:"is_vpn"`
-	IsTor            bool     `json:"is_tor"`
-	IsRelay          bool     `json:"is_relay,omitempty"`
-	RelayProvider    string   `json:"relay_provider,omitempty"`
-	IsHosting        bool     `json:"is_hosting"`
-	HumanRatio       *float64 `json:"human_ratio,omitempty"`
+	IPType           IPUsageKind     `json:"ip_type"`
+	IPTypeConfidence int             `json:"ip_type_confidence"`
+	Verdict          IdentityVerdict `json:"verdict"`
+	FraudScore       int             `json:"fraud_score"`
+	FraudScoreKnown  bool            `json:"fraud_score_known,omitempty"`
+	IsProxy          bool            `json:"is_proxy"`
+	IsVPN            bool            `json:"is_vpn"`
+	IsTor            bool            `json:"is_tor"`
+	IsRelay          bool            `json:"is_relay,omitempty"`
+	RelayProvider    string          `json:"relay_provider,omitempty"`
+	IsHosting        bool            `json:"is_hosting"`
+	HumanRatio       *float64        `json:"human_ratio,omitempty"`
 
 	BlacklistHits []string `json:"blacklist_hits"`
 	IsTorExit     bool     `json:"is_tor_exit,omitempty"`

@@ -1,5 +1,6 @@
 import { countryName, getLocaleConfig, getMessages, type Locale } from '../i18n';
 import { formatCompareLocation, formatCompareOperator } from './comparePresentation';
+import { pickOwn } from './recordLookup';
 import { countryFlag } from './countryFlag';
 import { dnsProvider, normalizeGeoBucket } from './dnsPresentation';
 import { canonicalIP, isIPv6Address, isPublicGlobalIP } from './ip';
@@ -195,7 +196,8 @@ export function buildSplitView(opts: {
   const pending: SplitLeaf[] = [];
   const selfKey = canonicalIP(selfExit ? selfExit.ip : '');
   const terminalKey = canonicalIP(terminal ? terminal.ip : '');
-  const lookupGeo = (ipKey: string): SplitExitGeo | undefined => (resolvedExits && Object.hasOwn(resolvedExits, ipKey) ? resolvedExits[ipKey] : undefined);
+  const lookupGeo = (ipKey: string): SplitExitGeo | undefined =>
+    resolvedExits ? pickOwn<SplitExitGeo | undefined>(resolvedExits, ipKey, undefined) : undefined;
 
   const newGroup = (key: string, countryCode = ''): SplitGroup => ({
     key, ip: key, countryCode, place: '', asn: '',

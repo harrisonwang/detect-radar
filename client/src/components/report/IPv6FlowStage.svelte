@@ -71,16 +71,21 @@
   let v6CompactName = $derived(
     activeV6 && activeV6.ip ? `${stackRegionLabel(activeV6, locale)} · ${dnsProvider(activeV6.network) || fl.v6Idle}` : v6Name,
   );
-  let v6DisplayIP = $derived(
-    activeV6 && activeV6.ip
-      ? displayIP(activeV6.ip, revealExit)
-      : isIdle ? m.common.idle : busy && !v6Done ? '…' : v4HasIp ? fl.v6OnlyV4 : m.ipv6.page.unreachableShort,
-  );
+  let v6DisplayIP = $derived.by(() => {
+    if (activeV6 && activeV6.ip) return displayIP(activeV6.ip, revealExit);
+    if (isIdle) return m.common.idle;
+    if (busy && !v6Done) return '…';
+    return v4HasIp ? fl.v6OnlyV4 : m.ipv6.page.unreachableShort;
+  });
 
-  let v6Accent = $derived(
-    busy ? (v6Done ? (v6HasIp ? 'var(--sig)' : 'var(--unknown)') : 'var(--warn)')
-      : effectiveVerdict === 'leaked' ? 'var(--leak)' : isV6Halted ? 'var(--unknown)' : 'var(--sig)',
-  );
+  let v6Accent = $derived.by(() => {
+    if (busy) {
+      if (!v6Done) return 'var(--warn)';
+      return v6HasIp ? 'var(--sig)' : 'var(--unknown)';
+    }
+    if (effectiveVerdict === 'leaked') return 'var(--leak)';
+    return isV6Halted ? 'var(--unknown)' : 'var(--sig)';
+  });
   let v4Accent = $derived(
     busy ? (v4Done ? (v4HasIp ? 'var(--sig)' : 'var(--unknown)') : 'var(--warn)')
       : isV4Halted ? 'var(--unknown)' : 'var(--sig)',

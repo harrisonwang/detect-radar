@@ -89,8 +89,8 @@ func EvaluateCompareDiff(browserIntel *model.IPIntel, browserConn *model.TCPConn
 	}
 
 	if browserIntel == nil || terminalIntel == nil {
-		diff.State = "inconclusive"
-		diff.Reason = "missing_endpoint"
+		diff.State = model.CompareStateInconclusive
+		diff.Reason = model.CompareReasonMissingEndpoint
 		return diff
 	}
 
@@ -102,25 +102,25 @@ func EvaluateCompareDiff(browserIntel *model.IPIntel, browserConn *model.TCPConn
 	if bErr == nil && tErr == nil {
 		bAddr, tAddr = bAddr.Unmap(), tAddr.Unmap()
 		if bAddr == tAddr {
-			diff.State = "same_ip"
-			diff.Reason = "exact_match"
+			diff.State = model.CompareStateSameIP
+			diff.Reason = model.CompareReasonExactMatch
 			diff.SameIP = true
 			diff.SameRegion = true
 			diff.SameASN = true
 			return diff
 		}
 	} else if bIP != "" && strings.EqualFold(bIP, tIP) {
-		diff.State = "same_ip"
-		diff.Reason = "exact_match"
+		diff.State = model.CompareStateSameIP
+		diff.Reason = model.CompareReasonExactMatch
 		diff.SameIP = true
 		diff.SameRegion = true
 		diff.SameASN = true
 		return diff
 	}
 
-	if browserIntel.UsageType == "private" || terminalIntel.UsageType == "private" || bErr != nil || tErr != nil {
-		diff.State = "inconclusive"
-		diff.Reason = "private_ip"
+	if browserIntel.UsageType == model.UsageTypePrivate || terminalIntel.UsageType == model.UsageTypePrivate || bErr != nil || tErr != nil {
+		diff.State = model.CompareStateInconclusive
+		diff.Reason = model.CompareReasonPrivateIP
 		return diff
 	}
 
@@ -143,8 +143,8 @@ func EvaluateCompareDiff(browserIntel *model.IPIntel, browserConn *model.TCPConn
 	tProxy := terminalIntel.IsHostingOrProxy()
 
 	if util.SameIPv6Prefix64Addr(bAddr, tAddr) {
-		diff.State = "same_network"
-		diff.Reason = "same_ipv6_prefix"
+		diff.State = model.CompareStateSameNetwork
+		diff.Reason = model.CompareReasonSameIPv6Prefix
 		diff.SameRegion = true
 		diff.SameASN = true
 		return diff
@@ -152,27 +152,27 @@ func EvaluateCompareDiff(browserIntel *model.IPIntel, browserConn *model.TCPConn
 
 	oppositeFamily := bAddr.Is6() != tAddr.Is6()
 	if oppositeFamily && !diffRegion && (sameASN || (!bProxy && !tProxy && sameCarrier)) {
-		diff.State = "same_network"
-		diff.Reason = "dual_stack_same_network"
+		diff.State = model.CompareStateSameNetwork
+		diff.Reason = model.CompareReasonDualStackSameNetwork
 		return diff
 	}
 
 	if !oppositeFamily && sameRegion && sameASN {
-		diff.State = "same_network"
-		diff.Reason = "same_asn_different_ip"
+		diff.State = model.CompareStateSameNetwork
+		diff.Reason = model.CompareReasonSameASNDifferentIP
 		return diff
 	}
 
-	diff.State = "different_exit"
+	diff.State = model.CompareStateDifferentExit
 	switch {
 	case bProxy && !tProxy:
-		diff.Reason = "browser_proxy_terminal_direct"
+		diff.Reason = model.CompareReasonBrowserProxyTerminalDirect
 	case !bProxy && tProxy:
-		diff.Reason = "terminal_proxy_browser_direct"
+		diff.Reason = model.CompareReasonTerminalProxyBrowserDirect
 	case diffRegion:
-		diff.Reason = "different_region"
+		diff.Reason = model.CompareReasonDifferentRegion
 	default:
-		diff.Reason = "different_network"
+		diff.Reason = model.CompareReasonDifferentNetwork
 	}
 	return diff
 }

@@ -276,9 +276,13 @@ export const DIAL_TICKS = Array.from({ length: 12 }, (_, idx) => {
   const rad = (deg * Math.PI) / 180;
   const cardinal = deg % 90 === 0;
   const innerR = cardinal ? RADAR_GEO.R_outer - 5 : RADAR_GEO.R_outer - 3.2;
-  const quadrant: RadarQuadrantId | null = cardinal
-    ? null
-    : deg < 90 ? 'BR' : deg < 180 ? 'BL' : deg < 270 ? 'TL' : 'TR';
+  let quadrant: RadarQuadrantId | null = null;
+  if (!cardinal) {
+    if (deg < 90) quadrant = 'BR';
+    else if (deg < 180) quadrant = 'BL';
+    else if (deg < 270) quadrant = 'TL';
+    else quadrant = 'TR';
+  }
   return {
     x1: +(RADAR_GEO.cx + innerR * Math.cos(rad)).toFixed(2),
     y1: +(RADAR_GEO.cy + innerR * Math.sin(rad)).toFixed(2),

@@ -1,4 +1,15 @@
+import type {
+  AIProbeID,
+  AIProbeStatus,
+  CompareReason,
+  CompareState,
+  PlatformRegionID,
+  PlatformRegionStatus,
+  ProxyMode,
+} from './generated/apiContracts';
 import type { DNSVerdict, IPUsageKind, ScanResponse, TCPConnectionInfo, UsageType } from './types';
+
+export type { AIProbeID, AIProbeStatus, PlatformRegionID };
 
 export interface DNSECSSubnet {
   subnet: string;
@@ -85,19 +96,9 @@ export interface WebRTCAssessmentResponse {
 
 export type CompareUIStatus = 'idle' | 'creating' | 'waiting' | 'completed' | 'expired' | 'error';
 export type CompareCmdMode = 'basic' | 'ai';
-export type AIProbeID = 'claude_code' | 'codex' | 'antigravity' | 'claude_api' | 'gpt_api' | 'gemini_api';
-
-export type AIProbeStatus =
-  | 'available'
-  | 'geo_blocked'
-  | 'restricted'
-  | 'tls_error'
-  | 'timeout'
-  | 'unreachable'
-  | 'unknown';
 
 export interface TerminalProxyInfo {
-  mode: 'direct' | 'system_proxy' | 'pac' | 'tun' | 'tun_and_proxy' | 'env_proxy' | 'unknown';
+  mode: ProxyMode;
   system_host?: string;
   pac_host?: string;
   tun_active?: boolean;
@@ -115,9 +116,6 @@ export interface AIProbeItem {
   latency_ms?: number;
   detail?: string;
 }
-
-export type PlatformRegionID = 'google' | 'apple' | 'cloudflare';
-type PlatformRegionStatus = 'ok' | 'mismatch' | 'unavailable';
 
 export interface PlatformRegionItem {
   id: PlatformRegionID;
@@ -148,20 +146,6 @@ export interface SplitExitGeo {
 export interface SplitExitLookupResponse {
   exits: Record<string, SplitExitGeo>;
 }
-
-type CompareState = 'same_ip' | 'same_network' | 'different_exit' | 'inconclusive';
-
-type CompareReason =
-  | 'exact_match'
-  | 'same_ipv6_prefix'
-  | 'dual_stack_same_network'
-  | 'same_asn_different_ip'
-  | 'browser_proxy_terminal_direct'
-  | 'terminal_proxy_browser_direct'
-  | 'different_region'
-  | 'different_network'
-  | 'private_ip'
-  | 'missing_endpoint';
 
 export interface CompareEndpoint {
   ip: string;

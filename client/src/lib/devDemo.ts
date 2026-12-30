@@ -11,3 +11,9 @@ export {
   lookupIPDevDemoByAddress,
   resolveIPDevDemoId,
 } from './devDemoIp';
+export {
+  IPV6_DEV_DEMO_PRESETS,
+  measureIpv6DevDemo,
+  resolveIpv6DevDemoId,
+  type IPv6DevDemoId,
+} from './devDemoIpv6';

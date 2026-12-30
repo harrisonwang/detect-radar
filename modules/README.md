@@ -8,14 +8,14 @@ Inspect your active proxy node's live exit IP directly inside Surge, Stash, or L
 
 ## Displayed Signals & Scope Boundaries
 
-- **Exit & Network Type**: IPv4 / IPv6 exit addresses, geolocation, operator & ASN, exit type classification (`Datacenter` / `Residential` / `ISP` / `Mobile` / `Business` / `Education` / `Government` / `Satellite`), plus local VPN / residential-proxy / proxy / Tor risk flags.
+- **Exit & Network Type**: IPv4 / IPv6 exit addresses, geolocation, operator & ASN, exit type classification (`Datacenter` / `Residential` / `Satellite` / `ISP` / `Mobile` / `Business` / `Education` / `Government` / `Public Access` / `Transit`), plus local VPN / residential-proxy / proxy / Tor risk flags.
 - **ASN Context**: Cloudflare Radar 30-day ASN human share for the exit ASN (ASN-wide context, not an individual IP score).
 - **Dual-Stack IPv6 Leak Check**: Queries dedicated IPv4-only (`4.detectradar.com`) and IPv6-only (`6.detectradar.com`) endpoints simultaneously, flagging leaks when IPv6 connects directly through an ISP in a different region than IPv4 (treating Mainland China, Hong Kong, Macao, and Taiwan as distinct regions) or via a different-ASN local ISP behind a datacenter/proxy IPv4 exit.
 - **Client Behavior**:
   - **Surge**: Home info panel with manual refresh by default (`update-interval=-1`) to avoid background polling.
   - **Stash**: Home Tile widget; tapping opens [detectradar.com/en/](https://detectradar.com/en/) (or `/` in Chinese).
   - **Loon**: Long-press any node in the node list to run the plugin exclusively through that selected node.
-- **Scope Boundary**: Requests use DetectRadar's fast local `L1+L2` database (`LocalOnly`, without consuming external deep-scan quotas). **Client panels cannot inspect browser DNS leaks, WebRTC, timezone/language alignment, or browser fingerprints**—use [https://detectradar.com/en/](https://detectradar.com/en/) for full browser diagnostics.
+- **Scope Boundary**: Requests use DetectRadar's offline Schema 5 intelligence database (`LocalOnly`, without consuming external deep-scan quotas). **Client panels cannot inspect browser DNS leaks, WebRTC, timezone/language alignment, or browser fingerprints**—use [https://detectradar.com/en/](https://detectradar.com/en/) for full browser diagnostics.
 
 ---
 

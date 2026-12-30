@@ -230,17 +230,12 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
         font: font(14, 500, MONO),
         color: isSuspect ? C.leak : C.slate200,
       });
-      const tag = isSuspect
-        ? pg.tagDifferent
-        : matchesExit
-          ? pg.tagMatch
-          : samePrefix
-            ? pg.tagSamePrefix
-            : data.verdictReason === 'dual-stack'
-              ? pg.tagSameISP
-              : data.verdictReason === 'same-network'
-                ? pg.tagSharedExit
-                : '';
+      let tag = '';
+      if (isSuspect) tag = pg.tagDifferent;
+      else if (matchesExit) tag = pg.tagMatch;
+      else if (samePrefix) tag = pg.tagSamePrefix;
+      else if (data.verdictReason === 'dual-stack') tag = pg.tagSameISP;
+      else if (data.verdictReason === 'same-network') tag = pg.tagSharedExit;
       if (tag) {
         ctx.font = font(11.5, 500, MONO);
         const tw = ctx.measureText(tag).width + 16;

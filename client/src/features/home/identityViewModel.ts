@@ -3,12 +3,13 @@ import { formatCompareLocation, formatCompareOperator } from '../../lib/compareP
 import type { IconName } from '../../lib/icons';
 import { formatRirLabel } from '../../lib/ipCheckView';
 import type { IdentityReadout, RTTReadout } from '../../lib/report';
+import { pickOwn } from '../../lib/recordLookup';
 import { formatCompactProxyMode } from '../../lib/terminalRouteFormat';
-import type {
-  ChannelState,
-  CompareEndpoint,
-  CompareSession,
-  ConnectionCharacteristic,
+import {
+  USAGE_KIND,
+  type ChannelState,
+  type CompareEndpoint,
+  type CompareSession,
 } from '../../lib/types';
 
 interface BadgeInfo {
@@ -41,18 +42,16 @@ export function flagEmoji(code: string | undefined): string {
 
 export function usageTypeIcon(ipType: IdentityReadout['ipType']): IconName {
   switch (ipType) {
-    case 'hosting':
-    case 'datacenter': return 'server';
-    case 'residential': return 'house';
-    case 'isp': return 'globe';
-    case 'cellular':
-    case 'mobile': return 'mobile-screen';
-    case 'business': return 'briefcase';
-    case 'education': return 'graduation-cap';
-    case 'government': return 'landmark';
-    case 'satellite': return 'satellite-dish';
-    case 'traveler': return 'globe';
-    case 'relay': return 'shield-halved';
+    case USAGE_KIND.HOSTING: return 'server';
+    case USAGE_KIND.RESIDENTIAL: return 'house';
+    case USAGE_KIND.ISP: return 'globe';
+    case USAGE_KIND.CELLULAR: return 'mobile-screen';
+    case USAGE_KIND.BUSINESS: return 'briefcase';
+    case USAGE_KIND.EDUCATION: return 'graduation-cap';
+    case USAGE_KIND.GOVERNMENT: return 'landmark';
+    case USAGE_KIND.SATELLITE: return 'satellite-dish';
+    case USAGE_KIND.TRAVELER: return 'globe';
+    case USAGE_KIND.RELAY: return 'shield-halved';
     default: return 'circle-question';
   }
 }
@@ -74,14 +73,17 @@ export function formatAsnDisplay(rawAsn: string | undefined): string {
 export function buildExitTagBadge(identity: IdentityReadout, locale: Locale): BadgeInfo | null {
   const tag = identity.exitTag;
   if (!tag) return null;
-  const et = getMessages(locale).home.identity.exitTag;
+  const msgs = getMessages(locale);
+  const et = msgs.home.identity.exitTag;
   const fmtEntity = (raw?: string) => {
     if (!raw) return '';
     const key = raw.toLowerCase();
-    return Object.hasOwn(et.entityType, key) ? et.entityType[key as keyof typeof et.entityType] : raw;
+    if (key === USAGE_KIND.ISP) return 'ISP';
+    const mapped = key === 'commercial' ? USAGE_KIND.BUSINESS : key;
+    return pickOwn(msgs.common.usageType, mapped, raw);
   };
   switch (tag.kind) {
-    case 'icloud_relay':
+    case 'icloud_private_relay':
       return { label: et.icloudRelay, tone: 'hint', tip: et.tipIcloudRelay, note: et.tipIcloudRelayNote };
     case 'warp':
       return { label: et.warp, tone: 'hint', tip: et.tipWarp, note: '' };
@@ -152,9 +154,7 @@ export function buildDiagSummary(diag: CompareSession['diagnostics'] | null | un
 export function buildCompareTipNote(diff: CompareSession['comparison'] | null | undefined, locale: Locale): string {
   if (!diff) return '';
   const tcCopy = getMessages(locale).home.identity.terminalCompare;
-  const base = Object.hasOwn(tcCopy.hint, diff.reason)
-    ? tcCopy.hint[diff.reason as keyof typeof tcCopy.hint]
-    : '';
+  const base = pickOwn(tcCopy.hint, diff.reason, '');
   if (!base) return '';
   if (diff.mtu_asymmetry && diff.browser_est_mtu && diff.terminal_est_mtu) {
     return `${base}${tcCopy.mtuDiffSuffix(diff.browser_est_mtu, diff.terminal_est_mtu)}`;
@@ -193,10 +193,7 @@ export function buildReputationMeta(identity: IdentityReadout, classState: Chann
 
 export function buildConnSummary(rtt: RTTReadout | undefined, locale: Locale) {
   const idCopy = getMessages(locale).home.identity;
-  const rawChars = rtt && rtt.characteristics ? rtt.characteristics : [];
-  const filtered = rawChars.filter((c) => c !== 'low_mtu' && c !== 'pppoe');
-  const chars: ConnectionCharacteristic[] =
-    filtered.length > 0 ? filtered : rawChars.length > 0 ? ['no_obvious_anomalies'] : [];
+  const chars = rtt && rtt.characteristics ? rtt.characteristics : [];
   const hasProxyRelay = chars.includes('suspected_proxy_relay');
   const hasTunneling = chars.includes('suspected_tunneling');
   if (chars.length === 0) return { summary: null, hasProxyRelay, hasTunneling };

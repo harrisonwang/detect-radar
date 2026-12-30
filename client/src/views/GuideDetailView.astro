@@ -221,7 +221,7 @@ const related = data.relatedSlugs
       (() => {
         const scopes = document.querySelectorAll('article.guide-prose, section[aria-labelledby="faq"]');
         if (!scopes.length) return;
-        const toolPathRe = /^(?:\/(?:en|de|ja))?\/(?:(?:dns|webrtc|ipv6)-leak-test\/|split-routing-test\/)?$/;
+        const toolPathRe = /^(?:\/(?:en|de|ja))?\/(?:ip\/|(?:dns|webrtc|ipv6)-leak-test\/|split-routing-test\/)?$/;
         for (const scope of scopes) {
           scope.addEventListener('click', (ev) => {
             const target = ev.target;

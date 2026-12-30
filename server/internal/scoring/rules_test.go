@@ -52,7 +52,7 @@ func TestGrade_UnmeasuredRTTAndConnHintsCapAtS(t *testing.T) {
 	hinted := testutil.CleanAnalysis()
 	hinted.RTT = model.RTTAnalysis{
 		Status:          "ok",
-		Characteristics: []string{model.ConnCharSuspectedTunneling, model.ConnCharSuspectedProxyRelay},
+		Characteristics: []model.ConnectionCharacteristic{model.ConnCharSuspectedTunneling, model.ConnCharSuspectedProxyRelay},
 	}
 	gHint, _ := Grade(hinted, &model.IPIntel{IP: "116.230.1.1", Country: "CN"})
 	if gHint != GradeS {
@@ -120,7 +120,7 @@ func TestGrade_FraudLowHumanAndBlacklistRules(t *testing.T) {
 
 	hr := 4.0
 	dc := testutil.CleanAnalysis()
-	dc.Identity.IPType = "datacenter"
+	dc.Identity.IPType = "hosting"
 	dc.Identity.Verdict = "datacenter_fail"
 	dc.Identity.HumanRatio = &hr
 	gDcStrict, diagDcS := GradeForScenario(dc, &model.IPIntel{IP: "45.32.1.1", Country: "US", IsHosting: true}, ScenarioStrict)
@@ -171,7 +171,7 @@ func TestNormalizeScenario(t *testing.T) {
 
 func TestGradeForScenario_DailyRelaxesNonLeakFriction(t *testing.T) {
 	a := testutil.CleanAnalysis()
-	a.Identity.IPType = "datacenter"
+	a.Identity.IPType = "hosting"
 	a.Identity.Verdict = "datacenter_fail"
 	a.Consistency.Timezone.Passed = false
 	a.Consistency.Language.Passed = false
@@ -194,7 +194,7 @@ func TestGradeForScenario_DailyRelaxesNonLeakFriction(t *testing.T) {
 
 func TestGradeForScenario_DailyStillPenalizesLeaksDirtyIPAndAutomation(t *testing.T) {
 	a := testutil.CleanAnalysis()
-	a.Identity.IPType = "datacenter"
+	a.Identity.IPType = "hosting"
 	a.Identity.Verdict = "datacenter_fail"
 	a.Identity.BlacklistHits = []string{"zen.spamhaus.org", "bl.spamcop.net"}
 	a.Privacy.DNS.Status = "danger"

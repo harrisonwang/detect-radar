@@ -3,7 +3,7 @@ import type { Messages } from '../zh';
 export const jaPages = {
   macos: {
     heroAria: 'DetectRadarBar 概要とダウンロード',
-    subtitle: '出口 IP・回線種別（DCH / RES / ISP）・IPv6 リーク警告を macOS メニューバーに常駐表示',
+    subtitle: '出口 IP・回線種別（データセンター / 住宅固定回線 / ISP / モバイル回線）・IPv6 リーク警告を macOS メニューバーに常駐表示',
     downloadLabel: 'DetectRadarBar をダウンロード',
     downloadGithubAria: 'GitHub Releases で DetectRadarBar を開く',
     downloadDirectAria: 'DetectRadarBar ディスクイメージ（.dmg）をダウンロード',
@@ -30,7 +30,7 @@ export const jaPages = {
     specsHeading: 'メニューバーで確認できる項目',
     specsIntro: 'プロキシ切替や AI CLI 利用時に必要な実測情報だけを常駐表示します。',
     specs: [
-      { label: '出口と回線種別コード', detail: '国旗と回線種別コード（DCH / RES / ISP / MOB など）を常駐表示。ポップオーバーから完全な IP をワンクリックコピーできます。' },
+      { label: '出口と回線種別を常駐表示', detail: '国旗と回線種別（Datacenter / Residential / ISP / Mobile など）をメニューバーに常駐表示。ポップオーバーから完全な IP をワンクリックコピーできます。' },
       { label: 'ローカル経路の自動判別', detail: 'SystemConfiguration・utun*・Fake-IP DNS（198.18.0.0/15）を参照し、Direct / System Proxy / PAC / TUN / TUN + Proxy を識別します。' },
       { label: 'IPv6 迂回リーク警告', detail: 'ホストにグローバル IPv6 がある場合のみ 6.detectradar.com を計測し、迂回リーク発生時のみメニューバーに警告を表示します。' },
       { label: 'オンデマンド AI 疎通確認', detail: 'ドロワー展開時や ⌘R 時のみ Claude / OpenAI / Gemini / Antigravity へネイティブ TLS 計測を実施（API キー不要）。' },
@@ -58,7 +58,7 @@ export const jaPages = {
     defaultDescription: '無料・登録不要のIPアドレス確認＆ネットワーク診断（SS–D評価）。住宅IP・データセンター判定、ブラックリスト、ASN人間率、DNS・WebRTC・IPv6リーク、接続特徴を一括チェック。',
     defaultHomeFeatures: [
       'SS–D 6段階評価（＋? 判定保留）と 4象限異常レーダー（厳格・日常モード対応）',
-      '出口 IP 地域・ASN・ISP/組織・住宅回線/データセンター判定',
+      '出口 IP 地域・ASN・ISP/組織・住宅固定回線/データセンター判定',
       '公開 DNSBL ブラックリスト照合・不正スコア・プロキシ/Tor 出口判定',
       'Cloudflare Radar 30日間 ASN 人間トラフィック比率',
       '接続特徴（HTTP/TCP RTT 遅延差と推定 MTU によるプロキシ/VPN サイン）',
@@ -359,7 +359,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=ja"`,
       agentCopied: 'プロンプトをコピーしました',
       conventionsHeading: '仕様と利用範囲',
       conventions: [
-        { label: '現在接続のみ観測', detail: '呼び出し元自身の出口のみを返し、任意の第三者 IP 検索は提供しません。' },
+        { label: '現在接続と公開 IP 照会の分離', detail: '環境・リーク系 API は呼び出し元自身の接続のみを対象とし、任意の公開 IPv4 / IPv6 照会は /api/v1/ip/lookup で提供します（プライベート帯域は対象外）。' },
         { label: '非キャッシュと制限', detail: '全応答が Cache-Control: no-store 付きで IP 単位のレート制限があります。' },
         { label: 'ブラウザ診断との違い', detail: 'CLI/API では WebRTC・HTTP 遅延差・タイムゾーン・指紋は取得できないため、ブラウザ検証は Web 版をご利用ください。' },
       ],

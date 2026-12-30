@@ -25,7 +25,7 @@ relatedSlugs:
 Seeing "Residential" on one site and "Datacenter" on another for the exact same node usually comes down to three differences in underlying data:
 
 1. **Single static GeoIP lookup**: Many hosting providers lease legacy IPv4 blocks originally registered to consumer ISPs (broadcast or leased ranges). Checkers reading one static file often keep the old residential label, whereas cross-checking cloud CIDR lists, live BGP routing (ASN), and rDNS reveals hosting ownership.
-2. **Classification standards**: DetectRadar evaluates cloud ranges, global access-network ASN catalogs, and routing signals, then reports standardized types (Datacenter DCH, Residential RES, ISP, Mobile MOB, Business COM) alongside the raw ASN and operator name so you can verify the source yourself.
+2. **Classification standards**: DetectRadar evaluates cloud ranges, global access-network ASN catalogs, and routing signals, then reports standardized types (Datacenter, Residential, ISP, Mobile, Business, and more) alongside the raw ASN and operator name so you can verify the source yourself.
 3. **Refresh schedules**: IPv4 ranges change hands constantly and vendor databases update anywhere from days to months apart. Inspecting the raw ASN and network operator is far more reliable than trusting an opaque single score.
 
 ## Why a Private, Dedicated VPS Still Flags as Datacenter

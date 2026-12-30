@@ -521,7 +521,7 @@ async function checkRadarGradingContract() {
   const baseIdentity = () => ({
     present: true,
     ipType: 'residential',
-    usageLabel: '住宅',
+    usageLabel: '住宅固网',
     humanRatio: 82,
     flags: [],
     blacklist: [],
@@ -570,9 +570,9 @@ async function checkRadarGradingContract() {
   // 4. Datacenter + Low-Human ASN (<10%) -> Strict B (2 yellow); Daily S (1 outer blue hint, bot exempt)
   const dcMut = (a, id) => {
     a.identity.verdict = 'datacenter_fail';
-    a.identity.ip_type = 'datacenter';
+    a.identity.ip_type = 'hosting';
     a.identity.human_ratio = 4;
-    id.ipType = 'datacenter';
+    id.ipType = 'hosting';
     id.humanRatio = 4;
   };
   const gDcStrict = run(dcMut, 'strict', 'zh-CN');
@@ -1229,7 +1229,7 @@ async function checkReportAndGeoContract() {
     const dirtyResp = mkResp();
     dirtyResp.analysis.privacy.webrtc = { status: 'danger', leaked_ips: ['203.0.113.9'] };
     dirtyResp.analysis.consistency.timezone = { browser: 'Asia/Shanghai', expected: 'America/Los_Angeles', passed: false };
-    dirtyResp.analysis.identity.ip_type = 'datacenter';
+    dirtyResp.analysis.identity.ip_type = 'hosting';
     dirtyResp.analysis.identity.verdict = 'datacenter_fail';
     const dirty = reportMod.buildReport(dirtyResp, emptyCollectors, loc);
     const strictIds = new Set(dirty.modes.strict.findingIds);
@@ -1247,7 +1247,7 @@ async function checkReportAndGeoContract() {
   const dnsDcResp = mkResp();
   dnsDcResp.server_data.ip_intel.usage_type = 'hosting';
   dnsDcResp.server_data.ip_intel.is_hosting = true;
-  dnsDcResp.analysis.identity.ip_type = 'datacenter';
+  dnsDcResp.analysis.identity.ip_type = 'hosting';
   dnsDcResp.analysis.identity.verdict = 'datacenter_fail';
   dnsDcResp.analysis.privacy.dns = {
     status: 'danger',

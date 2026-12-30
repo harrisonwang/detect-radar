@@ -48,16 +48,70 @@ export function checkFeatureCrossImport(relPath, specifier, prefix) {
   return null;
 }
 
+const STORAGE_GLOBALS = new Set(['localStorage', 'sessionStorage']);
+const GLOBAL_ROOTS = new Set(['window', 'globalThis', 'self']);
+
+function isGlobalRootChain(ts, expr) {
+  let cur = expr;
+  while (cur && ts.isParenthesizedExpression(cur)) cur = cur.expression;
+  if (ts.isIdentifier(cur)) return GLOBAL_ROOTS.has(cur.text);
+  if (ts.isPropertyAccessExpression(cur) && GLOBAL_ROOTS.has(cur.name.text)) {
+    return isGlobalRootChain(ts, cur.expression);
+  }
+  return false;
+}
+
+export function checkDirectStorageAccess(ts, sf, node) {
+  if (ts.isPropertyAccessExpression(node) && STORAGE_GLOBALS.has(node.name.text)) {
+    if (isGlobalRootChain(ts, node.expression)) {
+      return `禁止直接访问 ${node.getText(sf)}（请改走 client/src/lib/safeBrowser.ts）`;
+    }
+    return null;
+  }
+  if (ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression)) {
+    const key = node.argumentExpression.text;
+    if (STORAGE_GLOBALS.has(key) && isGlobalRootChain(ts, node.expression)) {
+      return `禁止直接访问 ${node.getText(sf)}（请改走 client/src/lib/safeBrowser.ts）`;
+    }
+    return null;
+  }
+  if (!ts.isIdentifier(node) || !STORAGE_GLOBALS.has(node.text)) return null;
+  const parent = node.parent;
+  if (
+    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+    (ts.isPropertyAssignment(parent) && parent.name === node) ||
+    (ts.isPropertySignature(parent) && parent.name === node) ||
+    (ts.isPropertyDeclaration(parent) && parent.name === node) ||
+    (ts.isMethodDeclaration(parent) && parent.name === node) ||
+    (ts.isGetAccessorDeclaration(parent) && parent.name === node) ||
+    (ts.isSetAccessorDeclaration(parent) && parent.name === node) ||
+    (ts.isVariableDeclaration(parent) && parent.name === node) ||
+    (ts.isParameter(parent) && parent.name === node) ||
+    ts.isImportSpecifier(parent) ||
+    ts.isExportSpecifier(parent)
+  ) {
+    return null;
+  }
+  return `禁止直接访问 ${node.text}（请改走 client/src/lib/safeBrowser.ts）`;
+}
+
 export function check(ctx) {
   const cfg = ctx.config.layerBoundaries;
   if (!cfg) return [];
   const ts = loadTypeScript(ctx.rootDir);
   const reports = [];
+  const storageWrapper = cfg.storageWrapperFile || '';
 
   for (const rel of ctx.targetFiles) {
     const inLeafUi = rel.endsWith('.svelte') && rel.startsWith(cfg.leafUiPrefix);
     const inFeature = /\.(ts|tsx|svelte)$/.test(rel) && rel.startsWith(cfg.featureSlicesPrefix);
-    if (!inLeafUi && !inFeature) continue;
+    const checkStorage =
+      Boolean(storageWrapper) &&
+      rel.startsWith('client/src/') &&
+      /\.(ts|tsx|svelte|astro)$/.test(rel) &&
+      !rel.endsWith('.test.ts') &&
+      rel !== storageWrapper;
+    if (!inLeafUi && !inFeature && !checkStorage) continue;
 
     const details = [];
     const sources = parseTsScripts(ts, rel, ctx.readText(rel));
@@ -76,6 +130,10 @@ export function check(ctx) {
         }
         if (inLeafUi && cfg.forbidDirectFetchInLeafUi && isDirectFetchCall(ts, node)) {
           details.push({ line: lineAt(sf, node.getStart(sf)), message: '展示层子组件禁止直调 fetch()' });
+        }
+        if (checkStorage) {
+          const storageErr = checkDirectStorageAccess(ts, sf, node);
+          if (storageErr) details.push({ line: lineAt(sf, node.getStart(sf)), message: storageErr });
         }
       });
     }

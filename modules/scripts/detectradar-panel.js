@@ -173,16 +173,68 @@
     };
   }
 
+  var USAGE = {
+    PRIVATE: 'private',
+    HOSTING: 'hosting',
+    RESIDENTIAL: 'residential',
+    SATELLITE: 'satellite',
+    CELLULAR: 'cellular',
+    ISP: 'isp',
+    TRANSIT: 'transit',
+    BUSINESS: 'business',
+    EDUCATION: 'education',
+    GOVERNMENT: 'government',
+    TRAVELER: 'traveler',
+    UNKNOWN: 'unknown',
+  };
+
+  var USAGE_LABELS = {
+    zh: {
+      private: '内网',
+      hosting: '数据中心',
+      residential: '住宅固网',
+      satellite: '住宅卫星',
+      cellular: '移动蜂窝',
+      isp: '综合运营商',
+      transit: '骨干网',
+      business: '企业网络',
+      education: '教育网',
+      government: '政府机构',
+      traveler: '公共热点',
+      unknown: '未知',
+    },
+    en: {
+      private: 'Private',
+      hosting: 'Datacenter',
+      residential: 'Residential',
+      satellite: 'Satellite',
+      cellular: 'Mobile',
+      isp: 'ISP',
+      transit: 'Transit',
+      business: 'Business',
+      education: 'Education',
+      government: 'Government',
+      traveler: 'Public Access',
+      unknown: 'Unknown',
+    },
+  };
+
+  var CANONICAL_USAGE_MAP = {
+    hosting: USAGE.HOSTING,
+    datacenter: USAGE.HOSTING,
+    residential: USAGE.RESIDENTIAL,
+    cellular: USAGE.CELLULAR,
+    mobile: USAGE.CELLULAR,
+    business: USAGE.BUSINESS,
+    commercial: USAGE.BUSINESS,
+    education: USAGE.EDUCATION,
+    government: USAGE.GOVERNMENT,
+    traveler: USAGE.TRAVELER,
+    satellite: USAGE.SATELLITE,
+  };
+
   function canonicalUsageToken(tok) {
-    if (tok === 'hosting' || tok === 'datacenter') return 'hosting';
-    if (tok === 'residential') return 'residential';
-    if (tok === 'cellular' || tok === 'mobile') return 'cellular';
-    if (tok === 'business') return 'business';
-    if (tok === 'education') return 'education';
-    if (tok === 'government') return 'government';
-    if (tok === 'traveler') return 'traveler';
-    if (tok === 'satellite') return 'satellite';
-    return '';
+    return Object.prototype.hasOwnProperty.call(CANONICAL_USAGE_MAP, tok) ? CANONICAL_USAGE_MAP[tok] : '';
   }
 
   function isHosting(info) {
@@ -191,33 +243,33 @@
     var raw = normToken(info.usage_type_raw);
     return Boolean(
       info.is_hosting === true ||
-        usage === 'hosting' ||
-        raw === 'hosting' ||
+        usage === USAGE.HOSTING ||
+        raw === USAGE.HOSTING ||
         raw === 'datacenter'
     );
   }
 
   function resolveUsageKind(info) {
-    if (!info) return 'unknown';
+    if (!info) return USAGE.UNKNOWN;
     var usage = normToken(info.usage_type);
     var raw = normToken(info.usage_type_raw);
     var access = normToken(info.access_type);
     var asnType = extractASNType(info);
     var asnRole = extractASNRole(info);
 
-    if (usage === 'private' || raw === 'private' || String(info.country || '').trim().toUpperCase() === 'LOCAL') {
-      return 'private';
+    if (usage === USAGE.PRIVATE || raw === USAGE.PRIVATE || String(info.country || '').trim().toUpperCase() === 'LOCAL') {
+      return USAGE.PRIVATE;
     }
-    if (isHosting(info)) return 'hosting';
+    if (isHosting(info)) return USAGE.HOSTING;
     var fromUsage = canonicalUsageToken(usage);
     if (fromUsage) return fromUsage;
     var fromRaw = canonicalUsageToken(raw);
     if (fromRaw) return fromRaw;
-    if (access === 'mobile' || info.is_mobile === true) return 'cellular';
-    if (access === 'satellite') return 'satellite';
-    if (asnRole === 'transit') return 'transit';
-    if (asnType === 'isp' || usage === 'isp' || raw === 'isp') return 'isp';
-    return 'unknown';
+    if (access === 'mobile' || info.is_mobile === true) return USAGE.CELLULAR;
+    if (access === 'satellite') return USAGE.SATELLITE;
+    if (asnRole === 'transit') return USAGE.TRANSIT;
+    if (asnType === USAGE.ISP || usage === USAGE.ISP || raw === USAGE.ISP) return USAGE.ISP;
+    return USAGE.UNKNOWN;
   }
 
   function isProxyOrHosting(info) {
@@ -236,14 +288,14 @@
 
   function isAccessUsageKind(kind) {
     return (
-      kind === 'residential' ||
-      kind === 'cellular' ||
-      kind === 'business' ||
-      kind === 'education' ||
-      kind === 'government' ||
-      kind === 'traveler' ||
-      kind === 'satellite' ||
-      kind === 'isp'
+      kind === USAGE.RESIDENTIAL ||
+      kind === USAGE.CELLULAR ||
+      kind === USAGE.BUSINESS ||
+      kind === USAGE.EDUCATION ||
+      kind === USAGE.GOVERNMENT ||
+      kind === USAGE.TRAVELER ||
+      kind === USAGE.SATELLITE ||
+      kind === USAGE.ISP
     );
   }
 
@@ -251,7 +303,7 @@
     if (!info || isProxyOrHosting(info)) return false;
     var kind = resolveUsageKind(info);
     if (isAccessUsageKind(kind)) return true;
-    if (kind === 'private' || kind === 'transit') return false;
+    if (kind === USAGE.PRIVATE || kind === USAGE.TRANSIT) return false;
     var access = normToken(info.access_type);
     return access === 'fixed' || access === 'mobile' || access === 'satellite' || access === 'dialup';
   }
@@ -341,31 +393,19 @@
   }
 
   function formatUsageBase(info) {
-    if (!info) return isEN ? 'Unknown' : '未知';
+    var labels = USAGE_LABELS[isEN ? 'en' : 'zh'];
+    if (!info) return labels.unknown;
     var kind = resolveUsageKind(info);
-    var isSatellite = normToken(info.access_type) === 'satellite';
-    if (kind === 'private') return isEN ? 'Private' : '内网';
-    if (kind === 'hosting') return isEN ? 'Datacenter' : '数据中心';
-    if (kind === 'residential') {
-      return isSatellite
-        ? isEN ? 'Satellite' : '住宅卫星'
-        : isEN ? 'Residential' : '住宅固网';
+    if (kind === USAGE.RESIDENTIAL && normToken(info.access_type) === 'satellite') {
+      return labels.satellite;
     }
-    if (kind === 'cellular') return isEN ? 'Mobile' : '移动蜂窝';
-    if (kind === 'business') return isEN ? 'Business' : '企业网络';
-    if (kind === 'education') return isEN ? 'Education' : '教育网';
-    if (kind === 'government') return isEN ? 'Government' : '政府机构';
-    if (kind === 'traveler') return isEN ? 'Public Access' : '公共热点';
-    if (kind === 'satellite') return isEN ? 'Satellite' : '住宅卫星';
-    if (kind === 'transit') return isEN ? 'Transit' : '骨干网';
-    if (kind === 'isp') return isEN ? 'ISP' : '综合运营商';
-    return isEN ? 'Unknown' : '未知';
+    return Object.prototype.hasOwnProperty.call(labels, kind) ? labels[kind] : labels.unknown;
   }
 
   function formatTypeLine(info) {
     var base = formatUsageBase(info);
     var kind = resolveUsageKind(info);
-    if (hasDualISPTag(info) && kind !== 'hosting' && kind !== 'private' && kind !== 'transit') {
+    if (hasDualISPTag(info) && kind !== USAGE.HOSTING && kind !== USAGE.PRIVATE && kind !== USAGE.TRANSIT) {
       base += isEN ? ' · Dual ISP' : ' · 双 ISP';
     }
     var priv = extractPrivacy(info);

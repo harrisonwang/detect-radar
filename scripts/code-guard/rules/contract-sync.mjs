@@ -43,23 +43,42 @@ function diffSets(label, goKeys, tsSet, targetFile, exact = true) {
   };
 }
 
-function checkTypesReExports(tsText, targetFile) {
+const TYPES_GENERATED = [
+  'PublicUsageType', 'UsageType', 'IPUsageKind', 'IPOriginStatus',
+  'AccessType', 'ExitSideTag', 'ConnectionCharacteristic', 'IdentityVerdict',
+];
+const TOOL_TYPES_GENERATED = [
+  'ProxyMode', 'AIProbeID', 'AIProbeStatus',
+  'PlatformRegionID', 'PlatformRegionStatus', 'CompareState', 'CompareReason',
+];
+
+function checkGeneratedReUse(tsText, targetFile, names, requireReExport) {
   const details = [];
-  const hasImport = /import\s+type\s*\{(?=[^}]*\bIPOriginStatus\b)(?=[^}]*\bPublicUsageType\b)(?=[^}]*\bUsageType\b)[^}]*\}\s*from\s*['"]\.\/generated\/apiContracts['"]/.test(tsText);
-  const hasExport = /export\s+type\s*\{(?=[^}]*\bIPOriginStatus\b)(?=[^}]*\bPublicUsageType\b)(?=[^}]*\bUsageType\b)[^}]*\}/.test(tsText);
-  if (!hasImport || !hasExport) {
-    details.push({ line: 1, message: 'types.ts 必须从 ./generated/apiContracts 导入并重导出 PublicUsageType / UsageType / IPOriginStatus' });
+  const importMatch = tsText.match(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"]\.\/generated\/apiContracts['"]/);
+  const isTypeOnlyImport = Boolean(importMatch && importMatch[1]);
+  const imported = importMatch ? importMatch[2] : '';
+  const exportTypeMatch = tsText.match(/export\s+type\s*\{([^}]*)\}/);
+  const reExported = exportTypeMatch ? exportTypeMatch[1] : '';
+  if (requireReExport && (!/\bUSAGE_KIND\b/.test(imported) || !/export\s*\{[^}]*\bUSAGE_KIND\b[^}]*\}/.test(tsText))) {
+    details.push({ line: 1, message: `${targetFile} 必须导入并重导出 USAGE_KIND` });
   }
-  for (const typeName of ['PublicUsageType', 'UsageType', 'IPOriginStatus']) {
-    if (new RegExp(`export\\s+type\\s+${typeName}\\s*=`).test(tsText)) {
-      details.push({ line: 1, message: `types.ts 禁止手写 ${typeName} 联合类型，应复用 generated/apiContracts` });
+  for (const name of names) {
+    const importRe = isTypeOnlyImport ? new RegExp(`\\b${name}\\b`) : new RegExp(`\\btype\\s+${name}\\b`);
+    if (!importRe.test(imported)) {
+      details.push({ line: 1, message: `${targetFile} 必须从 ./generated/apiContracts 导入 type ${name}` });
+    }
+    if (requireReExport && !new RegExp(`\\b${name}\\b`).test(reExported)) {
+      details.push({ line: 1, message: `${targetFile} 必须重导出 type ${name}` });
+    }
+    if (new RegExp(`(?:^|\\n)\\s*(?:export\\s+)?type\\s+${name}\\s*=`).test(tsText)) {
+      details.push({ line: 1, message: `${targetFile} 禁止手写 ${name} 联合类型，应复用 generated/apiContracts` });
     }
   }
   if (details.length === 0) return null;
   return {
     file: targetFile,
     score: details.length,
-    summary: `types.ts 未复用自动生成契约（${details.length} 项）`,
+    summary: `${targetFile} 未复用自动生成契约（${details.length} 项）`,
     details,
   };
 }
@@ -93,8 +112,14 @@ export function check(ctx) {
   if (!ctx.allFiles.includes(tsFile)) return reports;
   const tsText = ctx.readText(tsFile);
 
-  const reExportReport = checkTypesReExports(tsText, tsFile);
+  const reExportReport = checkGeneratedReUse(tsText, tsFile, TYPES_GENERATED, true);
   if (reExportReport) reports.push(reExportReport);
+
+  const toolTypesFile = 'client/src/lib/toolTypes.ts';
+  if (ctx.allFiles.includes(toolTypesFile)) {
+    const toolReport = checkGeneratedReUse(ctx.readText(toolTypesFile), toolTypesFile, TOOL_TYPES_GENERATED, false);
+    if (toolReport) reports.push(toolReport);
+  }
 
   const checks = [
     ['IPPrivacy', contracts.privacyKeys, 'IPPrivacyFlags', true],

@@ -309,7 +309,7 @@ const sampleJson = `{
         </a>
       </p>
 
-      <span class="sr-only" aria-live="polite" data-dev-copy-status data-nosnippet></span>
+      <span class="sr-only" aria-live="polite" data-dev-copy-status data-copied-fallback={d.copiedStatus} data-copy-failed={m.common.copyFailedShort} data-nosnippet></span>
     </main>
 
     <SiteFooter locale={locale} />
@@ -335,60 +335,14 @@ const sampleJson = `{
     }
   </style>
 
-  <script is:inline define:vars={{ defaultCopiedStatus: d.copiedStatus, pageLocale: locale }}>
-    (() => {
-      const statusEl = document.querySelector('[data-dev-copy-status]');
+  <script>
+    import { initStaticCopyButtons } from '../lib/staticPageCopy';
 
-      const copyText = async (text) => {
-        if (navigator.clipboard?.writeText) {
-          try {
-            await navigator.clipboard.writeText(text);
-            return true;
-          } catch {
-          }
-        }
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand('copy');
-          ta.remove();
-          return ok;
-        } catch {
-          return false;
-        }
-      };
-
-      document.querySelectorAll('[data-copy-text]').forEach((btn) => {
-        let timer;
-        btn.addEventListener('click', async () => {
-          const val = btn.getAttribute('data-copy-text') || '';
-          const announce = btn.getAttribute('data-copy-announce') || defaultCopiedStatus;
-          const trackEv = btn.getAttribute('data-track-event');
-          const trackTarget = btn.getAttribute('data-track-target');
-          if (!val) return;
-          if (!(await copyText(val))) return;
-          if (trackEv && window.umami?.track) {
-            try {
-              window.umami.track(trackEv, {
-                locale: pageLocale,
-                ...(trackTarget ? { target: trackTarget } : {}),
-              });
-            } catch {
-            }
-          }
-          btn.classList.add('is-copied');
-          if (statusEl) statusEl.textContent = announce;
-          window.clearTimeout(timer);
-          timer = window.setTimeout(() => {
-            btn.classList.remove('is-copied');
-          }, 1800);
-        });
-      });
-    })();
+    initStaticCopyButtons({
+      buttonSelector: '[data-copy-text]',
+      valueAttr: 'data-copy-text',
+      statusSelector: '[data-dev-copy-status]',
+      durationMs: 1800,
+    });
   </script>
 </Layout>

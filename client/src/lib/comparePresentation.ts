@@ -1,11 +1,11 @@
 import { getLocaleConfig, getMessages, type Locale } from '../i18n';
 import { resolveUsageKind } from './dnsPresentation';
-import type { CompareEndpoint } from './types';
+import { USAGE_KIND, type CompareEndpoint } from './types';
 
 export function formatCompareLocation(ep: CompareEndpoint | null | undefined, locale: Locale): string {
   const common = getMessages(locale).common;
   if (!ep) return common.unavailable;
-  if (ep.usage_type === 'private' || ep.country === 'LOCAL') {
+  if (ep.usage_type === USAGE_KIND.PRIVATE || ep.country === 'LOCAL') {
     return common.privateNetwork;
   }
   const parts: string[] = [];
@@ -32,6 +32,6 @@ export function formatCompareOperator(ep: CompareEndpoint | null | undefined, lo
 export function formatCompareUsageType(ep: CompareEndpoint | null | undefined, locale: Locale): string {
   const common = getMessages(locale).common;
   if (!ep) return common.usageType.unknown;
-  if (ep.usage_type === 'private') return common.privateShort;
+  if (ep.usage_type === USAGE_KIND.PRIVATE) return common.privateShort;
   return common.usageType[resolveUsageKind(ep)];
 }

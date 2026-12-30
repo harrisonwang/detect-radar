@@ -3,7 +3,7 @@
   import { trackEvent } from '../lib/analytics';
   import { displayIPsInText } from '../lib/ipDisplay';
   import { isRetestShortcut } from '../lib/safeBrowser';
-  import { createIpv6Controller } from '../features/ipv6';
+  import { createIpv6Controller, Ipv6DevDemoDock } from '../features/ipv6';
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
   import InAppWebviewNotice from './report/InAppWebviewNotice.svelte';
@@ -192,3 +192,18 @@
 
 <ReportToast bind:this={toast} />
 <ShareImageModal {locale} preview={v6.share.preview} onCopyText={() => v6.handleCopyText('modal')} onClose={() => v6.share.closePreview()} onFeedback={showToast} />
+
+{#if import.meta.env.DEV && v6.devDemoMod}
+  <Ipv6DevDemoDock
+    {locale}
+    devDemoMod={v6.devDemoMod}
+    devDemoId={v6.devDemoId}
+    open={v6.devDockOpen}
+    busy={v6.busy}
+    hasResult={Boolean(v6.current)}
+    onApplyPreset={(id) => void v6.applyDevPreset(id)}
+    onReplay={() => void v6.run('retest')}
+    onPreviewCard={() => void v6.handleDevPreviewShareImage()}
+    onSetOpen={(open) => { v6.devDockOpen = open; }}
+  />
+{/if}

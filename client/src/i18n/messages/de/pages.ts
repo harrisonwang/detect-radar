@@ -3,7 +3,7 @@ import type { Messages } from '../zh';
 export const dePages = {
   macos: {
     heroAria: 'DetectRadarBar Übersicht und Download',
-    subtitle: 'Exit-IP, Netztyp (DCH / RES / ISP) und IPv6-Leak-Warnungen direkt in der macOS-Menüleiste',
+    subtitle: 'Exit-IP, Netztyp (Rechenzentrum / Privatanschluss / ISP / Mobilfunk) und IPv6-Leak-Warnungen direkt in der macOS-Menüleiste',
     downloadLabel: 'DetectRadarBar laden',
     downloadGithubAria: 'GitHub Releases öffnen, um DetectRadarBar zu laden',
     downloadDirectAria: 'DetectRadarBar Disk-Image (.dmg) laden',
@@ -18,7 +18,7 @@ export const dePages = {
     previewGroupAria: 'Vorschauzustand wechseln',
     previews: {
       cleanLabel: 'Kein Leak',
-      cleanAlt: 'DetectRadarBar Vorschau ohne Leak mit Exit-IP, DCH-Badge und Schnellaktionen',
+      cleanAlt: 'DetectRadarBar Vorschau ohne Leak mit Exit-IP, Netztyp-Badge und Schnellaktionen',
       alertLabel: 'IPv6-Leak',
       alertAlt: 'DetectRadarBar IPv6-Leak-Warnung in der Menüleiste',
     },
@@ -30,7 +30,7 @@ export const dePages = {
     specsHeading: 'Was die Menüleiste anzeigt',
     specsIntro: 'Konzentriert auf gemessene Live-Signale für häufige Knotenwechsel und KI-CLI-Workflows.',
     specs: [
-      { label: 'Exit- & Netztyp-Kürzel', detail: 'Zeigt Flagge und Netztyp-Kürzel (DCH / RES / ISP / MOB usw.) dauerhaft in der Menüleiste; ein Klick kopiert die volle IP.' },
+      { label: 'Exit & Netztyp auf einen Blick', detail: 'Zeigt Flagge und Netztyp (Datacenter / Residential / ISP / Mobile usw.) dauerhaft in der Menüleiste; ein Klick kopiert die volle IP.' },
       { label: 'Lokale Proxy-Route', detail: 'Liest SystemConfiguration, utun*-Interfaces und Fake-IP-DNS (198.18.0.0/15), um Direct, System Proxy, PAC, TUN und TUN + Proxy zu trennen.' },
       { label: 'Stille IPv6-Leak-Warnung', detail: 'Prüft 6.detectradar.com nur bei vorhandener globaler IPv6-Adresse und warnt ausschließlich bei echtem ISP-Bypass.' },
       { label: 'KI-Check auf Abruf', detail: 'Prüft Claude, OpenAI, Gemini und Antigravity per nativem TLS nur bei manuellem Öffnen oder ⌘R — ohne API-Keys.' },
@@ -359,7 +359,7 @@ curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=de"`,
       agentCopied: 'Agent-Prompt kopiert',
       conventionsHeading: 'Konventionen & Grenzen',
       conventions: [
-        { label: 'Nur eigene Verbindung', detail: 'Endpunkte beobachten ausschließlich den aktuellen Aufrufer; fremde IPs können nicht abgefragt werden.' },
+        { label: 'Eigener Exit & IP-Abfrage', detail: 'Umgebungs- und Leak-Endpunkte prüfen nur die aktuelle Verbindung; beliebige öffentliche IPv4-/IPv6-Adressen lassen sich über /api/v1/ip/lookup abfragen (keine privaten Netze).' },
         { label: 'No-Store & Rate-Limit', detail: 'Alle Antworten enthalten Cache-Control: no-store und sind pro IP ratenbegrenzt.' },
         { label: 'Browser-Grenze', detail: 'CLI/API erfassen kein WebRTC, kein HTTP-RTT-Delta, keine Zeitzone und keine Browser-Fingerprints.' },
       ],

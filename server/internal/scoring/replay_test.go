@@ -56,7 +56,7 @@ func TestReplayLine_SelfConsistent(t *testing.T) {
 			name: "dirty-datacenter-proxy-fraud",
 			a: func() model.ScanAnalysis {
 				a := testutil.CleanAnalysis()
-				a.Identity.IPType = "datacenter"
+				a.Identity.IPType = "hosting"
 				a.Identity.Verdict = "datacenter_fail"
 				a.Identity.FraudScore = 85
 				return a

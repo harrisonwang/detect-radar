@@ -2,6 +2,7 @@ import { countryName, getLocaleConfig, getMessages, joinList, localePath, type L
 import type { IconName } from '../../lib/icons';
 import { gradeHex } from '../../lib/radarProjection';
 import type { ReportModel, Severity } from '../../lib/report';
+import { pickOwn } from '../../lib/recordLookup';
 import type { ScanDiff } from '../../lib/scanHistory';
 import type { RadarGrade } from '../../lib/types';
 
@@ -41,7 +42,7 @@ function envText(key: string): string {
 }
 
 function shortFindingName(shortMap: Record<string, string>, id: string): string {
-  return Object.hasOwn(shortMap, id) ? shortMap[id] : id;
+  return pickOwn(shortMap, id, id);
 }
 
 function partnerSlug(url: string): string {
@@ -246,9 +247,7 @@ export function buildCleanCheckRows(report: ReportModel | null, locale: Locale):
     rows.push({ icon: 'circle-check', color: 'var(--sig)', text: cc.envStrict });
   }
 
-  const exitLabel = Object.hasOwn(cc.exitLabels, report.identity.ipType)
-    ? cc.exitLabels[report.identity.ipType]
-    : cc.exitLabels.unknown;
+  const exitLabel = pickOwn(cc.exitLabels, report.identity.ipType, cc.exitLabels.unknown);
   const connHint = blips.find((b) => b.id.startsWith('conn_'));
   const hasBroadcastHint = blips.some((b) => b.id === 'broadcast_ip');
   const hasDcHint = blips.some((b) => b.id === 'datacenter' && b.ring === 'outer_hint');

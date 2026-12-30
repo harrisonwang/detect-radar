@@ -108,7 +108,7 @@ private enum PopoverPreviewRenderer {
             ipv6Leak: DualStackEvaluator.evaluateIPv6Leak(activeV4: sampleUS, directV6: sampleUSv6, language: .en)
         )
 
-        let unifiedCanvasH: CGFloat = 251
+        let unifiedCanvasH: CGFloat = 317
 
         renderPopoverShot(
             snapshot: cleanSnapZH,

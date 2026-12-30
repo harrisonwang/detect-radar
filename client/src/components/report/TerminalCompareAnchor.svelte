@@ -15,6 +15,7 @@
     cmdMode?: CompareCmdMode;
     scriptSourceUrl?: string;
     completedLabel?: string;
+    idleLabel?: string;
     showIdleCopyIcon?: boolean;
     onStart: () => void;
     onClose: () => void;
@@ -34,6 +35,7 @@
     cmdMode = 'basic',
     scriptSourceUrl = '',
     completedLabel = '',
+    idleLabel = '',
     showIdleCopyIcon = false,
     onStart,
     onClose,
@@ -43,6 +45,7 @@
   }: Props = $props();
 
   let tcCopy = $derived(getMessages(locale).home.identity.terminalCompare);
+  let triggerLabel = $derived(idleLabel || tcCopy.trigger);
   let cmdPopoverOpen = $state(false);
   let popoverAbove = $state(false);
   let anchorEl = $state<HTMLDivElement | null>(null);
@@ -71,12 +74,12 @@
 
   let osGuideText = $derived.by(() => {
     if (cmdOS === 'windows') {
-      if (onChangeMode && cmdMode === 'ai') {
+      if (cmdMode === 'ai') {
         return `${tcCopy.osGuideWindowsPs} · ${tcCopy.osGuideScriptSafe}`;
       }
       return tcCopy.osGuideWindowsCmd;
     }
-    if (onChangeMode && cmdMode === 'ai') {
+    if (cmdMode === 'ai') {
       return `${tcCopy.osGuideUnix} · ${tcCopy.osGuideScriptSafe}`;
     }
     return tcCopy.osGuideUnix;
@@ -146,7 +149,7 @@
     </div>
 
     {#if cmdPopoverOpen && command}
-      <div class="tc-cmd-popover" class:is-above={popoverAbove} role="dialog" aria-label={tcCopy.trigger}>
+      <div class="tc-cmd-popover" class:is-above={popoverAbove} role="dialog" aria-label={triggerLabel}>
         <div class="flex items-center justify-between gap-2 mb-2">
           <span class="text-[11px] text-(--slate-400)">
             {autoCopied ? tcCopy.popoverHintCopied : tcCopy.popoverHintManual}
@@ -172,23 +175,20 @@
         </div>
 
         {#if onChangeMode}
-          <div class="tc-mode-grid" role="group" aria-label={tcCopy.modeSwitchAria}>
+          <div class="tc-mode-pills" role="group" aria-label={tcCopy.modeSwitchAria}>
             {#each ([
-              ['basic', tcCopy.modeBasic, tcCopy.modeBasicDesc],
-              ['ai', tcCopy.modeAI, tcCopy.modeAIDesc],
-            ] as const) as [key, label, desc]}
+              ['basic', tcCopy.modeBasic],
+              ['ai', tcCopy.modeAI],
+            ] as const) as [key, label]}
               <button
                 type="button"
-                class="tc-mode-card"
+                class="tc-mode-pill"
                 class:is-active={cmdMode === key}
                 onclick={(e) => {
                   e.stopPropagation();
                   onChangeMode(key);
                 }}
-              >
-                <span class="tc-mode-title">{label}</span>
-                <span class="tc-mode-desc">{desc}</span>
-              </button>
+              >{label}</button>
             {/each}
           </div>
         {/if}
@@ -206,24 +206,20 @@
           </span>
         </button>
 
-        {#if onChangeMode}
-          <div class="tc-popover-foot">
-            <span>{osGuideText}</span>
-            {#if cmdMode === 'ai' && scriptSourceUrl}
-              <a
-                href={scriptSourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="tc-popover-link"
-              >
-                <span>{tcCopy.viewScript}</span>
-                <Icon name="arrow-up-right-from-square" class="text-[9px]" />
-              </a>
-            {/if}
-          </div>
-        {:else}
-          <p class="tc-os-guide">{osGuideText}</p>
-        {/if}
+        <div class="tc-popover-foot">
+          <span>{osGuideText}</span>
+          {#if cmdMode === 'ai' && scriptSourceUrl}
+            <a
+              href={scriptSourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="tc-popover-link"
+            >
+              <span>{tcCopy.viewScript}</span>
+              <Icon name="arrow-up-right-from-square" class="text-[9px]" />
+            </a>
+          {/if}
+        </div>
       </div>
     {/if}
   {:else if status === 'completed'}
@@ -297,7 +293,7 @@
       onclick={() => onStart()}
     >
       <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-      <span>{tcCopy.trigger}</span>
+      <span>{triggerLabel}</span>
       {#if showIdleCopyIcon}
         <Icon name="copy" class="text-[11px] text-(--slate-400) ml-0.5 hidden sm:inline-block" />
       {/if}

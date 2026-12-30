@@ -32,7 +32,7 @@
   import { trackEvent } from '../lib/analytics';
   import { isAutomatedCrawler } from '../lib/crawler';
   import { detectInAppWebview } from '../lib/inAppWebview';
-  import { createShareController } from '../lib/shareController.svelte';
+  import { createShareController, type ShareCopySource } from '../lib/shareController.svelte';
   import { formatWebRTCShareText } from '../lib/shareSummary';
   import type { DNSExit, WebRTCNetworkInfo } from '../lib/types';
 
@@ -186,7 +186,7 @@
     );
   }
 
-  async function handleCopyText(source: 'header' | 'bar' = 'header') {
+  async function handleCopyText(source: ShareCopySource = 'header') {
     if (!current || busy || !verdict) return;
     const text = formatWebRTCShareText(
       {
@@ -720,6 +720,7 @@
 <ShareImageModal
   {locale}
   preview={share.preview}
+  onCopyText={() => handleCopyText('modal')}
   onClose={() => share.closePreview()}
   onFeedback={(msg, tone) => toast?.show(msg, tone)}
 />

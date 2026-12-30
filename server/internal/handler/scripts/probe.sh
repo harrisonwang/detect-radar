@@ -2,14 +2,14 @@
 set -u
 
 BASE="__DETECTRADAR_ORIGIN__"
-CODE="${1:-}"
+CODE="${1:-__DETECTRADAR_CODE__}"
 if [ "$CODE" = "--base" ] && [ -n "${2:-}" ]; then
   BASE="$2"
   CODE="${3:-}"
 fi
 
 if [ -z "$CODE" ]; then
-  printf '%s\n' "Usage: curl -fsSL $BASE/c/probe.sh | sh -s -- <code>" >&2
+  printf '%s\n' "Usage: curl -fsSL $BASE/c/<code>.sh | sh" >&2
   exit 1
 fi
 

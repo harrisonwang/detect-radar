@@ -9,17 +9,14 @@
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { formatSplitShareText } from '../lib/shareSummary';
   import { createCompareController } from '../lib/compareController.svelte';
-  import { createShareController } from '../lib/shareController.svelte';
+  import { createShareController, type ShareCopySource } from '../lib/shareController.svelte';
   import {
     buildSplitSnapshot,
     buildSplitView,
-    clearSplitBaseline,
     computeSplitDiff,
     countryFlag,
-    loadSplitBaseline,
     loadSplitLast,
     runSplitProbes,
-    saveSplitBaseline,
     saveSplitLast,
     selectSplitExitsToResolve,
     selfExitFromIntel,
@@ -30,6 +27,8 @@
     type SplitStatus,
   } from '../lib/splitRoute';
   import { consumeQueryCompareCode } from '../lib/compareCommand';
+  import { isMobileOrInAppBrowser } from '../lib/shareImage';
+  import type { ShareLayout } from '../lib/shareController.svelte';
   import type { SplitExitGeo } from '../lib/types';
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
@@ -60,7 +59,6 @@
   let runToken = 0;
   let earlyResolveTimer: number | null = null;
 
-  let baseline = $state<SplitSnapshot | null>(null);
   let previousSnap = $state<SplitSnapshot | null>(null);
   let currentSnap = $state<SplitSnapshot | null>(null);
 
@@ -99,18 +97,14 @@
     }),
   );
 
-  let baselineDiff = $derived(
-    status === 'done' && baseline && currentSnap ? computeSplitDiff(baseline, currentSnap, locale) : null,
-  );
-
   let lastDiff = $derived(
     status === 'done' && previousSnap && currentSnap ? computeSplitDiff(previousSnap, currentSnap, locale) : null,
   );
 
   let driftMap = $derived.by(() => {
     const map = new Map<string, SplitDrift>();
-    if (!baselineDiff) return map;
-    for (const c of baselineDiff.changes) {
+    if (!lastDiff) return map;
+    for (const c of lastDiff.changes) {
       map.set(c.key, c);
     }
     return map;
@@ -141,9 +135,7 @@
         ? 'var(--unknown)'
         : view.bypassCount > 0
           ? 'var(--leak)'
-          : baselineDiff && baselineDiff.changes.length > 0
-            ? 'var(--warn)'
-            : 'var(--sig)',
+          : 'var(--sig)',
   );
 
   let statusSoft = $derived(
@@ -153,9 +145,7 @@
         ? 'var(--unknown-soft)'
         : view.bypassCount > 0
           ? 'var(--leak-soft)'
-          : baselineDiff && baselineDiff.changes.length > 0
-            ? 'var(--warn-soft)'
-            : 'var(--sig-soft)',
+          : 'var(--sig-soft)',
   );
 
   function formatDriftShort(c: SplitDrift): string {
@@ -178,12 +168,6 @@
     return p.vsLastChanges(shown, more, diff.changes.length);
   }
 
-  let baselineSummary = $derived.by(() => {
-    if (!baselineDiff || baselineDiff.total === 0) return null;
-    if (baselineDiff.changes.length === 0) return p.baselineMatch(baselineDiff.total);
-    return p.baselineDrift(baselineDiff.changes.length);
-  });
-
   let lastDiffSummary = $derived(formatDiffSummary(lastDiff));
 
   async function handleCopyIP(ip: string) {
@@ -193,21 +177,6 @@
     } catch {
       showToast(m.common.copyFailedShort, 'error');
     }
-  }
-
-  function handlePinBaseline() {
-    if (!currentSnap) return;
-    saveSplitBaseline(currentSnap);
-    baseline = currentSnap;
-    trackEvent('split-baseline-save', { page: 'split' });
-    showToast(p.baselineSaved);
-  }
-
-  function handleClearBaseline() {
-    clearSplitBaseline();
-    baseline = null;
-    trackEvent('split-baseline-clear', { page: 'split' });
-    showToast(p.baselineCleared);
   }
 
   function clearEarlyResolveTimer() {
@@ -352,13 +321,12 @@
     saveSplitLast(snap);
   }
 
-  async function handleCopyText(source: 'header' | 'bar' = 'header') {
+  async function handleCopyText(source: ShareCopySource = 'header') {
     if (status !== 'done') return;
     const text = formatSplitShareText(
       {
         headline,
         view,
-        baselineSummary,
         diffSummary: lastDiffSummary,
         terminalDiagnostics: completedDiagnostics,
       },
@@ -367,28 +335,46 @@
     await share.copy(text, { source });
   }
 
+  async function renderSplitCard(time: number, layout: ShareLayout): Promise<Blob> {
+    const { renderSplitShareCard } = await import('../lib/shareCards/split');
+    const hasDrift = Boolean(lastDiff && lastDiff.changes.length > 0);
+    return renderSplitShareCard({
+      time,
+      headline,
+      subline: hasDrift && lastDiffSummary ? `${subline} · ${p.vsLastLabel} ${lastDiffSummary}` : subline,
+      view,
+      hasDrift,
+      terminalDiagnostics: completedDiagnostics,
+      layout,
+      locale,
+    });
+  }
+
   async function handleScreenshot(source: 'header' | 'bar' = 'header') {
     if (status !== 'done' || !finishedAt) return;
     const time = finishedAt;
+    const layout: ShareLayout = isMobileOrInAppBrowser() ? 'portrait' : 'landscape';
     await share.capture(
-      async () => {
-        const { renderSplitShareCard } = await import('../lib/shareCards/split');
-        return renderSplitShareCard({
-          time,
-          headline,
-          subline: baselineSummary ? `${subline} · ${baselineSummary}` : subline,
-          view,
-          hasDrift: Boolean(baselineDiff && baselineDiff.changes.length > 0),
-          terminalDiagnostics: completedDiagnostics,
-          locale,
-        });
+      () => renderSplitCard(time, layout),
+      {
+        prefix: layout === 'portrait' ? 'detectradar-split-card' : 'detectradar-split',
+        source,
+        layout,
       },
-      { prefix: 'detectradar-split', source },
+    );
+  }
+
+  async function handleSwitchShareLayout(nextLayout: ShareLayout) {
+    if (!finishedAt) return;
+    const time = finishedAt;
+    await share.switchLayout(
+      nextLayout,
+      (layout) => renderSplitCard(time, layout),
+      (layout) => (layout === 'portrait' ? 'detectradar-split-card' : 'detectradar-split'),
     );
   }
 
   onMount(() => {
-    baseline = loadSplitBaseline();
     previousSnap = loadSplitLast();
     ready = true;
     const handleVisibility = () => compare.onVisibilityChange();
@@ -454,20 +440,28 @@
     >
       <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div class="min-w-0 flex-1">
-          <p class="split-card-label">{status === 'running' ? m.common.scanning : m.common.thisScan}</p>
+          <div class="flex items-center justify-between gap-2 mb-1.5 sm:block sm:mb-0">
+            <p class="split-card-label !mb-0 sm:!mb-2">{status === 'running' ? m.common.scanning : m.common.thisScan}</p>
+            {#if status === 'done' && currentSnap}
+              <div class="sm:hidden shrink-0">
+                <button
+                  type="button"
+                  class="tc-charm"
+                  onclick={() => run('retest')}
+                  title={m.nav.rescan}
+                >
+                  <Icon name="rotate-right" class="text-[11px] text-(--slate-400)" />
+                  <span>{m.common.rescan}</span>
+                </button>
+              </div>
+            {/if}
+          </div>
           <p class="split-headline">
             <span class="dot" class:loading-dot={status === 'running'} aria-hidden="true"></span>
             <span>{headline}</span>
           </p>
           <div class="split-subline flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span>{subline}</span>
-            {#if baselineSummary}
-              <span
-                class="inline-flex items-center px-2 py-0.5 rounded font-medium text-xs"
-                style:color={baselineDiff && baselineDiff.changes.length > 0 ? 'var(--warn)' : 'var(--sig)'}
-                style:background={baselineDiff && baselineDiff.changes.length > 0 ? 'var(--warn-soft)' : 'var(--sig-soft)'}
-              >{baselineSummary}</span>
-            {/if}
           </div>
           {#if status === 'done' && view.bypassCount > 0}
             <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-(--slate-300)">
@@ -500,34 +494,19 @@
           {/if}
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 shrink-0 {compare.status === 'idle' ? 'hidden sm:flex' : 'flex'}">
           {#if status === 'done' && currentSnap}
-            {#if baseline}
-              {#if view.exitCount > 0}
-                <button type="button" class="tc-charm" title={p.baselineTooltip} onclick={handlePinBaseline}>
-                  <Icon name="bookmark" class="text-[11px] text-(--radar-400)" />
-                  <span>{p.updateBaseline}</span>
-                </button>
-              {/if}
-              <button type="button" class="tc-subtle-btn" onclick={handleClearBaseline}>
-                <span>{p.clearBaseline}</span>
+            <div class="hidden sm:inline-flex shrink-0">
+              <button
+                type="button"
+                class="tc-charm"
+                onclick={() => run('retest')}
+                title={m.nav.rescan}
+              >
+                <Icon name="rotate-right" class="text-[11px] text-(--slate-400)" />
+                <span>{m.common.rescan}</span>
               </button>
-            {:else if view.exitCount > 0}
-              <button type="button" class="tc-charm" title={p.baselineTooltip} onclick={handlePinBaseline}>
-                <Icon name="bookmark-regular" class="text-[11px] text-(--slate-400)" />
-                <span>{p.pinBaseline}</span>
-              </button>
-            {/if}
-            <button
-              type="button"
-              class="tc-charm"
-              disabled={status !== 'done'}
-              onclick={() => run('retest')}
-              title={m.nav.rescan}
-            >
-              <Icon name="rotate-right" class="text-[11px] text-(--slate-400)" />
-              <span>{m.common.rescan}</span>
-            </button>
+            </div>
           {/if}
           <div class="{compare.status === 'idle' ? 'hidden sm:flex' : 'flex'} items-center gap-2 shrink-0">
             <TerminalCompareAnchor
@@ -541,11 +520,11 @@
               cmdMode={compare.cmdMode}
               scriptSourceUrl={compare.scriptSourceUrl}
               completedLabel={s.terminalLeaf}
+              idleLabel={m.home.identity.terminalCompare.triggerSplitAi}
               onStart={() => compare.start()}
               onClose={() => compare.reset()}
               onCopyCommand={() => compare.copyCommand()}
               onChangeOS={(os) => void compare.changeOS(os)}
-              onChangeMode={(mode) => void compare.changeMode(mode)}
             />
           </div>
         </div>
@@ -556,7 +535,7 @@
       <span></span>
     </div>
 
-    <div class="p-5 sm:p-6">
+    <div class="p-3.5 sm:p-6">
       {#if status === 'idle'}
         <div class="py-8 flex flex-col items-start gap-3">
           <p class="text-sm text-(--slate-400) max-w-xl leading-relaxed">{p.waitingDesc}</p>
@@ -613,6 +592,9 @@
 <ShareImageModal
   {locale}
   preview={share.preview}
+  switching={share.switchingLayout}
+  onSwitchLayout={handleSwitchShareLayout}
+  onCopyText={() => handleCopyText('modal')}
   onClose={() => share.closePreview()}
   onFeedback={showToast}
 />

@@ -169,106 +169,212 @@ public enum IPMasker {
         return upper.hasPrefix("AS") ? upper : "AS\(trimmed)"
     }
 
+    private static func normalizedToken(_ raw: String?) -> String {
+        (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private static func canonicalUsageToken(_ token: String) -> String? {
+        switch token {
+        case "hosting", "datacenter": return "hosting"
+        case "residential": return "residential"
+        case "cellular", "mobile": return "cellular"
+        case "business": return "business"
+        case "education": return "education"
+        case "government": return "government"
+        case "traveler": return "traveler"
+        case "satellite": return "satellite"
+        default: return nil
+        }
+    }
+
+    private static func privacyService(_ intel: IPIntel) -> String {
+        let nested = normalizedToken(intel.privacy?.service)
+        if !nested.isEmpty { return nested }
+        return normalizedToken(intel.relayProvider)
+    }
+
     public static func isHosting(_ intel: IPIntel) -> Bool {
         if intel.isHosting == true { return true }
-        let usage = (intel.usageType ?? "").lowercased()
-        let raw = (intel.usageTypeRaw ?? "").lowercased()
+        let usage = normalizedToken(intel.usageType)
+        let raw = normalizedToken(intel.usageTypeRaw)
         return usage == "hosting" || raw == "hosting" || raw == "datacenter"
     }
 
+    public struct PrivacyNote: Equatable, Sendable {
+        public let prefix: String
+        public let value: String
+        public let isFlagged: Bool
+
+        public init(prefix: String, value: String, isFlagged: Bool) {
+            self.prefix = prefix
+            self.value = value
+            self.isFlagged = isFlagged
+        }
+
+        public var displayLine: String {
+            "\(prefix)  \(value)"
+        }
+    }
+
+    public static func privacyNote(for intel: IPIntel, language: AppLanguage = .zh) -> PrivacyNote? {
+        let p = intel.privacy
+        let hasVPN = p?.isVPN == true || intel.isVPN == true
+        let hasProxy = p?.isProxy == true || intel.isProxy == true
+        let hasResProxy = p?.isResidentialProxy == true || intel.isResidentialProxy == true
+        let hasTor = p?.isTor == true || p?.isTorExit == true || intel.isTor == true || intel.isTorExit == true
+        let service = privacyService(intel)
+        let isWARP = service == "cloudflare_warp" || intel.isWARP == true
+        let isICloud = service == "icloud_private_relay"
+        let hasRelay = p?.isRelay == true || intel.isRelay == true || isWARP || isICloud || !service.isEmpty
+
+        var flags: [String] = []
+        if hasVPN { flags.append("VPN") }
+        if hasResProxy {
+            flags.append(language == .en ? "Residential Proxy" : "住宅代理")
+        } else if hasProxy {
+            flags.append(language == .en ? "Proxy" : "代理")
+        }
+        if hasTor {
+            flags.append(language == .en ? "Tor Exit" : "Tor 出口")
+        }
+        if !flags.isEmpty {
+            return PrivacyNote(
+                prefix: language == .en ? "Flag" : "标记",
+                value: flags.joined(separator: " / "),
+                isFlagged: true
+            )
+        }
+        if isWARP {
+            return PrivacyNote(
+                prefix: language == .en ? "Relay" : "中继",
+                value: "Cloudflare WARP",
+                isFlagged: false
+            )
+        }
+        if isICloud {
+            return PrivacyNote(
+                prefix: language == .en ? "Relay" : "中继",
+                value: language == .en ? "iCloud Private Relay" : "iCloud 专用代理",
+                isFlagged: false
+            )
+        }
+        if hasRelay {
+            return PrivacyNote(
+                prefix: language == .en ? "Relay" : "中继",
+                value: language == .en ? "Privacy Relay" : "隐私中继",
+                isFlagged: false
+            )
+        }
+        return nil
+    }
+
     public static func isProxyOrHosting(_ intel: IPIntel) -> Bool {
-        isHosting(intel)
-            || intel.isVPN == true
-            || intel.isProxy == true
-            || intel.isResidentialProxy == true
-            || intel.isTor == true
-            || intel.isRelay == true
+        let p = intel.privacy
+        let hasVPN = p?.isVPN == true || intel.isVPN == true
+        let hasProxy = p?.isProxy == true || intel.isProxy == true
+        let hasResProxy = p?.isResidentialProxy == true || intel.isResidentialProxy == true
+        let hasTor = p?.isTor == true || p?.isTorExit == true || intel.isTor == true || intel.isTorExit == true
+        let hasRelay = p?.isRelay == true || intel.isRelay == true || intel.isWARP == true || !privacyService(intel).isEmpty
+        return isHosting(intel)
+            || hasVPN
+            || hasProxy
+            || hasResProxy
+            || hasTor
+            || hasRelay
             || intel.isAnonymous == true
     }
 
+    private static let accessResolvedTypes: Set<String> = [
+        "residential", "cellular", "business", "education", "government", "traveler", "satellite", "isp",
+    ]
+
     public static func isAccessNetwork(_ intel: IPIntel) -> Bool {
         if isProxyOrHosting(intel) { return false }
-        let usage = (intel.usageType ?? "").lowercased()
-        let raw = (intel.usageTypeRaw ?? "").lowercased()
-        return intel.isMobile == true
-            || usage == "isp"
-            || ["residential", "mobile", "isp", "business", "education", "government", "satellite"].contains(raw)
+        let resolved = resolvedUsageType(for: intel)
+        if accessResolvedTypes.contains(resolved) { return true }
+        if resolved == "private" || resolved == "transit" { return false }
+        let access = normalizedToken(intel.accessType)
+        return ["fixed", "mobile", "satellite", "dialup"].contains(access)
     }
 
     public static func usageKind(for intel: IPIntel) -> UsageKind {
+        if privacyNote(for: intel)?.isFlagged == true {
+            return .caution
+        }
         if isHosting(intel) { return .hosting }
-        let usage = (intel.usageType ?? "").lowercased()
-        let raw = (intel.usageTypeRaw ?? "").lowercased()
-        if intel.isMobile == true
-            || usage == "isp"
-            || ["residential", "mobile", "isp", "business", "education", "government", "satellite"].contains(raw) {
+        if accessResolvedTypes.contains(resolvedUsageType(for: intel)) {
             return .isp
         }
         return .unknown
     }
 
     private static func resolvedUsageType(for intel: IPIntel) -> String {
-        let usage = (intel.usageType ?? "").lowercased()
-        let raw = (intel.usageTypeRaw ?? "").lowercased()
+        let usage = normalizedToken(intel.usageType)
+        let raw = normalizedToken(intel.usageTypeRaw)
+        let access = normalizedToken(intel.accessType)
+        let asnType = normalizedToken(intel.asnType)
+        let asnRole = normalizedToken(intel.asnRole)
+
         if usage == "private" || raw == "private" || (intel.country ?? "").uppercased() == "LOCAL" {
             return "private"
         }
-        if isHosting(intel) { return "datacenter" }
-        switch raw {
-        case "residential", "mobile", "business", "education", "government", "satellite":
-            return raw
-        case "isp":
-            return intel.isMobile == true ? "mobile" : "isp"
-        default:
-            break
+        if isHosting(intel) { return "hosting" }
+        if let canonical = canonicalUsageToken(usage) {
+            return canonical
         }
-        if intel.isMobile == true { return "mobile" }
-        if usage == "isp" { return "isp" }
+        if let canonical = canonicalUsageToken(raw) {
+            return canonical
+        }
+        if access == "mobile" || intel.isMobile == true {
+            return "cellular"
+        }
+        if access == "satellite" {
+            return "satellite"
+        }
+        if asnRole == "transit" {
+            return "transit"
+        }
+        if asnType == "isp" || usage == "isp" || raw == "isp" {
+            return "isp"
+        }
         return "unknown"
     }
 
     public static func usageShortLabel(for intel: IPIntel, language: AppLanguage = .zh) -> String {
-        _ = language
-        switch resolvedUsageType(for: intel) {
-        case "private": return "RSV"
-        case "datacenter": return "DCH"
-        case "residential": return "RES"
-        case "isp": return "ISP"
-        case "mobile": return "MOB"
-        case "business": return "COM"
-        case "education": return "EDU"
-        case "government": return "GOV"
-        case "satellite": return "SAT"
-        default: return "—"
-        }
+        usageBadgeLabel(for: intel, language: language)
     }
 
     public static func usageBadgeLabel(for intel: IPIntel, language: AppLanguage = .zh) -> String {
         let resolved = resolvedUsageType(for: intel)
+        let isSatelliteAccess = normalizedToken(intel.accessType) == "satellite"
         if language == .en {
             switch resolved {
-            case "private": return "Private (RSV)"
-            case "datacenter": return "Datacenter (DCH)"
-            case "residential": return "Residential (RES)"
+            case "private": return "Private"
+            case "hosting": return "Datacenter"
+            case "residential": return isSatelliteAccess ? "Satellite" : "Residential"
             case "isp": return "ISP"
-            case "mobile": return "Mobile (MOB)"
-            case "business": return "Business (COM)"
-            case "education": return "Education (EDU)"
-            case "government": return "Government (GOV)"
-            case "satellite": return "Satellite (SAT)"
+            case "cellular": return "Mobile"
+            case "business": return "Business"
+            case "education": return "Education"
+            case "government": return "Government"
+            case "traveler": return "Public Access"
+            case "satellite": return "Satellite"
+            case "transit": return "Transit"
             default: return "Unknown"
             }
         }
         switch resolved {
-        case "private": return "内网地址 (RSV)"
-        case "datacenter": return "数据中心 (DCH)"
-        case "residential": return "住宅 (RES)"
-        case "isp": return "ISP"
-        case "mobile": return "移动 (MOB)"
-        case "business": return "商业 (COM)"
-        case "education": return "教育 (EDU)"
-        case "government": return "政府 (GOV)"
-        case "satellite": return "卫星 (SAT)"
+        case "private": return "内网"
+        case "hosting": return "数据中心"
+        case "residential": return isSatelliteAccess ? "住宅卫星" : "住宅固网"
+        case "isp": return "综合运营商"
+        case "cellular": return "移动蜂窝"
+        case "business": return "企业网络"
+        case "education": return "教育网"
+        case "government": return "政府机构"
+        case "traveler": return "公共热点"
+        case "satellite": return "住宅卫星"
+        case "transit": return "骨干网"
         default: return "未知"
         }
     }

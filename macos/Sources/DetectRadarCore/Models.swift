@@ -1,5 +1,55 @@
 import Foundation
 
+public struct PrivacyInfo: Codable, Equatable, Sendable {
+    public let isVPN: Bool?
+    public let isProxy: Bool?
+    public let isResidentialProxy: Bool?
+    public let isTor: Bool?
+    public let isTorExit: Bool?
+    public let isRelay: Bool?
+    public let service: String?
+
+    enum CodingKeys: String, CodingKey {
+        case isVPN = "is_vpn"
+        case isProxy = "is_proxy"
+        case isResidentialProxy = "is_residential_proxy"
+        case isTor = "is_tor"
+        case isTorExit = "is_tor_exit"
+        case isRelay = "is_relay"
+        case service
+    }
+
+    public init(
+        isVPN: Bool? = nil,
+        isProxy: Bool? = nil,
+        isResidentialProxy: Bool? = nil,
+        isTor: Bool? = nil,
+        isTorExit: Bool? = nil,
+        isRelay: Bool? = nil,
+        service: String? = nil
+    ) {
+        self.isVPN = isVPN
+        self.isProxy = isProxy
+        self.isResidentialProxy = isResidentialProxy
+        self.isTor = isTor
+        self.isTorExit = isTorExit
+        self.isRelay = isRelay
+        self.service = service
+    }
+}
+
+public struct ASNDetail: Codable, Equatable, Sendable {
+    public let number: Int?
+    public let type: String?
+    public let role: String?
+
+    public init(number: Int? = nil, type: String? = nil, role: String? = nil) {
+        self.number = number
+        self.type = type
+        self.role = role
+    }
+}
+
 public struct IPIntel: Codable, Equatable, Sendable {
     public let ip: String
     public let country: String?
@@ -7,18 +57,27 @@ public struct IPIntel: Codable, Equatable, Sendable {
     public let region: String?
     public let city: String?
     public let asn: String?
+    public let asnType: String?
+    public let asnRole: String?
     public let org: String?
     public let isp: String?
     public let usageType: String?
     public let usageTypeRaw: String?
+    public let accessType: String?
     public let isHosting: Bool?
     public let isMobile: Bool?
     public let isVPN: Bool?
     public let isProxy: Bool?
     public let isResidentialProxy: Bool?
     public let isTor: Bool?
+    public let isTorExit: Bool?
     public let isRelay: Bool?
+    public let relayProvider: String?
+    public let isWARP: Bool?
+    public let isCDN: Bool?
     public let isAnonymous: Bool?
+    public let privacy: PrivacyInfo?
+    public let sideTags: [String]?
 
     enum CodingKeys: String, CodingKey {
         case ip
@@ -27,18 +86,27 @@ public struct IPIntel: Codable, Equatable, Sendable {
         case region
         case city
         case asn
+        case asnType = "asn_type"
+        case asnRole = "asn_role"
         case org
         case isp
         case usageType = "usage_type"
         case usageTypeRaw = "usage_type_raw"
+        case accessType = "access_type"
         case isHosting = "is_hosting"
         case isMobile = "is_mobile"
         case isVPN = "is_vpn"
         case isProxy = "is_proxy"
         case isResidentialProxy = "is_residential_proxy"
         case isTor = "is_tor"
+        case isTorExit = "is_tor_exit"
         case isRelay = "is_relay"
+        case relayProvider = "relay_provider"
+        case isWARP = "is_warp"
+        case isCDN = "is_cdn"
         case isAnonymous = "is_anonymous"
+        case privacy
+        case sideTags = "side_tags"
     }
 
     public init(
@@ -48,18 +116,27 @@ public struct IPIntel: Codable, Equatable, Sendable {
         region: String? = nil,
         city: String? = nil,
         asn: String? = nil,
+        asnType: String? = nil,
+        asnRole: String? = nil,
         org: String? = nil,
         isp: String? = nil,
         usageType: String? = nil,
         usageTypeRaw: String? = nil,
+        accessType: String? = nil,
         isHosting: Bool? = nil,
         isMobile: Bool? = nil,
         isVPN: Bool? = nil,
         isProxy: Bool? = nil,
         isResidentialProxy: Bool? = nil,
         isTor: Bool? = nil,
+        isTorExit: Bool? = nil,
         isRelay: Bool? = nil,
-        isAnonymous: Bool? = nil
+        relayProvider: String? = nil,
+        isWARP: Bool? = nil,
+        isCDN: Bool? = nil,
+        isAnonymous: Bool? = nil,
+        privacy: PrivacyInfo? = nil,
+        sideTags: [String]? = nil
     ) {
         self.ip = ip
         self.country = country
@@ -67,18 +144,74 @@ public struct IPIntel: Codable, Equatable, Sendable {
         self.region = region
         self.city = city
         self.asn = asn
+        self.asnType = asnType
+        self.asnRole = asnRole
         self.org = org
         self.isp = isp
         self.usageType = usageType
         self.usageTypeRaw = usageTypeRaw
+        self.accessType = accessType
         self.isHosting = isHosting
         self.isMobile = isMobile
         self.isVPN = isVPN
         self.isProxy = isProxy
         self.isResidentialProxy = isResidentialProxy
         self.isTor = isTor
+        self.isTorExit = isTorExit
         self.isRelay = isRelay
+        self.relayProvider = relayProvider
+        self.isWARP = isWARP
+        self.isCDN = isCDN
         self.isAnonymous = isAnonymous
+        self.privacy = privacy
+        self.sideTags = sideTags
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.ip = try c.decode(String.self, forKey: .ip)
+        self.country = try c.decodeIfPresent(String.self, forKey: .country)
+        self.countryName = try c.decodeIfPresent(String.self, forKey: .countryName)
+        self.region = try c.decodeIfPresent(String.self, forKey: .region)
+        self.city = try c.decodeIfPresent(String.self, forKey: .city)
+
+        var decodedASN: String?
+        var nestedASNType: String?
+        var nestedASNRole: String?
+        if let asnStr = try? c.decodeIfPresent(String.self, forKey: .asn) {
+            decodedASN = asnStr
+        } else if let asnNum = try? c.decodeIfPresent(Int.self, forKey: .asn), asnNum > 0 {
+            decodedASN = "AS\(asnNum)"
+        } else if let asnObj = try? c.decodeIfPresent(ASNDetail.self, forKey: .asn) {
+            if let num = asnObj.number, num > 0 {
+                decodedASN = "AS\(num)"
+            }
+            nestedASNType = asnObj.type
+            nestedASNRole = asnObj.role
+        }
+        self.asn = decodedASN
+        self.asnType = try c.decodeIfPresent(String.self, forKey: .asnType) ?? nestedASNType
+        self.asnRole = try c.decodeIfPresent(String.self, forKey: .asnRole) ?? nestedASNRole
+
+        self.org = try c.decodeIfPresent(String.self, forKey: .org)
+        self.isp = try c.decodeIfPresent(String.self, forKey: .isp)
+        self.usageType = try c.decodeIfPresent(String.self, forKey: .usageType)
+        self.usageTypeRaw = try c.decodeIfPresent(String.self, forKey: .usageTypeRaw)
+        self.accessType = try c.decodeIfPresent(String.self, forKey: .accessType)
+        self.isHosting = try c.decodeIfPresent(Bool.self, forKey: .isHosting)
+        self.isMobile = try c.decodeIfPresent(Bool.self, forKey: .isMobile)
+        self.isVPN = try c.decodeIfPresent(Bool.self, forKey: .isVPN)
+        self.isProxy = try c.decodeIfPresent(Bool.self, forKey: .isProxy)
+        self.isResidentialProxy = try c.decodeIfPresent(Bool.self, forKey: .isResidentialProxy)
+        self.isTor = try c.decodeIfPresent(Bool.self, forKey: .isTor)
+        self.isTorExit = try c.decodeIfPresent(Bool.self, forKey: .isTorExit)
+        self.isRelay = try c.decodeIfPresent(Bool.self, forKey: .isRelay)
+        self.relayProvider = try c.decodeIfPresent(String.self, forKey: .relayProvider)
+        self.isWARP = try c.decodeIfPresent(Bool.self, forKey: .isWARP)
+        self.isCDN = try c.decodeIfPresent(Bool.self, forKey: .isCDN)
+        self.isAnonymous = try c.decodeIfPresent(Bool.self, forKey: .isAnonymous)
+        self.privacy = try c.decodeIfPresent(PrivacyInfo.self, forKey: .privacy)
+        self.sideTags = try c.decodeIfPresent([String].self, forKey: .sideTags)
     }
 }
 
@@ -155,22 +288,22 @@ public struct LocalRouteState: Equatable, Sendable {
         switch mode {
         case .tun:
             if fakeIPDNS {
-                return prefix + (language == .en ? "TUN · Fake-IP" : "TUN 接管 · Fake-IP")
+                return prefix + "TUN · Fake-IP"
             }
-            return prefix + (language == .en ? "TUN Mode" : "TUN 接管")
+            return prefix + "TUN"
         case .tunAndProxy:
             let portSuffix = systemProxy.map { " (:\($0.port))" } ?? (pacHost.map { " (\($0))" } ?? "")
-            return prefix + (language == .en ? "TUN + System Proxy\(portSuffix)" : "TUN + 系统代理并存\(portSuffix)")
+            return prefix + (language == .en ? "TUN + Proxy\(portSuffix)" : "TUN + 系统代理\(portSuffix)")
         case .systemProxy:
             let host = systemHostText ?? ""
             return prefix + (language == .en ? "System Proxy · \(host)" : "系统代理 · \(host)")
         case .pac:
             if let pacHost, !pacHost.isEmpty {
-                return prefix + (language == .en ? "PAC · \(pacHost)" : "PAC 自动配置 · \(pacHost)")
+                return prefix + "PAC · \(pacHost)"
             }
-            return prefix + (language == .en ? "PAC Auto-Config" : "PAC 自动配置")
+            return prefix + "PAC"
         case .direct:
-            return prefix + (language == .en ? "Direct (no proxy / TUN)" : "直连（未检测到系统代理或 TUN）")
+            return prefix + (language == .en ? "Direct" : "直连")
         }
     }
 

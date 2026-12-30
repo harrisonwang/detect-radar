@@ -4,6 +4,7 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const CORE_LOCALIZED_PATHS = [
   '/',
+  '/ip/',
   '/dns-leak-test/',
   '/webrtc-leak-test/',
   '/ipv6-leak-test/',

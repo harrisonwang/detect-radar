@@ -119,42 +119,141 @@
     return hideIP ? maskIP(ip) : String(ip || '').trim() || (isEN ? 'Unknown' : '未知');
   }
 
+  function normToken(val) {
+    return String(val == null ? '' : val).trim().toLowerCase();
+  }
+
+  function extractASN(info) {
+    if (!info || info.asn == null) return '';
+    if (typeof info.asn === 'object') {
+      return info.asn.number ? normalizeASN(info.asn.number) : '';
+    }
+    return normalizeASN(info.asn);
+  }
+
+  function extractASNType(info) {
+    if (!info) return '';
+    var flat = normToken(info.asn_type);
+    if (flat) return flat;
+    if (info.asn && typeof info.asn === 'object') {
+      return normToken(info.asn.type);
+    }
+    return '';
+  }
+
+  function extractASNRole(info) {
+    if (!info) return '';
+    var flat = normToken(info.asn_role);
+    if (flat) return flat;
+    if (info.asn && typeof info.asn === 'object') {
+      return normToken(info.asn.role);
+    }
+    return '';
+  }
+
+  function extractPrivacy(info) {
+    var p = info && info.privacy && typeof info.privacy === 'object' ? info.privacy : {};
+    var service = normToken(p.service || (info && info.relay_provider));
+    return {
+      isVPN: p.is_vpn === true || Boolean(info && info.is_vpn === true),
+      isProxy: p.is_proxy === true || Boolean(info && info.is_proxy === true),
+      isResidentialProxy:
+        p.is_residential_proxy === true || Boolean(info && info.is_residential_proxy === true),
+      isTor:
+        p.is_tor === true ||
+        p.is_tor_exit === true ||
+        Boolean(info && (info.is_tor === true || info.is_tor_exit === true)),
+      isRelay:
+        p.is_relay === true ||
+        Boolean(info && (info.is_relay === true || info.is_warp === true)) ||
+        Boolean(service),
+      isWARP: service === 'cloudflare_warp' || Boolean(info && info.is_warp === true),
+      service: service,
+      isAnonymous: Boolean(info && info.is_anonymous === true),
+    };
+  }
+
+  function canonicalUsageToken(tok) {
+    if (tok === 'hosting' || tok === 'datacenter') return 'hosting';
+    if (tok === 'residential') return 'residential';
+    if (tok === 'cellular' || tok === 'mobile') return 'cellular';
+    if (tok === 'business') return 'business';
+    if (tok === 'education') return 'education';
+    if (tok === 'government') return 'government';
+    if (tok === 'traveler') return 'traveler';
+    if (tok === 'satellite') return 'satellite';
+    return '';
+  }
+
   function isHosting(info) {
     if (!info) return false;
+    var usage = normToken(info.usage_type);
+    var raw = normToken(info.usage_type_raw);
     return Boolean(
-      info.is_hosting ||
-        info.usage_type === 'hosting' ||
-        info.usage_type_raw === 'datacenter'
+      info.is_hosting === true ||
+        usage === 'hosting' ||
+        raw === 'hosting' ||
+        raw === 'datacenter'
     );
+  }
+
+  function resolveUsageKind(info) {
+    if (!info) return 'unknown';
+    var usage = normToken(info.usage_type);
+    var raw = normToken(info.usage_type_raw);
+    var access = normToken(info.access_type);
+    var asnType = extractASNType(info);
+    var asnRole = extractASNRole(info);
+
+    if (usage === 'private' || raw === 'private' || String(info.country || '').trim().toUpperCase() === 'LOCAL') {
+      return 'private';
+    }
+    if (isHosting(info)) return 'hosting';
+    var fromUsage = canonicalUsageToken(usage);
+    if (fromUsage) return fromUsage;
+    var fromRaw = canonicalUsageToken(raw);
+    if (fromRaw) return fromRaw;
+    if (access === 'mobile' || info.is_mobile === true) return 'cellular';
+    if (access === 'satellite') return 'satellite';
+    if (asnRole === 'transit') return 'transit';
+    if (asnType === 'isp' || usage === 'isp' || raw === 'isp') return 'isp';
+    return 'unknown';
   }
 
   function isProxyOrHosting(info) {
     if (!info) return false;
+    var priv = extractPrivacy(info);
     return Boolean(
       isHosting(info) ||
-        info.is_vpn ||
-        info.is_proxy ||
-        info.is_tor ||
-        info.is_relay ||
-        info.is_anonymous
+        priv.isVPN ||
+        priv.isProxy ||
+        priv.isResidentialProxy ||
+        priv.isTor ||
+        priv.isRelay ||
+        priv.isAnonymous
+    );
+  }
+
+  function isAccessUsageKind(kind) {
+    return (
+      kind === 'residential' ||
+      kind === 'cellular' ||
+      kind === 'business' ||
+      kind === 'education' ||
+      kind === 'government' ||
+      kind === 'traveler' ||
+      kind === 'satellite' ||
+      kind === 'isp'
     );
   }
 
   function isAccessNetwork(info) {
     if (!info || isProxyOrHosting(info)) return false;
-    var usage = String(info.usage_type || '').trim().toLowerCase();
-    var raw = String(info.usage_type_raw || '').trim().toLowerCase();
-    return Boolean(
-      info.is_mobile ||
-        usage === 'isp' ||
-        raw === 'residential' ||
-        raw === 'mobile' ||
-        raw === 'isp' ||
-        raw === 'business' ||
-        raw === 'education' ||
-        raw === 'government' ||
-        raw === 'satellite'
-    );
+    var kind = resolveUsageKind(info);
+    if (isAccessUsageKind(kind)) return true;
+    if (kind === 'private' || kind === 'transit') return false;
+    var access = normToken(info.access_type);
+    return access === 'fixed' || access === 'mobile' || access === 'satellite' || access === 'dialup';
   }
 
   function effectiveCountryCode(info) {
@@ -174,8 +273,8 @@
     if (!v4 || !v6 || !isAccessNetwork(v6)) return false;
     var v4Geo = effectiveCountryCode(v4);
     var v6Geo = effectiveCountryCode(v6);
-    var v4ASN = normalizeASN(v4.asn);
-    var v6ASN = normalizeASN(v6.asn);
+    var v4ASN = extractASN(v4);
+    var v6ASN = extractASN(v6);
     var sameASN = Boolean(v4ASN && v6ASN && v4ASN === v6ASN);
     var v4ProxyOrHosting = isProxyOrHosting(v4);
     if (!v4Geo || !v6Geo) {
@@ -226,42 +325,66 @@
   function formatOperator(info) {
     if (!info) return isEN ? 'Unknown' : '未知';
     var op = String(info.isp || info.org || '').trim() || (isEN ? 'Unknown' : '未知');
-    var asn = normalizeASN(info.asn);
+    var asn = extractASN(info);
     return asn ? op + ' (' + asn + ')' : op;
+  }
+
+  function hasDualISPTag(info) {
+    if (!info) return false;
+    if (normToken(info.isp_class) === 'dual_isp') return true;
+    if (Array.isArray(info.side_tags)) {
+      for (var i = 0; i < info.side_tags.length; i++) {
+        if (normToken(info.side_tags[i]) === 'dual_isp') return true;
+      }
+    }
+    return false;
   }
 
   function formatUsageBase(info) {
     if (!info) return isEN ? 'Unknown' : '未知';
-    var usage = String(info.usage_type || '').trim().toLowerCase();
-    var raw = String(info.usage_type_raw || '').trim().toLowerCase();
-    if (usage === 'private' || raw === 'private' || info.country === 'LOCAL') {
-      return isEN ? 'Private' : '内网地址';
+    var kind = resolveUsageKind(info);
+    var isSatellite = normToken(info.access_type) === 'satellite';
+    if (kind === 'private') return isEN ? 'Private' : '内网';
+    if (kind === 'hosting') return isEN ? 'Datacenter' : '数据中心';
+    if (kind === 'residential') {
+      return isSatellite
+        ? isEN ? 'Satellite' : '住宅卫星'
+        : isEN ? 'Residential' : '住宅固网';
     }
-    if (isHosting(info)) {
-      return isEN ? 'Datacenter' : '数据中心';
-    }
-    if (raw === 'residential') return isEN ? 'Residential' : '住宅';
-    if (raw === 'mobile' || info.is_mobile) return isEN ? 'Mobile' : '移动网络';
-    if (raw === 'business') return isEN ? 'Business' : '商业';
-    if (raw === 'education') return isEN ? 'Education' : '教育';
-    if (raw === 'government') return isEN ? 'Government' : '政府';
-    if (raw === 'satellite') return isEN ? 'Satellite' : '卫星';
-    if (usage === 'isp' || raw === 'isp') return 'ISP';
+    if (kind === 'cellular') return isEN ? 'Mobile' : '移动蜂窝';
+    if (kind === 'business') return isEN ? 'Business' : '企业网络';
+    if (kind === 'education') return isEN ? 'Education' : '教育网';
+    if (kind === 'government') return isEN ? 'Government' : '政府机构';
+    if (kind === 'traveler') return isEN ? 'Public Access' : '公共热点';
+    if (kind === 'satellite') return isEN ? 'Satellite' : '住宅卫星';
+    if (kind === 'transit') return isEN ? 'Transit' : '骨干网';
+    if (kind === 'isp') return isEN ? 'ISP' : '综合运营商';
     return isEN ? 'Unknown' : '未知';
   }
 
   function formatTypeLine(info) {
     var base = formatUsageBase(info);
+    var kind = resolveUsageKind(info);
+    if (hasDualISPTag(info) && kind !== 'hosting' && kind !== 'private' && kind !== 'transit') {
+      base += isEN ? ' · Dual ISP' : ' · 双 ISP';
+    }
+    var priv = extractPrivacy(info);
 
     var tags = [];
-    if (info && info.is_vpn) tags.push('VPN');
-    if (info && info.is_residential_proxy) {
+    if (priv.isVPN) tags.push('VPN');
+    if (priv.isResidentialProxy) {
       tags.push(isEN ? 'Residential Proxy' : '住宅代理');
-    } else if (info && info.is_proxy) {
+    } else if (priv.isProxy) {
       tags.push(isEN ? 'Proxy' : '代理');
     }
-    if (info && info.is_tor) tags.push('Tor');
-    if (info && info.is_relay) tags.push(isEN ? 'Relay' : '中继');
+    if (priv.isTor) tags.push('Tor');
+    if (priv.isWARP) {
+      tags.push('WARP');
+    } else if (priv.service === 'icloud_private_relay') {
+      tags.push(isEN ? 'iCloud Private Relay' : 'iCloud 专用代理');
+    } else if (priv.isRelay) {
+      tags.push(isEN ? 'Privacy Relay' : '隐私中继');
+    }
     if (!tags.length) return base;
     return base + ' [' + tags.join(' / ') + ']';
   }
@@ -276,29 +399,37 @@
   }
 
   function buildStatusStyle(primary, ipv6Leaked) {
-    var hasProxyFlag = Boolean(
+    var priv = extractPrivacy(primary);
+    var hasRiskFlag = Boolean(
       primary &&
-        (primary.is_vpn ||
-          primary.is_proxy ||
-          primary.is_residential_proxy ||
-          primary.is_tor ||
-          primary.is_relay ||
-          primary.is_anonymous)
+        (priv.isVPN ||
+          priv.isProxy ||
+          priv.isResidentialProxy ||
+          priv.isTor ||
+          priv.isAnonymous)
     );
-    if (ipv6Leaked || hasProxyFlag) {
+    if (ipv6Leaked || hasRiskFlag) {
       return { color: '#EF4444', icon: 'exclamationmark.triangle.fill', label: isEN ? 'Attention' : '需留意' };
+    }
+    if (primary && (priv.isWARP || priv.service === 'icloud_private_relay' || priv.isRelay)) {
+      var relayLabel = priv.isWARP
+        ? 'Cloudflare WARP'
+        : priv.service === 'icloud_private_relay'
+          ? isEN ? 'iCloud Private Relay' : 'iCloud 专用代理'
+          : isEN ? 'Privacy Relay' : '隐私中继';
+      return { color: '#F59E0B', icon: 'shield.lefthalf.filled', label: relayLabel };
     }
     if (isHosting(primary)) {
       return { color: '#F59E0B', icon: 'server.rack', label: formatUsageBase(primary) };
     }
-    if (primary && primary.usage_type === 'isp') {
+    if (isAccessNetwork(primary)) {
       return {
         color: '#22C55E',
         icon: 'checkmark.shield.fill',
         label: formatUsageBase(primary),
       };
     }
-    return { color: '#64748B', icon: 'network', label: isEN ? 'Unknown' : '未知' };
+    return { color: '#64748B', icon: 'network', label: formatUsageBase(primary) };
   }
 
   function renderResult(v4, v6) {
@@ -355,26 +486,16 @@
       );
     }
 
-    if (enableIPv6) {
-      if (v4 && v6) {
-        var v6Addr = displayAddress(v6.ip);
-        if (ipv6Leaked) {
-          lines.push(
-            isEN
-              ? 'IPv6: Leak (ISP bypass ' + v6Addr + ')'
-              : 'IPv6: 泄露（经接入网直连 ' + v6Addr + '）'
-          );
-        } else {
-          lines.push(
-            isEN
-              ? 'IPv6: ' + v6Addr + ' (No leak)'
-              : 'IPv6: ' + v6Addr + '（未泄露）'
-          );
-        }
-      } else if (v4) {
-        lines.push(isEN ? 'IPv6: Unreachable' : 'IPv6: 未连通');
+    if (enableIPv6 && v4 && v6) {
+      var v6Addr = displayAddress(v6.ip);
+      if (ipv6Leaked) {
+        lines.push(
+          isEN
+            ? 'IPv6: Leak · ' + v6Addr
+            : 'IPv6: 泄露 · ' + v6Addr
+        );
       } else {
-        lines.push(isEN ? 'IPv4: Unreachable (IPv6-only)' : 'IPv4: 未连通（仅 IPv6 出口）');
+        lines.push('IPv6: ' + v6Addr);
       }
     }
 

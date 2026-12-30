@@ -725,37 +725,46 @@ final class PopoverContentView: NSView {
         var constraints: [NSLayoutConstraint] = [
             countryField.topAnchor.constraint(equalTo: displayZone.topAnchor, constant: 13),
             countryField.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 14),
+            countryField.trailingAnchor.constraint(lessThanOrEqualTo: usageBadge.leadingAnchor, constant: -8),
 
             usageBadge.trailingAnchor.constraint(equalTo: displayZone.trailingAnchor, constant: -14),
             usageBadge.centerYAnchor.constraint(equalTo: countryField.centerYAnchor),
-        ]
 
-        let row2TopAnchor: NSLayoutYAxisAnchor
-        if isIPv6Primary {
-            constraints.append(contentsOf: [
-                countryField.trailingAnchor.constraint(lessThanOrEqualTo: usageBadge.leadingAnchor, constant: -8),
-                ipButton.topAnchor.constraint(equalTo: countryField.bottomAnchor, constant: 5),
-                ipButton.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 10),
-                ipButton.trailingAnchor.constraint(lessThanOrEqualTo: displayZone.trailingAnchor, constant: -10),
-            ])
-            row2TopAnchor = ipButton.bottomAnchor
-        } else {
-            constraints.append(contentsOf: [
-                ipButton.leadingAnchor.constraint(equalTo: countryField.trailingAnchor, constant: 5),
-                ipButton.centerYAnchor.constraint(equalTo: countryField.centerYAnchor),
-                ipButton.trailingAnchor.constraint(lessThanOrEqualTo: usageBadge.leadingAnchor, constant: -8),
-            ])
-            row2TopAnchor = countryField.bottomAnchor
-        }
-
-        constraints.append(contentsOf: [
-            providerField.topAnchor.constraint(equalTo: row2TopAnchor, constant: 5),
-            providerField.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 14),
-            providerField.trailingAnchor.constraint(lessThanOrEqualTo: toastField.leadingAnchor, constant: -8),
+            ipButton.topAnchor.constraint(equalTo: countryField.bottomAnchor, constant: 5),
+            ipButton.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 10),
+            ipButton.trailingAnchor.constraint(lessThanOrEqualTo: toastField.leadingAnchor, constant: -8),
 
             toastField.trailingAnchor.constraint(equalTo: displayZone.trailingAnchor, constant: -14),
-            toastField.centerYAnchor.constraint(equalTo: providerField.centerYAnchor),
-        ])
+            toastField.centerYAnchor.constraint(equalTo: ipButton.centerYAnchor),
+
+            providerField.topAnchor.constraint(equalTo: ipButton.bottomAnchor, constant: 4),
+            providerField.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 14),
+            providerField.trailingAnchor.constraint(lessThanOrEqualTo: displayZone.trailingAnchor, constant: -14),
+        ]
+
+        var prevRowBottom: NSLayoutYAxisAnchor = providerField.bottomAnchor
+        if let privacyNote = IPMasker.privacyNote(for: primary, language: language) {
+            let noteColor: NSColor = privacyNote.isFlagged
+                ? NSColor(name: nil) { appearance in
+                    let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                    return isDark
+                        ? NSColor(srgbRed: 0.98, green: 0.72, blue: 0.30, alpha: 1.0)
+                        : NSColor(srgbRed: 0.74, green: 0.41, blue: 0.04, alpha: 1.0)
+                }
+                : .secondaryLabelColor
+            let privacyField = makeLabel(
+                privacyNote.displayLine,
+                font: .systemFont(ofSize: 11, weight: .regular),
+                color: noteColor
+            )
+            displayZone.addSubview(privacyField)
+            constraints.append(contentsOf: [
+                privacyField.topAnchor.constraint(equalTo: prevRowBottom, constant: 3),
+                privacyField.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 14),
+                privacyField.trailingAnchor.constraint(lessThanOrEqualTo: displayZone.trailingAnchor, constant: -14),
+            ])
+            prevRowBottom = privacyField.bottomAnchor
+        }
 
         let routeState = snapshot?.localRoute ?? .direct
         let routeField = makeLabel(
@@ -768,7 +777,7 @@ final class PopoverContentView: NSView {
         displayZone.addSubview(routeField)
 
         constraints.append(contentsOf: [
-            routeField.topAnchor.constraint(equalTo: providerField.bottomAnchor, constant: 3),
+            routeField.topAnchor.constraint(equalTo: prevRowBottom, constant: 3),
             routeField.leadingAnchor.constraint(equalTo: displayZone.leadingAnchor, constant: 14),
             routeField.trailingAnchor.constraint(lessThanOrEqualTo: displayZone.trailingAnchor, constant: -14),
         ])
@@ -932,8 +941,7 @@ private final class UsageBadgeView: NSView {
 
     init(intel: IPIntel, language: AppLanguage) {
         let kind = IPMasker.usageKind(for: intel)
-        let label = IPMasker.usageShortLabel(for: intel, language: language)
-        let fullLabel = IPMasker.usageBadgeLabel(for: intel, language: language)
+        let label = IPMasker.usageBadgeLabel(for: intel, language: language)
         let textColor: NSColor
         switch kind {
         case .isp:
@@ -943,6 +951,14 @@ private final class UsageBadgeView: NSView {
                 return isDark
                     ? NSColor(srgbRed: 0.45, green: 0.88, blue: 0.56, alpha: 1.0)
                     : NSColor(srgbRed: 0.11, green: 0.52, blue: 0.24, alpha: 1.0)
+            }
+        case .caution:
+            self.fillColor = NSColor.systemOrange.withAlphaComponent(0.15)
+            textColor = NSColor(name: nil) { appearance in
+                let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                return isDark
+                    ? NSColor(srgbRed: 0.98, green: 0.72, blue: 0.30, alpha: 1.0)
+                    : NSColor(srgbRed: 0.74, green: 0.41, blue: 0.04, alpha: 1.0)
             }
         case .hosting:
             self.fillColor = NSColor(name: nil) { appearance in
@@ -959,7 +975,6 @@ private final class UsageBadgeView: NSView {
 
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        toolTip = fullLabel
         setContentHuggingPriority(.required, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .horizontal)
 

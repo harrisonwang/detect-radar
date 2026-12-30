@@ -15,7 +15,7 @@
   import Icon from '../Icon.svelte';
 
   interface Props {
-    page?: 'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card' | 'static';
+    page?: 'home' | 'ip' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card' | 'static';
     locale?: Locale;
     currentPath?: string;
     onCopyText?: () => void;
@@ -37,8 +37,9 @@
     ready = false,
   }: Props = $props();
 
-  const PAGE_BASE: Record<'home' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card', string> = {
+  const PAGE_BASE: Record<'home' | 'ip' | 'dns' | 'webrtc' | 'ipv6' | 'split' | 'guides' | 'card', string> = {
     home: '/',
+    ip: '/ip/',
     dns: '/dns-leak-test/',
     webrtc: '/webrtc-leak-test/',
     ipv6: '/ipv6-leak-test/',
@@ -48,6 +49,7 @@
   };
 
   let isStaticPage = $derived(page === 'static' || page === 'guides' || page === 'card');
+  let isLeaksActive = $derived(page === 'dns' || page === 'webrtc' || page === 'ipv6');
   let isGuidesActive = $derived(
     page === 'guides' || Boolean(currentPath && stripLocalePrefix(currentPath).startsWith('/guides')),
   );
@@ -67,9 +69,11 @@
 
   let shareOpen = $state(false);
   let langOpen = $state(false);
+  let leaksOpen = $state(false);
   let menuOpen = $state(false);
   let shareWrap: HTMLDivElement | undefined = $state();
   let langWrap: HTMLDivElement | undefined = $state();
+  let leaksWrap: HTMLDivElement | undefined = $state();
   let headerEl: HTMLElement | undefined = $state();
 
   $effect(() => {
@@ -86,11 +90,13 @@
       if (next) {
         menuOpen = false;
         langOpen = false;
+        leaksOpen = false;
       }
       return;
     }
     menuOpen = false;
     langOpen = false;
+    leaksOpen = false;
     if (onCopyText) onCopyText();
     else if (onScreenshot) onScreenshot();
   }
@@ -101,11 +107,25 @@
     if (next) {
       shareOpen = false;
       menuOpen = false;
+      leaksOpen = false;
     }
   }
 
   function closeLangMenu() {
     langOpen = false;
+  }
+
+  function toggleLeaksMenu() {
+    const next = !leaksOpen;
+    leaksOpen = next;
+    if (next) {
+      shareOpen = false;
+      langOpen = false;
+    }
+  }
+
+  function closeLeaksMenu() {
+    leaksOpen = false;
   }
 
   function toggleNavMenu() {
@@ -114,11 +134,13 @@
     if (next) {
       shareOpen = false;
       langOpen = false;
+      leaksOpen = false;
     }
   }
 
   function closeNavMenu() {
     menuOpen = false;
+    leaksOpen = false;
   }
 
   function handleToolNavClick(target: SpecialistTool) {
@@ -136,6 +158,9 @@
     if (langOpen && langWrap && target && !langWrap.contains(target)) {
       langOpen = false;
     }
+    if (leaksOpen && leaksWrap && target && !leaksWrap.contains(target)) {
+      leaksOpen = false;
+    }
     if (menuOpen && headerEl && target && !headerEl.contains(target)) {
       menuOpen = false;
     }
@@ -145,6 +170,7 @@
     if (e.key === 'Escape') {
       shareOpen = false;
       langOpen = false;
+      leaksOpen = false;
       menuOpen = false;
     }
   }
@@ -185,35 +211,70 @@
       <nav id="site-nav" aria-label={m.nav.ariaLabel} class="site-nav" class:is-open={menuOpen}>
         <a href={localePath('/', locale)} aria-current={page === 'home' ? 'page' : undefined} onclick={closeNavMenu}>{m.nav.home}</a>
         <a
-          href={localePath('/dns-leak-test/', locale)}
-          aria-current={page === 'dns' ? 'page' : undefined}
-          onclick={() => handleToolNavClick('dns')}
+          href={localePath('/ip/', locale)}
+          aria-current={page === 'ip' ? 'page' : undefined}
+          onclick={() => handleToolNavClick('ip')}
           data-umami-event={isStaticPage ? 'tool-open' : undefined}
           data-umami-event-from={isStaticPage ? 'static' : undefined}
-          data-umami-event-to={isStaticPage ? 'dns' : undefined}
+          data-umami-event-to={isStaticPage ? 'ip' : undefined}
           data-umami-event-source={isStaticPage ? 'nav' : undefined}
           data-umami-event-locale={isStaticPage ? locale : undefined}
-        >{m.nav.dns}</a>
-        <a
-          href={localePath('/webrtc-leak-test/', locale)}
-          aria-current={page === 'webrtc' ? 'page' : undefined}
-          onclick={() => handleToolNavClick('webrtc')}
-          data-umami-event={isStaticPage ? 'tool-open' : undefined}
-          data-umami-event-from={isStaticPage ? 'static' : undefined}
-          data-umami-event-to={isStaticPage ? 'webrtc' : undefined}
-          data-umami-event-source={isStaticPage ? 'nav' : undefined}
-          data-umami-event-locale={isStaticPage ? locale : undefined}
-        >{m.nav.webrtc}</a>
-        <a
-          href={localePath('/ipv6-leak-test/', locale)}
-          aria-current={page === 'ipv6' ? 'page' : undefined}
-          onclick={() => handleToolNavClick('ipv6')}
-          data-umami-event={isStaticPage ? 'tool-open' : undefined}
-          data-umami-event-from={isStaticPage ? 'static' : undefined}
-          data-umami-event-to={isStaticPage ? 'ipv6' : undefined}
-          data-umami-event-source={isStaticPage ? 'nav' : undefined}
-          data-umami-event-locale={isStaticPage ? locale : undefined}
-        >{m.nav.ipv6}</a>
+        >{m.nav.ip}</a>
+
+        <div class="nav-group" class:is-open={leaksOpen} bind:this={leaksWrap}>
+          <button
+            type="button"
+            class="nav-trigger"
+            class:is-active={isLeaksActive}
+            class:is-open={leaksOpen}
+            onclick={toggleLeaksMenu}
+            aria-haspopup="menu"
+            aria-expanded={leaksOpen}
+            aria-controls="leaks-menu"
+            data-leaks-toggle={isStaticPage ? 'static' : undefined}
+          >
+            <span>{m.nav.leaks}</span>
+            <svg aria-hidden="true" class="nav-caret" viewBox="0 0 10 6" fill="none">
+              <path d="M1.5 1.5L5 5L8.5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div id="leaks-menu" class="nav-submenu" class:is-open={leaksOpen} role="menu" aria-label={m.nav.leaks}>
+            <a
+              href={localePath('/dns-leak-test/', locale)}
+              role="menuitem"
+              aria-current={page === 'dns' ? 'page' : undefined}
+              onclick={() => { closeLeaksMenu(); handleToolNavClick('dns'); }}
+              data-umami-event={isStaticPage ? 'tool-open' : undefined}
+              data-umami-event-from={isStaticPage ? 'static' : undefined}
+              data-umami-event-to={isStaticPage ? 'dns' : undefined}
+              data-umami-event-source={isStaticPage ? 'nav' : undefined}
+              data-umami-event-locale={isStaticPage ? locale : undefined}
+            >{m.nav.dns}</a>
+            <a
+              href={localePath('/webrtc-leak-test/', locale)}
+              role="menuitem"
+              aria-current={page === 'webrtc' ? 'page' : undefined}
+              onclick={() => { closeLeaksMenu(); handleToolNavClick('webrtc'); }}
+              data-umami-event={isStaticPage ? 'tool-open' : undefined}
+              data-umami-event-from={isStaticPage ? 'static' : undefined}
+              data-umami-event-to={isStaticPage ? 'webrtc' : undefined}
+              data-umami-event-source={isStaticPage ? 'nav' : undefined}
+              data-umami-event-locale={isStaticPage ? locale : undefined}
+            >{m.nav.webrtc}</a>
+            <a
+              href={localePath('/ipv6-leak-test/', locale)}
+              role="menuitem"
+              aria-current={page === 'ipv6' ? 'page' : undefined}
+              onclick={() => { closeLeaksMenu(); handleToolNavClick('ipv6'); }}
+              data-umami-event={isStaticPage ? 'tool-open' : undefined}
+              data-umami-event-from={isStaticPage ? 'static' : undefined}
+              data-umami-event-to={isStaticPage ? 'ipv6' : undefined}
+              data-umami-event-source={isStaticPage ? 'nav' : undefined}
+              data-umami-event-locale={isStaticPage ? locale : undefined}
+            >{m.nav.ipv6}</a>
+          </div>
+        </div>
+
         <a
           href={localePath('/split-routing-test/', locale)}
           aria-current={page === 'split' ? 'page' : undefined}
@@ -389,10 +450,98 @@
     white-space: nowrap;
   }
   .site-nav a[aria-current="page"] { color: var(--radar-400); font-weight: 600; }
-  @media (hover: hover) and (pointer: fine) {
-    .site-nav a:hover { color: white; }
+  .nav-group {
+    position: relative;
+    display: flex;
+    align-items: center;
   }
-  .site-nav a:focus-visible, .hbtn:focus-visible {
+  .nav-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+    border-radius: 6px;
+    color: var(--slate-300);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s var(--ease-out);
+  }
+  .nav-trigger.is-active {
+    color: var(--radar-400);
+    font-weight: 600;
+  }
+  .nav-caret {
+    width: 0.55rem;
+    height: 0.35rem;
+    opacity: 0.72;
+    transition: transform 0.16s var(--ease-out);
+    flex-shrink: 0;
+  }
+  .nav-trigger.is-open .nav-caret,
+  .nav-group:hover .nav-caret {
+    transform: rotate(180deg);
+  }
+  .nav-submenu {
+    display: none;
+    position: absolute;
+    left: -0.5rem;
+    top: calc(100% + 0.15rem);
+    z-index: 60;
+    min-width: 10.5rem;
+    padding: 0.35rem;
+    border-radius: 0.65rem;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.96);
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.6);
+    backdrop-filter: blur(14px);
+    flex-direction: column;
+    gap: 0.1rem;
+    transform-origin: top left;
+  }
+  .nav-submenu::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -0.5rem;
+    height: 0.5rem;
+  }
+  .nav-submenu.is-open {
+    display: flex;
+    transition: opacity 0.15s var(--ease-out), transform 0.15s var(--ease-out);
+  }
+  @starting-style {
+    .nav-submenu.is-open {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  .nav-submenu a {
+    min-height: 36px;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.45rem;
+    font-size: 0.84rem;
+    color: var(--slate-200);
+    transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
+  }
+  .nav-submenu a[aria-current="page"] {
+    color: var(--radar-400);
+    background: rgba(74, 222, 128, 0.08);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .site-nav a:hover,
+    .nav-trigger:hover { color: white; }
+    .nav-group:hover .nav-submenu { display: flex; }
+    .nav-submenu a:hover {
+      background: rgba(30, 41, 59, 0.85);
+      color: #fff;
+    }
+  }
+  .site-nav a:focus-visible, .nav-trigger:focus-visible, .hbtn:focus-visible {
     outline: 2px solid var(--radar-400);
     outline-offset: 2px;
   }
@@ -598,6 +747,45 @@
       color: var(--radar-400);
       background: rgba(74, 222, 128, 0.08);
       font-weight: 600;
+    }
+    .site-nav.is-open .nav-group {
+      flex-direction: column;
+      align-items: stretch;
+      margin-top: 0.2rem;
+      padding-top: 0.35rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .site-nav.is-open .nav-trigger {
+      min-height: 30px;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--slate-400);
+      pointer-events: none;
+    }
+    .site-nav.is-open .nav-caret {
+      display: none;
+    }
+    .site-nav.is-open .nav-submenu {
+      display: flex;
+      position: static;
+      min-width: 0;
+      padding: 0 0 0.25rem 0.5rem;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+      gap: 0.1rem;
+    }
+    .site-nav.is-open .nav-submenu::before {
+      display: none;
+    }
+    .site-nav.is-open .nav-submenu a {
+      min-height: 42px;
+      padding: 0.5rem 0.5rem;
+      font-size: 0.9rem;
     }
   }
 

@@ -268,7 +268,16 @@ func parseSubmitDiagnostics(c *fiber.Ctx) (*service.TerminalDiagnostics, int, st
 }
 
 func (h *CompareHandler) SubmitTerminal(c *fiber.Ctx) error {
-	code := strings.ToLower(strings.TrimSpace(c.Params("code")))
+	rawParam := strings.ToLower(strings.TrimSpace(c.Params("code")))
+	if c.Method() == fiber.MethodGet {
+		if strings.HasSuffix(rawParam, ".sh") {
+			return h.ServeBoundProbeScript(c, strings.TrimSuffix(rawParam, ".sh"), "sh")
+		}
+		if strings.HasSuffix(rawParam, ".ps1") {
+			return h.ServeBoundProbeScript(c, strings.TrimSuffix(rawParam, ".ps1"), "ps1")
+		}
+	}
+	code := rawParam
 	langOverride := strings.TrimSpace(c.Query("lang"))
 	reqLang := i18n.Match(langOverride)
 	wantJSON := wantsCompareJSON(c)

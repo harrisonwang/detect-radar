@@ -1,12 +1,15 @@
 param(
-  [Parameter(Position = 0)][string]$Code = $env:DR_CODE,
+  [Parameter(Position = 0)][string]$Code = "",
   [string]$Base = "__DETECTRADAR_ORIGIN__"
 )
+
+if (-not $Code) { $Code = $env:DR_CODE }
+if (-not $Code) { $Code = "__DETECTRADAR_CODE__" }
 
 $ErrorActionPreference = "Stop"
 
 if (-not $Code -or $Code -notmatch '^[a-zA-Z0-9]{6,16}$') {
-  Write-Error "Usage: & ([scriptblock]::Create((irm $Base/c/probe.ps1))) <code>"
+  Write-Error "Usage: powershell -c `"irm $Base/c/<code>.ps1|iex`""
   exit 1
 }
 

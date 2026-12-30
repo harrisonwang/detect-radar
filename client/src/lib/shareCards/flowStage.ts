@@ -17,20 +17,20 @@ import {
   truncate,
 } from './canvas';
 
-export function drawToolBackground(ctx: CanvasRenderingContext2D) {
-  drawDeepSpaceGrid(ctx, TOOL_W, TOOL_H);
+export function drawToolBackground(ctx: CanvasRenderingContext2D, height = TOOL_H) {
+  drawDeepSpaceGrid(ctx, TOOL_W, height);
 
   const g1 = ctx.createRadialGradient(0, 0, 0, 0, 0, 560);
   g1.addColorStop(0, 'rgba(34, 197, 94, 0.10)');
   g1.addColorStop(1, 'rgba(34, 197, 94, 0)');
   ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, TOOL_W, TOOL_H);
+  ctx.fillRect(0, 0, TOOL_W, height);
 
-  const g2 = ctx.createRadialGradient(TOOL_W, TOOL_H, 0, TOOL_W, TOOL_H, 620);
+  const g2 = ctx.createRadialGradient(TOOL_W, height, 0, TOOL_W, height, 620);
   g2.addColorStop(0, 'rgba(37, 99, 235, 0.10)');
   g2.addColorStop(1, 'rgba(37, 99, 235, 0)');
   ctx.fillStyle = g2;
-  ctx.fillRect(0, 0, TOOL_W, TOOL_H);
+  ctx.fillRect(0, 0, TOOL_W, height);
 }
 
 function formatStamp(ms: number): string {
@@ -61,8 +61,13 @@ export function drawToolHeader(
   drawText(ctx, formatStamp(timeMs), TOOL_W - TOOL_PAD, y + 12, { font: font(12, 400, MONO), color: C.slate600, align: 'right' });
 }
 
-export function drawToolFooter(ctx: CanvasRenderingContext2D, urlText: string, locale: Locale) {
-  const fy = TOOL_H - TOOL_PAD + 14;
+export function drawToolFooter(
+  ctx: CanvasRenderingContext2D,
+  urlText: string,
+  locale: Locale,
+  height = TOOL_H,
+) {
+  const fy = height - TOOL_PAD + 14;
   const localeCfg = getLocaleConfig(locale);
   dot(ctx, TOOL_PAD + 4, fy, C.radar, C.sigSoft, 3.5);
   drawText(ctx, urlText, TOOL_PAD + 18, fy, { font: font(14.5, 600, MONO), color: C.slate200 });

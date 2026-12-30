@@ -5,7 +5,6 @@ import {
   C,
   MONO,
   SCALE,
-  TOOL_H,
   TOOL_PAD,
   TOOL_W,
   chip,
@@ -54,6 +53,12 @@ const DNS_VERDICT_PALETTE: Record<DNSShareCardInput['verdictState'], { color: st
   unobserved: { color: C.unknown, soft: C.unknownSoft, glow: 'rgba(148, 163, 184, 0.12)' },
 };
 
+function exitColumnHeight(exit: DNSExit | null, exitTypeLabel: string): number {
+  if (!exit?.ip) return 114;
+  if (exitTypeLabel || exit.asn) return 184;
+  return 148;
+}
+
 export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob> {
   if (document.fonts?.ready) await document.fonts.ready;
   const locale: Locale = data.locale ?? 'zh-CN';
@@ -62,13 +67,27 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
   const pg = m.dns.page;
   const sh = m.dns.share;
 
+  const shown = data.providers.slice(0, 4);
+  const hasMore = data.providers.length > shown.length;
+  const rightNeededH =
+    shown.length === 0
+      ? 114
+      : hasMore
+        ? 72 + (shown.length - 1) * 46 + 34 + 28
+        : 72 + (shown.length - 1) * 46 + 38;
+  const cardY = 368;
+  const cardW = TOOL_W - TOOL_PAD * 2;
+  const lowerH = Math.max(exitColumnHeight(data.exit, data.exitTypeLabel), rightNeededH);
+  const cardH = 102 + lowerH;
+  const canvasH = cardY + cardH + TOOL_PAD + 28;
+
   const canvas = document.createElement('canvas');
   canvas.width = TOOL_W * SCALE;
-  canvas.height = TOOL_H * SCALE;
+  canvas.height = canvasH * SCALE;
   const ctx = canvas.getContext('2d')!;
   ctx.scale(SCALE, SCALE);
 
-  drawToolBackground(ctx);
+  drawToolBackground(ctx, canvasH);
   drawToolHeader(ctx, sh.cardSubtitle, data.time, locale);
 
   const pal = DNS_VERDICT_PALETTE[data.verdictState];
@@ -126,9 +145,6 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
     rightSub: data.verdictTitle,
   });
 
-  const cardY = 368;
-  const cardW = TOOL_W - TOOL_PAD * 2;
-  const cardH = TOOL_H - cardY - TOOL_PAD - 28;
   panel(ctx, TOOL_PAD, cardY, cardW, cardH);
   drawVerdictBand(ctx, cardY, cardW, pal.color, pal.soft, data.verdictTitle, data.note, locale);
 
@@ -154,10 +170,9 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
     align: 'right',
   });
 
-  if (data.providers.length === 0) {
+  if (shown.length === 0) {
     drawText(ctx, sh.noRecords, rx, midY + 72, { font: font(14), color: C.slate400 });
   } else {
-    const shown = data.providers.slice(0, 4);
     shown.forEach((p, idx) => {
       const rowY = midY + 72 + idx * 46;
       if (idx > 0) {
@@ -190,14 +205,15 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
         chip(ctx, rx + rightW - cw, rowY, tag, C.slate300, 'rgba(148,163,184,0.08)', C.line);
       }
     });
-    if (data.providers.length > shown.length) {
-      drawText(ctx, sh.moreProviders(data.providers.length - shown.length), rx, cardY + cardH - 18, {
+    if (hasMore) {
+      const moreY = midY + 72 + (shown.length - 1) * 46 + 34;
+      drawText(ctx, sh.moreProviders(data.providers.length - shown.length), rx, moreY, {
         font: font(12),
         color: C.slate500,
       });
     }
   }
 
-  drawToolFooter(ctx, `detectradar.com${localePath('/dns-leak-test/', locale)}`, locale);
+  drawToolFooter(ctx, `detectradar.com${localePath('/dns-leak-test/', locale)}`, locale, canvasH);
   return toPngBlob(canvas, locale);
 }

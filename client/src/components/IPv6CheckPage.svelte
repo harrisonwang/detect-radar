@@ -29,7 +29,7 @@
   import { detectInAppWebview } from '../lib/inAppWebview';
   import { displayIPsInText } from '../lib/ipDisplay';
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
-  import { createShareController } from '../lib/shareController.svelte';
+  import { createShareController, type ShareCopySource } from '../lib/shareController.svelte';
   import { formatIPv6ShareText } from '../lib/shareSummary';
 
   interface Props {
@@ -150,7 +150,7 @@
     );
   }
 
-  async function handleCopyText(source: 'header' | 'bar' = 'header') {
+  async function handleCopyText(source: ShareCopySource = 'header') {
     if (!current || busy || !verdict) return;
     const text = formatIPv6ShareText(
       {
@@ -541,6 +541,7 @@
 <ShareImageModal
   {locale}
   preview={share.preview}
+  onCopyText={() => handleCopyText('modal')}
   onClose={() => share.closePreview()}
   onFeedback={(msg, tone) => toast?.show(msg, tone)}
 />

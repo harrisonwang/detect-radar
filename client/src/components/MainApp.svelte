@@ -41,10 +41,11 @@
     type ScanSignals,
     type ScanStage,
   } from '../lib/scanOrchestrator';
-  import { createShareController } from '../lib/shareController.svelte';
+  import { createShareController, type ShareCopySource } from '../lib/shareController.svelte';
   import {
     buildSnapshot,
     computeScanDiff,
+    isPositiveScanImprovement,
     loadScanHistory,
     snapshotBlips,
     snapshotGrade,
@@ -91,6 +92,8 @@
   let lastSignals: ScanSignals | null = null;
   let lastScanResp: ScanResponse | null = null;
   let scanHistory = $state<ScanSnapshot[]>([]);
+  let shareIncludeDiff = $state(true);
+  let lastShareScanId = '';
   let feedbackOpen = $state(false);
   let toast: ReturnType<typeof ReportToast> | undefined = $state();
 
@@ -210,16 +213,11 @@
   async function previewDevPoster() {
     if (!import.meta.env.DEV || !report) return;
     const currentReport = report;
+    const includeDiff = shareIncludeDiff;
+    const layout: ShareCardLayout = isMobileOrInAppBrowser() ? 'portrait' : 'landscape';
     await share.openPreview(
-      async () => {
-        const { renderShareCard } = await import('../lib/shareCards/home');
-        return renderShareCard(currentReport, {
-          locale,
-          terminalCompare: compare.completed,
-          layout: 'portrait',
-        });
-      },
-      { prefix: 'detectradar-card', layout: 'portrait' },
+      async () => renderHomeCard(currentReport, layout, includeDiff),
+      { prefix: layout === 'portrait' ? 'detectradar-card' : 'detectradar', layout },
     );
   }
 
@@ -245,6 +243,26 @@
     return scanHistory;
   });
   let scanDiff = $derived(computeScanDiff(currentSnapshot, effectiveHistory, scenario));
+  let eligibleShareDiff = $derived(isPositiveScanImprovement(scanDiff) ? scanDiff : null);
+  let shareDiffToggleLabel = $derived.by(() => {
+    if (!eligibleShareDiff) return undefined;
+    const sm = m.common.shareModal;
+    if (
+      eligibleShareDiff.gradeChanged &&
+      eligibleShareDiff.prevGrade !== '?' &&
+      eligibleShareDiff.currentGrade !== '?'
+    ) {
+      return sm.includeDiffGrade(`${eligibleShareDiff.prevGrade} → ${eligibleShareDiff.currentGrade}`);
+    }
+    return sm.includeDiff;
+  });
+  $effect(() => {
+    const id = report?.meta.scanId ?? '';
+    if (id && id !== lastShareScanId) {
+      lastShareScanId = id;
+      shareIncludeDiff = true;
+    }
+  });
   let radarGhostSnap = $derived.by((): ScanSnapshot | null => {
     if (import.meta.env.DEV && devDemoId) {
       return devPrevSnap;
@@ -605,13 +623,30 @@
     };
   });
 
-  async function renderHomeCard(currentReport: ReportModel, layout: ShareCardLayout): Promise<Blob> {
+  async function renderHomeCard(
+    currentReport: ReportModel,
+    layout: ShareCardLayout,
+    withDiff = shareIncludeDiff,
+  ): Promise<Blob> {
     const { renderShareCard } = await import('../lib/shareCards/home');
     return renderShareCard(currentReport, {
       locale,
       terminalCompare: compare.completed,
+      scanDiff: withDiff ? eligibleShareDiff : null,
       layout,
     });
+  }
+
+  async function handleToggleShareDiff() {
+    if (!report || !eligibleShareDiff || share.switchingLayout) return;
+    const next = !shareIncludeDiff;
+    shareIncludeDiff = next;
+    const currentReport = report;
+    trackEvent('share-diff-toggle', { page: 'home', enabled: next });
+    await share.rerenderPreview(
+      (layout) => renderHomeCard(currentReport, layout, next),
+      (layout) => (layout === 'portrait' ? 'detectradar-card' : 'detectradar'),
+    );
   }
 
   async function handleScreenshot(source: 'header' | 'bar' = 'header') {
@@ -635,7 +670,7 @@
     );
   }
 
-  async function handleCopyText(source: 'header' | 'bar' = 'header') {
+  async function handleCopyText(source: ShareCopySource = 'header') {
     if (!report || isScanning) return;
     await share.copy(formatHomeShareText(report, locale, compare.completed), {
       source,
@@ -750,6 +785,7 @@
           {scanDiff}
           onOpenFeedback={report && !isScanning ? openFeedback : undefined}
           onCopyPromo={handleCopyPromo}
+          onCopySummary={report && !isScanning ? () => void handleCopyText('persisted-hint') : undefined}
           onCopyFeedback={showToast}
           onStart={() => runScan('manual')}
           onRescan={() => runScan('retest')}
@@ -887,7 +923,12 @@
   {locale}
   preview={share.preview}
   switching={share.switchingLayout}
+  diffToggleLabel={shareDiffToggleLabel}
+  includeDiff={shareIncludeDiff}
+  onToggleDiff={handleToggleShareDiff}
+  onCopyText={() => handleCopyText('modal')}
   onSwitchLayout={handleSwitchShareLayout}
+  hideLayoutSwitchOnMobile={true}
   onClose={() => share.closePreview()}
   onFeedback={showToast}
 />

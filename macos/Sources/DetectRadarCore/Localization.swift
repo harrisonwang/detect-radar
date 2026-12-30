@@ -30,5 +30,6 @@ public enum AppLanguage: String, Equatable, Sendable {
 public enum UsageKind: Equatable, Sendable {
     case hosting
     case isp
+    case caution
     case unknown
 }

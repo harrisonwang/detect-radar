@@ -8,6 +8,7 @@ import {
 import { copyShareText } from './shareSummary';
 
 export type ShareLayout = 'portrait' | 'landscape';
+export type ShareCopySource = 'header' | 'bar' | 'modal' | 'persisted-hint';
 
 export interface ShareControllerOptions {
   page: ToolPage;
@@ -138,9 +139,33 @@ export class ShareController {
     }
   }
 
+  async rerenderPreview(
+    render: (layout: ShareLayout) => Promise<Blob>,
+    prefixFor: (layout: ShareLayout) => string,
+  ): Promise<void> {
+    if (!this.preview || this.switchingLayout) return;
+    const layout = this.preview.layout ?? 'portrait';
+    const locale = this.#opts.getLocale();
+    this.switchingLayout = true;
+    try {
+      const blob = await render(layout);
+      this.preview = {
+        blob,
+        url: URL.createObjectURL(blob),
+        filename: buildShareFilename(prefixFor(layout)),
+        page: this.#opts.page,
+        layout,
+      };
+    } catch (error) {
+      this.#opts.onFeedback(getMessages(locale).common.imageFailed((error as Error).message), 'error');
+    } finally {
+      this.switchingLayout = false;
+    }
+  }
+
   async copy(
     text: string,
-    opts: { source?: 'header' | 'bar'; event?: string; successMsg?: string } = {},
+    opts: { source?: ShareCopySource; event?: string; successMsg?: string } = {},
   ): Promise<void> {
     trackEvent(opts.event ?? 'share-copy-text', {
       page: this.#opts.page,

@@ -5,6 +5,7 @@
   import {
     CATEGORY_ORDER,
     countryFlag,
+    type SplitCategory,
     type SplitCategoryRow,
     type SplitDrift,
     type SplitGroup,
@@ -81,10 +82,19 @@
   let terminalExitGroup = $derived<SplitGroup | null>(
     hasTerminal ? (view.terminalGroup ?? terminalMatchedGroup) : null,
   );
+  function isMobileDomesticOnly(g: SplitGroup): boolean {
+    if (g.bypassLeaves.length > 0) return false;
+    const ext = g.leaves.filter((l) => l.kind === 'site');
+    return ext.length > 0 && ext.every((l) => l.category === 'domestic');
+  }
+
   let hasBrowserExits = $derived(view.groups.length > 0);
-  let hasSelfExit = $derived(view.groups.some((g) => g.isSelf));
+  let hasNonDomesticBrowserExit = $derived(view.groups.some((g) => !isMobileDomesticOnly(g)));
   let terminalSameExit = $derived(
-    Boolean(terminalMatchedGroup && (terminalMatchedGroup.isSelf || !hasSelfExit)),
+    Boolean(
+      terminalMatchedGroup &&
+        (!hasNonDomesticBrowserExit || !isMobileDomesticOnly(terminalMatchedGroup)),
+    ),
   );
   let browserBranchCount = $derived(view.groups.length + (view.failed.length > 0 ? 1 : 0));
 
@@ -115,6 +125,152 @@
   let hoveredFocus = $state<ActiveFocus | null>(null);
   let pinnedFocus = $state<ActiveFocus | null>(null);
   let activeFocus = $derived(pinnedFocus ?? hoveredFocus);
+  let expandedMobileGroups = $state<Record<string, boolean>>({});
+
+  const MOBILE_CATEGORY_ORDER: readonly SplitCategory[] = [
+    'ai',
+    'social',
+    'community',
+    'dev',
+    'payment',
+    'crypto',
+    'prediction',
+    'domestic',
+  ];
+
+  interface MobileRow {
+    key: string;
+    label: string;
+    kind: 'bypass' | 'category' | 'site';
+    leaves: SplitLeaf[];
+    isPinned: boolean;
+  }
+
+  let mobileGroups = $derived.by<SplitGroup[]>(() => {
+    return [...view.groups].sort((a, b) => {
+      const aBypass = a.bypassLeaves.length > 0 ? 1 : 0;
+      const bBypass = b.bypassLeaves.length > 0 ? 1 : 0;
+      if (aBypass !== bBypass) return bBypass - aBypass;
+
+      const aDom = isMobileDomesticOnly(a) ? 1 : 0;
+      const bDom = isMobileDomesticOnly(b) ? 1 : 0;
+      if (aDom !== bDom) return aDom - bDom;
+
+      const aExt = a.leaves.filter((l) => l.kind === 'site').length;
+      const bExt = b.leaves.filter((l) => l.kind === 'site').length;
+      if (aExt !== bExt) return bExt - aExt;
+
+      if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1;
+      return a.key.localeCompare(b.key);
+    });
+  });
+
+  function buildMobileGroupLayout(g: SplitGroup): {
+    visibleRows: MobileRow[];
+    hiddenRows: MobileRow[];
+    hiddenSiteCount: number;
+    canFold: boolean;
+    expanded: boolean;
+  } {
+    const ext = g.leaves.filter((l) => l.kind === 'site');
+    const allRows: MobileRow[] = [];
+
+    if (g.bypassLeaves.length > 0) {
+      allRows.push({
+        key: 'bypass',
+        label: s.mobileCat.bypass,
+        kind: 'bypass',
+        leaves: g.bypassLeaves,
+        isPinned: true,
+      });
+    }
+
+    const byCat = new Map<SplitCategory, SplitLeaf[]>();
+    for (const leaf of ext) {
+      if (!leaf.category) continue;
+      const list = byCat.get(leaf.category) ?? [];
+      list.push(leaf);
+      byCat.set(leaf.category, list);
+    }
+
+    for (const cat of MOBILE_CATEGORY_ORDER) {
+      const leaves = byCat.get(cat);
+      if (!leaves || leaves.length === 0) continue;
+      allRows.push({
+        key: cat,
+        label: s.mobileCat[cat],
+        kind: 'category',
+        leaves,
+        isPinned: leaves.some((l) => drifts.has(l.key)),
+      });
+    }
+
+    if (ext.length <= 6 || allRows.length <= 3) {
+      return { visibleRows: allRows, hiddenRows: [], hiddenSiteCount: 0, canFold: false, expanded: false };
+    }
+
+    const visibleKeys = new Set<string>();
+    for (const r of allRows) {
+      if (r.isPinned) visibleKeys.add(r.key);
+    }
+    for (const r of allRows) {
+      if (visibleKeys.size >= 3) break;
+      visibleKeys.add(r.key);
+    }
+
+    const visibleRows = allRows.filter((r) => visibleKeys.has(r.key));
+    const hiddenRows = allRows.filter((r) => !visibleKeys.has(r.key));
+    const hiddenSiteCount = hiddenRows.reduce((sum, r) => sum + r.leaves.length, 0);
+
+    if (hiddenRows.length < 2 || hiddenSiteCount < 3) {
+      return { visibleRows: allRows, hiddenRows: [], hiddenSiteCount: 0, canFold: false, expanded: false };
+    }
+
+    const expanded = Boolean(expandedMobileGroups[g.key]);
+    return {
+      visibleRows: expanded ? allRows : visibleRows,
+      hiddenRows,
+      hiddenSiteCount,
+      canFold: true,
+      expanded,
+    };
+  }
+
+  function toggleMobileExpand(groupKey: string) {
+    expandedMobileGroups = {
+      ...expandedMobileGroups,
+      [groupKey]: !expandedMobileGroups[groupKey],
+    };
+  }
+
+  function toggleMobileFocus(f: ActiveFocus, e: MouseEvent) {
+    e.stopPropagation();
+    if (pinnedFocus?.id === f.id) {
+      pinnedFocus = null;
+      hoveredFocus = null;
+      return;
+    }
+    pinnedFocus = f;
+  }
+
+  function mobileFocusForLeaf(g: SplitGroup, leaf: SplitLeaf): ActiveFocus {
+    const d = drifts.get(leaf.key);
+    const detailMeta = [
+      typeof leaf.latencyMs === 'number' ? s.mobileRttDetail(leaf.latencyMs) : g.place,
+      g.ip ? formatDisplayIP(g.ip) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      id: `leaf:${g.key}:${leaf.key}`,
+      branchKey: `browser:${g.key}`,
+      origin: 'browser',
+      headline: leaf.label,
+      ip: '',
+      meta: detailMeta,
+      driftNote: d ? formatDriftNote(d) : undefined,
+    };
+  }
 
   let stageEl = $state<HTMLDivElement | null>(null);
   let graphEl = $state<HTMLDivElement | null>(null);
@@ -182,7 +338,6 @@
     if (typeof latencyMs === 'number') parts.push(`${latencyMs}ms`);
     else if (typeof g.avgLatencyMs === 'number') parts.push(`${g.avgLatencyMs}ms`);
     if (g.isIPv6) parts.push('IPv6');
-    if (g.isSelf) parts.push(s.sameAsSite);
     return parts.filter(Boolean).join(' · ');
   }
 
@@ -545,6 +700,7 @@
     if (status === 'idle') {
       pinnedFocus = null;
       hoveredFocus = null;
+      expandedMobileGroups = {};
     }
     void tick().then(scheduleMeasureLines);
   });
@@ -1129,144 +1285,442 @@
     {/if}
   </div>
 
-  <!-- Mobile Tree View (< 640px) -->
-  <div class="sr-mobile-tree">
-    <div class="sr-tree-group">
-      <div class="sr-tree-origin">
+  <!-- Mobile Full-Width Exit Cards (< 640px) -->
+  <div class="sr-mobile-cards">
+    {#if terminalExitGroup}
+      <div class="sr-msection-label">
         <Icon name="window-maximize" class="text-[10px] text-(--slate-400)" />
         <span>{s.browser}</span>
       </div>
-      <div class="sr-tree-children">
-        {#each view.groups as g, idx (g.key)}
-          {@const isLast = idx === view.groups.length - 1 && view.failed.length === 0}
-          {@const bKey = `browser:${g.key}`}
-          <div class="sr-tree-item" class:is-last={isLast}>
-            <div class="sr-exit-head-wrap">
-              <button
-                type="button"
-                class="sr-exit-head"
-                class:is-active={activeFocus?.branchKey === bKey}
-                class:is-linked={activeFocus?.linkedBranchKey === bKey && terminalSameExit}
-                class:is-linked-warn={activeFocus?.linkedBranchKey === bKey && !terminalSameExit}
-                onclick={(e) => togglePin(focusForBrowserGroup(g), e.currentTarget, e)}
-              >
-                {@render browserExitHeaderContent(g)}
-              </button>
-              {#if g.ip && onCopyIP}
-                <button
-                  type="button"
-                  class="sr-copy-ip-btn"
-                  title={s.page.copyIPTooltip}
-                  aria-label={s.page.copyIPTooltip}
-                  onclick={(e) => {
-                    e.stopPropagation();
-                    onCopyIP?.(g.ip);
-                  }}
-                >
-                  <Icon name="copy" class="text-[11px]" />
-                </button>
+    {/if}
+
+    <div class="sr-mcard-list">
+      {#each mobileGroups as g (g.key)}
+        {@const layout = buildMobileGroupLayout(g)}
+        {@const siteCount = g.leaves.filter((l) => l.kind !== 'terminal').length || g.bypassLeaves.length}
+        {@const hasBypass = g.bypassLeaves.length > 0}
+        {@const cardFocus = pinnedFocus && pinnedFocus.branchKey === `browser:${g.key}` && pinnedFocus.headline ? pinnedFocus : null}
+        {@const isTerminalLinked = Boolean(hasTerminal && g.terminalJoined)}
+        <article
+          class="sr-mcard"
+          class:is-leak={hasBypass}
+          class:is-linked={isTerminalLinked && terminalSameExit}
+          class:is-linked-warn={isTerminalLinked && !terminalSameExit}
+        >
+          <header class="sr-mcard-head">
+            <div class="sr-mcard-row1">
+              <div class="sr-mcard-title">
+                {#if countryFlag(g.countryCode)}
+                  <span class="emoji shrink-0">{countryFlag(g.countryCode)}</span>
+                {/if}
+                <span class="sr-mcard-place">{g.place}</span>
+                {#if g.isWarp}
+                  <span class="sr-exit-tag is-warp" title={s.warpTooltip}>WARP</span>
+                {/if}
+                {#if hasBypass}
+                  <span class="sr-exit-tag is-leak">{s.h3BypassLabel}</span>
+                {/if}
+              </div>
+              <div class="sr-mcard-stats">
+                <span class="tnum">{s.mobileSiteCount(siteCount)}</span>
+                {#if typeof g.avgLatencyMs === 'number'}
+                  <span class="sr-msep" aria-hidden="true">·</span>
+                  <span class="font-mono tnum text-(--slate-400)">{s.page.latencyLabel(g.avgLatencyMs)}</span>
+                {/if}
+                {#if g.ip && onCopyIP}
+                  <button
+                    type="button"
+                    class="sr-mcard-copy"
+                    title={s.page.copyIPTooltip}
+                    aria-label={s.page.copyIPTooltip}
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      onCopyIP?.(g.ip);
+                    }}
+                  >
+                    <Icon name="copy" class="text-[11px]" />
+                  </button>
+                {/if}
+              </div>
+            </div>
+            <div class="sr-mcard-sub">
+              {#if g.ip}
+                <span class="font-mono">{formatDisplayIP(g.ip)}</span>
+              {/if}
+              {#if g.asn}
+                <span class="sr-msep" aria-hidden="true">·</span>
+                <span class="font-mono">{g.asn}</span>
+              {/if}
+              {#if g.isIPv6}
+                <span class="sr-msep" aria-hidden="true">·</span>
+                <span class="font-mono">IPv6</span>
               {/if}
             </div>
-            <div class="mt-2">
-              {@render categoryMatrix(g)}
-            </div>
-          </div>
-        {/each}
+          </header>
 
-        {#if view.failed.length > 0}
-          <div class="sr-tree-item is-last is-dashed">
-            <span class="sr-exit-head is-muted">
-              <span class="sr-hollow-dot" aria-hidden="true"></span>
-              <span>{s.unreachable}</span>
-            </span>
-            <div class="sr-cat-rows mt-2" class:is-en={getLocaleConfig(locale).isWideLabels}>
-              {#each failedRows as row (row.key)}
-                <div class="sr-cat-row">
-                  <span class="sr-cat-label">{row.label}</span>
-                  <div class="sr-leaves">
-                    {#each row.leaves as leaf (leaf.key)}
-                      {@const ff = focusForFailed(leaf)}
-                      {@const drift = drifts.get(leaf.key)}
-                      <button
-                        type="button"
-                        class="sr-leaf-pill is-muted"
-                        class:is-active={activeFocus?.id === ff.id}
-                        class:is-drifted={Boolean(drift)}
-                        onclick={(e) => togglePin(ff, e.currentTarget, e)}
-                      >
-                        {@render siteMark(leaf)}
-                        <span>{leaf.label}</span>
-                        {#if drift}
-                          <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
-                        {/if}
-                      </button>
+          {#if layout.visibleRows.length > 0}
+            <div class="sr-mcard-body" class:is-wide={getLocaleConfig(locale).isWideLabels}>
+              {#each layout.visibleRows as row (row.key)}
+                <div class="sr-mrow">
+                  <span class="sr-mcat" class:is-leak={row.kind === 'bypass'}>{row.label}</span>
+                  <div class="sr-msites">
+                    {#each row.leaves as leaf (`${row.key}:${leaf.key}`)}
+                      {#if row.kind === 'bypass'}
+                        {@const bf = focusForBypassLeaf(g, leaf)}
+                        <button
+                          type="button"
+                          class="sr-msite is-leak"
+                          class:is-active={pinnedFocus?.id === bf.id}
+                          onclick={(e) => toggleMobileFocus(bf, e)}
+                        >
+                          <span>{leaf.label}</span>
+                          <span class="sr-msite-tag font-mono">HTTP/3</span>
+                        </button>
+                      {:else}
+                        {@const lf = mobileFocusForLeaf(g, leaf)}
+                        {@const drift = drifts.get(leaf.key)}
+                        <button
+                          type="button"
+                          class="sr-msite"
+                          class:is-self={leaf.kind === 'self'}
+                          class:is-drifted={Boolean(drift)}
+                          class:is-active={pinnedFocus?.id === lf.id}
+                          onclick={(e) => toggleMobileFocus(lf, e)}
+                        >
+                          <span>{leaf.label}</span>
+                          {#if drift}
+                            <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
+                          {/if}
+                        </button>
+                      {/if}
                     {/each}
                   </div>
                 </div>
               {/each}
             </div>
+          {/if}
+
+          {#if layout.canFold}
+            <button
+              type="button"
+              class="sr-mcard-more"
+              aria-expanded={layout.expanded}
+              onclick={() => toggleMobileExpand(g.key)}
+            >
+              <span>
+                {layout.expanded
+                  ? s.mobileCollapseRest
+                  : s.mobileExpandRest(
+                      layout.hiddenRows.length,
+                      layout.hiddenRows
+                        .slice(0, 3)
+                        .map((r) => r.label)
+                        .join('/'),
+                      layout.hiddenSiteCount,
+                    )}
+              </span>
+              <Icon
+                name="chevron-down"
+                class="sr-mcard-chevron text-[10px]{layout.expanded ? ' is-open' : ''}"
+              />
+            </button>
+          {/if}
+
+          {#if cardFocus}
+            <div class="sr-mcard-detail">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
+                  <span class="font-medium text-white">{cardFocus.headline}</span>
+                  {#if cardFocus.meta}
+                    <span class="text-(--slate-300) whitespace-pre-line font-mono tnum">{displayIPsInText(cardFocus.meta, revealed)}</span>
+                  {/if}
+                </div>
+                {#if cardFocus.subNote}
+                  <p class="mt-1 text-xs text-(--slate-400) leading-relaxed">{cardFocus.subNote}</p>
+                {/if}
+                {#if cardFocus.driftNote}
+                  <p class="mt-1 text-xs leading-relaxed" style="color: var(--warn)">
+                    {displayIPsInText(cardFocus.driftNote, revealed)}
+                  </p>
+                {/if}
+              </div>
+              <button
+                type="button"
+                class="sr-mcard-detail-close"
+                aria-label={m.common.close}
+                onclick={(e) => {
+                  e.stopPropagation();
+                  pinnedFocus = null;
+                }}
+              >
+                <Icon name="xmark" class="text-[11px]" />
+              </button>
+            </div>
+          {/if}
+        </article>
+      {/each}
+
+      {#if view.failed.length > 0}
+        {@const failCardFocus = pinnedFocus && pinnedFocus.branchKey === 'browser:__failed__' && pinnedFocus.headline ? pinnedFocus : null}
+        <article class="sr-mcard is-unreachable">
+          <header class="sr-mcard-head">
+            <div class="sr-mcard-row1">
+              <div class="sr-mcard-title">
+                <span class="sr-hollow-dot" aria-hidden="true"></span>
+                <span class="sr-mcard-place text-(--slate-300)">{s.unreachable}</span>
+              </div>
+              <div class="sr-mcard-stats">
+                <span class="tnum text-(--slate-400)">{s.mobileSiteCount(view.failed.length)}</span>
+              </div>
+            </div>
+          </header>
+          <div class="sr-mcard-body" class:is-wide={getLocaleConfig(locale).isWideLabels}>
+            {#each failedRows as row (row.key)}
+              <div class="sr-mrow">
+                <span class="sr-mcat">{row.key === 'site' ? s.mobileCat.site : s.mobileCat[row.key as SplitCategory]}</span>
+                <div class="sr-msites">
+                  {#each row.leaves as leaf (leaf.key)}
+                    {@const ff = focusForFailed(leaf)}
+                    {@const drift = drifts.get(leaf.key)}
+                    <button
+                      type="button"
+                      class="sr-msite is-muted"
+                      class:is-drifted={Boolean(drift)}
+                      class:is-active={pinnedFocus?.id === ff.id}
+                      onclick={(e) => toggleMobileFocus(ff, e)}
+                    >
+                      <span>{leaf.label}</span>
+                      {#if drift}
+                        <span class="sr-drift-tag">{formatDriftTag(drift)}</span>
+                      {/if}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/each}
           </div>
-        {/if}
-      </div>
+          {#if failCardFocus}
+            <div class="sr-mcard-detail">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
+                  <span class="font-medium text-white">{failCardFocus.headline}</span>
+                  {#if failCardFocus.meta}
+                    <span class="text-(--slate-400)">{failCardFocus.meta}</span>
+                  {/if}
+                </div>
+                {#if failCardFocus.driftNote}
+                  <p class="mt-1 text-xs leading-relaxed" style="color: var(--warn)">
+                    {displayIPsInText(failCardFocus.driftNote, revealed)}
+                  </p>
+                {/if}
+              </div>
+              <button
+                type="button"
+                class="sr-mcard-detail-close"
+                aria-label={m.common.close}
+                onclick={(e) => {
+                  e.stopPropagation();
+                  pinnedFocus = null;
+                }}
+              >
+                <Icon name="xmark" class="text-[11px]" />
+              </button>
+            </div>
+          {/if}
+        </article>
+      {/if}
     </div>
 
     {#if terminalExitGroup}
-      {@const tKey = `terminal:${terminalExitGroup.key}`}
-      <div class="sr-tree-group sr-tree-terminal">
-        <div class="sr-tree-origin">
-          <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
-          <span>{s.terminal}</span>
-        </div>
-        <div class="sr-tree-children">
-          <div class="sr-tree-item is-last">
-            <div class="sr-exit-head-wrap">
-              <button
-                type="button"
-                class="sr-exit-head"
-                class:is-active={activeFocus?.branchKey === tKey}
-                class:is-linked={activeFocus?.linkedBranchKey === tKey && terminalSameExit}
-                class:is-linked-warn={activeFocus?.linkedBranchKey === tKey && !terminalSameExit}
-                onclick={(e) => togglePin(focusForTerminalGroup(terminalExitGroup), e.currentTarget, e)}
-              >
-                {@render terminalExitHeaderContent(terminalExitGroup)}
-              </button>
-              {#if terminalExitGroup.ip && onCopyIP}
-                <button
-                  type="button"
-                  class="sr-copy-ip-btn"
-                  title={s.page.copyIPTooltip}
-                  aria-label={s.page.copyIPTooltip}
-                  onclick={(e) => {
-                    e.stopPropagation();
-                    onCopyIP?.(terminalExitGroup.ip);
-                  }}
-                >
-                  <Icon name="copy" class="text-[11px]" />
-                </button>
+      {@const termCardFocus = pinnedFocus && pinnedFocus.branchKey === `terminal:${terminalExitGroup.key}` && pinnedFocus.headline ? pinnedFocus : null}
+      <div class="sr-msection-label mt-4">
+        <span class="tc-charm-prompt" aria-hidden="true">&gt;_</span>
+        <span>{s.terminal}</span>
+      </div>
+      <article
+        class="sr-mcard"
+        class:is-linked={terminalSameExit}
+        class:is-linked-warn={!terminalSameExit && hasBrowserExits}
+      >
+        <header class="sr-mcard-head">
+          <div class="sr-mcard-row1">
+            <div class="sr-mcard-title">
+              {#if countryFlag(terminalExitGroup.countryCode)}
+                <span class="emoji shrink-0">{countryFlag(terminalExitGroup.countryCode)}</span>
+              {/if}
+              <span class="sr-mcard-place">{terminalExitGroup.place}</span>
+              {#if terminalSameExit}
+                <span class="sr-exit-tag is-same">{s.terminalSameExit}</span>
+              {:else if hasBrowserExits}
+                <span class="sr-exit-tag is-warn">{s.terminalSplitExit}</span>
               {/if}
             </div>
-            {#if hasAIProbes}
-              <div class="sr-cat-rows mt-2" class:is-en={getLocaleConfig(locale).isWideLabels}>
-                {@render aiProbeRows(terminalExitGroup)}
-              </div>
-            {:else}
-              <p class="sr-term-scope-note mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>{s.terminalScopeNote}</span>
-                {#if onUpgradeAI}
-                  <button
-                    type="button"
-                    onclick={() => onUpgradeAI()}
-                    class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
-                  >
-                    <span>{tc.upgradeAI}</span>
-                    <Icon name="chevron-right" class="text-[9px]" />
-                  </button>
-                {/if}
-              </p>
+            {#if terminalExitGroup.ip && onCopyIP}
+              <button
+                type="button"
+                class="sr-mcard-copy"
+                title={s.page.copyIPTooltip}
+                aria-label={s.page.copyIPTooltip}
+                onclick={(e) => {
+                  e.stopPropagation();
+                  onCopyIP?.(terminalExitGroup.ip);
+                }}
+              >
+                <Icon name="copy" class="text-[11px]" />
+              </button>
             {/if}
           </div>
-        </div>
-      </div>
+          <div class="sr-mcard-sub">
+            {#if terminalExitGroup.ip}
+              <span class="font-mono">{formatDisplayIP(terminalExitGroup.ip)}</span>
+            {/if}
+            {#if terminalExitGroup.asn}
+              <span class="sr-msep" aria-hidden="true">·</span>
+              <span class="font-mono">{terminalExitGroup.asn}</span>
+            {/if}
+            {#if terminalDiagnostics?.proxy}
+              {@const rTag = shortRouteTag(terminalDiagnostics.proxy)}
+              {#if rTag}
+                <span class="sr-msep" aria-hidden="true">·</span>
+                <span>{rTag}</span>
+              {/if}
+              {#if terminalDiagnostics.proxy.cli_mismatch}
+                <span class="sr-msep" aria-hidden="true">·</span>
+                <span style="color: var(--warn)">{tc.cliMismatchTag}</span>
+              {/if}
+            {/if}
+          </div>
+        </header>
+
+        {#if hasAIProbes}
+          <div class="sr-mcard-body" class:is-wide={getLocaleConfig(locale).isWideLabels}>
+            {#if aiToolProbes.length > 0}
+              <div class="sr-mrow">
+                <span class="sr-mcat">{tc.aiRowTools}</span>
+                <div class="sr-msites">
+                  {#each aiToolProbes as item (item.id)}
+                    {@const af = focusForAI(terminalExitGroup, item)}
+                    <button
+                      type="button"
+                      class="sr-msite"
+                      class:is-leak={isAIFail(item.status)}
+                      class:is-drifted={item.status === 'tls_error'}
+                      class:is-muted={item.status === 'unknown'}
+                      class:is-active={pinnedFocus?.id === af.id}
+                      onclick={(e) => toggleMobileFocus(af, e)}
+                    >
+                      <span>{tc.diagProbeName[item.id] ?? item.id}</span>
+                      {#if item.status === 'available'}
+                        {#if item.latency_ms}
+                          <span class="sr-ai-lat font-mono tnum">{formatAILatency(item.latency_ms)}</span>
+                        {/if}
+                      {:else}
+                        <span class="sr-msite-tag">{tc.aiShortStatus[item.status] ?? item.status}</span>
+                      {/if}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+            {#if aiApiProbes.length > 0}
+              <div class="sr-mrow">
+                <span class="sr-mcat">{tc.aiRowApi}</span>
+                <div class="sr-msites">
+                  {#each aiApiProbes as item (item.id)}
+                    {@const af = focusForAI(terminalExitGroup, item)}
+                    <button
+                      type="button"
+                      class="sr-msite"
+                      class:is-leak={isAIFail(item.status)}
+                      class:is-drifted={item.status === 'tls_error'}
+                      class:is-muted={item.status === 'unknown'}
+                      class:is-active={pinnedFocus?.id === af.id}
+                      onclick={(e) => toggleMobileFocus(af, e)}
+                    >
+                      <span>{tc.diagProbeName[item.id] ?? item.id}</span>
+                      {#if item.status === 'available'}
+                        {#if item.latency_ms}
+                          <span class="sr-ai-lat font-mono tnum">{formatAILatency(item.latency_ms)}</span>
+                        {/if}
+                      {:else}
+                        <span class="sr-msite-tag">{tc.aiShortStatus[item.status] ?? item.status}</span>
+                      {/if}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+            {#if platformRegions.length > 0}
+              <div class="sr-mrow">
+                <span class="sr-mcat">{tc.platformRegionRow}</span>
+                <div class="sr-msites">
+                  {#each platformRegions as item (item.id)}
+                    {@const rf = focusForRegion(terminalExitGroup, item)}
+                    {@const regionLabel = item.country ? countryName(item.country, locale) : tc.platformRegionUnavailable}
+                    <button
+                      type="button"
+                      class="sr-msite"
+                      class:is-drifted={item.status === 'mismatch'}
+                      class:is-muted={item.status === 'unavailable'}
+                      class:is-active={pinnedFocus?.id === rf.id}
+                      onclick={(e) => toggleMobileFocus(rf, e)}
+                    >
+                      <span>{tc.platformRegionName[item.id] ?? item.id}</span>
+                      <span class="sr-msite-tag">{regionLabel}{item.status === 'mismatch' ? ' !' : ''}</span>
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+          </div>
+        {:else}
+          <div class="sr-mcard-body">
+            <p class="sr-term-scope-note flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>{s.terminalScopeNote}</span>
+              {#if onUpgradeAI}
+                <button
+                  type="button"
+                  onclick={() => onUpgradeAI()}
+                  class="inline-flex items-center gap-1 font-medium text-(--radar-400) hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                >
+                  <span>{tc.upgradeAI}</span>
+                  <Icon name="chevron-right" class="text-[9px]" />
+                </button>
+              {/if}
+            </p>
+          </div>
+        {/if}
+
+        {#if termCardFocus}
+          <div class="sr-mcard-detail">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
+                <span class="font-medium text-white">{termCardFocus.headline}</span>
+                {#if termCardFocus.meta}
+                  <span class="text-(--slate-300)">{displayIPsInText(termCardFocus.meta, revealed)}</span>
+                {/if}
+              </div>
+              {#if termCardFocus.explain}
+                <p class="mt-1 text-xs text-(--slate-300) leading-relaxed">{termCardFocus.explain}</p>
+              {/if}
+              {#if termCardFocus.subNote}
+                <p class="mt-1 text-xs text-(--slate-400) whitespace-pre-line leading-relaxed">{termCardFocus.subNote}</p>
+              {/if}
+            </div>
+            <button
+              type="button"
+              class="sr-mcard-detail-close"
+              aria-label={m.common.close}
+              onclick={(e) => {
+                e.stopPropagation();
+                pinnedFocus = null;
+              }}
+            >
+              <Icon name="xmark" class="text-[11px]" />
+            </button>
+          </div>
+        {/if}
+      </article>
     {/if}
   </div>
 

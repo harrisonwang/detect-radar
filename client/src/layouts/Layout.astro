@@ -439,9 +439,18 @@ for (const code of SUPPORTED_LOCALES) {
 				const nav = document.getElementById('site-nav');
 				const langBtn = document.querySelector('[data-lang-toggle="static"]');
 				const langMenu = document.getElementById('lang-menu');
-				if (!btn && !langBtn) return;
-				const header = (btn || langBtn).closest('header');
+				const leaksBtn = document.querySelector('[data-leaks-toggle="static"]');
+				const leaksMenu = document.getElementById('leaks-menu');
+				if (!btn && !langBtn && !leaksBtn) return;
+				const header = (btn || langBtn || leaksBtn).closest('header');
 				const langWrap = langBtn ? langBtn.closest('.lang-wrap') : null;
+				const leaksWrap = leaksBtn ? leaksBtn.closest('.nav-group') : null;
+				const setLeaksOpen = (open) => {
+					if (!leaksBtn || !leaksMenu) return;
+					leaksMenu.classList.toggle('is-open', open);
+					leaksBtn.classList.toggle('is-open', open);
+					leaksBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+				};
 				const setLangOpen = (open) => {
 					if (!langBtn || !langMenu) return;
 					langMenu.classList.toggle('is-open', open);
@@ -461,17 +470,33 @@ for (const code of SUPPORTED_LOCALES) {
 					btn.addEventListener('click', () => {
 						const next = !nav.classList.contains('is-open');
 						setNavOpen(next);
-						if (next) setLangOpen(false);
+						if (next) {
+							setLangOpen(false);
+							setLeaksOpen(false);
+						}
 					});
 					nav.querySelectorAll('a').forEach((link) => {
-						link.addEventListener('click', () => setNavOpen(false));
+						link.addEventListener('click', () => {
+							setNavOpen(false);
+							setLeaksOpen(false);
+						});
+					});
+				}
+				if (leaksBtn && leaksMenu) {
+					leaksBtn.addEventListener('click', () => {
+						const next = !leaksMenu.classList.contains('is-open');
+						setLeaksOpen(next);
+						if (next) setLangOpen(false);
 					});
 				}
 				if (langBtn && langMenu) {
 					langBtn.addEventListener('click', () => {
 						const next = !langMenu.classList.contains('is-open');
 						setLangOpen(next);
-						if (next) setNavOpen(false);
+						if (next) {
+							setNavOpen(false);
+							setLeaksOpen(false);
+						}
 					});
 					langMenu.querySelectorAll('a').forEach((link) => {
 						link.addEventListener('click', () => setLangOpen(false));
@@ -484,11 +509,15 @@ for (const code of SUPPORTED_LOCALES) {
 					if (langMenu && langMenu.classList.contains('is-open') && langWrap && e.target instanceof Node && !langWrap.contains(e.target)) {
 						setLangOpen(false);
 					}
+					if (leaksMenu && leaksMenu.classList.contains('is-open') && leaksWrap && e.target instanceof Node && !leaksWrap.contains(e.target)) {
+						setLeaksOpen(false);
+					}
 				});
 				document.addEventListener('keydown', (e) => {
 					if (e.key === 'Escape') {
 						setNavOpen(false);
 						setLangOpen(false);
+						setLeaksOpen(false);
 					}
 				});
 			})();

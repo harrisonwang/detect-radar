@@ -1,6 +1,7 @@
-import { isChineseLocale, type Locale } from '../i18n';
+import { countryName, getMessages, isChineseLocale, type Locale } from '../i18n';
 import type { AllCollectorResults } from './collectors/types';
 import { DNS_POLICY_VERSION } from './dnsPresentation';
+import type { IPCheckProfile } from './ipCheck';
 import type { ConnectionCharacteristic, RTTAnalysis, ScanResponse, ScanScenario } from './types';
 
 export interface DevDemoPreset {
@@ -584,3 +585,380 @@ function buildDevDemoScanRaw(presetId: string, scenario: ScanScenario): ScanResp
       };
   }
 }
+
+export interface IPDevDemoPreset {
+  id: string;
+  shortZh: string;
+  shortEn: string;
+  labelZh: string;
+  labelEn: string;
+  ip: string;
+}
+
+export const IP_DEV_DEMO_PRESETS: readonly IPDevDemoPreset[] = [
+  { id: 'res-native', shortZh: '住宅固网', shortEn: 'Res', labelZh: '美国 AT&T · 原生住宅固网双 ISP', labelEn: 'US AT&T · Native Residential Dual ISP', ip: '107.207.102.217' },
+  { id: 'vps-native', shortZh: '数据中心', shortEn: 'DC', labelZh: '德国 Hetzner · 原生数据中心干净', labelEn: 'DE Hetzner · Clean Native Datacenter', ip: '138.201.81.199' },
+  { id: 'vps-clean', shortZh: '云广播', shortEn: 'Cloud', labelZh: '日本 AWS · 跨区云数据中心干净', labelEn: 'JP AWS · Clean Cross-Region Cloud', ip: '52.68.100.232' },
+  { id: 'dc-leased', shortZh: '租借段', shortEn: 'Leased', labelZh: '英国 91TELECOM · 租借段+黑名单', labelEn: 'UK 91TELECOM · Leased + Blocklist', ip: '82.108.61.80' },
+  { id: 'res-bl', shortZh: '黑名单', shortEn: 'BL', labelZh: '台湾 HiNet · 住宅固网命中黑名单', labelEn: 'TW HiNet · Residential Blocklisted', ip: '114.32.88.14' },
+  { id: 'warp-v6', shortZh: 'WARP', shortEn: 'WARP', labelZh: 'Cloudflare WARP · IPv6 边缘中继', labelEn: 'Cloudflare WARP · IPv6 Edge Relay', ip: '2a09:bac5:636a:183c::26a:c7' },
+  { id: 'mobile-cgnat', shortZh: '移动蜂窝', shortEn: 'Mobile', labelZh: '上海移动 · 移动蜂窝共享池', labelEn: 'CN Mobile · Carrier CGNAT Pool', ip: '223.104.212.45' },
+  { id: 'isp-fallback', shortZh: '综合运营商', shortEn: 'ISP', labelZh: '中国电信 · 未细分综合运营商', labelEn: 'China Telecom · Unclassified ISP', ip: '116.228.1.1' },
+  { id: 'transit-net', shortZh: '骨干网', shortEn: 'Transit', labelZh: '德国 Cogent · 骨干转接网段', labelEn: 'DE Cogent · Backbone Transit', ip: '154.54.1.1' },
+  { id: 'unknown-new', shortZh: '未知', shortEn: 'Unknown', labelZh: '新分配网段 · 类型与归属未知', labelEn: 'New Allocation · Unknown Class & Origin', ip: '45.92.158.3' },
+];
+
+export function resolveIPDevDemoId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const norm = raw.trim().toLowerCase();
+  if (!norm || norm === 'live') return null;
+  const hit = IP_DEV_DEMO_PRESETS.find((p) => p.id === norm || p.ip.toLowerCase() === norm);
+  return hit ? hit.id : null;
+}
+
+export function buildIPDevDemoProfile(
+  presetId: string,
+  locale: Locale = 'zh-CN',
+  isSelf = false,
+): IPCheckProfile {
+  const m = getMessages(locale);
+  const ic = m.ipCheck;
+  const zh = isChineseLocale(locale);
+  const now = Date.now();
+
+  switch (presetId) {
+    case 'vps-native':
+      return {
+        ip: '138.201.81.199',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'DE',
+        location: zh ? '德国 · 法兰克福' : `${countryName('DE', locale)}, Frankfurt`,
+        timezone: 'Europe/Berlin',
+        asn: 'AS24940',
+        operator: 'Hetzner Online',
+        orgName: 'Hetzner Online GmbH',
+        rdns: 'static.199.81.201.138.clients.your-server.de',
+        usageType: 'hosting',
+        accessType: 'unknown',
+        asnType: 'hosting',
+        companyType: 'hosting',
+        origin: 'native',
+        registryCountry: 'DE',
+        geoCountry: 'DE',
+        blacklists: [],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: 8.2,
+        verdictTone: 'neutral',
+        verdictTitle: ic.verdict.vpsNativeCleanTitle,
+        notes: [],
+      };
+    case 'vps-clean':
+      return {
+        ip: '52.68.100.232',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'JP',
+        location: zh ? '日本 · 东京' : `${countryName('JP', locale)}, Tokyo`,
+        timezone: 'Asia/Tokyo',
+        asn: 'AS16509',
+        operator: 'Amazon AWS',
+        orgName: 'Amazon.com, Inc.',
+        rdns: 'ec2-52-68-100-232.ap-northeast-1.compute.amazonaws.com',
+        usageType: 'hosting',
+        accessType: 'unknown',
+        asnType: 'hosting',
+        companyType: 'hosting',
+        origin: 'broadcast',
+        registryCountry: 'US',
+        geoCountry: 'JP',
+        blacklists: [],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: 5.5,
+        verdictTone: 'neutral',
+        verdictTitle: ic.verdict.vpsBroadcastTitle,
+        notes: [],
+      };
+    case 'dc-leased':
+      return {
+        ip: '82.108.61.80',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'GB',
+        location: zh ? '英国 · 伦敦' : `${countryName('GB', locale)}, London`,
+        timezone: 'Europe/London',
+        asn: 'AS197213',
+        operator: '91TELECOM LTD',
+        orgName: '91TELECOM LTD',
+        rdns: '',
+        usageType: 'hosting',
+        accessType: 'unknown',
+        sideTag: 'single_isp',
+        asnType: 'isp',
+        companyType: 'hosting',
+        origin: 'leased',
+        registryCountry: 'GB',
+        geoCountry: 'GB',
+        blacklists: ['Spamhaus'],
+        proxyFlags: [m.common.privacyFlags.proxy],
+        anonymity: { proxy: true, vpn: false, tor: false, relay: '' },
+        humanRatio: 6.4,
+        verdictTone: 'flagged',
+        verdictTitle: ic.verdict.leasedFlaggedTitle,
+        notes: [
+          {
+            text: ic.notes.leased,
+            guidePath: '/guides/datacenter-vs-residential-ip/',
+            guideLabel: ic.notes.guideDc,
+          },
+          {
+            text: ic.notes.blacklistHit('Spamhaus'),
+            guidePath: '/guides/dnsbl-ip-blacklist-check-explained/',
+            guideLabel: ic.notes.guideBlacklist,
+          },
+        ],
+      };
+    case 'res-bl':
+      return {
+        ip: '114.32.88.14',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'TW',
+        location: zh ? '中国台湾 · 台北' : `${countryName('TW', locale)}, Taipei`,
+        timezone: 'Asia/Taipei',
+        asn: 'AS3462',
+        operator: zh ? '中华电信 HiNet' : 'Chunghwa Telecom (HiNet)',
+        orgName: 'Chunghwa Telecom Co., Ltd.',
+        rdns: '114-32-88-14.hinet-ip.hinet.net',
+        usageType: 'residential',
+        accessType: 'fixed',
+        sideTag: 'dual_isp',
+        asnType: 'isp',
+        companyType: 'isp',
+        origin: 'native',
+        registryCountry: 'TW',
+        geoCountry: 'TW',
+        blacklists: ['Barracuda'],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: 73.8,
+        verdictTone: 'flagged',
+        verdictTitle: ic.verdict.resBlacklistTitle,
+        notes: [
+          {
+            text: ic.notes.blacklistHit('Barracuda'),
+            guidePath: '/guides/dnsbl-ip-blacklist-check-explained/',
+            guideLabel: ic.notes.guideBlacklist,
+          },
+          {
+            text: ic.notes.blacklistDynamicRes,
+          },
+        ],
+      };
+    case 'warp-v6':
+      return {
+        ip: '2a09:bac5:636a:183c::26a:c7',
+        ipVersion: 'IPv6',
+        isSelf,
+        checkedAt: now,
+        country: 'US',
+        location: zh ? '美国 · 加利福尼亚 · 圣何塞' : `${countryName('US', locale)}, California, San Jose`,
+        timezone: 'America/Los_Angeles',
+        asn: 'AS13335',
+        operator: 'Cloudflare',
+        orgName: 'Cloudflare, Inc.',
+        rdns: '',
+        usageType: 'hosting',
+        accessType: 'unknown',
+        sideTag: 'warp',
+        asnType: 'hosting',
+        companyType: 'hosting',
+        origin: 'anycast',
+        registryCountry: '',
+        geoCountry: 'US',
+        blacklists: [],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: 'warp' },
+        humanRatio: null,
+        verdictTone: 'neutral',
+        verdictTitle: ic.verdict.relayCleanTitle,
+        notes: [],
+      };
+    case 'mobile-cgnat':
+      return {
+        ip: '223.104.212.45',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'CN',
+        location: zh ? '中国 · 上海' : `${countryName('CN', locale)}, Shanghai`,
+        timezone: 'Asia/Shanghai',
+        asn: 'AS9808',
+        operator: zh ? '中国移动' : 'China Mobile',
+        orgName: 'China Mobile Communications Group',
+        rdns: '',
+        usageType: 'cellular',
+        accessType: 'mobile',
+        sideTag: 'dual_isp',
+        asnType: 'isp',
+        companyType: 'isp',
+        origin: 'native',
+        registryCountry: 'CN',
+        geoCountry: 'CN',
+        blacklists: ['SpamCop'],
+        isMobileCgnat: true,
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: 91.4,
+        verdictTone: 'caution',
+        verdictTitle: ic.verdict.mobileCgnatTitle,
+        notes: [
+          {
+            text: ic.notes.blacklistMobile('SpamCop'),
+            guidePath: '/guides/dnsbl-ip-blacklist-check-explained/',
+            guideLabel: ic.notes.guideBlacklist,
+          },
+        ],
+      };
+    case 'isp-fallback':
+      return {
+        ip: '116.228.1.1',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'CN',
+        location: zh ? '中国 · 上海' : `${countryName('CN', locale)}, Shanghai`,
+        timezone: 'Asia/Shanghai',
+        asn: 'AS4812',
+        operator: zh ? '中国电信' : 'China Telecom',
+        orgName: 'China Telecom (Group)',
+        rdns: '',
+        usageType: 'isp',
+        accessType: 'unknown',
+        asnType: 'isp',
+        companyType: 'unknown',
+        origin: 'native',
+        registryCountry: 'CN',
+        geoCountry: 'CN',
+        blacklists: [],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: 84.6,
+        verdictTone: 'clean',
+        verdictTitle: ic.verdict.cleanIspTitle,
+        notes: [],
+      };
+    case 'transit-net':
+      return {
+        ip: '154.54.1.1',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'DE',
+        location: zh ? '德国 · 法兰克福' : `${countryName('DE', locale)}, Frankfurt`,
+        timezone: 'Europe/Berlin',
+        asn: 'AS174',
+        operator: 'Cogent Communications',
+        orgName: 'Cogent Communications',
+        rdns: '',
+        usageType: 'transit',
+        accessType: 'unknown',
+        asnType: 'isp',
+        companyType: 'unknown',
+        origin: 'broadcast',
+        registryCountry: 'US',
+        geoCountry: 'DE',
+        blacklists: [],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: 19.4,
+        verdictTone: 'neutral',
+        verdictTitle: ic.verdict.transitCleanTitle,
+        notes: [],
+      };
+    case 'unknown-new':
+      return {
+        ip: '45.92.158.3',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'NL',
+        location: countryName('NL', locale) || (zh ? '荷兰' : 'Netherlands'),
+        timezone: '',
+        asn: 'AS214943',
+        operator: 'Novanet B.V.',
+        orgName: 'Novanet B.V.',
+        rdns: '',
+        usageType: 'unknown',
+        accessType: 'unknown',
+        asnType: 'unknown',
+        companyType: 'unknown',
+        origin: 'unknown',
+        registryCountry: '',
+        geoCountry: 'NL',
+        blacklists: [],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: null,
+        verdictTone: 'neutral',
+        verdictTitle: ic.verdict.cleanNoAdverseTitle,
+        notes: [],
+      };
+    case 'res-native':
+    default:
+      return {
+        ip: '107.207.102.217',
+        ipVersion: 'IPv4',
+        isSelf,
+        checkedAt: now,
+        country: 'US',
+        location: zh ? '美国 · 加利福尼亚 · 洛杉矶' : `${countryName('US', locale)}, California, Los Angeles`,
+        timezone: 'America/Los_Angeles',
+        asn: 'AS7018',
+        operator: 'AT&T',
+        orgName: 'AT&T Enterprises, LLC',
+        rdns: '107-207-102-217.lightspeed.sntcca.sbcglobal.net',
+        usageType: 'residential',
+        accessType: 'fixed',
+        sideTag: 'dual_isp',
+        asnType: 'isp',
+        companyType: 'isp',
+        origin: 'native',
+        registryCountry: 'US',
+        geoCountry: 'US',
+        blacklists: [],
+        proxyFlags: [],
+        anonymity: { proxy: false, vpn: false, tor: false, relay: '' },
+        humanRatio: 83.2,
+        verdictTone: 'clean',
+        verdictTitle: ic.verdict.cleanResTitle,
+        notes: [],
+      };
+  }
+}
+
+export function lookupIPDevDemoByAddress(ip: string, locale: Locale = 'zh-CN'): IPCheckProfile {
+  const matched = resolveIPDevDemoId(ip);
+  if (matched) {
+    return buildIPDevDemoProfile(matched, locale, false);
+  }
+  let hash = 0;
+  for (let i = 0; i < ip.length; i++) {
+    hash = (hash * 31 + ip.charCodeAt(i)) >>> 0;
+  }
+  const preset = IP_DEV_DEMO_PRESETS[hash % IP_DEV_DEMO_PRESETS.length];
+  const base = buildIPDevDemoProfile(preset.id, locale, false);
+  return {
+    ...base,
+    ip,
+    isSelf: false,
+    checkedAt: Date.now(),
+  };
+}
+

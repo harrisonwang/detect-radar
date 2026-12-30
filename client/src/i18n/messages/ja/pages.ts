@@ -70,6 +70,18 @@ export const jaPages = {
       'ブラウザ対ターミナル curl 出口比較、前回差分、IP マスク済み共有カード生成',
     ],
     homeNoscript: 'リアルタイム診断を実行するには JavaScript を有効にしてください。',
+    ip: {
+      title: 'IP 診断・レピュテーション確認：住宅/データセンター判定・ブラックリスト',
+      description: '無料・登録不要の IP 診断：任意の IPv4 / IPv6 の住宅・データセンター種別、ネイティブ/リース帰属、ブラックリスト、30日間 ASN 人間比率を確認。',
+      appName: 'DetectRadar IP 診断',
+      noscript: 'IP 診断を実行するには JavaScript を有効にしてください。',
+      features: [
+        '任意のグローバル IPv4・IPv6 の回線種別、地域、事業者 ASN を確認',
+        'ネイティブ IP・越境ブロードキャスト・リース帯域を客観データで判別',
+        'ブラックリストと既知プロキシ / Tor 出口をリアルタイム照合',
+        '30日間 ASN 人間比率の表示とマスク済み共有カード生成に対応',
+      ],
+    },
     dns: {
       title: 'DNSリークテスト・DNS漏れ確認：実際のDNSリゾルバを診断',
       description: '自前権威ネームサーバーで実際の再帰DNSリゾルバを特定する無料DNSリークテスト。VPN・プロキシ迂回のISP DNS漏れを検出し前回結果と即時比較。',
@@ -108,13 +120,13 @@ export const jaPages = {
     },
     split: {
       title: 'スプリットルーティング確認：34サイトの出口IP・遅延を並列診断',
-      description: 'AI・SNS・決済・開発など 34 サイトの出口 IP と応答遅延をブラウザから直接並列測定。平面分岐図・基準比較・ターミナル +AI 疎通確認に対応。',
+      description: 'AI・SNS・決済・開発など 34 サイトの出口 IP と応答遅延をブラウザから直接並列測定。平面分岐図・前回比較・ターミナル +AI 疎通確認に対応。',
       appName: 'DetectRadar スプリットルーティング確認',
       noscript: 'スプリットルーティング確認を実行するには JavaScript を有効にしてください。',
       features: [
         'ブラウザから 34 サイトの公開エンドポイントへ直接並列リクエストし遅延を計測',
         '出口 IP 別・8 カテゴリ別の交差なし平面分岐図で分流ルートを可視化',
-        'ブラウザ内に基準と前回結果を保存しルーティング変化を自動ハイライト',
+        'ブラウザ内に前回結果をローカル保存しルーティング変化を自動ハイライト',
         'ターミナル出口比較・+AI 疎通確認（Claude/Codex/Gemini）とマスク済み共有カードに対応',
       ],
     },
@@ -307,12 +319,15 @@ export const jaPages = {
       cliExitTitle: '出口 IP・フォーラムカード',
       cliDnsTitle: 'ターミナル DNS リゾルバ検証',
       cliPairTitle: 'ブラウザ対ターミナル比較（/c/<code>）',
-      cliPairNote: 'ホームまたは分流確認ページで 15 分間有効なワンタイムコードを発行します。probe.sh / probe.ps1 は読み取り専用で認証情報は送信しません。',
+      cliPairNote: 'ホームまたは分流確認ページで 15 分間有効なワンタイムコードを発行します。/c/<code>.sh と /c/<code>.ps1 は読み取り専用で認証情報は送信しません。',
       cliPairCmd: `# ブラウザとターミナルの出口 IP・推定 MTU を比較
 curl -sS https://detectradar.com/c/<code>
 
-# +AI 疎通・プラットフォーム地域確認
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code>`,
+# +AI 疎通・プラットフォーム地域確認（macOS / Linux）
+curl -fsSL https://detectradar.com/c/<code>.sh | sh
+
+# Windows（cmd / PowerShell 共通）
+powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`,
       cliExitCmd: `# 現在出口の要約（ブラックリスト・推定 MTU 含む）
 curl -sSL "https://detectradar.com/?lang=ja"
 

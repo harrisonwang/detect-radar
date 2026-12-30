@@ -5,7 +5,6 @@ import {
   C,
   MONO,
   SCALE,
-  TOOL_H,
   TOOL_PAD,
   TOOL_W,
   chip,
@@ -86,7 +85,7 @@ function drawStackColumn(
     if (typeof exit.latencyMs === 'number') footParts.push(sh.probeLatency(exit.latencyMs));
     if (exit.connection?.est_mtu) footParts.push(`MTU ${exit.connection.est_mtu}`);
     if (footParts.length > 0) {
-      drawText(ctx, footParts.join(' · '), x, midY + 186, {
+      drawText(ctx, footParts.join(' · '), x, midY + 178, {
         font: font(12.5, 400, MONO),
         color: C.slate500,
       });
@@ -94,6 +93,17 @@ function drawStackColumn(
   } else {
     drawText(ctx, opts.emptyText, x, midY + 72, { font: font(15), color: C.slate400 });
   }
+}
+
+function stackColumnHeight(
+  exit: StackExit | null,
+  typeLabel: string,
+  hasStatusChip: boolean,
+): number {
+  if (!exit?.ip) return 114;
+  if (typeof exit.latencyMs === 'number' || Boolean(exit.connection?.est_mtu)) return 212;
+  if (hasStatusChip || Boolean(typeLabel) || Boolean(exit.asn)) return 184;
+  return 148;
 }
 
 export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blob> {
@@ -104,13 +114,30 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
   const pg = m.ipv6.page;
   const sh = m.ipv6.share;
 
+  const v6Chip = data.v6?.ip
+    ? data.verdictState === 'leaked'
+      ? { label: pg.badgeLeak, color: C.leak, soft: C.leakSoft, border: 'rgba(248,113,113,0.35)' }
+      : data.verdictReason === 'overseas-split'
+        ? { label: pg.badgeSplit, color: C.sig, soft: C.sigSoft, border: 'rgba(74,222,128,0.35)' }
+        : undefined
+    : undefined;
+
+  const cardY = 368;
+  const cardW = TOOL_W - TOOL_PAD * 2;
+  const lowerH = Math.max(
+    stackColumnHeight(data.v4, data.v4TypeLabel, false),
+    stackColumnHeight(data.v6, data.v6TypeLabel, Boolean(v6Chip)),
+  );
+  const cardH = 102 + lowerH;
+  const canvasH = cardY + cardH + TOOL_PAD + 28;
+
   const canvas = document.createElement('canvas');
   canvas.width = TOOL_W * SCALE;
-  canvas.height = TOOL_H * SCALE;
+  canvas.height = canvasH * SCALE;
   const ctx = canvas.getContext('2d')!;
   ctx.scale(SCALE, SCALE);
 
-  drawToolBackground(ctx);
+  drawToolBackground(ctx, canvasH);
   drawToolHeader(ctx, sh.cardSubtitle, data.time, locale);
 
   const pal = IPV6_VERDICT_PALETTE[data.verdictState];
@@ -155,9 +182,6 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
     rightSub: data.verdictTitle,
   });
 
-  const cardY = 368;
-  const cardW = TOOL_W - TOOL_PAD * 2;
-  const cardH = TOOL_H - cardY - TOOL_PAD - 28;
   panel(ctx, TOOL_PAD, cardY, cardW, cardH);
   drawVerdictBand(ctx, cardY, cardW, pal.color, pal.soft, data.verdictTitle, data.verdictNote, locale);
 
@@ -187,14 +211,6 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
     { emptyText: pg.v4Unreachable },
   );
 
-  const v6Chip = data.v6?.ip
-    ? data.verdictState === 'leaked'
-      ? { label: pg.badgeLeak, color: C.leak, soft: C.leakSoft, border: 'rgba(248,113,113,0.35)' }
-      : data.verdictReason === 'overseas-split'
-        ? { label: pg.badgeSplit, color: C.sig, soft: C.sigSoft, border: 'rgba(74,222,128,0.35)' }
-        : undefined
-    : undefined;
-
   drawStackColumn(
     ctx,
     splitX + 28,
@@ -213,6 +229,6 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
     },
   );
 
-  drawToolFooter(ctx, `detectradar.com${localePath('/ipv6-leak-test/', locale)}`, locale);
+  drawToolFooter(ctx, `detectradar.com${localePath('/ipv6-leak-test/', locale)}`, locale, canvasH);
   return toPngBlob(canvas, locale);
 }

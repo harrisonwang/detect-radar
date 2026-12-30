@@ -150,7 +150,6 @@ const PROBE_TIMEOUT_MS = 6000;
 const H3_FOLLOWUP_TIMEOUT_MS = 2500;
 const H3_FOLLOWUP_DELAY_MS = 220;
 const PROBE_CONCURRENCY = 8;
-const BASELINE_STORAGE_KEY = 'detectradar:split:baseline:v1';
 const LAST_STORAGE_KEY = 'detectradar:split:last:v1';
 
 export interface SplitH3BypassInfo {
@@ -558,14 +557,6 @@ export function buildSplitView(opts: {
     rows: [],
   });
 
-  if (selfExit && selfKey) {
-    const g = newGroup(selfKey, selfExit.countryCode);
-    g.place = selfExit.place;
-    g.asn = selfExit.asn;
-    g.leaves.push({ key: 'self', label: s.selfLeaf, kind: 'self', latencyMs: selfExit.latencyMs });
-    groups.set(selfKey, g);
-  }
-
   const domesticIps = new Set<string>();
   for (const target of SPLIT_TARGETS) {
     if (target.category !== 'domestic') continue;
@@ -639,7 +630,7 @@ export function buildSplitView(opts: {
     return { confirmed: false, tcpCountry, h3Country };
   };
 
-  let done = selfKey ? 1 : 0;
+  let done = 0;
   const bypassTargetIds = new Set<SplitTargetId>();
 
   for (const target of SPLIT_TARGETS) {
@@ -709,7 +700,12 @@ export function buildSplitView(opts: {
   };
 
   const enrich = (g: SplitGroup) => {
-    if (g.key === selfKey && g.place) return;
+    if (g.key === selfKey && selfExit?.place) {
+      if (selfExit.countryCode) g.countryCode = selfExit.countryCode;
+      g.place = selfExit.place;
+      if (selfExit.asn) g.asn = formatASN(selfExit.asn);
+      return;
+    }
     const ep = terminalByGroup.get(g.key);
     const resolved = resolvedExits?.[g.key];
     if (ep) {
@@ -764,7 +760,7 @@ export function buildSplitView(opts: {
   }
 
   const hasDomesticOnly = (g: SplitGroup) => {
-    if (g.isSelf) return false;
+    if (g.bypassLeaves.length > 0) return false;
     const browserRows = g.rows.filter(
       (r) => !(r.key === 'site' && r.leaves.every((l) => l.kind === 'terminal')),
     );
@@ -782,7 +778,7 @@ export function buildSplitView(opts: {
     return a.key.localeCompare(b.key);
   });
 
-  const total = SPLIT_TARGETS.length + (selfKey ? 1 : 0);
+  const total = SPLIT_TARGETS.length;
   const exitCount = ordered.length + (terminalGroup ? 1 : 0);
 
   return { groups: ordered, terminalGroup, failed, pending, done, total, exitCount, bypassCount: bypassTargetIds.size };
@@ -823,7 +819,7 @@ export function computeSplitDiff(
     return s.sites[key as SplitTargetId] ?? key;
   };
 
-  const keys = ['self', ...SPLIT_TARGETS.map((t) => t.id)];
+  const keys = SPLIT_TARGETS.map((t) => t.id);
   const changes: SplitDrift[] = [];
   let unchanged = 0;
   let total = 0;
@@ -904,22 +900,6 @@ function writeStoredSnapshot(storageKey: string, snap: SplitSnapshot): void {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(storageKey, JSON.stringify(snap));
-  } catch {
-  }
-}
-
-export function loadSplitBaseline(): SplitSnapshot | null {
-  return readStoredSnapshot(BASELINE_STORAGE_KEY);
-}
-
-export function saveSplitBaseline(snap: SplitSnapshot): void {
-  writeStoredSnapshot(BASELINE_STORAGE_KEY, snap);
-}
-
-export function clearSplitBaseline(): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.removeItem(BASELINE_STORAGE_KEY);
   } catch {
   }
 }

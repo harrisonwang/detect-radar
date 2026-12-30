@@ -447,6 +447,16 @@ export function computeScanDiff(
   };
 }
 
+export function isPositiveScanImprovement(diff: ScanDiff | null | undefined): diff is ScanDiff {
+  return Boolean(
+    diff &&
+      (diff.gradeImproved ||
+        (diff.resolvedFindings.length > 0 &&
+          diff.newFindings.length === 0 &&
+          !diff.gradeWorsened)),
+  );
+}
+
 function leakCount(s: ScanSnapshot): number {
   return (
     (s.leaks.dns === 'leak' ? 1 : 0) +

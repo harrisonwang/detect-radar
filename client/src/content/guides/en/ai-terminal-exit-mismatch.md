@@ -3,7 +3,7 @@ guideSlug: "ai-terminal-exit-mismatch"
 title: "Fix Claude Code & Codex Proxy Routing (CLI)"
 h1: "Browser Works, Terminal Fails? Fix Claude Code, Codex & Antigravity Proxy & Connectivity"
 description: "Fix Claude Code, Codex & Antigravity CLI proxy timeouts, region blocks, and TLS errors: export HTTPS_PROXY or TUN, compare exits, and test +AI Connectivity."
-tldr: "When sites load in your browser but CLI tools fail, your terminal is usually bypassing a system/PAC proxy, or the exit itself hits a region block, IP restriction, or TLS cert error. Switch to +AI Connectivity on Split Routing Test to inspect local routing and all 6 AI endpoints together."
+tldr: "When sites load in your browser but CLI tools fail, your terminal is usually bypassing a system/PAC proxy, or the exit itself hits a region block, IP restriction, or TLS cert error. Click Check Terminal & AI on Split Routing Test to inspect local routing and all 6 AI endpoints together."
 summary: "Diagnose why your browser reaches AI sites while Claude Code, Codex, Antigravity, or AI APIs time out, hit region/IP restrictions, or fail TLS checks."
 category: "routing"
 categoryLabel: "Terminal & Routing"
@@ -12,7 +12,7 @@ locale: "en"
 order: 1
 ogImage: "/og-split-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-28"
+dateModified: "2026-12-29"
 toolHref: "/en/split-routing-test/"
 toolLabel: "Open Split Routing Test"
 relatedSlugs:
@@ -25,7 +25,7 @@ faqs:
   - question: "Should I set HTTP_PROXY / HTTPS_PROXY or ALL_PROXY=socks5:// for Node.js AI CLIs?"
     answer: "Set both HTTP_PROXY and HTTPS_PROXY to your proxy client's local HTTP/mixed port (for example, http://127.0.0.1:7890). Some Node.js and undici-based CLI tools handle HTTP/HTTPS proxy variables much more reliably than socks5:// ALL_PROXY values; if you also set ALL_PROXY, prefer socks5h:// so DNS resolves remotely."
   - question: "How can I check which exit IP Claude Code or my terminal is actually using?"
-    answer: "Run curl -sS https://detectradar.com/en/ in the exact terminal shell to see your terminal exit IP, ASN, and blocklist status, or use Split Routing Test → Compare Terminal → +AI Connectivity to compare browser vs. terminal exits, local proxy mode (TUN / Proxy / Direct), and reachability across Claude, OpenAI/Codex, and Gemini/Antigravity endpoints."
+    answer: "Run curl -sS https://detectradar.com/en/ in the exact terminal shell to see your terminal exit IP, ASN, and blocklist status, or use Split Routing Test → Check Terminal & AI to compare browser vs. terminal exits, local proxy mode (TUN / Proxy / Direct), and reachability across Claude, OpenAI/Codex, and Gemini/Antigravity endpoints."
   - question: "What should NO_PROXY include when proxying terminal AI tools?"
     answer: "Keep localhost,127.0.0.1,::1 (plus any local LAN or private registry domains you use) in NO_PROXY so local dev servers, MCP stdio/HTTP servers, and loopback callbacks do not loop through your external proxy."
 ---
@@ -46,15 +46,18 @@ Three patterns cover most failures:
 
 ### 1. Side-by-Side Comparison + AI Connectivity
 
-1. Open the [Split Routing Test](/en/split-routing-test/) (or [DetectRadar Home](/en/) for exit IP only) and click **Compare Terminal** to generate a 15-minute pairing code.
-2. When troubleshooting AI tools or APIs, switch the popover to **`+AI Connectivity`** (you can inspect the read-only script source first) and run it in the affected terminal:
+1. Open the [Split Routing Test](/en/split-routing-test/) and click **Check Terminal & AI** (or click **Compare Terminal** on [DetectRadar Home](/en/) for exit IP only) to generate a 15-minute pairing code.
+2. You can click **Source** to inspect the read-only script first, then run the command in the affected terminal:
 
 ```bash
+# Split Routing "+AI & Region" (macOS / Linux)
+curl -fsSL https://detectradar.com/c/<code-from-page>.sh | sh
+
+# Windows (works in cmd or PowerShell)
+powershell -c "irm https://detectradar.com/c/<code-from-page>.ps1|iex"
+
 # Exit IP and estimated MTU comparison only
 curl -sS https://detectradar.com/c/<code-from-page>
-
-# Split Routing "+AI Connectivity" (macOS / Linux; Windows popover provides probe.ps1)
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code-from-page>
 ```
 
 Results render directly inside the `>_ Terminal` branch of the split-routing fork diagram: exit IP, local route tags (such as `TUN · Fake-IP`, `Proxy :7890`, or `CLI direct`), and 6 native TLS probes (`AI Tools`: Claude Code, Codex, Antigravity; `AI APIs`: Claude, GPT, Gemini). The script is read-only and never transmits proxy credentials or API keys.
@@ -130,4 +133,4 @@ Run the [Split Routing Test](/en/split-routing-test/) to compare all 34 browser 
 
 ## Step 3: Verify
 
-Re-run `curl -sS https://detectradar.com/en/` or Split Routing **`+AI Connectivity`**. Matching exits and **Reachable** statuses confirm your local proxy routing and node-level connectivity are clear (web captchas and account-level checks remain independent on each provider's platform).
+Re-run `curl -sS https://detectradar.com/en/` or Split Routing **Check Terminal & AI**. Matching exits and **Reachable** statuses confirm your local proxy routing and node-level connectivity are clear (web captchas and account-level checks remain independent on each provider's platform).

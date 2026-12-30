@@ -70,6 +70,18 @@ export const dePages = {
       'Browser-vs.-Terminal-Vergleich per curl, lokaler Vorher/Nachher-Diff und maskierte Karten',
     ],
     homeNoscript: 'Bitte aktiviere JavaScript, um die Live-Diagnose auszuführen.',
+    ip: {
+      title: 'IP-Prüfung & Reputation: Privatanschluss vs. Rechenzentrum & Sperrlisten',
+      description: 'Kostenlose IP-Prüfung für beliebige IPv4- & IPv6-Adressen: Netztyp, native vs. gemietete Herkunft, Sperrlisten und 30-Tage-ASN-Menschanteil.',
+      appName: 'DetectRadar IP-Prüfung',
+      noscript: 'Bitte aktiviere JavaScript, um die IP-Prüfung auszuführen.',
+      features: [
+        'Prüft beliebige öffentliche IPv4- und IPv6-Adressen auf Netztyp, Standort und ASN',
+        'Unterscheidet native Zuweisungen von Broadcast- und gemieteten Hosting-Bereichen',
+        'Prüft Sperrlisten und Proxy-/Tor-Flags mit reduzierten Fehlalarmen',
+        'Zeigt den 30-Tage-ASN-Menschanteil und erzeugt maskierte Teilen-Karten',
+      ],
+    },
     dns: {
       title: 'DNS-Leak-Test: Echte DNS-Resolver & VPN-Leaks prüfen',
       description: 'Kostenloser DNS-Leak-Test mit eigenem autoritativem Nameserver: echte rekursive DNS-Resolver sichtbar machen, ISP-Leaks erkennen und Änderungen vergleichen.',
@@ -108,13 +120,13 @@ export const dePages = {
     },
     split: {
       title: 'Split-Tunneling-Test: Exit-IP & Latenz je Dienst',
-      description: 'Kostenloser Split-Routing-Test für 34 KI-, Social-, Zahlungs-, Dev- und Web-Dienste direkt im Browser mit Exit-Diagramm, Referenzvergleich und Terminal +AI-Test.',
+      description: 'Kostenloser Split-Routing-Test für 34 KI-, Social-, Zahlungs-, Dev- und Web-Dienste direkt im Browser mit Exit-Diagramm, lokalem Vorher/Nachher-Vergleich und Terminal +AI-Test.',
       appName: 'DetectRadar Split-Routing-Test',
       noscript: 'Bitte aktiviere JavaScript, um den Split-Routing-Test auszuführen.',
       features: [
         'Prüft 34 öffentliche Echo-Endpunkte direkt aus deinem Browser inklusive Latenzmessung',
         'Zeigt ein überschneidungsfreies Exit-Diagramm gruppiert nach Exit-IP und 8 Kategorien',
-        'Speichert lokale Referenz und letzten Durchlauf im Browser zur Erkennung von Abweichungen',
+        'Speichert den letzten Durchlauf lokal im Browser zur Erkennung von Routing-Änderungen',
         'Unterstützt Terminal-Exit- & +AI-Konnektivitätsprüfung sowie maskierte Teilen-Karten',
       ],
     },
@@ -307,12 +319,15 @@ export const dePages = {
       cliExitTitle: 'Exit-IP & Foren-Karten',
       cliDnsTitle: 'Terminal-DNS-Resolver-Probe',
       cliPairTitle: 'Browser-vs.-Terminal-Abgleich (/c/<code>)',
-      cliPairNote: 'Erzeuge auf der Start- oder Split-Routing-Seite einen 15-Minuten-Einmalcode. Die schreibgeschützten Skripte probe.sh / probe.ps1 senden keine Zugangsdaten oder API-Keys.',
+      cliPairNote: 'Erzeuge auf der Start- oder Split-Routing-Seite einen 15-Minuten-Einmalcode. Die schreibgeschützten Skripte /c/<code>.sh und /c/<code>.ps1 senden keine Zugangsdaten oder API-Keys.',
       cliPairCmd: `# Browser- vs. Terminal-Exit und gesch. MTU vergleichen
 curl -sS https://detectradar.com/c/<code>
 
-# Split-Routing "+AI & Region" Modus (probe.ps1 unter Windows)
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code>`,
+# "+AI & Region" Modus (macOS / Linux)
+curl -fsSL https://detectradar.com/c/<code>.sh | sh
+
+# Windows (cmd oder PowerShell)
+powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`,
       cliExitCmd: `# Aktuelle Exit-Zusammenfassung
 curl -sSL "https://detectradar.com/?lang=de"
 

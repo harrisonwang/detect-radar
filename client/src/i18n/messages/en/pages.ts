@@ -91,6 +91,18 @@ export const enPages = {
       'Browser vs. terminal curl exit comparison, local before/after diff, and masked radar share cards',
     ],
     homeNoscript: 'Please enable JavaScript to run the live diagnostic.',
+    ip: {
+      title: 'IP Lookup & Reputation Check: Residential vs. Datacenter & Blocklists',
+      description: 'Free IP address check: inspect any IPv4 or IPv6 for residential vs. datacenter type, native vs. broadcast/leased origin, blocklists, and 30-day ASN human share.',
+      appName: 'DetectRadar IP Check',
+      noscript: 'Please enable JavaScript to run the IP check.',
+      features: [
+        'Inspect any public IPv4 or IPv6 for network type, geolocation, and operator ASN',
+        'Distinguishes native IP allocations from cross-region broadcast and leased hosting ranges',
+        'Checks live blocklists and known proxy / Tor flags with reduced false positives',
+        'Displays 30-day ASN human share with one-click masked share cards',
+      ],
+    },
     dns: {
       title: 'DNS Leak Test: Free VPN & Proxy Resolver Check',
       description: 'Free instant DNS leak test via an authoritative nameserver: spot real recursive resolvers, ISP bypass & ECS leaks without false positives on public DNS.',
@@ -129,13 +141,13 @@ export const enPages = {
     },
     split: {
       title: 'Split Routing Test: Check Exit IP & Latency per Site',
-      description: 'Free online split-tunneling test probing 34 AI, social, payment, dev, and domestic endpoints directly from your browser with a fork diagram, local baseline drift check, and terminal +AI Connectivity testing.',
+      description: 'Free online split-tunneling test probing 34 AI, social, payment, dev, and domestic endpoints directly from your browser with a fork diagram, local before/after diff, and terminal +AI Connectivity testing.',
       appName: 'DetectRadar Split Routing Test',
       noscript: 'Please enable JavaScript to run the split routing test.',
       features: [
         'Probes 34 public echo endpoints directly from your browser with round-trip latency',
         'Displays a planar zero-crossing fork diagram grouped by exit IP and 8 site categories',
-        'Saves local baseline and last-run snapshots in your browser to highlight exit changes',
+        'Saves your previous run locally in the browser to highlight exit changes automatically',
         'Supports side-by-side terminal exit & +AI Connectivity checks (local proxy route + Claude/Codex/Gemini reachability) and masked share cards',
       ],
     },
@@ -352,12 +364,15 @@ export const enPages = {
       cliExitTitle: 'Exit IP & Forum Cards',
       cliDnsTitle: 'Terminal DNS Resolver Probe',
       cliPairTitle: 'Browser vs. Terminal Pairing (/c/<code>)',
-      cliPairNote: 'Click “Compare Terminal” on the Home or Split Routing page to mint a 15-minute one-time code. Read-only probe.sh / probe.ps1 scripts can be inspected before running and never transmit credentials or API keys.',
+      cliPairNote: 'Click “Compare Terminal” on Home or “Check Terminal & AI” on Split Routing to mint a 15-minute one-time code. Read-only /c/<code>.sh and /c/<code>.ps1 scripts can be inspected before running and never transmit credentials or API keys.',
       cliPairCmd: `# Compare browser vs. terminal exit IP & Est. MTU
 curl -sS https://detectradar.com/c/<code>
 
-# Split Routing "+AI & Region" mode (probe.ps1 on Windows)
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code>`,
+# "+AI & Region" mode: local proxy route, AI reachability & platform regions (macOS / Linux)
+curl -fsSL https://detectradar.com/c/<code>.sh | sh
+
+# Windows (works in cmd or PowerShell)
+powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`,
       cliExitCmd: `# Current exit summary (blocklist & Est. MTU)
 curl -sS https://detectradar.com/en/
 

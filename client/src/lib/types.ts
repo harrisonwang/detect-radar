@@ -12,8 +12,34 @@ export interface TCPConnectionInfo {
   characteristic?: ConnectionCharacteristic;
 }
 
-export type PublicUsageType = 'isp' | 'hosting' | 'unknown';
+export type PublicUsageType =
+  | 'isp'
+  | 'hosting'
+  | 'residential'
+  | 'cellular'
+  | 'business'
+  | 'education'
+  | 'government'
+  | 'traveler'
+  | 'unknown';
 export type UsageType = PublicUsageType | 'private';
+export type AccessType = 'fixed' | 'mobile' | 'satellite' | 'dialup' | 'unknown';
+
+export interface IPPrivacyFlags {
+  is_vpn?: boolean | null;
+  is_proxy?: boolean | null;
+  is_residential_proxy?: boolean | null;
+  is_tor?: boolean | null;
+  is_tor_exit?: boolean | null;
+  is_relay?: boolean | null;
+  service?: string | null;
+}
+
+export interface IPASNDetail {
+  number?: number;
+  type?: string;
+  role?: string;
+}
 
 export type IPOriginStatus = 'native' | 'broadcast' | 'cloud_region' | 'anycast' | 'unknown';
 
@@ -42,6 +68,7 @@ export interface NetworkIdentity {
   fraud_score_known?: boolean;
   usage_type: UsageType;
   usage_type_raw?: string;
+  access_type?: AccessType;
   confidence?: number;
   detect_method?: string;
   human_ratio?: number;
@@ -54,13 +81,17 @@ export interface NetworkIdentity {
   is_proxy?: boolean;
   is_residential_proxy?: boolean;
   is_tor?: boolean;
+  is_tor_exit?: boolean;
   is_relay?: boolean;
   relay_provider?: string;
   is_warp?: boolean;
   is_cdn?: boolean;
   asn_type?: string;
+  asn_role?: string;
   company_type?: string;
   isp_class?: 'dual_isp' | 'single_isp';
+  side_tags?: string[];
+  privacy?: IPPrivacyFlags;
   is_hosting?: boolean;
   is_mobile?: boolean;
   is_anonymous?: boolean;

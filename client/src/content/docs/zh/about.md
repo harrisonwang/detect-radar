@@ -7,7 +7,7 @@ locale: "zh-CN"
 ogImage: "/og-about.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-28"
+dateModified: "2026-12-29"
 hasFaqs: true
 ---
 
@@ -22,8 +22,8 @@ DetectRadar（中文名：检测雷达）是一款免费、免注册的开源 IP
 - **连接特征**：在同一探测窗口对比浏览器应用延迟与服务端 TCP 延迟（延迟差），并通过服务端只读内核查询对端 TCP MSS 换算估算 MTU（IPv4 按 MSS+40、IPv6 按 MSS+60）。输出非互斥标签（`未见明显异常`、`疑似 VPN`、`疑似代理`、`无法判断`；两项正向特征同时命中时合并标为 `疑似代理 / VPN`）。在严格模式下，连接特征提示与跨区广播 IP 均作为外圈蓝提示，封顶 `S` 级（不降级至 `B/C/D`），只有均无提示且连接特征正常时才会评为 `SS`；日常模式下免评。
 - **[出口分流检测](/split-routing-test/)**：
   - 独立专项工具页，由浏览器并发请求 AI、社交媒体、跨境支付、技术社区、开发工具、加密货币、预测市场与国内代表站点（共 34 站：`ChatGPT`、`Claude`、`Grok`、`Perplexity`、`OpenRouter`、`Midjourney`、`X`、`Discord`、`Medium`、`Substack`、`Wise`、`Revolut`、`Lemon Squeezy`、`Polar`、`LINUX DO`、`NodeSeek`、`V2EX`、`Product Hunt`、`Stack Overflow`、`npm`、`AWS`、`GitLab`、`Docker Hub`、`Notion`、`Cloudflare`、`OKX`、`Coinbase`、`Kraken`、`Bitget`、`Polymarket`、`Metaculus`、`腾讯`、`字节跳动`、`网易`）的公开回显接口，以按出口聚合、组内按分类排齐的平面分叉图展示实际出口 IP 与往返延迟，并在 Cloudflare 节点出口自动标注 `WARP` 标签。
-  - 对支持 HTTP/3 的站点自动发起同站二次复测，检出「经 HTTP/3（UDP）绕过代理」的站点（在对应泄露出口下方单列 `绕过代理` 行并标注 `HTTP/3`，不影响本地基线与上次对比）。
-  - 通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持本地保存个人基线与上次对比（`localStorage`），并可同屏接入终端出口与 **`+AI 与平台地区`**（读取本机 `TUN / Fake-IP / 系统代理 / PAC / HTTPS_PROXY` 状态，原生 TLS 探测 Claude Code / Codex / Antigravity 及 Claude / GPT / Gemini API，并核对 Google / Apple / Cloudflare 地区认定；仅反映网络与地区层事实，不含流媒体解锁、网页人机验证与账号风控）。
+  - 对支持 HTTP/3 的站点自动发起同站二次复测，检出「经 HTTP/3（UDP）绕过代理」的站点（在对应泄露出口下方单列 `绕过代理` 行并标注 `HTTP/3`，不影响本地上次对比）。
+  - 通过本站严格限流的纯离线归属接口（`POST /api/v1/split/exits`，单次限 8 个 IP，仅读本地 `ip2region` 与 `IP2Location MMDB`，不触碰外部 API 且不留存）补全各出口的城市、运营商与 ASN，支持在本地自动保留上次快照比对出口变化（`localStorage`），并可同屏接入终端出口与 **`+AI 与平台地区`**（读取本机 `TUN / Fake-IP / 系统代理 / PAC / HTTPS_PROXY` 状态，原生 TLS 探测 Claude Code / Codex / Antigravity 及 Claude / GPT / Gemini API，并核对 Google / Apple / Cloudflare 地区认定；仅反映网络与地区层事实，不含流媒体解锁、网页人机验证与账号风控）。
 - **时区与语言**：核对浏览器时区、常用语言是否与出口地区一致。页面显示的 CPU、内存等设备参数仅作参考，不计入异常。
 - **网络泄露**：检查 DNS、WebRTC 和 IPv6 有没有绕开当前出口，走回本地宽带或其他线路。
 - **浏览器指纹**：检查网页绘图与音频接口（Canvas / Audio）有没有被插件改写、是否存在自动化脚本标记，以及 WebGL 显卡型号与操作系统是否相符（只核对系统，不对照出口地区）。
@@ -99,17 +99,20 @@ curl -sL "https://detectradar.com/?format=md"
 
 ### 2. 浏览器与终端双端出口对比（含分流页 `+AI 与平台地区`）
 
-怀疑浏览器走了代理但终端仍在直连（或反之）时，可在[首页](/)「网络身份」卡片或[出口分流检测](/split-routing-test/)点击「对比终端 IP」，生成一个 15 分钟有效的一次性短码并在终端执行：
+怀疑浏览器走了代理但终端仍在直连（或反之）时，可在[首页](/)「网络身份」卡片点「对比终端 IP」或在[出口分流检测](/split-routing-test/)点「测终端与 AI 连通」，生成一个 15 分钟有效的一次性短码并在终端执行：
 
 ```bash
 # 仅对比双端出口 IP 与估算 MTU
 curl -sS https://detectradar.com/c/<配对码>
 
-# 分流页切换到「+AI 与平台地区」：顺带核查本机代理链路、AI 连通性与平台地区认定
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>
+# 「+AI 与平台地区」：顺带核查本机代理链路、AI 连通性与平台地区认定（macOS / Linux）
+curl -fsSL https://detectradar.com/c/<配对码>.sh | sh
+
+# Windows（cmd 或 PowerShell 通用）
+powershell -c "irm https://detectradar.com/c/<配对码>.ps1|iex"
 ```
 
-基础命令会直接在终端输出双端 IP、归属地、ASN、类型、估算 MTU 差异与常见分流排查提示，并在首页「网络身份」卡片内展开单行终端对比结果条展示终端出口与一致性结论；在分流页切换「`+AI 与平台地区`」时，只读脚本（macOS/Linux `probe.sh`、Windows `probe.ps1`，均支持点开先审源码）还会读取本机代理状态（脱敏，绝不上传代理账密或 API Key）、原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 鉴权层响应，并检测 Google（通过 YouTube 页面上下文，仅读地区不测解锁）、Apple 与 Cloudflare 三个平台对终端出口的地区认定（`platform_regions`），经 `POST /c/<配对码>`（16KB 体积上限与严格字段清洗）将结果直接汇入分流页终端分支，可分清「可用」「地区不支持」「访问受限」「证书异常」「超时 / 无法连接」及平台地区是否与出口地区一致（仅反映网络与地区层事实，不含网页人机验证与账号风控）。
+基础命令会直接在终端输出双端 IP、归属地、ASN、类型、估算 MTU 差异与常见分流排查提示，并在首页「网络身份」卡片内展开单行终端对比结果条展示终端出口与一致性结论；在「`+AI 与平台地区`」模式下，绑定短码的只读脚本（macOS/Linux `/c/<配对码>.sh`、Windows `/c/<配对码>.ps1`，亦兼容 `/c/probe.sh` 与 `/c/probe.ps1`，均支持点开先审源码）还会读取本机代理状态（脱敏，绝不上传代理账密或 API Key）、原生 TLS 探测 Claude Code / Codex / Antigravity 与 Claude / GPT / Gemini API 鉴权层响应，并检测 Google（通过 YouTube 页面上下文，仅读地区不测解锁）、Apple 与 Cloudflare 三个平台对终端出口的地区认定（`platform_regions`），经 `POST /c/<配对码>`（16KB 体积上限与严格字段清洗）将结果直接汇入分流页终端分支，可分清「可用」「地区不支持」「访问受限」「证书异常」「超时 / 无法连接」及平台地区是否与出口地区一致（仅反映网络与地区层事实，不含网页人机验证与账号风控）。
 
 ### 3. 终端检测 DNS 出口
 

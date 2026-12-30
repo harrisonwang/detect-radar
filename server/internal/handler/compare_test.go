@@ -248,6 +248,7 @@ func TestCompareHandler_PostDiagnosticsAndProbeScripts(t *testing.T) {
 	app.Get("/api/v1/compare/:code", h.GetSession)
 	app.Get("/c/probe.sh", h.ServeProbeScriptSH)
 	app.Get("/c/probe.ps1", h.ServeProbeScriptPS1)
+	app.Get("/c/:code", h.SubmitTerminal)
 	app.Post("/c/:code", h.SubmitTerminal)
 
 	createReq := httptest.NewRequest("POST", "/api/v1/compare", bytes.NewBufferString(`{"lang":"zh"}`))
@@ -352,8 +353,10 @@ func TestCompareHandler_PostDiagnosticsAndProbeScripts(t *testing.T) {
 	if shResp.StatusCode != fiber.StatusOK || !strings.Contains(shResp.Header.Get("Content-Type"), "text/plain") {
 		t.Fatalf("probe.sh status=%d ct=%q", shResp.StatusCode, shResp.Header.Get("Content-Type"))
 	}
-	if !strings.Contains(string(shBytes), "https://detectradar.com") || strings.Contains(string(shBytes), probeScriptOriginPlaceholder) {
-		t.Fatalf("probe.sh origin substitution failed")
+	if !strings.Contains(string(shBytes), "https://detectradar.com") ||
+		strings.Contains(string(shBytes), probeScriptOriginPlaceholder) ||
+		strings.Contains(string(shBytes), probeScriptCodePlaceholder) {
+		t.Fatalf("probe.sh placeholder substitution failed")
 	}
 
 	psReq := httptest.NewRequest("GET", "/c/probe.ps1", nil)
@@ -364,8 +367,52 @@ func TestCompareHandler_PostDiagnosticsAndProbeScripts(t *testing.T) {
 	}
 	defer psResp.Body.Close()
 	psBytes, _ := io.ReadAll(psResp.Body)
-	if psResp.StatusCode != fiber.StatusOK || !strings.Contains(string(psBytes), "https://detectradar.com") {
+	if psResp.StatusCode != fiber.StatusOK ||
+		!strings.Contains(string(psBytes), "https://detectradar.com") ||
+		strings.Contains(string(psBytes), probeScriptCodePlaceholder) {
 		t.Fatalf("probe.ps1 failed: status=%d", psResp.StatusCode)
+	}
+
+	boundSHReq := httptest.NewRequest("GET", "/c/"+created.Code+".sh", nil)
+	boundSHReq.Host = "detectradar.com"
+	boundSHResp, err := app.Test(boundSHReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer boundSHResp.Body.Close()
+	boundSHBytes, _ := io.ReadAll(boundSHResp.Body)
+	if boundSHResp.StatusCode != fiber.StatusOK ||
+		!strings.Contains(boundSHResp.Header.Get("Cache-Control"), "no-store") ||
+		!strings.Contains(string(boundSHBytes), created.Code) ||
+		strings.Contains(string(boundSHBytes), probeScriptOriginPlaceholder) ||
+		strings.Contains(string(boundSHBytes), probeScriptCodePlaceholder) {
+		t.Fatalf("bound .sh failed: status=%d cc=%q", boundSHResp.StatusCode, boundSHResp.Header.Get("Cache-Control"))
+	}
+
+	boundPSReq := httptest.NewRequest("GET", "/c/"+created.Code+".ps1", nil)
+	boundPSReq.Host = "detectradar.com"
+	boundPSResp, err := app.Test(boundPSReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer boundPSResp.Body.Close()
+	boundPSBytes, _ := io.ReadAll(boundPSResp.Body)
+	if boundPSResp.StatusCode != fiber.StatusOK ||
+		!strings.Contains(boundPSResp.Header.Get("Cache-Control"), "no-store") ||
+		!strings.Contains(string(boundPSBytes), `"`+created.Code+`"`) ||
+		strings.Contains(string(boundPSBytes), probeScriptOriginPlaceholder) ||
+		strings.Contains(string(boundPSBytes), probeScriptCodePlaceholder) {
+		t.Fatalf("bound .ps1 failed: status=%d cc=%q", boundPSResp.StatusCode, boundPSResp.Header.Get("Cache-Control"))
+	}
+
+	badScriptReq := httptest.NewRequest("GET", "/c/bad!code.ps1", nil)
+	badScriptResp, err := app.Test(badScriptReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer badScriptResp.Body.Close()
+	if badScriptResp.StatusCode != fiber.StatusNotFound {
+		t.Fatalf("bad bound script status = %d, want 404", badScriptResp.StatusCode)
 	}
 
 	localReq := httptest.NewRequest("GET", "/c/probe.sh", nil)

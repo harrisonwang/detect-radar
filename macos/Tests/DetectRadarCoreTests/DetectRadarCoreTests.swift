@@ -12,7 +12,7 @@ func shortProviderAndDisplayFormatting() {
     #expect(IPMasker.shortProviderName(for: provider) == "Example")
     #expect(IPMasker.countryBadgeLine(for: provider) == "🇺🇸 美国")
     #expect(IPMasker.providerDetailLine(for: provider) == "Example · Los Angeles")
-    #expect(IPMasker.usageShortLabel(for: provider) == "DCH")
+    #expect(IPMasker.usageShortLabel(for: provider) == "数据中心")
 
     let cf = IPIntel(ip: "1.1.1.1", country: "US", isp: "Cloudflare, Inc.", usageType: "hosting", isHosting: true)
     #expect(IPMasker.shortProviderName(for: cf) == "Cloudflare")
@@ -22,7 +22,7 @@ func shortProviderAndDisplayFormatting() {
     #expect(IPMasker.shortProviderName(for: telecom) == "中国电信")
     #expect(IPMasker.countryBadgeLine(for: telecom) == "🇨🇳 中国大陆")
     #expect(IPMasker.providerDetailLine(for: telecom) == "中国电信 · 上海")
-    #expect(IPMasker.usageShortLabel(for: telecom) == "ISP")
+    #expect(IPMasker.usageShortLabel(for: telecom) == "综合运营商")
 
     let sg = IPIntel(ip: "198.51.100.42", country: "SG", city: "Singapore", isp: "Vultr Holdings LLC", usageType: "hosting", isHosting: true)
     #expect(IPMasker.shortProviderName(for: sg) == "Vultr Holdings")
@@ -65,7 +65,7 @@ func menuBarTitleOnlyWarnsOnIPv6Leak() {
         systemProxy: ProxyEndpoint(scheme: .http, host: "127.0.0.1", port: 7890),
         ipv6Leak: .none
     )
-    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false) == "🇺🇸 DCH")
+    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false) == "🇺🇸 数据中心")
 
     let leakSnap = EgressSnapshot(
         timestamp: Date(),
@@ -74,7 +74,7 @@ func menuBarTitleOnlyWarnsOnIPv6Leak() {
         systemProxy: nil,
         ipv6Leak: .leaked(carrier: "中国电信", ip: "2001:db8:390::1")
     )
-    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false) == "🇺🇸 DCH ⚠️")
+    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false) == "🇺🇸 数据中心 ⚠️")
 }
 
 @Test
@@ -136,16 +136,17 @@ func appLanguageResolutionAndEnglishFormatting() {
     #expect(IPMasker.regionDisplayName(for: hosting, language: .en) == "United States")
     #expect(IPMasker.regionDisplayName(for: hk, language: .en) == "Hong Kong")
     #expect(IPMasker.regionDisplayName(for: cn, language: .en) == "Mainland China")
-    #expect(IPMasker.usageShortLabel(for: hosting, language: .en) == "DCH")
+    #expect(IPMasker.usageShortLabel(for: hosting, language: .en) == "Datacenter")
     #expect(IPMasker.usageShortLabel(for: isp, language: .en) == "ISP")
-    #expect(IPMasker.usageShortLabel(for: mobile, language: .en) == "MOB")
-    #expect(IPMasker.usageShortLabel(for: mobile, language: .zh) == "MOB")
-    #expect(IPMasker.usageShortLabel(for: unknown, language: .en) == "—")
-    #expect(IPMasker.usageBadgeLabel(for: hosting, language: .en) == "Datacenter (DCH)")
-    #expect(IPMasker.usageBadgeLabel(for: hosting, language: .zh) == "数据中心 (DCH)")
+    #expect(IPMasker.usageShortLabel(for: mobile, language: .en) == "Mobile")
+    #expect(IPMasker.usageShortLabel(for: mobile, language: .zh) == "移动蜂窝")
+    #expect(IPMasker.usageShortLabel(for: unknown, language: .en) == "Unknown")
+    #expect(IPMasker.usageBadgeLabel(for: hosting, language: .en) == "Datacenter")
+    #expect(IPMasker.usageBadgeLabel(for: hosting, language: .zh) == "数据中心")
     #expect(IPMasker.usageBadgeLabel(for: isp, language: .en) == "ISP")
-    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .en) == "Mobile (MOB)")
-    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .zh) == "移动 (MOB)")
+    #expect(IPMasker.usageBadgeLabel(for: isp, language: .zh) == "综合运营商")
+    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .en) == "Mobile")
+    #expect(IPMasker.usageBadgeLabel(for: mobile, language: .zh) == "移动蜂窝")
     #expect(IPMasker.usageBadgeLabel(for: unknown, language: .en) == "Unknown")
     #expect(IPMasker.usageBadgeLabel(for: unknown, language: .zh) == "未知")
 
@@ -153,9 +154,9 @@ func appLanguageResolutionAndEnglishFormatting() {
         ip: "240e:3b0::1", country: "CN", region: "上海市",
         isp: "中国电信", usageType: "isp", usageTypeRaw: "residential"
     )
-    #expect(IPMasker.usageShortLabel(for: residential, language: .zh) == "RES")
-    #expect(IPMasker.usageBadgeLabel(for: residential, language: .zh) == "住宅 (RES)")
-    #expect(IPMasker.usageBadgeLabel(for: residential, language: .en) == "Residential (RES)")
+    #expect(IPMasker.usageShortLabel(for: residential, language: .zh) == "住宅固网")
+    #expect(IPMasker.usageBadgeLabel(for: residential, language: .zh) == "住宅固网")
+    #expect(IPMasker.usageBadgeLabel(for: residential, language: .en) == "Residential")
 
     let cleanSnap = EgressSnapshot(
         timestamp: Date(), activeV4: hosting, directV6: nil, systemProxy: nil, ipv6Leak: .none
@@ -170,8 +171,8 @@ func appLanguageResolutionAndEnglishFormatting() {
     let offlineSnap = EgressSnapshot(
         timestamp: Date(), activeV4: nil, directV6: nil, systemProxy: nil, ipv6Leak: .none
     )
-    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false, language: .en) == "🇺🇸 DCH")
-    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false, language: .en) == "🇺🇸 DCH ⚠️")
+    #expect(IPMasker.menuBarTitle(snapshot: cleanSnap, isLoading: false, language: .en) == "🇺🇸 Datacenter")
+    #expect(IPMasker.menuBarTitle(snapshot: leakSnap, isLoading: false, language: .en) == "🇺🇸 Datacenter ⚠️")
     #expect(IPMasker.menuBarTitle(snapshot: ispSnap, isLoading: false, language: .en) == "🇺🇸 ISP")
     #expect(IPMasker.menuBarTitle(snapshot: nil, isLoading: true, language: .en) == "◎ Checking")
     #expect(IPMasker.menuBarTitle(snapshot: offlineSnap, isLoading: false, language: .en) == "⚠️ Offline")
@@ -254,7 +255,7 @@ func pacSanitizationAndLocalRouteStates() {
     #expect(tunFakeIP.tunActive == true)
     #expect(tunFakeIP.fakeIPDNS == true)
     #expect(tunFakeIP.cliMismatch == false)
-    #expect(tunFakeIP.displayLine(language: .zh) == "代理  TUN 接管 · Fake-IP")
+    #expect(tunFakeIP.displayLine(language: .zh) == "代理  TUN · Fake-IP")
 
     let splitRouteTUN = TunnelStateDetector.evaluate(
         systemProxy: nil,
@@ -267,6 +268,7 @@ func pacSanitizationAndLocalRouteStates() {
     #expect(splitRouteTUN.tunActive == true)
     #expect(splitRouteTUN.fakeIPDNS == false)
     #expect(splitRouteTUN.cliMismatch == false)
+    #expect(splitRouteTUN.displayLine(language: .zh) == "代理  TUN")
 
     let both = TunnelStateDetector.evaluate(
         systemProxy: proxy,
@@ -275,7 +277,7 @@ func pacSanitizationAndLocalRouteStates() {
         dnsServers: ["198.18.0.2"]
     )
     #expect(both.mode == .tunAndProxy)
-    #expect(both.displayLine(language: .zh).contains("并存"))
+    #expect(both.displayLine(language: .zh) == "代理  TUN + 系统代理 (:7890)")
 
     let sysOnly = TunnelStateDetector.evaluate(
         systemProxy: proxy,
@@ -295,6 +297,7 @@ func pacSanitizationAndLocalRouteStates() {
     )
     #expect(pacOnly.mode == .pac)
     #expect(pacOnly.cliMismatch == true)
+    #expect(pacOnly.displayLine(language: .zh) == "代理  PAC · 127.0.0.1:9090")
     #expect(pacOnly.tooltip(language: .zh)?.contains("PAC") == true)
 
     let pacEmptyURL = TunnelStateDetector.evaluate(
@@ -306,6 +309,7 @@ func pacSanitizationAndLocalRouteStates() {
     #expect(pacEmptyURL.mode == .pac)
     #expect(pacEmptyURL.pacHost == nil)
     #expect(pacEmptyURL.cliMismatch == true)
+    #expect(pacEmptyURL.displayLine(language: .zh) == "代理  PAC")
 
     let direct = TunnelStateDetector.evaluate(
         systemProxy: nil,
@@ -315,6 +319,8 @@ func pacSanitizationAndLocalRouteStates() {
     )
     #expect(direct.mode == .direct)
     #expect(direct.cliMismatch == false)
+    #expect(direct.displayLine(language: .zh) == "代理  直连")
+    #expect(direct.displayLine(language: .en) == "Route  Direct")
 }
 
 @Test
@@ -441,4 +447,142 @@ func aiAvailabilityClassifierAndServiceSummaries() {
     #expect(blockedSummaries.count == 1)
     #expect(blockedSummaries[0].statusText(language: .zh) == "不可用 · 访问受限")
     #expect(!blockedSummaries[0].isPartialAvailable)
+}
+
+@Test
+func schema5CanonicalModelAndTriStatePrivacy() throws {
+    let decoder = JSONDecoder()
+
+    let cellularJSON = Data("""
+    {
+      "ip": "198.51.100.21",
+      "country": "JP",
+      "isp": "KDDI",
+      "usage_type": "cellular",
+      "access_type": "mobile",
+      "asn": { "number": 2516, "type": "isp", "role": "access" },
+      "privacy": {
+        "is_vpn": null,
+        "is_proxy": false,
+        "is_residential_proxy": null,
+        "is_tor": null,
+        "is_tor_exit": null,
+        "is_relay": null,
+        "service": null
+      }
+    }
+    """.utf8)
+    let cellular = try decoder.decode(IPIntel.self, from: cellularJSON)
+    #expect(cellular.asn == "AS2516")
+    #expect(cellular.asnType == "isp")
+    #expect(cellular.asnRole == "access")
+    #expect(cellular.privacy?.isVPN == nil)
+    #expect(cellular.privacy?.isProxy == false)
+    #expect(IPMasker.usageShortLabel(for: cellular) == "移动蜂窝")
+    #expect(IPMasker.usageBadgeLabel(for: cellular, language: .zh) == "移动蜂窝")
+    #expect(IPMasker.usageBadgeLabel(for: cellular, language: .en) == "Mobile")
+    #expect(IPMasker.usageKind(for: cellular) == .isp)
+    #expect(IPMasker.isAccessNetwork(cellular) == true)
+    #expect(IPMasker.isProxyOrHosting(cellular) == false)
+
+    let starlinkJSON = Data("""
+    {
+      "ip": "198.51.100.30",
+      "country": "US",
+      "isp": "SpaceX Starlink",
+      "usage_type": "residential",
+      "access_type": "satellite",
+      "asn": { "number": 14593, "type": "isp", "role": "access" }
+    }
+    """.utf8)
+    let starlink = try decoder.decode(IPIntel.self, from: starlinkJSON)
+    #expect(IPMasker.usageShortLabel(for: starlink) == "住宅卫星")
+    #expect(IPMasker.usageBadgeLabel(for: starlink, language: .zh) == "住宅卫星")
+    #expect(IPMasker.usageBadgeLabel(for: starlink, language: .en) == "Satellite")
+    #expect(IPMasker.isAccessNetwork(starlink) == true)
+
+    let ispFallbackJSON = Data("""
+    {
+      "ip": "240e:390::1",
+      "country": "CN",
+      "region": "上海市",
+      "isp": "中国电信",
+      "usage_type": "unknown",
+      "access_type": "unknown",
+      "asn": { "number": 4134, "type": "isp", "role": "mixed" }
+    }
+    """.utf8)
+    let ispFallback = try decoder.decode(IPIntel.self, from: ispFallbackJSON)
+    #expect(IPMasker.usageShortLabel(for: ispFallback) == "综合运营商")
+    #expect(IPMasker.usageKind(for: ispFallback) == .isp)
+    #expect(IPMasker.isAccessNetwork(ispFallback) == true)
+
+    let usHosting = IPIntel(ip: "203.0.113.42", country: "US", usageType: "hosting")
+    #expect(
+        DualStackEvaluator.evaluateIPv6Leak(activeV4: usHosting, directV6: ispFallback, language: .zh)
+            == .leaked(carrier: "中国电信", ip: "240e:390::1")
+    )
+
+    let transitFallbackJSON = Data("""
+    {
+      "ip": "2001:db8:174::1",
+      "country": "DE",
+      "isp": "Cogent",
+      "usage_type": "unknown",
+      "asn": { "number": 174, "type": "isp", "role": "transit" }
+    }
+    """.utf8)
+    let transitFallback = try decoder.decode(IPIntel.self, from: transitFallbackJSON)
+    #expect(IPMasker.usageShortLabel(for: transitFallback) == "骨干网")
+    #expect(IPMasker.usageBadgeLabel(for: transitFallback, language: .en) == "Transit")
+    #expect(IPMasker.isAccessNetwork(transitFallback) == false)
+    #expect(DualStackEvaluator.evaluateIPv6Leak(activeV4: usHosting, directV6: transitFallback) == .none)
+
+    let resProxyJSON = Data("""
+    {
+      "ip": "198.51.100.88",
+      "country": "US",
+      "usage_type": "residential",
+      "access_type": "fixed",
+      "privacy": { "is_residential_proxy": true }
+    }
+    """.utf8)
+    let resProxy = try decoder.decode(IPIntel.self, from: resProxyJSON)
+    #expect(IPMasker.usageShortLabel(for: resProxy) == "住宅固网")
+    #expect(IPMasker.usageKind(for: resProxy) == .caution)
+    #expect(IPMasker.privacyNote(for: resProxy, language: .zh)?.displayLine == "标记  住宅代理")
+    #expect(IPMasker.isProxyOrHosting(resProxy) == true)
+    #expect(IPMasker.isAccessNetwork(resProxy) == false)
+
+    let warpJSON = Data("""
+    {
+      "ip": "104.28.1.1",
+      "country": "SG",
+      "usage_type": "hosting",
+      "privacy": { "is_relay": true, "service": "cloudflare_warp" }
+    }
+    """.utf8)
+    let warp = try decoder.decode(IPIntel.self, from: warpJSON)
+    #expect(IPMasker.usageShortLabel(for: warp) == "数据中心")
+    #expect(IPMasker.usageKind(for: warp) == .hosting)
+    #expect(IPMasker.privacyNote(for: warp, language: .zh)?.displayLine == "中继  Cloudflare WARP")
+    #expect(IPMasker.privacyNote(for: warp, language: .zh)?.isFlagged == false)
+
+    let torExitJSON = Data("""
+    {
+      "ip": "198.51.100.99",
+      "country": "NL",
+      "usage_type": "hosting",
+      "privacy": { "is_tor_exit": true }
+    }
+    """.utf8)
+    let torExit = try decoder.decode(IPIntel.self, from: torExitJSON)
+    #expect(IPMasker.isProxyOrHosting(torExit) == true)
+    #expect(IPMasker.usageKind(for: torExit) == .caution)
+    #expect(IPMasker.privacyNote(for: torExit, language: .zh)?.displayLine == "标记  Tor 出口")
+
+    let traveler = IPIntel(ip: "198.51.100.77", country: "US", usageType: "traveler")
+    #expect(IPMasker.usageShortLabel(for: traveler) == "公共热点")
+    #expect(IPMasker.usageBadgeLabel(for: traveler, language: .en) == "Public Access")
+    #expect(IPMasker.isAccessNetwork(traveler) == true)
 }

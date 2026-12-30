@@ -24,6 +24,7 @@
     scanDiff?: ScanDiff | null;
     onOpenFeedback?: () => void;
     onCopyPromo?: (code: string) => void;
+    onCopySummary?: () => void;
     onCopyFeedback?: (message: string, tone?: 'ok' | 'error') => void;
     onStart?: () => void;
     onRescan?: () => void;
@@ -67,6 +68,7 @@
     scanDiff = null,
     onOpenFeedback,
     onCopyPromo,
+    onCopySummary,
     onCopyFeedback,
     onStart,
     onRescan,
@@ -724,6 +726,14 @@
                     }}
                     class="ml-1.5 font-medium text-(--radar-400) hover:underline underline-offset-4 transition-colors whitespace-nowrap"
                   >{persistedLeakHint.guideLabel}</a>
+                {/if}
+                {#if onCopySummary}
+                  <span class="mx-1.5 text-(--slate-500)" aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onclick={onCopySummary}
+                    class="font-medium text-(--slate-200) hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap cursor-pointer"
+                  >{h.persistedLeakCopyCta}</button>
                 {/if}
               </span>
             </p>

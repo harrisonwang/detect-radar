@@ -17,7 +17,7 @@
   import { ipPrivacy } from '../lib/ipPrivacy.svelte';
   import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../lib/dnsHistory';
   import { dnsProvider, dnsRegion, dnsVerdictNote, exitUsageLabel, getDnsStatus } from '../lib/dnsPresentation';
-  import { createShareController } from '../lib/shareController.svelte';
+  import { createShareController, type ShareCopySource } from '../lib/shareController.svelte';
   import { formatDNSShareText } from '../lib/shareSummary';
   import type { DNSExit } from '../lib/types';
 
@@ -216,7 +216,7 @@
     );
   }
 
-  async function handleCopyText(source: 'header' | 'bar' = 'header') {
+  async function handleCopyText(source: ShareCopySource = 'header') {
     if (!current || busy) return;
     const text = formatDNSShareText(
       {
@@ -648,6 +648,7 @@
 <ShareImageModal
   {locale}
   preview={share.preview}
+  onCopyText={() => handleCopyText('modal')}
   onClose={() => share.closePreview()}
   onFeedback={(msg, tone) => toast?.show(msg, tone)}
 />

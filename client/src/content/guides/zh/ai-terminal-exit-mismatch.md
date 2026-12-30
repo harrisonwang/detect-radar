@@ -3,7 +3,7 @@ guideSlug: "ai-terminal-exit-mismatch"
 title: "Claude Code 代理与终端连通性排查（Codex / CLI）"
 h1: "浏览器能用但终端不通？Claude Code / Codex / Antigravity 代理与连通性排查"
 description: "排查浏览器正常但 Claude Code、Codex、Antigravity CLI 或 API 超时、地区不支持、访问受限与证书异常：核对双端出口、TUN/PAC/系统代理链路与 +AI 连通性。"
-tldr: "浏览器正常但终端 CLI 报错，常见是仅开系统代理/PAC 未接管终端，或出口本身触发地区不支持、访问受限与证书异常。在出口分流检测页切到「+AI 连通性」即可一次看清本机链路与各服务状态。"
+tldr: "浏览器正常但终端 CLI 报错，常见是仅开系统代理/PAC 未接管终端，或出口本身触发地区不支持、访问受限与证书异常。在出口分流检测页点击「测终端与 AI 连通」即可一次看清本机链路与各服务状态。"
 summary: "排查浏览器能开网页、终端里的 Claude Code / Codex / Antigravity 或 AI API 却超时、地区不支持、访问受限或证书异常的成因与修法。"
 category: "routing"
 categoryLabel: "终端与分流"
@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 1
 ogImage: "/og-split.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-28"
+dateModified: "2026-12-29"
 toolHref: "/split-routing-test/"
 toolLabel: "打开出口分流检测"
 relatedSlugs:
@@ -25,7 +25,7 @@ faqs:
   - question: "Node.js 写的 AI CLI 该设 HTTP_PROXY / HTTPS_PROXY 还是 ALL_PROXY=socks5://？"
     answer: "优先同时设置指向客户端混合端口的 HTTP_PROXY 和 HTTPS_PROXY（例如 http://127.0.0.1:7890）。部分基于 Node.js / undici 的 CLI 对 socks5:// 形式的 ALL_PROXY 兼容性较弱；如果同时配置 ALL_PROXY，建议用 socks5h:// 让域名解析也走远端。"
   - question: "怎么快速确认当前终端或 Claude Code 实际走的是哪个出口 IP？"
-    answer: "直接在报错的同一终端运行 curl -sS https://detectradar.com 查看当前终端出口 IP、ASN 与黑名单状态；或在出口分流检测页点击「对比终端 IP → +AI 连通性」，同屏对照浏览器与终端出口、本机代理模式（TUN / 系统代理 / 直连）以及 Claude / Codex / Antigravity 六项原生 TLS 连通状态。"
+    answer: "直接在报错的同一终端运行 curl -sS https://detectradar.com 查看当前终端出口 IP、ASN 与黑名单状态；或在出口分流检测页点击「测终端与 AI 连通」，同屏对照浏览器与终端出口、本机代理模式（TUN / 系统代理 / 直连）以及 Claude / Codex / Antigravity 六项原生 TLS 连通状态。"
   - question: "给终端配代理变量时，NO_PROXY 建议保留哪些地址？"
     answer: "建议保留 localhost,127.0.0.1,::1（以及局域网内网段或私有仓库域名），避免本地开发服务、本地 MCP 服务或回环回调请求被误送进外部代理。"
 ---
@@ -44,15 +44,18 @@ faqs:
 
 ### 1. 同屏对比双端出口与 `+AI 连通性`
 
-1. 打开 [出口分流检测](/split-routing-test/)（仅核对出口也可在 [DetectRadar 首页](/) 操作），点击 **对比终端 IP** 生成 15 分钟有效的一次性命令。
-2. 需要一并排查 AI 工具与 API 时，在命令弹窗切换到 **`+AI 连通性`**（可先点开查看只读脚本源码），复制到报错的终端执行：
+1. 打开 [出口分流检测](/split-routing-test/) 点击 **测终端与 AI 连通**（仅核对出口也可在 [DetectRadar 首页](/) 点击 **对比终端 IP**），生成 15 分钟有效的一次性命令。
+2. 可先点开「源码」查看只读脚本内容，再复制到报错的终端执行：
 
 ```bash
+# 分流页「测终端与 AI 连通」（macOS / Linux）
+curl -fsSL https://detectradar.com/c/<配对码>.sh | sh
+
+# Windows（cmd 或 PowerShell 通用）
+powershell -c "irm https://detectradar.com/c/<配对码>.ps1|iex"
+
 # 仅对比浏览器与终端出口 IP、估算 MTU
 curl -sS https://detectradar.com/c/<配对码>
-
-# 分流页「+AI 连通性」（macOS / Linux；Windows 弹窗提供 PowerShell 版 probe.ps1）
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>
 ```
 
 执行后，分流页的 `>_ 终端` 分支会直接显示终端出口 IP、本机代理链路标签（如 `TUN · Fake-IP`、`系统代理 :7890`、`未走系统代理`）以及 6 项原生 TLS 探测结果（`AI 工具`：Claude Code / Codex / Antigravity；`AI API`：Claude / GPT / Gemini）。脚本只读不上传代理账密或 API Key。
@@ -128,4 +131,4 @@ $env:HTTPS_PROXY="http://127.0.0.1:7890"
 
 ## 第三步：复测确认
 
-改完配置后，在同一终端重新执行 `curl -sS https://detectradar.com` 或重新走一次分流页 **`+AI 连通性`**。当双端出口对齐且目标服务状态转为 **可用** 时，即可排除本地代理与节点网络层问题（注意：账号风控与网页人机验证仍由目标平台独立决定）。
+改完配置后，在同一终端重新执行 `curl -sS https://detectradar.com` 或重新点一次分流页 **测终端与 AI 连通**。当双端出口对齐且目标服务状态转为 **可用** 时，即可排除本地代理与节点网络层问题（注意：账号风控与网页人机验证仍由目标平台独立决定）。

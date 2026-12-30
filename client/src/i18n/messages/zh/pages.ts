@@ -89,6 +89,18 @@ export const zhPages = {
       '浏览器与终端 curl 出口同屏对比、本地前后复测与脱敏雷达海报分享',
     ],
     homeNoscript: '请启用 JavaScript 后运行实时检测。',
+    ip: {
+      title: 'IP 检测与 IP 纯净度核验：查住宅/机房、原生归属与黑名单',
+      description: '免费在线 IP 检测与 IP 纯净度核验：输入任意 IPv4 / IPv6，实时检测住宅或数据中心类型、原生/广播/租借归属、黑名单记录与近 30 天网段真人占比。',
+      appName: 'DetectRadar 检测雷达 · IP 检测',
+      noscript: '请启用 JavaScript 后运行 IP 检测。',
+      features: [
+        '支持检测任意公网 IPv4 与 IPv6 地址的网络类型、归属地与运营商 ASN',
+        '区分原生 IP、跨区广播与机房租借段，不虚构黑盒分数或共享人数',
+        '实时核验黑名单与已知代理 / Tor 标记，减少误报干扰',
+        '展示近 30 天网段真人占比，并支持一键生成脱敏分享图',
+      ],
+    },
     dns: {
       title: 'DNS 泄露检测：免费测真实解析器与代理旁路',
       description: '免费免注册 DNS 泄露检测：自建权威 DNS 实时捕获真实递归解析器与 ECS 子网，精准区分本地运营商直连泄露与 Cloudflare/阿里/DNSPod 公共 DNS，支持改配置后同页对比。',
@@ -127,13 +139,13 @@ export const zhPages = {
     },
     split: {
       title: '出口分流检测：查看各网站看到的出口 IP 与延迟',
-      description: '免费在线出口分流检测：由当前浏览器并发实测 AI、社媒、支付、开发与国内 34 站出口 IP 与延迟，以零交叉分叉图呈现路径，支持本地基线漂移比对与终端 +AI 连通性同屏检测。',
+      description: '免费在线出口分流检测：由当前浏览器并发实测 AI、社媒、支付、开发与国内 34 站出口 IP 与延迟，以零交叉分叉图呈现路径，支持本地前后重测对比与终端 +AI 连通性同屏检测。',
       appName: 'DetectRadar 检测雷达 · 出口分流检测',
       noscript: '请启用 JavaScript 后运行出口分流检测。',
       features: [
         '由浏览器本地并发探测 34 个高频代表站点的公开出口回显与往返延迟',
         '按出口聚合、组内按 8 大分类成行排齐的零交叉平面分叉拓扑图',
-        '支持在浏览器本地保存个人基线与上次快照，直观标出各站点出口变化',
+        '在浏览器本地自动保留上次检测快照，重测后直观标出各站点出口变化',
         '支持同屏对比终端出口 IP 与 +AI 连通性（本机链路与 Claude/Codex/Gemini 探测），并可脱敏分享',
       ],
     },
@@ -350,12 +362,15 @@ export const zhPages = {
       cliExitTitle: '查出口 IP 与生成论坛卡片',
       cliDnsTitle: '查终端实际使用的 DNS 服务器',
       cliPairTitle: '对比浏览器和终端是不是同一个出口（/c/<配对码>）',
-      cliPairNote: '在首页「网络身份」卡片或出口分流页点「对比终端 IP」拿到 15 分钟一次性短码。附带的 probe.sh / probe.ps1 均为只读开源脚本，不读取也不上传代理密码或 API Key。',
+      cliPairNote: '在首页点「对比终端 IP」或出口分流页点「测终端与 AI 连通」生成 15 分钟一次性短码。/c/<配对码>.sh 与 /c/<配对码>.ps1 均为只读开源脚本（支持点开先审源码），不读取也不上传代理密码或 API Key。',
       cliPairCmd: `# 对比浏览器与终端出口 IP 是否一致
 curl -sS https://detectradar.com/c/<配对码>
 
-# 分流页「+AI 与平台地区」模式：顺带查本机代理模式与 AI 服务连通性（Windows 用 probe.ps1）
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <配对码>`,
+# 「+AI 与平台地区」模式：核查本机代理模式、AI 连通性与平台地区（macOS / Linux）
+curl -fsSL https://detectradar.com/c/<配对码>.sh | sh
+
+# Windows（cmd 或 PowerShell 通用）
+powershell -c "irm https://detectradar.com/c/<配对码>.ps1|iex"`,
       cliExitCmd: `# 查看当前终端出口摘要（含黑名单与估算 MTU）
 curl -sS https://detectradar.com
 

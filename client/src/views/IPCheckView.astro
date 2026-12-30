@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+import IPCheckPage from '../components/IPCheckPage.svelte';
+import ReportBackdrop from '../components/ReportBackdrop.svelte';
+import SiteFooter from '../components/SiteFooter.svelte';
+import { getLocaleConfig, getMessages, localePath, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale);
+const localeCfg = getLocaleConfig(locale);
+const canonical = localePath('/ip/', locale);
+---
+
+<Layout
+  title={m.seo.ip.title}
+  canonical={canonical}
+  locale={locale}
+  ogImage={localeCfg.defaultOgImage}
+  description={m.seo.ip.description}
+  pageType="tool"
+  appName={m.seo.ip.appName}
+  featureList={m.seo.ip.features}
+  dateModified="2026-12-29"
+  breadcrumbs={[
+    { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
+    { name: m.nav.ip, href: canonical },
+  ]}
+>
+  <div class="min-h-screen bg-space-950 scan-grid flex flex-col relative">
+    <ReportBackdrop />
+    <IPCheckPage client:load {locale} />
+    <div data-nosnippet>
+      <noscript>
+        <p class="mx-auto w-full max-w-[52rem] px-4 sm:px-6 pt-0 text-sm text-(--slate-300)">{m.seo.ip.noscript}</p>
+      </noscript>
+    </div>
+    <SiteFooter {locale} />
+  </div>
+</Layout>

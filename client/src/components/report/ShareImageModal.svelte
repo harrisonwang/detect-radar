@@ -17,7 +17,12 @@
     preview: ShareImagePreview | null;
     locale?: Locale;
     switching?: boolean;
+    diffToggleLabel?: string;
+    includeDiff?: boolean;
+    onToggleDiff?: () => void;
+    onCopyText?: () => void | Promise<void>;
     onSwitchLayout?: (layout: 'portrait' | 'landscape') => void;
+    hideLayoutSwitchOnMobile?: boolean;
     onClose: () => void;
     onFeedback?: (message: string, tone?: 'ok' | 'error') => void;
   }
@@ -26,7 +31,12 @@
     preview,
     locale = 'zh-CN',
     switching = false,
+    diffToggleLabel,
+    includeDiff = true,
+    onToggleDiff,
+    onCopyText,
     onSwitchLayout,
+    hideLayoutSwitchOnMobile = false,
     onClose,
     onFeedback,
   }: Props = $props();
@@ -36,6 +46,9 @@
   let copying = $state(false);
   let copiedPulse = $state(false);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  let copyingText = $state(false);
+  let copiedTextPulse = $state(false);
+  let copiedTextTimer: ReturnType<typeof setTimeout> | undefined;
   let dialogEl: HTMLDivElement | undefined = $state();
   let reduceMotion = $derived(
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -48,11 +61,16 @@
   );
   let supportsNativeShare = $derived(isMobile && shareFile ? canNativeShareFile(shareFile) : false);
   let showCopyPrimary = $derived(!supportsNativeShare && supportsCopyImage);
+  let showLayoutSwitch = $derived(
+    Boolean(onSwitchLayout && preview?.layout && !(hideLayoutSwitchOnMobile && isMobile)),
+  );
 
   $effect(() => {
     const current = preview;
     copiedPulse = false;
+    copiedTextPulse = false;
     clearTimeout(copiedTimer);
+    clearTimeout(copiedTextTimer);
     if (!current) return;
     const prevActive = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
@@ -60,6 +78,7 @@
     void tick().then(() => dialogEl?.focus());
     return () => {
       clearTimeout(copiedTimer);
+      clearTimeout(copiedTextTimer);
       document.body.style.overflow = prevOverflow;
       URL.revokeObjectURL(current.url);
       prevActive?.focus?.();
@@ -129,6 +148,21 @@
     }
   }
 
+  async function handleCopyText() {
+    if (!preview || !onCopyText || copyingText) return;
+    copyingText = true;
+    try {
+      await onCopyText();
+      copiedTextPulse = true;
+      clearTimeout(copiedTextTimer);
+      copiedTextTimer = setTimeout(() => {
+        copiedTextPulse = false;
+      }, 2000);
+    } finally {
+      copyingText = false;
+    }
+  }
+
   function handleDownload() {
     if (!preview) return;
     triggerBlobDownload(preview.blob, preview.filename);
@@ -172,26 +206,46 @@
         </button>
       </div>
 
-      {#if onSwitchLayout && preview.layout}
-        <div class="share-modal-layout" role="group" aria-label={sm.title}>
-          <button
-            type="button"
-            class="share-modal-layout-btn"
-            class:is-active={preview.layout === 'portrait'}
-            disabled={switching || preview.layout === 'portrait'}
-            onclick={() => onSwitchLayout('portrait')}
-          >
-            {switching && preview.layout !== 'portrait' ? sm.switching : sm.portraitLabel}
-          </button>
-          <button
-            type="button"
-            class="share-modal-layout-btn"
-            class:is-active={preview.layout === 'landscape'}
-            disabled={switching || preview.layout === 'landscape'}
-            onclick={() => onSwitchLayout('landscape')}
-          >
-            {switching && preview.layout !== 'landscape' ? sm.switching : sm.landscapeLabel}
-          </button>
+      {#if showLayoutSwitch || (diffToggleLabel && onToggleDiff)}
+        <div class="share-modal-toolbar">
+          {#if showLayoutSwitch && onSwitchLayout && preview.layout}
+            <div class="share-modal-layout" role="group" aria-label={sm.title}>
+              <button
+                type="button"
+                class="share-modal-layout-btn"
+                class:is-active={preview.layout === 'portrait'}
+                disabled={switching || preview.layout === 'portrait'}
+                onclick={() => onSwitchLayout('portrait')}
+              >
+                {switching && preview.layout !== 'portrait' ? sm.switching : sm.portraitLabel}
+              </button>
+              <button
+                type="button"
+                class="share-modal-layout-btn"
+                class:is-active={preview.layout === 'landscape'}
+                disabled={switching || preview.layout === 'landscape'}
+                onclick={() => onSwitchLayout('landscape')}
+              >
+                {switching && preview.layout !== 'landscape' ? sm.switching : sm.landscapeLabel}
+              </button>
+            </div>
+          {/if}
+          {#if diffToggleLabel && onToggleDiff}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={includeDiff}
+              disabled={switching}
+              class="share-modal-diff-toggle"
+              class:is-active={includeDiff}
+              onclick={() => onToggleDiff()}
+            >
+              <span class="share-modal-switch-track" aria-hidden="true">
+                <span class="share-modal-switch-thumb"></span>
+              </span>
+              <span>{diffToggleLabel}</span>
+            </button>
+          {/if}
         </div>
       {/if}
 
@@ -233,6 +287,17 @@
           <Icon name="download" class="text-xs" />
           <span>{sm.download}</span>
         </button>
+        {#if onCopyText}
+          <button
+            type="button"
+            class="share-modal-secondary"
+            disabled={copyingText}
+            onclick={handleCopyText}
+          >
+            <Icon name={copiedTextPulse ? 'check' : 'copy'} class="text-xs" />
+            <span>{copiedTextPulse ? sm.copiedText : sm.copyText}</span>
+          </button>
+        {/if}
       </div>
     </div>
   </div>

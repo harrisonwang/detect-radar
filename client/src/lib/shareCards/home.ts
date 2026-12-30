@@ -11,6 +11,7 @@ import {
   type RadarRing,
 } from '../radarSolver';
 import type { ReportModel } from '../report';
+import { isPositiveScanImprovement, type ScanDiff } from '../scanHistory';
 import type { CompareSession, RadarGrade } from '../types';
 import {
   C,
@@ -30,7 +31,13 @@ export type ShareCardLayout = 'landscape' | 'portrait';
 export interface ShareCardOptions {
   locale?: Locale;
   terminalCompare?: CompareSession | null;
+  scanDiff?: ScanDiff | null;
   layout?: ShareCardLayout;
+}
+
+function resolvePosterFooterCta(grade: RadarGrade, locale: Locale): string {
+  const gr = getMessages(locale).home.grade;
+  return grade === 'SS' || grade === 'S' || grade === 'A' ? gr.posterCta : gr.posterCtaDiag;
 }
 
 function formatDateOnly(iso?: string): string {
@@ -499,6 +506,71 @@ function drawTerminalWhisper(
   });
 }
 
+function drawImprovementWhisper(
+  ctx: CanvasRenderingContext2D,
+  diff: ScanDiff,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  locale: Locale,
+  fontSize: number,
+) {
+  const m = getMessages(locale);
+  const hist = m.home.history;
+  const shortMap = m.home.diagnosis.findingShort as Record<string, string>;
+
+  ctx.fillStyle = 'rgba(74, 222, 128, 0.07)';
+  ctx.strokeStyle = 'rgba(74, 222, 128, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  const midY = y + h / 2;
+  ctx.fillStyle = C.sig;
+  ctx.beginPath();
+  ctx.arc(x + 20, midY, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const leftFont = font(fontSize, 500, SANS);
+  ctx.font = leftFont;
+  const leftLabel = hist.comparedPrev;
+  const leftW = ctx.measureText(leftLabel).width;
+  drawText(ctx, leftLabel, x + 34, midY + 0.5, {
+    font: leftFont,
+    color: C.slate200,
+  });
+
+  const resolved = [...diff.resolvedFindings].sort((a, b) => {
+    const al = a.endsWith('-leak') ? 0 : 1;
+    const bl = b.endsWith('-leak') ? 0 : 1;
+    return al - bl;
+  });
+  const gradeFlow =
+    diff.gradeChanged && diff.prevGrade !== '?' && diff.currentGrade !== '?'
+      ? `${diff.prevGrade} → ${diff.currentGrade}`
+      : '';
+  let detail = '';
+  if (resolved.length === 1) {
+    detail = hist.posterResolved(shortMap[resolved[0]] ?? resolved[0]);
+  } else if (resolved.length > 1) {
+    detail = hist.posterResolvedMore(shortMap[resolved[0]] ?? resolved[0], resolved.length);
+  } else if (diff.gradeImproved) {
+    detail = hist.posterImprovedExit;
+  }
+  const rightText = [gradeFlow, detail].filter(Boolean).join(' · ');
+  const rightFont = font(fontSize - 0.5, 500, SANS);
+  ctx.font = rightFont;
+  const maxRightW = Math.max(80, w - 34 - leftW - 24 - 18);
+  drawText(ctx, truncate(ctx, rightText, maxRightW), x + w - 18, midY + 0.5, {
+    font: rightFont,
+    color: '#86efac',
+    align: 'right',
+  });
+}
+
 function originBadgeForPoster(
   report: ReportModel,
   locale: Locale,
@@ -680,6 +752,7 @@ async function renderPortraitPoster(
   report: ReportModel,
   locale: Locale,
   compare: CompareSession | null,
+  diff: ScanDiff | null,
 ): Promise<Blob> {
   const W = 1080;
   const H = 1350;
@@ -734,13 +807,19 @@ async function renderPortraitPoster(
   drawHighlightedSubtitle(ctx, report, locale, titleX, 248, 25, titleMaxW);
 
   // 3. Large 4-Quadrant Anomaly Scanner Radar (instantly readable even at 132px thumb!)
-  const radarW = compare ? 700 : 776;
+  const whisperCount = (diff ? 1 : 0) + (compare ? 1 : 0);
+  const radarW = whisperCount === 2 ? 636 : whisperCount === 1 ? 700 : 776;
   const radarX = Math.round((W - radarW) / 2);
-  const radarY = compare ? 312 : 332;
+  const radarY = whisperCount === 2 ? 304 : whisperCount === 1 ? 312 : 332;
   drawRadarScanner(ctx, report, locale, radarX, radarY, radarW);
 
-  // Optional terminal comparison whisper strip
-  if (compare) {
+  // Optional improvement / terminal comparison whisper strip(s)
+  if (whisperCount === 2) {
+    drawImprovementWhisper(ctx, diff!, PX, 916, innerW, 56, locale, 19);
+    drawTerminalWhisper(ctx, compare!, PX, 984, innerW, 56, locale, 19);
+  } else if (diff) {
+    drawImprovementWhisper(ctx, diff, PX, 974, innerW, 56, locale, 19);
+  } else if (compare) {
     drawTerminalWhisper(ctx, compare, PX, 974, innerW, 56, locale, 19);
   }
 
@@ -757,7 +836,7 @@ async function renderPortraitPoster(
 
   // 5. Viral Footer CTA
   const footY = 1254;
-  drawText(ctx, m.home.grade.posterCta, PX, footY, {
+  drawText(ctx, resolvePosterFooterCta(gr.grade, locale), PX, footY, {
     font: font(22, 400, SANS),
     color: C.slate400,
   });
@@ -790,6 +869,7 @@ async function renderLandscapePoster(
   report: ReportModel,
   locale: Locale,
   compare: CompareSession | null,
+  diff: ScanDiff | null,
 ): Promise<Blob> {
   const W = 1200;
   const H = 675;
@@ -852,20 +932,41 @@ async function renderLandscapePoster(
   }
 
   // 2. Hero Grade Lockup
+  const whisperCount = (diff ? 1 : 0) + (compare ? 1 : 0);
   const isDouble = gr.grade.length > 1;
-  const gradeSize = compare ? (isDouble ? 128 : 148) : isDouble ? 146 : 168;
-  drawFramelessGrade(ctx, gr.grade, PX, compare ? 190 : 210, gradeSize, 'left');
+  const gradeSize =
+    whisperCount === 2
+      ? isDouble ? 112 : 128
+      : whisperCount === 1
+        ? isDouble ? 128 : 148
+        : isDouble ? 146 : 168;
+  const gradeCy = whisperCount === 2 ? 172 : whisperCount === 1 ? 190 : 210;
+  drawFramelessGrade(ctx, gr.grade, PX, gradeCy, gradeSize, 'left');
 
-  const titleSize = compare ? 42 : 46;
+  const titleSize = whisperCount === 2 ? 38 : whisperCount === 1 ? 42 : 46;
+  const titleY = whisperCount === 2 ? 258 : whisperCount === 1 ? 294 : 326;
   ctx.font = font(titleSize, 700, SANS);
-  drawText(ctx, truncate(ctx, gr.title, leftW), PX, compare ? 294 : 326, {
+  drawText(ctx, truncate(ctx, gr.title, leftW), PX, titleY, {
     font: font(titleSize, 700, SANS),
     color: C.white,
   });
-  drawHighlightedSubtitle(ctx, report, locale, PX, compare ? 340 : 376, compare ? 19.5 : 21, leftW);
+  drawHighlightedSubtitle(
+    ctx,
+    report,
+    locale,
+    PX,
+    whisperCount === 2 ? 300 : whisperCount === 1 ? 340 : 376,
+    whisperCount === 2 ? 18 : whisperCount === 1 ? 19.5 : 21,
+    leftW,
+  );
 
-  // Optional terminal comparison whisper strip (scoped to left column)
-  if (compare) {
+  // Optional improvement / terminal comparison whisper strip(s) (scoped to left column)
+  if (whisperCount === 2) {
+    drawImprovementWhisper(ctx, diff!, PX, 330, leftW, 40, locale, 14);
+    drawTerminalWhisper(ctx, compare!, PX, 382, leftW, 40, locale, 14);
+  } else if (diff) {
+    drawImprovementWhisper(ctx, diff, PX, 376, leftW, 42, locale, 14);
+  } else if (compare) {
     drawTerminalWhisper(ctx, compare, PX, 376, leftW, 42, locale, 14);
   }
 
@@ -892,7 +993,7 @@ async function renderLandscapePoster(
     align: 'right',
   });
   ctx.font = font(ctaFontSize, 400, SANS);
-  drawText(ctx, truncate(ctx, m.home.grade.posterCta, leftW - domainW - 16), PX, footY, {
+  drawText(ctx, truncate(ctx, resolvePosterFooterCta(gr.grade, locale), leftW - domainW - 16), PX, footY, {
     font: font(ctaFontSize, 400, SANS),
     color: C.slate400,
   });
@@ -920,8 +1021,10 @@ export async function renderShareCard(
       ? opts.terminalCompare
       : null;
 
+  const diff = isPositiveScanImprovement(opts.scanDiff) ? opts.scanDiff : null;
+
   if (opts.layout === 'portrait') {
-    return renderPortraitPoster(report, locale, compare);
+    return renderPortraitPoster(report, locale, compare, diff);
   }
-  return renderLandscapePoster(report, locale, compare);
+  return renderLandscapePoster(report, locale, compare, diff);
 }

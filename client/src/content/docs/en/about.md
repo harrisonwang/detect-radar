@@ -7,7 +7,7 @@ locale: "en"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-28"
+dateModified: "2026-12-29"
 hasFaqs: true
 ---
 
@@ -22,8 +22,8 @@ Open DetectRadar to inspect your current exit IP (residential ISP vs. datacenter
 - **Connection Characteristics**: Compares same-window HTTP RTT against server-side TCP RTT (RTT delta) and inspects peer TCP MSS via read-only server kernel socket queries to estimate path MTU (`MSS+40` for IPv4, `MSS+60` for IPv6). Outputs non-mutually-exclusive labels (`No Obvious Anomalies`, `Suspected VPN`, `Suspected Proxy`, `Inconclusive`; merged as `Suspected Proxy / VPN` when both positive traits match). In Strict mode, both connection hints and cross-region broadcast IPs appear on the outer hint ring and cap the grade at `S` (never downgrading to `B`/`C`/`D`), reserving `SS` for runs with verified clean link traits and non-broadcast origin; exempt in Daily mode.
 - **[Split Routing Test](/en/split-routing-test/)**:
   - Dedicated specialist page where your browser concurrently queries 34 public echo endpoints across AI, social, payment, community, developer, crypto, prediction, and domestic services (`ChatGPT`, `Claude`, `Grok`, `Perplexity`, `OpenRouter`, `Midjourney`, `X`, `Discord`, `Medium`, `Substack`, `Wise`, `Revolut`, `Lemon Squeezy`, `Polar`, `LINUX DO`, `NodeSeek`, `V2EX`, `Product Hunt`, `Stack Overflow`, `npm`, `AWS`, `GitLab`, `Docker Hub`, `Notion`, `Cloudflare`, `OKX`, `Coinbase`, `Kraken`, `Bitget`, `Polymarket`, `Metaculus`, `Tencent`, `ByteDance`, `NetEase`), highlights Cloudflare `WARP` exits automatically, and renders a planar exit fork diagram organized by exit IP and category rows with measured latency.
-  - Runs a short Pass-2 re-check on HTTP/3-capable endpoints to catch sites that **bypass your proxy over HTTP/3 (UDP)** (shown in a dedicated `Bypassed` row labeled `HTTP/3` under the exposed exit without causing local baseline/last-run diffs to flicker).
-  - Resolves each distinct exit's city, ISP, and ASN via DetectRadar's rate-limited offline-only endpoint (`POST /api/v1/split/exits`, capped at 8 IPs, local `ip2region` + `IP2Location MMDB` only with zero external API calls and zero retention), supports local baseline/last-run diffs (`localStorage`), and integrates optional terminal egress + **`+AI & Region`** checks (read-only `probe.sh` / `probe.ps1` inspecting local TUN / Fake-IP / System Proxy / PAC / `HTTPS_PROXY` routing, native TLS reachability for Claude Code, Codex, Antigravity, and Claude / GPT / Gemini APIs, plus Google, Apple, and Cloudflare region mapping; reflects network and region facts only, excluding streaming unlock checks, web captchas, and account risk checks).
+  - Runs a short Pass-2 re-check on HTTP/3-capable endpoints to catch sites that **bypass your proxy over HTTP/3 (UDP)** (shown in a dedicated `Bypassed` row labeled `HTTP/3` under the exposed exit without causing local last-run diffs to flicker).
+  - Resolves each distinct exit's city, ISP, and ASN via DetectRadar's rate-limited offline-only endpoint (`POST /api/v1/split/exits`, capped at 8 IPs, local `ip2region` + `IP2Location MMDB` only with zero external API calls and zero retention), supports local before/after last-run diffs (`localStorage`), and integrates optional terminal egress + **`+AI & Region`** checks (read-only `/c/<code>.sh` / `/c/<code>.ps1` inspecting local TUN / Fake-IP / System Proxy / PAC / `HTTPS_PROXY` routing, native TLS reachability for Claude Code, Codex, Antigravity, and Claude / GPT / Gemini APIs, plus Google, Apple, and Cloudflare region mapping; reflects network and region facts only, excluding streaming unlock checks, web captchas, and account risk checks).
 - **Timezone & Language**: Checks whether your browser timezone and preferred language align with the exit IP region. Hardware specs (CPU cores, RAM, touch points) are shown for context only and are never penalized.
 - **Network Leaks**: Tests whether DNS lookups, WebRTC ICE candidates, or IPv6 traffic bypass your current exit.
 - **Browser Fingerprint**: Checks whether native Canvas or Audio APIs appear overridden (hooked), checks `navigator.webdriver`, and verifies that the WebGL GPU renderer matches your declared OS (checked against OS only, never exit country).
@@ -99,17 +99,20 @@ CLI requests return a short plain-text summary including public blocklist status
 
 ### 2. Compare Browser vs. Terminal Egress (with Split Page `+AI & Region`)
 
-When troubleshooting why your browser and terminal route through different exits, click **Compare Terminal** in the Network Identity card on the [home page](/en/) or on [Split Routing Test](/en/split-routing-test/) to generate a 15-minute one-time pairing code and run:
+When troubleshooting why your browser and terminal route through different exits, click **Compare Terminal** in the Network Identity card on the [home page](/en/) or **Check Terminal & AI** on [Split Routing Test](/en/split-routing-test/) to generate a 15-minute one-time pairing code and run:
 
 ```bash
 # Exit IP and estimated MTU comparison only
 curl -sS https://detectradar.com/c/<code>
 
-# Split Routing "+AI & Region" mode: also inspect local proxy route, AI reachability & platform regions
-curl -fsSL https://detectradar.com/c/probe.sh | sh -s -- <code>
+# "+AI & Region" mode: inspect local proxy route, AI reachability & platform regions (macOS / Linux)
+curl -fsSL https://detectradar.com/c/<code>.sh | sh
+
+# Windows (works in cmd or PowerShell)
+powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"
 ```
 
-The basic command returns an immediate plain-text comparison of both IPs, regions, ASNs, network types, MTU differences, and common split-tunnel causes while displaying an inline terminal comparison strip inside the home Network Identity card with the terminal exit and match/split verdict. In Split Routing's **`+AI & Region`** mode, the inspectable read-only script (`probe.sh` for macOS/Linux, `probe.ps1` for Windows) additionally checks local proxy routing (sanitized; never transmits credentials or API keys), probes native TLS auth-layer reachability for Claude Code, Codex, Antigravity, and Claude / GPT / Gemini APIs, and reads how Google (via YouTube page context — region only, never streaming unlock), Apple, and Cloudflare classify your terminal exit's region (`platform_regions`), syncing via `POST /c/<code>` (16KB body cap, strict sanitization) straight into the terminal fork branch (`Reachable`, `Unsupported`, `Restricted`, `TLS error`, `Timeout`, `Unreachable`, plus platform region match/mismatch; reflects network & region facts only, excluding web captchas and account risk checks).
+The basic command returns an immediate plain-text comparison of both IPs, regions, ASNs, network types, MTU differences, and common split-tunnel causes while displaying an inline terminal comparison strip inside the home Network Identity card with the terminal exit and match/split verdict. In **`+AI & Region`** mode, the inspectable read-only script (`/c/<code>.sh` for macOS/Linux, `/c/<code>.ps1` for Windows; `/c/probe.sh` and `/c/probe.ps1` remain compatible) additionally checks local proxy routing (sanitized; never transmits credentials or API keys), probes native TLS auth-layer reachability for Claude Code, Codex, Antigravity, and Claude / GPT / Gemini APIs, and reads how Google (via YouTube page context — region only, never streaming unlock), Apple, and Cloudflare classify your terminal exit's region (`platform_regions`), syncing via `POST /c/<code>` (16KB body cap, strict sanitization) straight into the terminal fork branch (`Reachable`, `Unsupported`, `Restricted`, `TLS error`, `Timeout`, `Unreachable`, plus platform region match/mismatch; reflects network & region facts only, excluding web captchas and account risk checks).
 
 ### 3. Test Terminal DNS Resolvers
 

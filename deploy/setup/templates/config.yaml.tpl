@@ -35,7 +35,8 @@ stun:
   addr: ":3478"
 
 ipintel:
-  serving_db_path: "./data/ip_intel_serving.sqlite"
+  # 可选：挂载自建 Schema 5 离线身份库后填写路径（如 "./data/ip_intel_serving.sqlite"）；留空则自动降级使用地理库与远程 API
+  serving_db_path: ""
   city_db_path: "./data/dbip-city-lite.mmdb"
   asn_db_path: "./data/dbip-asn-lite.mmdb"
   ipinfo_lite_db_path: "./data/ipinfo/ipinfo_lite.mmdb"

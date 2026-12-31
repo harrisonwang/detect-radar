@@ -151,7 +151,7 @@ func setupRoutes(app *fiber.App, services *Services, cfg *config.Config) {
 	api.Get("/health", func(c *fiber.Ctx) error {
 		resp := fiber.Map{
 			"status":    "healthy",
-			"version":   "1.0.1",
+			"version":   "2.0.0",
 			"timestamp": time.Now().UTC().Format(time.RFC3339),
 		}
 		if services.Serving != nil {

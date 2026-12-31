@@ -15,8 +15,9 @@ import { dnsHistory, emptyDNSHistory, type DNSHistory } from '../../lib/dnsHisto
 import { dnsProvider, dnsRegion, dnsVerdictNote, exitUsageLabel, getDnsStatus } from '../../lib/dnsPresentation';
 import { detectInAppWebview } from '../../lib/inAppWebview';
 import { ipPrivacy } from '../../lib/ipPrivacy.svelte';
+import { formatDNSAiPrompt } from '../../lib/dnsAiPrompt';
 import { createShareController, type ShareCopySource } from '../../lib/shareController.svelte';
-import { formatDNSShareText } from '../../lib/shareSummary';
+import { copyShareText, formatDNSShareText } from '../../lib/shareSummary';
 import type { DNSExit } from '../../lib/types';
 
 export function createDnsController(opts: {
@@ -218,6 +219,27 @@ export function createDnsController(opts: {
     await share.copy(text, { source });
   }
 
+  async function handleCopyAiPrompt(source: 'verdict' | 'persisted-hint' = 'verdict') {
+    const payload = buildSharePayload();
+    if (!current || busy || !payload) return;
+    const text = formatDNSAiPrompt(
+      {
+        ...payload,
+        verdict: current.verdict,
+        comparisonSummary: comparison ? comparison.summary : undefined,
+        ecsLeakSubnet,
+        mixedPublicAndIsp: Boolean(mixedPublicAndIsp),
+      },
+      opts.getLocale(),
+    );
+    trackEvent('copy-ai-prompt', {
+      page: 'dns',
+      source,
+      reason: current.verdict ? current.verdict.reason : 'unknown',
+    });
+    opts.showToast(await copyShareText(text, opts.getLocale(), m.dns.page.copyAiPromptCopied));
+  }
+
   return {
     share,
     get m() { return m; },
@@ -240,7 +262,7 @@ export function createDnsController(opts: {
     get flowProviders() { return flowProviders; },
     get ecsLeakSubnet() { return ecsLeakSubnet; },
     get liveProviders() { return liveProviders; },
-    run, handleScreenshot, handleCopyText,
+    run, handleScreenshot, handleCopyText, handleCopyAiPrompt,
     toggleReveal: () => ipPrivacy.toggle(),
   };
 }

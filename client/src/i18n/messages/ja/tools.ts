@@ -77,6 +77,8 @@ export const jaTools = {
       ],
       fixGuideLink: 'DNS リーク対処ガイド（英語）',
       fixGuideCta: 'DNS リークの対処ガイドを見る（英語）',
+      copyAiPromptCta: 'AI 修正用プロンプトをコピー',
+      copyAiPromptCopied: 'AI 診断プロンプトをコピーしました（IP マスク済み）',
     },
     compare: {
       removedCurrent: '消失：',

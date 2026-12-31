@@ -75,6 +75,8 @@ export const zhTools = {
       ],
       fixGuideLink: 'DNS 修复指南',
       fixGuideCta: '查看 DNS 泄露修复指南',
+      copyAiPromptCta: '复制给 AI 排查',
+      copyAiPromptCopied: '已复制 AI 排查提示词（已自动脱敏 IP）',
     },
     compare: {
       removedCurrent: '本次未再测到',

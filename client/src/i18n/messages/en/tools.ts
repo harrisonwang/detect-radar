@@ -77,6 +77,8 @@ export const enTools = {
       ],
       fixGuideLink: 'DNS fix guide',
       fixGuideCta: 'How to fix DNS leaks',
+      copyAiPromptCta: 'Copy AI fix prompt',
+      copyAiPromptCopied: 'AI troubleshooting prompt copied (IPs masked)',
     },
     compare: {
       removedCurrent: 'Removed: ',

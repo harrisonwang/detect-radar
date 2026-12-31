@@ -109,6 +109,14 @@
                     onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'verdict' })}
                     class="font-medium text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 transition-colors"
                   >{dns.m.dns.page.fixGuideCta}</a>
+                  <button
+                    type="button"
+                    onclick={() => void dns.handleCopyAiPrompt('verdict')}
+                    class="inline-flex items-center gap-1.5 font-medium text-(--text-primary) hover:text-(--text-strong) hover:underline underline-offset-4 transition-colors cursor-pointer"
+                  >
+                    <Icon name="copy" class="text-[11px] text-(--text-muted)" />
+                    <span>{dns.m.dns.page.copyAiPromptCta}</span>
+                  </button>
                 {/if}
                 {#if !dns.busy && dns.comparison && dns.comparison.improved}
                   <a

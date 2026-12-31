@@ -77,6 +77,8 @@ export const deTools = {
       ],
       fixGuideLink: 'DNS-Anleitung (EN)',
       fixGuideCta: 'Anleitung: DNS-Leck beheben (EN)',
+      copyAiPromptCta: 'KI-Diagnose-Prompt kopieren',
+      copyAiPromptCopied: 'KI-Diagnose-Prompt kopiert (IPs maskiert)',
     },
     compare: {
       removedCurrent: 'Entfernt: ',

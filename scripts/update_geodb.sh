@@ -83,7 +83,12 @@ import os, re, shlex, sys
 
 cfg_path = os.path.abspath(sys.argv[1])
 cfg_dir = os.path.dirname(cfg_path)
-base_dir = os.path.dirname(cfg_dir) if os.path.basename(cfg_dir) == "configs" else cfg_dir
+if os.path.basename(cfg_dir) == "configs":
+    base_dir = os.path.dirname(cfg_dir)
+elif os.path.basename(os.path.dirname(cfg_dir)) == "releases":
+    base_dir = os.path.dirname(os.path.dirname(cfg_dir))
+else:
+    base_dir = cfg_dir
 
 def strip_comment(val: str) -> str:
     in_s = False

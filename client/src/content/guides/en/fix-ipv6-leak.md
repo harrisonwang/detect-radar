@@ -12,7 +12,7 @@ locale: "en"
 order: 8
 ogImage: "/og-ipv6-en.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-29"
+dateModified: "2026-12-31"
 toolHref: "/en/ipv6-leak-test/"
 toolLabel: "Open IPv6 Leak Test"
 relatedSlugs:
@@ -49,7 +49,7 @@ Verdicts distinguish genuine ISP bypass from harmless setups:
 - **No leak**: IPv4-only connectivity, IPv6-only connectivity, same-region direct dual-stack, or datacenter/Cloudflare WARP split routing where IPv6 does not expose your local access ISP.
 - **MTU corroboration**: When both stacks report uncapped TCP MSS estimates and one side drops below `1492` while the other stays at or above `1492` (difference ≥ 20 bytes), DetectRadar highlights the asymmetric tunnel encapsulation as extra proof that IPv4 and IPv6 took different paths.
 
-Across our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **4.6%** of all scans triggered an active IPv6 bypass leak, and on some mixed proxy setups the rate exceeded 30%.
+Across our [50,875-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **3.9%** of all scans triggered an active IPv6 bypass leak, and on some mixed proxy setups the rate exceeded 30%.
 
 ## Fixes by Proxy Client & Operating System
 

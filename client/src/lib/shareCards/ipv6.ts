@@ -2,7 +2,6 @@ import { getMessages, localePath, type Locale } from '../../i18n';
 import { maskIP } from '../ipDisplay';
 import type { IPv6VerdictReason, IPv6VerdictState, StackExit } from '../ipv6Check';
 import {
-  C,
   MONO,
   SCALE,
   TOOL_PAD,
@@ -10,6 +9,7 @@ import {
   chip,
   drawText,
   font,
+  getSharePalette,
   panel,
   toPngBlob,
   truncate,
@@ -39,12 +39,6 @@ interface IPv6ShareCardInput {
   locale?: Locale;
 }
 
-const IPV6_VERDICT_PALETTE: Record<IPv6VerdictState, { color: string; soft: string; glow: string }> = {
-  leaked: { color: C.leak, soft: C.leakSoft, glow: 'rgba(248, 113, 113, 0.16)' },
-  clear: { color: C.sig, soft: C.sigSoft, glow: 'rgba(74, 222, 128, 0.14)' },
-  unknown: { color: C.unknown, soft: C.unknownSoft, glow: 'rgba(148, 163, 184, 0.12)' },
-};
-
 function estMtuOf(exit: StackExit | null): number {
   return exit && exit.connection && exit.connection.est_mtu ? exit.connection.est_mtu : 0;
 }
@@ -60,34 +54,35 @@ function drawStackColumn(
   region: string,
   typeLabel: string,
   locale: Locale,
-  opts: { accent?: string; statusChip?: { label: string; color: string; soft: string; border: string }; emptyText: string },
+  opts: { statusChip?: { label: string; color: string; bg: string; border: string }; emptyText: string },
 ) {
+  const pal = getSharePalette();
   const sh = getMessages(locale).ipv6.share;
-  drawText(ctx, heading, x, midY + 28, { font: font(13, 500), color: C.slate400 });
+  drawText(ctx, heading, x, midY + 28, { font: font(13, 500), color: pal.muted });
   if (exit && exit.ip) {
     ctx.font = font(16, 600);
-    drawText(ctx, truncate(ctx, `${networkName}  ${region}`, maxW), x, midY + 62, { font: font(16, 600), color: C.slate200 });
+    drawText(ctx, truncate(ctx, `${networkName}  ${region}`, maxW), x, midY + 62, { font: font(16, 600), color: pal.primary });
     ctx.font = font(26, 700, MONO);
-    drawText(ctx, truncate(ctx, maskIP(exit.ip), maxW), x, midY + 104, { font: font(26, 700, MONO), color: opts.accent || C.white });
+    drawText(ctx, truncate(ctx, maskIP(exit.ip), maxW), x, midY + 104, { font: font(26, 700, MONO), color: pal.strong });
     let mx = x;
     if (opts.statusChip) {
-      mx += chip(ctx, mx, midY + 146, opts.statusChip.label, opts.statusChip.color, opts.statusChip.soft, opts.statusChip.border) + 8;
+      mx += chip(ctx, mx, midY + 146, opts.statusChip.label, opts.statusChip.color, opts.statusChip.bg, opts.statusChip.border) + 8;
     }
     if (typeLabel) {
-      mx += chip(ctx, mx, midY + 146, typeLabel, C.slate300, 'rgba(148,163,184,0.08)', C.line) + 10;
+      mx += chip(ctx, mx, midY + 146, typeLabel, pal.secondary, pal.panelAlt, pal.border) + 10;
     }
     if (exit.asn) {
-      drawText(ctx, exit.asn, mx, midY + 146, { font: font(12.5, 400, MONO), color: C.slate400 });
+      drawText(ctx, exit.asn, mx, midY + 146, { font: font(12.5, 400, MONO), color: pal.muted });
     }
     const footParts: string[] = [];
     if (typeof exit.latencyMs === 'number') footParts.push(sh.probeLatency(exit.latencyMs));
     const mtu = estMtuOf(exit);
     if (mtu) footParts.push(`MTU ${mtu}`);
     if (footParts.length > 0) {
-      drawText(ctx, footParts.join(' · '), x, midY + 178, { font: font(12.5, 400, MONO), color: C.slate500 });
+      drawText(ctx, footParts.join(' · '), x, midY + 178, { font: font(12.5, 400, MONO), color: pal.dim });
     }
   } else {
-    drawText(ctx, opts.emptyText, x, midY + 72, { font: font(15), color: C.slate400 });
+    drawText(ctx, opts.emptyText, x, midY + 72, { font: font(15), color: pal.muted });
   }
 }
 
@@ -100,6 +95,7 @@ function stackColumnHeight(exit: StackExit | null, typeLabel: string, hasStatusC
 
 export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blob> {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const pal = getSharePalette();
   const locale: Locale = data.locale || 'zh-CN';
   const m = getMessages(locale);
   const fl = m.ipv6.flow;
@@ -112,9 +108,9 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
 
   const v6Chip = hasV6
     ? data.verdictState === 'leaked'
-      ? { label: pg.badgeLeak, color: C.leak, soft: C.leakSoft, border: 'rgba(248,113,113,0.35)' }
+      ? { label: pg.badgeLeak, color: pal.leak, bg: pal.panel, border: pal.leakBorder }
       : data.verdictReason === 'overseas-split'
-        ? { label: pg.badgeSplit, color: C.sig, soft: C.sigSoft, border: 'rgba(74,222,128,0.35)' }
+        ? { label: pg.badgeSplit, color: pal.sig, bg: pal.panel, border: pal.sigBorder }
         : undefined
     : undefined;
 
@@ -133,10 +129,16 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
   drawToolBackground(ctx, canvasH);
   drawToolHeader(ctx, sh.cardSubtitle, data.time, locale);
 
-  const pal = IPV6_VERDICT_PALETTE[data.verdictState];
+  const verdictStyle =
+    data.verdictState === 'leaked'
+      ? { color: pal.leak, soft: pal.leakSoft }
+      : data.verdictState === 'clear'
+        ? { color: pal.sig, soft: pal.sigSoft }
+        : { color: pal.unknown, soft: pal.unknownSoft };
+
   const v6Halted = !hasV6;
-  const upperColor = data.verdictState === 'leaked' ? C.leak : v6Halted ? C.unknown : C.sig;
-  const upperTopFill = data.verdictState === 'leaked' ? '#5c1922' : !v6Halted ? '#12402b' : '#293548';
+  const upperColor = data.verdictState === 'leaked' ? pal.leak : v6Halted ? pal.unknown : pal.sig;
+  const upperTopFill = data.verdictState === 'leaked' ? pal.stage3d.topLeak : !v6Halted ? pal.stage3d.topSig : pal.stage3d.topNeutral;
   const upperTitle = hasV6 ? `${data.v6NetworkName} · ${data.v6Region}` : fl.v6Disconnected;
   const upperSub = hasV6 && v6
     ? `${maskIP(v6.ip)}${data.verdictState === 'leaked' ? sh.cardLeakSuffix : ''}`
@@ -146,31 +148,29 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
     browserLabel: fl.browserNode,
     upperColor,
     upperTopFill,
-    upperGlow: v6Halted ? 'rgba(148, 163, 184, 0.12)' : data.verdictState === 'leaked' ? C.leakSoft : C.sigSoft,
+    upperGlow: v6Halted ? pal.unknownSoft : data.verdictState === 'leaked' ? pal.leakSoft : pal.sigSoft,
     upperHalted: v6Halted,
     upperTitle,
-    upperTitleColor: data.verdictState === 'leaked' ? '#fca5a5' : C.white,
     upperSub,
-    upperSubColor: data.verdictState === 'leaked' ? C.leak : C.slate400,
     upperLeftBadge: fl.wireV6,
-    upperRightBadge: v6Halted ? fl.wireDisconnected : '6.detectradar',
+    upperRightBadge: v6Halted ? fl.wireDisconnected : fl.wireV6Right,
     lowerExitLabel: hasV4 ? `${data.v4NetworkName} · ${data.v4Region}` : fl.v4Disconnected,
     lowerExitIP: hasV4 && v4 ? maskIP(v4.ip) : '—',
     lowerExitSubSuffix: pg.v4Label,
     lowerHalted: !hasV4,
     lowerLeftBadge: fl.wireV4,
-    lowerRightBadge: hasV4 ? '4.detectradar' : fl.wireDisconnected,
-    rightColor: pal.color,
+    lowerRightBadge: hasV4 ? fl.wireV4Right : fl.wireDisconnected,
+    rightColor: verdictStyle.color,
     rightTitle: sh.cardJudgeTitle,
     rightSub: data.verdictTitle,
   });
 
   panel(ctx, TOOL_PAD, cardY, cardW, cardH);
-  drawVerdictBand(ctx, cardY, cardW, pal.color, pal.soft, data.verdictTitle, data.verdictNote, locale);
+  drawVerdictBand(ctx, cardY, cardW, verdictStyle.color, verdictStyle.soft, data.verdictTitle, data.verdictNote, locale);
 
   const midY = cardY + 102;
   const splitX = TOOL_PAD + cardW / 2;
-  ctx.strokeStyle = C.line;
+  ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(TOOL_PAD, midY);
@@ -184,7 +184,6 @@ export async function renderIPv6ShareCard(data: IPv6ShareCardInput): Promise<Blo
     emptyText: pg.v4Unreachable,
   });
   drawStackColumn(ctx, splitX + 28, midY, colMaxW, pg.v6Label, v6, data.v6NetworkName, data.v6Region, data.v6TypeLabel, locale, {
-    accent: data.verdictState === 'leaked' ? C.leak : C.white,
     statusChip: v6Chip,
     emptyText: hasV4 ? pg.v6Unreachable : pg.unreachableShort,
   });

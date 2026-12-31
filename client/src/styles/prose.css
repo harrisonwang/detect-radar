@@ -30,13 +30,13 @@
   letter-spacing: -0.02em;
   color: var(--text-strong);
 }
-html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)) {
+.guide-prose a:not(:where(.not-prose, .not-prose *)) {
   color: var(--link);
   text-decoration-color: var(--link-underline);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
-html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)):hover {
+.guide-prose a:not(:where(.not-prose, .not-prose *)):hover {
   color: var(--link-hover);
   text-decoration-color: var(--link-hover);
 }
@@ -84,40 +84,70 @@ html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)):ho
   border: 1px solid var(--border-subtle);
   border-radius: var(--card-radius);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
 }
-.guide-prose table {
-  display: block;
+@media (max-width: 39.999rem) {
+  .prose pre:not(:where(.not-prose, .not-prose *)),
+  .guide-prose .prose-table-wrap {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .prose pre:not(:where(.not-prose, .not-prose *))::-webkit-scrollbar,
+  .guide-prose .prose-table-wrap::-webkit-scrollbar {
+    display: none;
+  }
+}
+.prose .astro-code,
+.prose .astro-code span {
+  color: var(--shiki-dark);
+}
+html[data-theme="light"] .prose .astro-code,
+html[data-theme="light"] .prose .astro-code span {
+  color: var(--shiki-light);
+}
+.guide-prose .prose-table-wrap {
   width: 100%;
+  max-width: 100%;
+  margin: 1.5em 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border-collapse: collapse;
-  font-size: 0.875rem;
+  border: 1px solid var(--border-subtle);
   border-radius: 0.625rem;
-  background:
-    linear-gradient(to right, var(--bg-table-cell) 28%, transparent),
-    linear-gradient(to left, var(--bg-table-cell) 28%, transparent) 100% 0,
-    radial-gradient(farthest-side at 0 50%, var(--bg-inset), transparent),
-    radial-gradient(farthest-side at 100% 50%, var(--bg-inset), transparent) 100% 50%;
-  background-repeat: no-repeat;
-  background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
-  background-attachment: local, local, scroll, scroll;
+  background: var(--bg-surface);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+.guide-prose .prose-table-wrap table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  background: transparent;
 }
 .guide-prose thead {
   background: var(--bg-table-head);
 }
 .guide-prose th {
   white-space: nowrap;
-  padding: 0.6rem 0.8rem;
+  padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--border-default);
   font-weight: 600;
 }
 .guide-prose td {
   white-space: normal;
-  min-width: 7.5rem;
+  min-width: 6.5rem;
   line-height: 1.55;
   vertical-align: top;
-  padding: 0.65rem 0.75rem;
+  padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--border-muted);
+}
+.guide-prose tbody tr:last-child td {
+  border-bottom: none;
 }
 .guide-prose th[align='right'],
 .guide-prose td[align='right'],
@@ -125,7 +155,8 @@ html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)):ho
 .guide-prose td[style*='text-align:right'],
 .guide-prose th[style*='text-align: right'],
 .guide-prose td[style*='text-align: right'] {
-  min-width: 6.25rem;
+  white-space: nowrap;
+  min-width: 4.5rem;
   font-variant-numeric: tabular-nums;
 }
 .guide-prose th:first-child,
@@ -133,7 +164,7 @@ html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)):ho
   position: sticky;
   left: 0;
   z-index: 1;
-  min-width: 9.25rem;
+  min-width: 7.5rem;
   max-width: 11.75rem;
   background: var(--bg-table-cell);
   box-shadow: 1px 0 0 var(--border-muted);
@@ -145,29 +176,13 @@ html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)):ho
   background: var(--bg-table-head);
 }
 @media (min-width: 40rem) {
-  .guide-prose table {
-    display: table;
-    background: var(--bg-surface-muted);
-    border: 1px solid var(--border-subtle);
-    border-collapse: separate;
-    border-spacing: 0;
-    overflow: hidden;
-  }
-  html[data-theme="light"] .guide-prose table {
-    background: var(--bg-surface);
-  }
   .guide-prose th {
-    white-space: nowrap;
     min-width: auto;
-    padding: 0.65rem 0.85rem;
+    padding: 0.6rem 0.7rem;
   }
   .guide-prose td {
-    white-space: normal;
     min-width: auto;
-    padding: 0.65rem 0.85rem;
-  }
-  .guide-prose tbody tr:last-child td {
-    border-bottom: none;
+    padding: 0.6rem 0.7rem;
   }
   .guide-prose th[align='right'],
   .guide-prose td[align='right'],
@@ -175,13 +190,13 @@ html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)):ho
   .guide-prose td[style*='text-align:right'],
   .guide-prose th[style*='text-align: right'],
   .guide-prose td[style*='text-align: right'] {
-    white-space: nowrap;
     min-width: auto;
   }
   .guide-prose th:first-child,
   .guide-prose td:first-child,
   .guide-prose thead th:first-child {
     position: static;
+    min-width: auto;
     max-width: none;
     background: transparent;
     box-shadow: none;

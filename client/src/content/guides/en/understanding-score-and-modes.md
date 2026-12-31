@@ -12,7 +12,7 @@ locale: "en"
 order: 6
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-17"
+dateModified: "2026-12-31"
 toolHref: "/en/"
 toolLabel: "Inspect Your Radar Grade"
 relatedSlugs:
@@ -27,7 +27,7 @@ A single composite percentage easily conflates unrelated problems:
 - **Scenario A**: Zero leaks and zero blocklists, yet your OS timezone and browser language stay unchanged alongside a clean VPS exit. For everyday browsing, switching to **Daily mode** clears those routine items immediately.
 - **Scenario B**: Timezone and language match perfectly, yet your exit IP hits public blocklists or actively leaks via WebRTC and DNS. Those high-risk leaks need attention first.
 
-DetectRadar therefore uses a **4-quadrant, 3-ring anomaly scanner** paired with **SS–D pure-color grading**. Every observed finding maps onto a clear ring — inner red, middle amber, outer blue hint, or outer dashed unknown — and your overall grade is determined strictly by the most severe ring triggered, with zero black-box weights. Grades reflect observable network and browser consistency only and never guarantee third-party platform outcomes.
+DetectRadar therefore uses a **4-quadrant, 3-ring anomaly scanner** paired with **SS–D grading**. Every observed finding maps onto a clear ring — inner red dot, middle amber dot, outer blue hint dot, or outer gray unknown ring — with colored dots and grade typography signaling severity while pill labels stay neutral and scannable. Your overall grade is determined strictly by the most severe ring triggered, with zero black-box weights. Grades reflect observable network and browser consistency only and never guarantee third-party platform outcomes.
 
 *Note: The backend `POST /api/v1/scans` API, home radar, diagnosis card, inline `vs. previous` diff, share posters, and copied summaries all return and follow the exact SS–D rules below — legacy 0–100 deductions and port probing have been retired.*
 
@@ -37,7 +37,7 @@ Findings are organized into four radar quadrants, with exact ring placement in *
 
 | Quadrant | Trigger | Strict Mode Ring | Daily Mode Ring |
 | --- | --- | --- | --- |
-| **Leaks** (Top-Left) | WebRTC public IP leak (incl. reverse split-tunnel) | Inner red (high risk) | Inner red (high risk) |
+| **Leaks** (Top-Left) | WebRTC public IP leak (incl. page direct while WebRTC is proxied) | Inner red (high risk) | Inner red (high risk) |
 | | DNS leak (cross-region/bypass access-ISP resolver, or ECS exposing local ISP subnet) | Inner red (high risk) | Inner red (high risk) |
 | | IPv6 bypass leak | Inner red (high risk) | Inner red (high risk) |
 | | WebRTC / DNS / IPv6 inconclusive or unobserved | Outer gray (unknown) | Outer gray (unknown) |

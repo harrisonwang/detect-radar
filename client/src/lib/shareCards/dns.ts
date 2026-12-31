@@ -2,7 +2,6 @@ import { getMessages, joinList, localePath, type Locale } from '../../i18n';
 import { maskIP } from '../ipDisplay';
 import type { DNSExit } from '../types';
 import {
-  C,
   MONO,
   SCALE,
   TOOL_PAD,
@@ -11,6 +10,7 @@ import {
   dot,
   drawText,
   font,
+  getSharePalette,
   panel,
   toPngBlob,
   truncate,
@@ -46,13 +46,6 @@ interface DNSShareCardInput {
   locale?: Locale;
 }
 
-const DNS_VERDICT_PALETTE: Record<DNSShareCardInput['verdictState'], { color: string; soft: string; glow: string }> = {
-  suspected: { color: C.leak, soft: C.leakSoft, glow: 'rgba(248, 113, 113, 0.16)' },
-  clear: { color: C.sig, soft: C.sigSoft, glow: 'rgba(74, 222, 128, 0.14)' },
-  unknown: { color: C.unknown, soft: C.unknownSoft, glow: 'rgba(148, 163, 184, 0.12)' },
-  unobserved: { color: C.unknown, soft: C.unknownSoft, glow: 'rgba(148, 163, 184, 0.12)' },
-};
-
 function exitColumnHeight(exit: DNSExit | null, exitTypeLabel: string): number {
   if (!exit?.ip) return 114;
   if (exitTypeLabel || exit.asn) return 184;
@@ -61,6 +54,7 @@ function exitColumnHeight(exit: DNSExit | null, exitTypeLabel: string): number {
 
 export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob> {
   if (document.fonts?.ready) await document.fonts.ready;
+  const pal = getSharePalette();
   const locale: Locale = data.locale ?? 'zh-CN';
   const m = getMessages(locale);
   const fl = m.dns.flow;
@@ -90,7 +84,13 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
   drawToolBackground(ctx, canvasH);
   drawToolHeader(ctx, sh.cardSubtitle, data.time, locale);
 
-  const pal = DNS_VERDICT_PALETTE[data.verdictState];
+  const verdictStyle =
+    data.verdictState === 'suspected'
+      ? { color: pal.leak, soft: pal.leakSoft, top: pal.stage3d.topLeak }
+      : data.verdictState === 'clear'
+        ? { color: pal.sig, soft: pal.sigSoft, top: pal.stage3d.topSig }
+        : { color: pal.unknown, soft: pal.unknownSoft, top: pal.stage3d.topNeutral };
+
   const unobserved = data.verdictState === 'unobserved';
   const resNames =
     data.verdictState === 'suspected'
@@ -125,14 +125,12 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
 
   drawFlowDiamondStage(ctx, TOOL_PAD, 102, TOOL_W - TOOL_PAD * 2, 250, {
     browserLabel: fl.browserNode,
-    upperColor: pal.color,
-    upperTopFill: data.verdictState === 'suspected' ? '#5c1922' : data.verdictState === 'clear' ? '#12402b' : '#293548',
-    upperGlow: pal.glow,
+    upperColor: verdictStyle.color,
+    upperTopFill: verdictStyle.top,
+    upperGlow: verdictStyle.soft,
     upperHalted: unobserved,
     upperTitle,
-    upperTitleColor: data.verdictState === 'suspected' ? '#fca5a5' : C.white,
     upperSub,
-    upperSubColor: data.verdictState === 'suspected' ? C.leak : C.slate400,
     upperLeftBadge: fl.wireDns,
     upperRightBadge: unobserved ? fl.wireNoCapture : isEcsLeak ? fl.wireAuthEcs(maskedEcs) : fl.wireAuth,
     lowerExitLabel: data.exit?.ip ? `${data.exitNetworkName} · ${data.exitRegion}` : m.common.unavailable,
@@ -140,17 +138,17 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
     lowerExitSubSuffix: fl.exitSuffix,
     lowerLeftBadge: fl.wireHttps,
     lowerRightBadge: fl.wireApi,
-    rightColor: pal.color,
+    rightColor: verdictStyle.color,
     rightTitle: fl.authorityNode,
     rightSub: data.verdictTitle,
   });
 
   panel(ctx, TOOL_PAD, cardY, cardW, cardH);
-  drawVerdictBand(ctx, cardY, cardW, pal.color, pal.soft, data.verdictTitle, data.note, locale);
+  drawVerdictBand(ctx, cardY, cardW, verdictStyle.color, verdictStyle.soft, data.verdictTitle, data.note, locale);
 
   const midY = cardY + 102;
   const splitX = TOOL_PAD + 420;
-  ctx.strokeStyle = C.line;
+  ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(TOOL_PAD, midY);
@@ -163,20 +161,20 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
 
   const rx = splitX + 28;
   const rightW = TOOL_PAD + cardW - 28 - rx;
-  drawText(ctx, 'DNS', rx, midY + 28, { font: font(13, 500), color: C.slate400 });
+  drawText(ctx, 'DNS', rx, midY + 28, { font: font(13, 500), color: pal.muted });
   drawText(ctx, pg.addressCount(data.resolverCount), rx + rightW, midY + 28, {
     font: font(12.5, 400, MONO),
-    color: C.slate400,
+    color: pal.muted,
     align: 'right',
   });
 
   if (shown.length === 0) {
-    drawText(ctx, sh.noRecords, rx, midY + 72, { font: font(14), color: C.slate400 });
+    drawText(ctx, sh.noRecords, rx, midY + 72, { font: font(14), color: pal.muted });
   } else {
     shown.forEach((p, idx) => {
       const rowY = midY + 72 + idx * 46;
       if (idx > 0) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.strokeStyle = pal.lineSubtle;
         ctx.beginPath();
         ctx.moveTo(rx, rowY - 23);
         ctx.lineTo(rx + rightW, rowY - 23);
@@ -184,7 +182,7 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
       }
       let nx = rx;
       if (p.suspect) {
-        dot(ctx, nx + 4, rowY, C.leak, 'transparent', 3);
+        dot(ctx, nx + 4, rowY, pal.leak, 'transparent', 3);
         nx += 14;
       }
       const tag = p.type === 'public' ? pg.tagPublic : p.type === 'access' ? pg.tagAccess : '';
@@ -192,24 +190,24 @@ export async function renderDNSShareCard(data: DNSShareCardInput): Promise<Blob>
       const tagW = tag ? ctx.measureText(tag).width + 24 : 0;
       ctx.font = font(15, 600);
       const nameStr = truncate(ctx, p.name, rightW - (nx - rx) - tagW - 96);
-      drawText(ctx, nameStr, nx, rowY, { font: font(15, 600), color: p.suspect ? C.leak : C.slate200 });
+      drawText(ctx, nameStr, nx, rowY, { font: font(15, 600), color: pal.primary });
       const nw = ctx.measureText(nameStr).width;
       if (p.regions) {
         ctx.font = font(13);
         const regMaxW = Math.max(40, rightW - (nx - rx) - nw - tagW - 18);
-        drawText(ctx, truncate(ctx, p.regions, regMaxW), nx + nw + 10, rowY, { font: font(13), color: C.slate400 });
+        drawText(ctx, truncate(ctx, p.regions, regMaxW), nx + nw + 10, rowY, { font: font(13), color: pal.muted });
       }
       if (tag) {
         ctx.font = font(11.5, 500, MONO);
         const cw = ctx.measureText(tag).width + 16;
-        chip(ctx, rx + rightW - cw, rowY, tag, C.slate300, 'rgba(148,163,184,0.08)', C.line);
+        chip(ctx, rx + rightW - cw, rowY, tag, p.suspect ? pal.leak : pal.secondary, pal.panel, p.suspect ? pal.leakBorder : pal.border);
       }
     });
     if (hasMore) {
       const moreY = midY + 72 + (shown.length - 1) * 46 + 34;
       drawText(ctx, sh.moreProviders(data.providers.length - shown.length), rx, moreY, {
         font: font(12),
-        color: C.slate500,
+        color: pal.dim,
       });
     }
   }

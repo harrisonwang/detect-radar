@@ -12,10 +12,11 @@ locale: "en"
 order: 3
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 toolHref: "/en/ip/"
 toolLabel: "Check Any IP on IP Check"
 relatedSlugs:
+  - "residential-ip-latency-rtt"
   - "understanding-score-and-modes"
   - "ai-terminal-exit-mismatch"
 ---
@@ -56,4 +57,4 @@ When the report shows **Exit IP listed on blocklists**:
 2. **Shared proxy node**: Switch to another node or exit region and re-test on [DetectRadar](/en/). The diagnosis card automatically shows an inline **vs. previous** diff (stored locally in your browser only) so you can confirm right away whether blocklists, leaks, and overall grading improved.
 3. **Self-hosted server**: Verify no open proxy ports or compromised mailers are running on your host. Because commercial ranges sometimes inherit prior tenant history, requesting an IP swap from your provider is often faster than appealing each list individually (note: DetectRadar filters residential-only Spamhaus PBL entries to avoid false alarms on home broadband).
 
-Clean metadata (residential/ISP, zero blocklists, and high ASN human share) only means no obvious anomalies were observed. It does not guarantee how any third-party platform scores your traffic. For real-world numbers across AWS, DMIT, BandwagonHost, Oracle, AT&T, HiNet, and 14 other top ASNs, see our [2026 Exit IP & Leak Benchmark (22,909 Scans)](/en/guides/exit-ip-leak-benchmark-2026/).
+Clean metadata (residential/ISP, zero blocklists, and high ASN human share) only means no obvious anomalies were observed. It does not guarantee how any third-party platform scores your traffic. For real-world numbers across AWS, DMIT, BandwagonHost, Oracle, AT&T, HiNet, and 14 other top ASNs, see our [2026 Exit IP & Leak Benchmark (50,875 Scans)](/en/guides/exit-ip-leak-benchmark-2026/).

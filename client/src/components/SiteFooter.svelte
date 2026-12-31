@@ -15,9 +15,7 @@
       <div class="md:col-span-5 space-y-3">
         <a href={localePath('/', locale)} class="inline-flex items-center gap-2 group">
           <Icon name="crosshairs" class="text-(--sig) text-base shrink-0" />
-          <span class="text-[15px] font-bold tracking-tight text-(--text-strong) font-mono">
-            Detect<span class="text-(--accent)">Radar</span>
-          </span>
+          <span class="text-[15px] font-bold tracking-tight text-(--text-strong) font-mono">DetectRadar</span>
         </a>
         <p class="text-xs leading-relaxed text-(--text-muted) max-w-xs">
           {m.footer.tagline}

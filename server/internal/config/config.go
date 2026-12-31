@@ -23,7 +23,21 @@ type Config struct {
 	Reputation ReputationConfig
 	RTT        RTTConfig
 	Telemetry  TelemetryConfig
-	Mail       MailConfig `mapstructure:"mail"`
+	Mail       MailConfig  `mapstructure:"mail"`
+	GeoDB      GeoDBConfig `mapstructure:"geodb"`
+}
+
+type GeoDBConfig struct {
+	ServiceName              string   `mapstructure:"service_name"`
+	ReloadMode               string   `mapstructure:"reload_mode"`
+	IPInfoEnabled            bool     `mapstructure:"ipinfo_enabled"`
+	IPInfoToken              string   `mapstructure:"ipinfo_token"`
+	IPInfoLiteURL            string   `mapstructure:"ipinfo_lite_url"`
+	IPInfoMinBytes           int64    `mapstructure:"ipinfo_min_bytes"`
+	GlobalGeoEnabled         bool     `mapstructure:"global_geo_enabled"`
+	GlobalGeoMinBytes        int64    `mapstructure:"global_geo_min_bytes"`
+	GlobalGeoExtraGeofeeds   []string `mapstructure:"global_geo_extra_geofeeds"`
+	IP2LocationDownloadToken string   `mapstructure:"ip2location_download_token"`
 }
 
 type MailConfig struct {
@@ -218,4 +232,12 @@ func setDefaults() {
 
 	viper.SetDefault("rtt.server_lat", 34.0522)
 	viper.SetDefault("rtt.server_lon", -118.2437)
+
+	viper.SetDefault("geodb.service_name", "")
+	viper.SetDefault("geodb.reload_mode", "sighup")
+	viper.SetDefault("geodb.ipinfo_enabled", true)
+	viper.SetDefault("geodb.ipinfo_min_bytes", 10000000)
+	viper.SetDefault("geodb.global_geo_enabled", true)
+	viper.SetDefault("geodb.global_geo_min_bytes", 30000)
+	viper.SetDefault("geodb.global_geo_extra_geofeeds", []string{})
 }

@@ -2,9 +2,9 @@
 guideSlug: "timezone-language-mismatch"
 title: "Fix Browser Timezone Mismatch (Chrome, VPN)"
 h1: "How to Fix Browser Timezone and Language Mismatch (Chrome, Firefox & VPN)"
-description: "46.1% of proxy scans show a timezone mismatch. Align Chrome, Firefox, Windows, macOS, iOS & Android timezone and language (or isolate profiles)."
+description: "49.3% of proxy scans show a timezone mismatch. Align Chrome, Firefox, Windows, macOS, iOS & Android timezone and language (or isolate profiles)."
 tldr: "Browser timezone comes from your OS clock and language comes from browser preferences. Neither follows a VPN or proxy automatically. Keep your clock untouched in Daily mode for routine browsing, or align a separate browser profile below."
-summary: "Why 46.1% of proxy checks show a timezone mismatch, when you can leave it alone, and step-by-step fixes for Chrome, Firefox, Windows, macOS, iOS, and Android."
+summary: "Why 49.3% of proxy checks show a timezone mismatch, when you can leave it alone, and step-by-step fixes for Chrome, Firefox, Windows, macOS, iOS, and Android."
 category: "consistency"
 categoryLabel: "Consistency"
 canonical: "/en/guides/timezone-language-mismatch/"
@@ -12,7 +12,7 @@ locale: "en"
 order: 2
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-29"
+dateModified: "2026-12-31"
 toolHref: "/en/"
 toolLabel: "Re-check Consistency"
 relatedSlugs:
@@ -29,7 +29,7 @@ faqs:
 
 ## Why Timezone and Language Disagree With Your VPN or Proxy
 
-A VPN or proxy changes only your network exit IP, not your OS clock or browser locale. In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **`TZ_MISMATCH` appeared in 46.1%** of scans (`51.5%` in Policy v3) and **`LANG_MISMATCH` appeared in 30.0%** (`36.7%` in Policy v3). They are the two most common environment warnings after datacenter IP labels.
+A VPN or proxy changes only your network exit IP, not your OS clock or browser locale. In our [50,875-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **`TZ_MISMATCH` appeared in 49.3%** of scans (`51.7%` in Policy v3) and **`LANG_MISMATCH` appeared in 33.1%** (`35.8%` in Policy v3). They are the two most common environment warnings after datacenter IP labels.
 
 [DetectRadar](/en/) compares your exit IP against two standard browser interfaces:
 

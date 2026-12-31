@@ -199,12 +199,12 @@
           type="button"
           class="tc-popover-cmd"
           onclick={() => onCopyCommand()}
-          title={tcCopy.copyCommand}
+          title={copiedFeedback ? tcCopy.copiedShort : tcCopy.copyCommand}
+          aria-label={copiedFeedback ? tcCopy.copiedShort : tcCopy.copyCommand}
         >
           <code>{command}</code>
-          <span class="tc-popover-copy">
-            <Icon name={copiedFeedback ? 'check' : 'copy'} class="text-[10px]" />
-            <span>{copiedFeedback ? tcCopy.copiedShort : tcCopy.copyCommand}</span>
+          <span class="tc-popover-copy" class:is-copied={copiedFeedback} aria-hidden="true">
+            <Icon name={copiedFeedback ? 'check' : 'copy'} class="text-[11px]" />
           </span>
         </button>
 

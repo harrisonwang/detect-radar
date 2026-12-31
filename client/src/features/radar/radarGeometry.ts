@@ -1,7 +1,7 @@
 import { QUADRANT_META, RADAR_GEO, type RadarRing } from '../../lib/radarSolver';
 import type { RadarGrade } from '../../lib/types';
 
-export { connectorStart, DIAL_TICKS, ringStyle } from '../../lib/radarSolver';
+export { connectorStart, DIAL_TICKS } from '../../lib/radarSolver';
 
 export const RADAR_THEME_COLORS = {
   emerald: 'var(--sig)',

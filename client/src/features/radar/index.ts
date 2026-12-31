@@ -17,7 +17,6 @@ export {
   RADAR_THEME_COLORS,
   radarRingTheme,
   rimArcPath,
-  ringStyle,
   sectorPath,
   sx,
   sy,

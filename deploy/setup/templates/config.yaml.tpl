@@ -74,3 +74,17 @@ rtt:
   # 本机经纬度：地理-延迟物理下限校验的锚点，setup 自动探测（.env 可覆盖）
   server_lat: ${SERVER_LAT}
   server_lon: ${SERVER_LON}
+
+geodb:
+  # scripts/update_geodb.sh 统一读取本配置块与上方 ipintel.*_db_path，不再单独维护 geodb.env
+  # 宿主机 systemd 部署请将 service_name 设为 "detectradar"；容器部署留空即可
+  service_name: ""
+  reload_mode: "sighup" # sighup | restart | none
+  ipinfo_enabled: true
+  ipinfo_token: ""
+  ipinfo_lite_url: ""
+  ipinfo_min_bytes: 10000000
+  global_geo_enabled: true
+  global_geo_min_bytes: 30000
+  global_geo_extra_geofeeds: []
+  ip2location_download_token: ""

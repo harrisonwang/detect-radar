@@ -85,7 +85,7 @@
         {
           "key": "ipv6",
           "state": "coherent",
-          "value": "未泄露 · 双栈连通"
+          "value": "未泄露 · IPv4/IPv6 正常"
         }
       ],
       "consistency": [
@@ -311,7 +311,7 @@
         {
           "key": "ipv6",
           "state": "coherent",
-          "value": "未泄露 · 双栈连通"
+          "value": "未泄露 · IPv4/IPv6 正常"
         }
       ],
       "consistency": [
@@ -2026,7 +2026,7 @@
         {
           "key": "ipv6",
           "state": "coherent",
-          "value": "未泄露 · 双栈连通"
+          "value": "未泄露 · IPv4/IPv6 正常"
         }
       ],
       "consistency": [
@@ -2329,7 +2329,7 @@
         {
           "key": "ipv6",
           "state": "coherent",
-          "value": "未泄露 · 双栈连通"
+          "value": "未泄露 · IPv4/IPv6 正常"
         }
       ],
       "consistency": [
@@ -7040,14 +7040,14 @@
           "valueTone": "neutral",
           "tag": "WARP",
           "tagTone": "info",
-          "basis": "边缘转发与专用中继网络",
+          "basis": "专用隐私或加速中继",
           "mobileBasis": ""
         },
         "origin": {
           "value": "全球节点",
           "tone": "neutral",
           "countryBadge": "",
-          "basis": "全球任播就近接入",
+          "basis": "全球多节点就近接入",
           "mobileBasis": ""
         },
         "timezone": {
@@ -7238,7 +7238,7 @@
           "valueTone": "muted",
           "tag": "",
           "tagTone": "neutral",
-          "basis": "骨干转接网络，未细分终端用途",
+          "basis": "运营商骨干网，不面向终端用户",
           "mobileBasis": ""
         },
         "origin": {
@@ -8284,14 +8284,14 @@
           "valueTone": "neutral",
           "tag": "WARP",
           "tagTone": "info",
-          "basis": "边缘转发与专用中继网络",
+          "basis": "专用隐私或加速中继",
           "mobileBasis": ""
         },
         "origin": {
           "value": "全球节点",
           "tone": "neutral",
           "countryBadge": "",
-          "basis": "全球任播就近接入",
+          "basis": "全球多节点就近接入",
           "mobileBasis": ""
         },
         "timezone": {
@@ -8482,14 +8482,14 @@
           "valueTone": "neutral",
           "tag": "iCloud 专用代理",
           "tagTone": "info",
-          "basis": "边缘转发与专用中继网络",
+          "basis": "专用隐私或加速中继",
           "mobileBasis": ""
         },
         "origin": {
           "value": "全球节点",
           "tone": "neutral",
           "countryBadge": "",
-          "basis": "全球任播就近接入",
+          "basis": "全球多节点就近接入",
           "mobileBasis": ""
         },
         "timezone": {

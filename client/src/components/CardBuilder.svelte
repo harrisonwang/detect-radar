@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { LOCALE_CONFIGS, SUPPORTED_LOCALES, apiLang, getMessages, localePath, type Locale } from '../i18n';
   import { API_BASE } from '../lib/api';
   import { trackEvent } from '../lib/analytics';
   import { writeClipboardText } from '../lib/shareSummaryFormat';
+  import { themeStore } from '../lib/theme.svelte';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -20,8 +21,24 @@
 
   const SITE_ORIGIN = 'https://detectradar.com';
 
-  let theme = $state<CardTheme>('dark');
+  let theme = $state<CardTheme>(themeStore.mode);
+  let themeManual = false;
   let style = $state<CardStyle>('card');
+
+  onMount(() => {
+    themeStore.sync();
+    if (!themeManual) theme = themeStore.mode;
+  });
+
+  $effect(() => {
+    const siteTheme = themeStore.mode;
+    if (!themeManual) theme = siteTheme;
+  });
+
+  function selectCardTheme(next: CardTheme) {
+    themeManual = true;
+    theme = next;
+  }
   let cardLocale = $state<Locale>(locale);
   let cardLang = $derived(apiLang(cardLocale));
   let mask = $state(false);
@@ -84,12 +101,6 @@
       : 'px-2.5 py-1 rounded-md text-xs font-medium text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer whitespace-nowrap';
   }
 
-  function toggleChipClass(active: boolean): string {
-    return active
-      ? 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-(--accent-border) bg-(--accent-soft) text-xs font-medium text-(--accent) transition-colors cursor-pointer whitespace-nowrap'
-      : 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-(--border-subtle) bg-(--bg-inset) text-xs text-(--text-muted) hover:text-(--text-primary) hover:border-(--border-strong) transition-colors cursor-pointer whitespace-nowrap';
-  }
-
   function tabBtnClass(active: boolean): string {
     return active
       ? 'px-2.5 py-1 rounded-md text-xs font-mono text-(--text-strong) bg-(--bg-surface-strong) ring-1 ring-(--border-default) transition-colors cursor-pointer whitespace-nowrap'
@@ -122,15 +133,11 @@
 
 <section class="glass-card rounded-xl overflow-hidden" data-nosnippet>
   <div
-    class="relative flex items-center justify-center px-5 pt-11 pb-8 sm:px-8 sm:pt-12 sm:pb-10 min-h-[15.5rem] sm:min-h-[17rem] transition-colors"
-    style:background={theme === 'light'
-      ? 'linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%)'
-      : 'linear-gradient(180deg, rgba(2, 6, 23, 0.52) 0%, rgba(2, 6, 23, 0.86) 100%)'}
+    class="card-preview-stage relative flex items-center justify-center px-5 pt-11 pb-8 sm:px-8 sm:pt-12 sm:pb-10 min-h-[15.5rem] sm:min-h-[17rem] transition-colors"
+    data-stage-theme={theme}
   >
     <div class="absolute top-3 inset-x-4 sm:inset-x-5 flex items-center justify-between gap-3">
-      <span
-        class="text-[11px] font-mono tnum {theme === 'light' ? /* code-guard: allow-theme-static */ 'text-slate-600' : 'text-(--text-muted)'}"
-      >
+      <span class="card-stage-meta text-[11px] font-mono tnum">
         {style === 'compact' ? '460 × 92' : '460 × 184'} · SVG
       </span>
       <button
@@ -138,9 +145,7 @@
         onclick={refreshPreview}
         title={m.refreshPreview}
         aria-label={m.refreshPreview}
-        class="inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors cursor-pointer {theme === 'light'
-          ? /* code-guard: allow-theme-static */ 'text-slate-600 hover:text-slate-900 hover:bg-slate-900/10'
-          : 'text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle)'}"
+        class="card-stage-refresh inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors cursor-pointer"
       >
         <Icon name="rotate-right" class={`text-[11px]${imgState === 'loading' ? ' motion-safe:animate-spin' : ''}`} />
       </button>
@@ -148,7 +153,7 @@
 
     {#if imgState === 'error'}
       <div class="text-center space-y-2.5 py-4">
-        <p class="text-xs {theme === 'light' ? /* code-guard: allow-theme-static */ 'text-slate-700' : 'text-(--text-secondary)'}">{m.previewError}</p>
+        <p class="card-stage-meta text-xs">{m.previewError}</p>
         <button
           type="button"
           onclick={refreshPreview}
@@ -167,7 +172,7 @@
         height={style === 'compact' ? 92 : 184}
         onload={() => (imgState = 'loaded')}
         onerror={() => (imgState = 'error')}
-        class="max-w-full h-auto block rounded-[14px] shadow-[0_18px_42px_-12px_rgba(2,6,23,0.75)] transition-opacity duration-150 {imgState === 'loading' ? 'opacity-40' : 'opacity-100'}"
+        class="card-stage-img max-w-full h-auto block rounded-[14px] transition-opacity duration-150 {imgState === 'loading' ? 'opacity-40' : 'opacity-100'}"
         loading="eager"
         decoding="async"
       />
@@ -187,10 +192,10 @@
         aria-label={m.themeLabel}
         class="inline-flex items-center gap-0.5 rounded-lg bg-(--bg-inset) p-1 border border-(--border-subtle)"
       >
-        <button type="button" aria-pressed={theme === 'dark'} onclick={() => (theme = 'dark')} class={segBtnClass(theme === 'dark')}>
+        <button type="button" aria-pressed={theme === 'dark'} onclick={() => selectCardTheme('dark')} class={segBtnClass(theme === 'dark')}>
           {m.themeDark}
         </button>
-        <button type="button" aria-pressed={theme === 'light'} onclick={() => (theme = 'light')} class={segBtnClass(theme === 'light')}>
+        <button type="button" aria-pressed={theme === 'light'} onclick={() => selectCardTheme('light')} class={segBtnClass(theme === 'light')}>
           {m.themeLight}
         </button>
       </div>
@@ -228,8 +233,10 @@
         role="switch"
         aria-checked={mask}
         onclick={() => (mask = !mask)}
-        class={toggleChipClass(mask)}
+        class="card-switch-btn"
+        class:is-checked={mask}
       >
+        <span class="card-switch-track" aria-hidden="true"><span class="card-switch-thumb"></span></span>
         <span>{m.maskHidden}</span>
       </button>
       <button
@@ -237,8 +244,10 @@
         role="switch"
         aria-checked={showRadar}
         onclick={() => (showRadar = !showRadar)}
-        class={toggleChipClass(showRadar)}
+        class="card-switch-btn"
+        class:is-checked={showRadar}
       >
+        <span class="card-switch-track" aria-hidden="true"><span class="card-switch-thumb"></span></span>
         <span>{m.fieldRadar}</span>
       </button>
       <button
@@ -246,8 +255,10 @@
         role="switch"
         aria-checked={showMtu}
         onclick={() => (showMtu = !showMtu)}
-        class={toggleChipClass(showMtu)}
+        class="card-switch-btn"
+        class:is-checked={showMtu}
       >
+        <span class="card-switch-track" aria-hidden="true"><span class="card-switch-thumb"></span></span>
         <span>{m.fieldMtu}</span>
       </button>
     </div>
@@ -256,7 +267,7 @@
   <div class="px-4 sm:px-6 py-4 border-t border-(--border-subtle) bg-(--bg-surface-muted) space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2.5">
       <div
-        class="inline-flex items-center gap-0.5 rounded-lg bg-(--bg-inset) p-1 border border-(--border-subtle) max-w-full overflow-x-auto"
+        class="no-scrollbar inline-flex items-center gap-0.5 rounded-lg bg-(--bg-inset) p-1 border border-(--border-subtle) max-w-full overflow-x-auto"
         role="tablist"
         aria-label={m.embedLabel}
       >
@@ -286,7 +297,7 @@
         class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 {copyState === 'copied'
           ? 'bg-(--accent-soft-hover) text-(--accent) border border-(--accent-border-hover)'
           : copyState === 'failed'
-            ? 'bg-rose-500/15 text-(--leak) border border-rose-500/40'
+            ? 'bg-(--leak-soft) text-(--leak-text) border border-(--leak-border)'
             : 'bg-(--accent) text-(--text-on-accent) hover:bg-(--accent-solid-hover)'}"
       >
         <Icon name={copyState === 'copied' ? 'check' : copyState === 'failed' ? 'triangle-exclamation' : 'copy'} class="text-[11px]" />

@@ -2,7 +2,7 @@
 guideSlug: "multiple-exit-ips-split-routing"
 title: "同一代理为何测出多国出口 IP？分流与双栈排查"
 h1: "为什么同一个代理测出多个国家的出口 IP？"
-description: "解释挂单节点却同时测出多国或国内 IP 的四种原因：规则分流、服务端二次落地、公共 DNS 就近解析与 IPv6 双栈旁路，附核查步骤。"
+description: "解释挂单节点却同时测出多国或国内 IP 的四种原因：规则分流、服务端二次落地、公共 DNS 就近解析与 IPv6 本地直连泄露，附核查步骤。"
 tldr: "选了单个节点却测出多个国家或国内 IP，通常是规则分流（国内直连加按服务分流）、服务端二次落地、公共 DNS 异地解析，或 IPv4 与 IPv6 走了不同链路所致。"
 summary: "为什么选了日本节点，却同时测出新加坡、美国和日本，甚至查出国内 IP？逐一拆解成因并给出核查步骤。"
 category: "routing"
@@ -44,9 +44,9 @@ relatedSlugs:
 
 有时多出来的国家其实是 DNS 解析器所在地，而非 HTTP 出口。例如出口在日本，但远端使用 Cloudflare（Anycast 就近路由至新加坡）或 Google DNS（部分库标注为美国）。
 
-Cloudflare、Google、Quad9、阿里、DNSPod 等公共 DNS 跨地区解析属于正常现象，**不算 DNS 泄露**；只有海外出口同时测出本地接入网运营商 DNS 才算泄露，可前往 [DNS 泄露检测](/dns-leak-test/) 核对。
+Cloudflare、Google、Quad9、阿里、DNSPod 等公共 DNS 跨地区解析属于正常现象，**不算 DNS 泄露**；只有海外出口同时测出本地宽带或移动运营商 DNS 才算泄露，可前往 [DNS 泄露检测](/dns-leak-test/) 核对。
 
-### 4. IPv4 走代理，IPv6 走本地直连（双栈旁路）
+### 4. IPv4 走代理，IPv6 走本地直连（IPv6 未走代理）
 
 当本地宽带或移动网络分配了原生 IPv6，而代理客户端只接管 IPv4 时：
 

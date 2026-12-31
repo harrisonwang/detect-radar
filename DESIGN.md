@@ -2,26 +2,26 @@
 name: "DetectRadar Design System"
 description: "Dark-first dual-theme (dark default + light mode) radar instrument UI for network environment consistency and leak diagnostics."
 colors:
-  canvas: "#020617"
-  surface-glass: "rgba(21, 31, 48, 0.78)"
-  border-subtle: "rgba(255, 255, 255, 0.08)"
-  accent-radar: "#4ade80"
-  accent-radar-strong: "#22c55e"
-  signal-ok: "#4ade80"
-  signal-ok-soft: "rgba(74, 222, 128, 0.12)"
-  signal-warn: "#fbbf24"
-  signal-warn-soft: "rgba(251, 191, 36, 0.12)"
-  signal-leak: "#f87171"
-  signal-leak-soft: "rgba(248, 113, 113, 0.13)"
-  signal-unknown: "#94a3b8"
-  signal-unknown-soft: "rgba(148, 163, 184, 0.1)"
-  signal-info: "#38bdf8"
-  text-primary: "#ffffff"
-  text-body: "#e2e8f0"
-  text-secondary: "#cbd5e1"
-  text-muted: "#94a3b8"
-  text-dim: "#64748b"
-  divider: "#1e293b"
+  canvas: "#09090b"
+  surface-glass: "#111113"
+  border-subtle: "#232328"
+  accent-radar: "#fafafa"
+  accent-radar-strong: "#f4f4f5"
+  signal-ok: "#46b87f"
+  signal-ok-soft: "rgba(70, 184, 127, 0.12)"
+  signal-warn: "#d99b38"
+  signal-warn-soft: "rgba(217, 155, 56, 0.12)"
+  signal-leak: "#e25c5c"
+  signal-leak-soft: "rgba(226, 92, 92, 0.12)"
+  signal-unknown: "#8e8e98"
+  signal-unknown-soft: "#1c1c20"
+  signal-info: "#6d98c4"
+  text-primary: "#fafafa"
+  text-body: "#e4e4e7"
+  text-secondary: "#b4b4bc"
+  text-muted: "#8e8e98"
+  text-dim: "#84848f"
+  divider: "#232328"
 typography:
   sans:
     fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif"
@@ -69,29 +69,29 @@ components:
 
 ## Overview
 
-DetectRadar is an **Operate-mode** technical instrument with dark-first radar aesthetics (`#020617` deep-space default canvas + `#f7f7f8` editorial stone-neutral light theme via `html[data-theme="light"]`, crisp `1px` card borders, and uncluttered surfaces). Restraint and scannability outrank decoration: every color, icon, and indicator must carry a single unambiguous meaning so visitors can diagnose network anomalies in under 5 seconds on both desktop (1280px+) and mobile (375–390px).
+DetectRadar is an **Operate-mode** technical instrument with unified dual-theme precision aesthetics (`#09090b` charcoal-neutral dark default + `#f7f7f8` editorial stone-neutral light theme via `html[data-theme="light"]`, crisp `1px` card borders, and uncluttered surfaces). Both themes share the exact same **"colored dot, neutral ink"** hierarchy: monochrome UI chrome, neutral card surfaces/pills/labels, zero backdrop fog/grid, and desaturated printing-ink signals reserved strictly for status dots, icons, and lead status tokens. Restraint and scannability outrank decoration: every color, icon, and indicator must carry a single unambiguous meaning so visitors can diagnose network anomalies in under 5 seconds on both desktop (1280px+) and mobile (375–390px).
 
 Normative CSS custom properties live in [client/src/styles/theme.css](client/src/styles/theme.css) (imported before [client/src/styles/base.css](client/src/styles/base.css) by `global.css`). `theme.css` is the **sole stylesheet** allowed to declare raw palette hex/rgba literals (enforced by `scripts/code-guard/rules/no-hardcoded-theme-color.mjs`).
 
 ## Colors, Dual Theme & Semantic Tokens
 
 - **Dual Theme Runtime**:
-  - **Default**: Dark (`html[data-theme="dark"]` / `:root`) preserves brand identity and existing visual baselines.
-  - **Light Theme**: Activated via `html[data-theme="light"]` (`color-scheme: light`), using an editorial stone-neutral "colored dot, neutral ink" palette (`#f7f7f8` gallery canvas, pure `#ffffff` solid cards, `#e6e6e9` hairline borders, `#111113` ink/CTA accent, desaturated printing-ink signals, neutral white radar labels, zero backdrop fog/grid). Toggled by the header sun/moon button (`HeaderActions.svelte` on interactive pages; inline static script in [client/src/layouts/Layout.astro](client/src/layouts/Layout.astro) on static Astro pages) and persisted in `localStorage['detectradar:theme']`.
-  - **Anti-FOUC**: [client/src/layouts/Layout.astro](client/src/layouts/Layout.astro) runs a synchronous `<script is:inline>` in `<head>` immediately after `<meta name="theme-color">` to apply `data-theme` and update `theme-color` (`#020617` dark / `#f7f7f8` light) before first paint.
-  - **Share PNGs vs Web UI**: Exported Canvas 2D share cards (`client/src/lib/shareCards/*.ts`) intentionally stay classic dark-radar PNGs; all live web UI, Markdown `.guide-prose` articles, and web SVG instruments (Home Radar, DNS/WebRTC/IPv6 isometric flow stages, IP Geo Mini-Map, Split Routing graph) adapt dynamically to the active theme.
+  - **Default (Dark)**: Activated via `:root` / `html[data-theme="dark"]` (`color-scheme: dark`), using a pure charcoal-neutral palette (`#09090b` canvas, solid `#111113` cards, `#232328` hairline borders, `#fafafa` monochrome CTA/active accent, desaturated dark printing-ink signals, neutral charcoal radar pills, zero backdrop fog/grid).
+  - **Light Theme**: Activated via `html[data-theme="light"]` (`color-scheme: light`), mirroring Dark Mode with an editorial stone-neutral palette (`#f7f7f8` gallery canvas, pure `#ffffff` solid cards, `#e6e6e9` hairline borders, `#111113` ink/CTA accent, desaturated light printing-ink signals, neutral white radar pills, zero backdrop fog/grid). Toggled by the header sun/moon button (`HeaderActions.svelte` on interactive pages; inline static script in [client/src/layouts/Layout.astro](client/src/layouts/Layout.astro) on static Astro pages) and persisted in `localStorage['detectradar:theme']`.
+  - **Anti-FOUC**: [client/src/layouts/Layout.astro](client/src/layouts/Layout.astro) runs a synchronous `<script is:inline>` in `<head>` immediately after `<meta name="theme-color">` to apply `data-theme` and update `theme-color` (`#09090b` dark / `#f7f7f8` light) before first paint.
+  - **Share PNGs, Embed Cards & Web UI**: All live web UI, Markdown `.guide-prose` articles (including dual-theme Shiki code blocks), web SVG instruments (Home Radar, DNS/WebRTC/IPv6 isometric flow stages, IP Geo Mini-Map, Split Routing graph), exported Canvas 2D share cards (`client/src/lib/shareCards/*.ts`, following `themeStore.mode`), and `/api/v1/card.svg` (`theme=dark|light`) share the unified charcoal-dark / editorial-stone-light palette. Static OG previews (`client/public/og-*.png`) render in the signature charcoal-dark theme.
 - **Semantic Token Layer (Required for all UI & stylesheets)**: Defined in [client/src/styles/theme.css](client/src/styles/theme.css) for both `:root` (dark) and `:root[data-theme="light"]`:
   - **Surfaces**: `--bg-canvas` (page backdrop), `--bg-header`, `--bg-stage`, `--bg-surface` (primary `.glass-card`), `--bg-surface-tinted`, `--bg-surface-muted`, `--bg-surface-strong`, `--bg-elevated` (modals & dialogs), `--bg-popover`, `--bg-subtle` (ghost buttons & input wells), `--bg-inset` (segmented control tracks & code wells), `--bg-hover`, `--bg-scrim` (modal backdrop), `--bg-table-head`, `--bg-table-cell`.
   - **Ink**: `--text-strong` (headings & hero numbers), `--text-primary` (body & primary values), `--text-secondary` (button labels & secondary text), `--text-muted` (field labels & hints), `--text-dim` (eyebrows & chevrons), `--text-faint`, `--text-on-accent` (text on solid accent buttons).
   - **Borders & Elevation**: `--border-subtle` (card hairline & dividers), `--border-muted`, `--border-default` (buttons & inputs), `--border-strong` (hovered controls), `--border-focus`, `--shadow-card`, `--shadow-popover`, `--shadow-elevated`.
-  - **Accent**: `--accent`, `--accent-strong`, `--accent-hover`, `--accent-solid-hover`, `--accent-soft`, `--accent-border`.
+  - **Accent & Links**: `--accent`, `--accent-strong`, `--accent-hover`, `--accent-solid-hover`, `--accent-soft`, `--accent-border`, `--link`, `--link-hover`, `--link-underline`.
   - **SVG & Backdrop Instruments**: `--grid-line`, `--backdrop-glow-a/b`, `--radar-*`, `--map-*`, `--stage-*`.
 - **Semantic Signal Palette (strictly stateful, never decorative)**:
-  - `--sig`: healthy / pass state (`#4ade80` dark / `#15803d` light), active navigation, brand accent, and in-site guide/action links.
-  - `--warn` / `--warn-text`: contradiction, advisory caution, hosting in strict mode, timezone/language mismatch (`#fbbf24` dark / `#b45309` light).
-  - `--leak` / `--leak-text`: confirmed network leak (WebRTC / DNS / IPv6), blocklist hit, hard spoof, proxy/Tor flag (`#f87171` dark / `#dc2626` light).
-  - `--info` / `--info-text`: informational connection traits (`疑似代理` / `疑似 VPN`), partner highlight (`#38bdf8` dark / `#0284c7` light).
-  - `--unknown`: unmeasured, unavailable, or muted secondary metadata (`#94a3b8` dark / `#64748b` light).
+  - `--sig`: healthy / pass state (`#46b87f` dark / `#1f7a4c` light).
+  - `--warn` / `--warn-text`: contradiction, advisory caution, hosting in strict mode, timezone/language mismatch (`#d99b38` dark / `#9a6016` light).
+  - `--leak` / `--leak-text`: confirmed network leak (WebRTC / DNS / IPv6), blocklist hit, hard spoof, proxy/Tor flag (`#e25c5c` dark / `#c43434` light).
+  - `--info` / `--info-text`: informational connection traits (`疑似代理` / `疑似 VPN`) — steel-blue (`#6d98c4` dark / `#4b6b8a` light) for radar dots/icons while text stays neutral ink (`--info-text`).
+  - `--unknown`: unmeasured, unavailable, or muted secondary metadata (`#8e8e98` dark / `#71717a` light).
 - **Text Hierarchy**: `--text-strong` for hero numbers & card titles → `--text-primary` for normal values → `--text-muted` for row labels and fact descriptions → `--text-dim` for field eyebrows and chevrons.
 
 ## Typography

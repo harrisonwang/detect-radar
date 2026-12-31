@@ -7,9 +7,6 @@
   padding: 1.125rem 1.25rem 1.25rem;
   border-bottom: 1px solid var(--line);
   border-radius: var(--card-radius) var(--card-radius) 0 0;
-  background: linear-gradient(110deg, var(--verdict-soft, var(--sig-soft)), transparent 66%);
-}
-html[data-theme="light"] .split-diagnosis {
   background: var(--bg-surface);
 }
 .split-card-label {

@@ -13,7 +13,7 @@ const publicDir = path.join(clientDir, 'public');
 const CHROME =
   process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-const BRAND_SVG = `<svg viewBox="0 0 576 512" aria-hidden="true"><path fill="#4ADE80" d="M288-16c17.7 0 32 14.3 32 32l0 18.3c98.1 14 175.7 91.6 189.7 189.7l18.3 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-18.3 0c-14 98.1-91.6 175.7-189.7 189.7l0 18.3c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-18.3C157.9 463.7 80.3 386.1 66.3 288L48 288c-17.7 0-32-14.3-32-32s14.3-32 32-32l18.3 0C80.3 125.9 157.9 48.3 256 34.3L256 16c0-17.7 14.3-32 32-32zM131.2 288c12.7 62.7 62.1 112.1 124.8 124.8l0-12.8c0-17.7 14.3-32 32-32s32 14.3 32 32l0 12.8c62.7-12.7 112.1-62.1 124.8-124.8L432 288c-17.7 0-32-14.3-32-32s14.3-32 32-32l12.8 0C432.1 161.3 382.7 111.9 320 99.2l0 12.8c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-12.8C193.3 111.9 143.9 161.3 131.2 224l12.8 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-12.8 0zM288 208a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg>`;
+const BRAND_SVG = `<svg viewBox="0 0 576 512" aria-hidden="true"><path fill="#46b87f" d="M288-16c17.7 0 32 14.3 32 32l0 18.3c98.1 14 175.7 91.6 189.7 189.7l18.3 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-18.3 0c-14 98.1-91.6 175.7-189.7 189.7l0 18.3c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-18.3C157.9 463.7 80.3 386.1 66.3 288L48 288c-17.7 0-32-14.3-32-32s14.3-32 32-32l18.3 0C80.3 125.9 157.9 48.3 256 34.3L256 16c0-17.7 14.3-32 32-32zM131.2 288c12.7 62.7 62.1 112.1 124.8 124.8l0-12.8c0-17.7 14.3-32 32-32s32 14.3 32 32l0 12.8c62.7-12.7 112.1-62.1 124.8-124.8L432 288c-17.7 0-32-14.3-32-32s14.3-32 32-32l12.8 0C432.1 161.3 382.7 111.9 320 99.2l0 12.8c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-12.8C193.3 111.9 143.9 161.3 131.2 224l12.8 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-12.8 0zM288 208a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg>`;
 
 function pillW(label, minW = 64) {
   let w = 24;
@@ -33,13 +33,13 @@ function renderScannerOgGraphic({ grade, gradeColor, title, subHtml, quadrants, 
     .map((b) => {
       const isHint = b.ring === 'outer_hint';
       const dotSvg = isHint
-        ? `<circle cx="${b.dx}" cy="${b.dy}" r="3.9" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.5" />`
-        : `<circle cx="${b.dx}" cy="${b.dy}" r="7.6" fill="${b.color}" fill-opacity="0.22" /><circle cx="${b.dx}" cy="${b.dy}" r="4.1" fill="${b.color}" />`;
+        ? `<circle cx="${b.dx}" cy="${b.dy}" r="3.9" fill="rgba(109,152,196,0.16)" stroke="#6d98c4" stroke-width="1.5" />`
+        : `<circle cx="${b.dx}" cy="${b.dy}" r="7.4" fill="${b.color}" fill-opacity="0.18" /><circle cx="${b.dx}" cy="${b.dy}" r="4.1" fill="${b.color}" stroke="#111113" stroke-width="1" />`;
       return `
-        <line x1="${b.lx1}" y1="${b.ly1}" x2="${b.lx2}" y2="${b.ly2}" stroke="${b.tick}" stroke-width="1" stroke-linecap="round" />
+        <line x1="${b.lx1}" y1="${b.ly1}" x2="${b.lx2}" y2="${b.ly2}" stroke="#3a3a43" stroke-width="1" stroke-linecap="round" />
         ${dotSvg}
-        <rect x="${b.px}" y="${b.py}" width="${b.pw}" height="21" rx="4" fill="rgba(16,25,42,0.92)" stroke="${b.border}" stroke-width="0.9" />
-        <text x="${b.px + b.pw / 2}" y="${b.py + 14.3}" text-anchor="middle" fill="${b.textColor}" font-size="11" font-weight="600">${b.label}</text>`;
+        <rect x="${b.px}" y="${b.py}" width="${b.pw}" height="21" rx="4" fill="#18181c" stroke="#2c2c33" stroke-width="0.9" />
+        <text x="${b.px + b.pw / 2}" y="${b.py + 14.3}" text-anchor="middle" fill="${isHint ? '#a1a1aa' : '#e4e4e7'}" font-size="11" font-weight="600">${b.label}</text>`;
     })
     .join('');
 
@@ -54,18 +54,18 @@ function renderScannerOgGraphic({ grade, gradeColor, title, subHtml, quadrants, 
           </div>
         </div>
         <svg viewBox="0 0 304 272" width="380" height="340" style="display:block;margin:4px auto 0;overflow:visible">
-          <text x="6" y="21" text-anchor="start" fill="#64748b" font-size="11.5" font-weight="500">${quadrants.TL}</text>
-          <text x="298" y="21" text-anchor="end" fill="#64748b" font-size="11.5" font-weight="500">${quadrants.TR}</text>
-          <text x="6" y="261" text-anchor="start" fill="#64748b" font-size="11.5" font-weight="500">${quadrants.BL}</text>
-          <text x="298" y="261" text-anchor="end" fill="#64748b" font-size="11.5" font-weight="500">${quadrants.BR}</text>
-          <circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="#0b1220" fill-opacity="0.58" stroke="#1e2d42" stroke-width="1.2" />
-          <circle cx="${cx}" cy="${cy}" r="${rMiddle}" fill="none" stroke="#192638" stroke-width="1" stroke-dasharray="2.2 3" />
-          <circle cx="${cx}" cy="${cy}" r="${rInner}" fill="none" stroke="#1e2d42" stroke-width="1" />
-          <line x1="${cx - rOuter}" y1="${cy}" x2="${cx + rOuter}" y2="${cy}" stroke="#1a273a" stroke-width="1" />
-          <line x1="${cx}" y1="${cy - rOuter}" x2="${cx}" y2="${cy + rOuter}" stroke="#1a273a" stroke-width="1" />
-          <line x1="${cx - 4.5}" y1="${cy}" x2="${cx + 4.5}" y2="${cy}" stroke="#334155" stroke-width="1.1" />
-          <line x1="${cx}" y1="${cy - 4.5}" x2="${cx}" y2="${cy + 4.5}" stroke="#334155" stroke-width="1.1" />
-          <circle cx="${cx}" cy="${cy}" r="2.1" fill="#334155" />
+          <text x="6" y="21" text-anchor="start" fill="#84848f" font-size="11.5" font-weight="500">${quadrants.TL}</text>
+          <text x="298" y="21" text-anchor="end" fill="#84848f" font-size="11.5" font-weight="500">${quadrants.TR}</text>
+          <text x="6" y="261" text-anchor="start" fill="#84848f" font-size="11.5" font-weight="500">${quadrants.BL}</text>
+          <text x="298" y="261" text-anchor="end" fill="#84848f" font-size="11.5" font-weight="500">${quadrants.BR}</text>
+          <circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="#111113" stroke="#27272d" stroke-width="1.2" />
+          <circle cx="${cx}" cy="${cy}" r="${rMiddle}" fill="none" stroke="#1e1e23" stroke-width="1" stroke-dasharray="2.2 3" />
+          <circle cx="${cx}" cy="${cy}" r="${rInner}" fill="none" stroke="#27272d" stroke-width="1" />
+          <line x1="${cx - rOuter}" y1="${cy}" x2="${cx + rOuter}" y2="${cy}" stroke="#1c1c21" stroke-width="1" />
+          <line x1="${cx}" y1="${cy - rOuter}" x2="${cx}" y2="${cy + rOuter}" stroke="#1c1c21" stroke-width="1" />
+          <line x1="${cx - 4.5}" y1="${cy}" x2="${cx + 4.5}" y2="${cy}" stroke="#63636e" stroke-width="1.1" />
+          <line x1="${cx}" y1="${cy - 4.5}" x2="${cx}" y2="${cy + 4.5}" stroke="#63636e" stroke-width="1.1" />
+          <circle cx="${cx}" cy="${cy}" r="2.1" fill="#63636e" />
           ${blipsSvg}
         </svg>
       </div>
@@ -105,67 +105,67 @@ function renderDiamondFlowOgGraphic({
         <svg viewBox="0 -16 760 460" width="484" height="293" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:293px">
           <defs>
             <pattern id="${p}-iso" width="40" height="23.09" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 40 11.545 L 20 23.09 L 0 11.545 Z" fill="none" stroke="rgba(148,163,184,0.09)" stroke-width="0.9" />
+              <path d="M 20 0 L 40 11.545 L 20 23.09 L 0 11.545 Z" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="0.9" />
             </pattern>
             <linearGradient id="${p}-top" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#334155" />
-              <stop offset="100%" stop-color="#1e293b" />
+              <stop offset="0%" stop-color="#27272c" />
+              <stop offset="100%" stop-color="#1c1c21" />
             </linearGradient>
             <linearGradient id="${p}-top-sig" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#14532d" />
-              <stop offset="100%" stop-color="#0f2922" />
+              <stop offset="0%" stop-color="#163024" />
+              <stop offset="100%" stop-color="#10231b" />
             </linearGradient>
             <linearGradient id="${p}-top-leak" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#7f1d1d" />
-              <stop offset="100%" stop-color="#3b1116" />
+              <stop offset="0%" stop-color="#3a1a1c" />
+              <stop offset="100%" stop-color="#261214" />
             </linearGradient>
             <linearGradient id="${p}-left" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#1e293b" />
-              <stop offset="100%" stop-color="#0f172a" />
+              <stop offset="0%" stop-color="#1c1c21" />
+              <stop offset="100%" stop-color="#141418" />
             </linearGradient>
             <linearGradient id="${p}-right" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#0f172a" />
-              <stop offset="100%" stop-color="#060c1a" />
+              <stop offset="0%" stop-color="#141418" />
+              <stop offset="100%" stop-color="#0c0c0f" />
             </linearGradient>
             <linearGradient id="${p}-screen" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#0f2942" />
-              <stop offset="100%" stop-color="#091526" />
+              <stop offset="0%" stop-color="#232329" />
+              <stop offset="100%" stop-color="#16161b" />
             </linearGradient>
           </defs>
-          <rect x="-20" y="-80" width="800" height="600" fill="#030917" />
+          <rect x="-20" y="-80" width="800" height="600" fill="#0d0d10" />
           <rect x="-20" y="-80" width="800" height="600" fill="url(#${p}-iso)" />
 
-          <path d="M 100 214 L 208 114 L 372 114 L 536 114 L 642 214" fill="none" stroke="${accent}" stroke-width="2.8" stroke-opacity="0.86" />
-          <path d="M 100 214 L 208 314 L 372 314 L 536 314 L 642 214" fill="none" stroke="#4ade80" stroke-width="2.8" stroke-opacity="0.84" />
+          <path d="M 100 214 L 208 114 L 372 114 L 536 114 L 642 214" fill="none" stroke="${accent}" stroke-width="2.6" stroke-opacity="0.88" />
+          <path d="M 100 214 L 208 314 L 372 314 L 536 314 L 642 214" fill="none" stroke="#46b87f" stroke-width="2.6" stroke-opacity="0.86" />
 
           <g transform="translate(242, 162)">
-            <rect x="${-ulW / 2}" y="-13" width="${ulW}" height="26" rx="13" fill="#050d1d" stroke="${accent}" stroke-opacity="0.45" stroke-width="1.2" />
-            <text x="0" y="4.5" text-anchor="middle" fill="#cbd5e1" font-size="13.5" ${monoAttr}>${wireUL}</text>
+            <rect x="${-ulW / 2}" y="-13" width="${ulW}" height="26" rx="13" fill="#16161b" stroke="#2e2e35" stroke-width="1.2" />
+            <text x="0" y="4.5" text-anchor="middle" fill="#b4b4bc" font-size="13.5" ${monoAttr}>${wireUL}</text>
           </g>
           <g transform="translate(500, 162)">
-            <rect x="${-urW / 2}" y="-13" width="${urW}" height="26" rx="13" fill="#050d1d" stroke="rgba(148,163,184,0.32)" stroke-width="1.2" />
-            <text x="0" y="4.5" text-anchor="middle" fill="#cbd5e1" font-size="13.5" ${monoAttr}>${wireUR}</text>
+            <rect x="${-urW / 2}" y="-13" width="${urW}" height="26" rx="13" fill="#16161b" stroke="#2e2e35" stroke-width="1.2" />
+            <text x="0" y="4.5" text-anchor="middle" fill="#b4b4bc" font-size="13.5" ${monoAttr}>${wireUR}</text>
           </g>
           <g transform="translate(242, 266)">
-            <rect x="${-llW / 2}" y="-13" width="${llW}" height="26" rx="13" fill="#050d1d" stroke="rgba(74,222,128,0.45)" stroke-width="1.2" />
-            <text x="0" y="4.5" text-anchor="middle" fill="#86efac" font-size="13.5" ${monoAttr}>${wireLL}</text>
+            <rect x="${-llW / 2}" y="-13" width="${llW}" height="26" rx="13" fill="#16161b" stroke="#2e2e35" stroke-width="1.2" />
+            <text x="0" y="4.5" text-anchor="middle" fill="#b4b4bc" font-size="13.5" ${monoAttr}>${wireLL}</text>
           </g>
           <g transform="translate(500, 266)">
-            <rect x="${-lrW / 2}" y="-13" width="${lrW}" height="26" rx="13" fill="#050d1d" stroke="rgba(74,222,128,0.35)" stroke-width="1.2" />
-            <text x="0" y="4.5" text-anchor="middle" fill="#86efac" font-size="13.5" ${monoAttr}>${wireLR}</text>
+            <rect x="${-lrW / 2}" y="-13" width="${lrW}" height="26" rx="13" fill="#16161b" stroke="#2e2e35" stroke-width="1.2" />
+            <text x="0" y="4.5" text-anchor="middle" fill="#b4b4bc" font-size="13.5" ${monoAttr}>${wireLR}</text>
           </g>
 
           <g transform="translate(100, 214)">
-            <ellipse cx="0" cy="20" rx="34" ry="12" fill="rgba(0,0,0,0.48)" />
-            <polygon points="-27,7 0,-7 29,7 2,21" fill="url(#${p}-top)" stroke="#475569" stroke-width="1" />
-            <polygon points="-27,7 2,21 2,25 -27,11" fill="url(#${p}-left)" stroke="#334155" stroke-width="0.9" />
-            <polygon points="2,21 29,7 29,11 2,25" fill="url(#${p}-right)" stroke="#1e293b" stroke-width="0.9" />
-            <polygon points="-15,7 0,0 15,7 0,14" fill="rgba(15,23,42,0.72)" />
-            <polygon points="-27,7 -27,-23 0,-36 0,-7" fill="#0f172a" stroke="#64748b" stroke-width="1" />
+            <ellipse cx="0" cy="20" rx="34" ry="12" fill="rgba(0,0,0,0.55)" />
+            <polygon points="-27,7 0,-7 29,7 2,21" fill="url(#${p}-top)" stroke="#52525d" stroke-width="1" />
+            <polygon points="-27,7 2,21 2,25 -27,11" fill="url(#${p}-left)" stroke="#3b3b44" stroke-width="0.9" />
+            <polygon points="2,21 29,7 29,11 2,25" fill="url(#${p}-right)" stroke="#26262c" stroke-width="0.9" />
+            <polygon points="-15,7 0,0 15,7 0,14" fill="rgba(255,255,255,0.12)" />
+            <polygon points="-27,7 -27,-23 0,-36 0,-7" fill="#16161b" stroke="#4c4c57" stroke-width="1" />
             <polygon points="-24,4 -24,-19 -3,-29 -3,-7" fill="url(#${p}-screen)" />
-            <line x1="-20" y1="-13" x2="-8" y2="-19" stroke="#4ade80" stroke-width="1.6" stroke-linecap="round" />
-            <line x1="-20" y1="-8" x2="-11" y2="-13" stroke="#94a3b8" stroke-width="1.3" stroke-linecap="round" opacity="0.65" />
-            <text x="0" y="48" text-anchor="middle" fill="#e2e8f0" font-size="17" font-weight="600">${browserLabel}</text>
+            <line x1="-20" y1="-13" x2="-8" y2="-19" stroke="#46b87f" stroke-width="1.6" stroke-linecap="round" />
+            <line x1="-20" y1="-8" x2="-11" y2="-13" stroke="#8e8e98" stroke-width="1.3" stroke-linecap="round" opacity="0.65" />
+            <text x="0" y="48" text-anchor="middle" fill="#f4f4f5" font-size="17" font-weight="600">${browserLabel}</text>
           </g>
 
           <g transform="translate(372, 114)">
@@ -177,34 +177,34 @@ function renderDiamondFlowOgGraphic({
             <circle cx="0" cy="-33" r="3.2" fill="${accent}" />
             <path d="M -11 -27 A 13 6 0 0 1 11 -27" fill="none" stroke="${accent}" stroke-width="1.3" opacity="0.68" />
             <circle cx="-12" cy="4" r="2.2" fill="${accent}" />
-            <text x="0" y="-66" text-anchor="middle" fill="${accentTitleColor}" font-size="18.5" font-weight="600">${upperTitle}</text>
-            <text x="0" y="-44" text-anchor="middle" fill="${accentSubColor}" font-size="15" ${upperSubMono ? monoAttr : ''}>${upperSub}</text>
+            <text x="0" y="-66" text-anchor="middle" fill="#f4f4f5" font-size="18.5" font-weight="600">${upperTitle}</text>
+            <text x="0" y="-44" text-anchor="middle" fill="#8e8e98" font-size="15" ${upperSubMono ? monoAttr : ''}>${upperSub}</text>
           </g>
 
           <g transform="translate(372, 314)">
-            <ellipse cx="0" cy="22" rx="32" ry="11" fill="rgba(74,222,128,0.16)" />
-            <polygon points="0,-31 24,-20 0,-9 -24,-20" fill="url(#${p}-top-sig)" stroke="#4ade80" stroke-width="1.05" stroke-opacity="0.82" />
-            <polygon points="-24,-20 0,-9 0,20 -24,9" fill="url(#${p}-left)" stroke="#334155" stroke-width="0.95" />
-            <polygon points="0,-9 24,-20 24,9 0,20" fill="url(#${p}-right)" stroke="#1e293b" stroke-width="0.95" />
-            <line x1="-18" y1="-11" x2="-4" y2="-4" stroke="#4ade80" stroke-width="2" stroke-linecap="round" />
-            <line x1="-18" y1="-2" x2="-4" y2="5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" opacity="0.6" />
-            <line x1="-18" y1="7" x2="-4" y2="14" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
-            <text x="0" y="48" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="600">${lowerTitle}</text>
-            <text x="0" y="70" text-anchor="middle" fill="#94a3b8" font-size="15" ${lowerSubMono ? monoAttr : ''}>${lowerSub}</text>
+            <ellipse cx="0" cy="22" rx="32" ry="11" fill="rgba(70,184,127,0.14)" />
+            <polygon points="0,-31 24,-20 0,-9 -24,-20" fill="url(#${p}-top-sig)" stroke="#46b87f" stroke-width="1.05" stroke-opacity="0.82" />
+            <polygon points="-24,-20 0,-9 0,20 -24,9" fill="url(#${p}-left)" stroke="#3b3b44" stroke-width="0.95" />
+            <polygon points="0,-9 24,-20 24,9 0,20" fill="url(#${p}-right)" stroke="#26262c" stroke-width="0.95" />
+            <line x1="-18" y1="-11" x2="-4" y2="-4" stroke="#46b87f" stroke-width="2" stroke-linecap="round" />
+            <line x1="-18" y1="-2" x2="-4" y2="5" stroke="#6d98c4" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+            <line x1="-18" y1="7" x2="-4" y2="14" stroke="#84848f" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
+            <text x="0" y="48" text-anchor="middle" fill="#f4f4f5" font-size="18" font-weight="600">${lowerTitle}</text>
+            <text x="0" y="70" text-anchor="middle" fill="#8e8e98" font-size="15" ${lowerSubMono ? monoAttr : ''}>${lowerSub}</text>
           </g>
 
           <g transform="translate(642, 214)">
-            <ellipse cx="0" cy="22" rx="34" ry="12" fill="rgba(0,0,0,0.52)" />
+            <ellipse cx="0" cy="22" rx="34" ry="12" fill="rgba(0,0,0,0.55)" />
             <ellipse cx="0" cy="16" rx="44" ry="18" fill="none" stroke="${accent}" stroke-width="1.6" opacity="0.65" />
             <ellipse cx="0" cy="16" rx="32" ry="13" fill="none" stroke="${accent}" stroke-width="1.3" opacity="0.85" />
             <polygon points="0,-11 27,2 0,16 -27,2" fill="url(#${p}-top)" stroke="${accent}" stroke-width="1.05" stroke-opacity="0.78" />
-            <polygon points="-27,2 0,16 0,23 -27,9" fill="url(#${p}-left)" stroke="#334155" stroke-width="0.9" />
-            <polygon points="0,16 27,2 27,9 0,23" fill="url(#${p}-right)" stroke="#1e293b" stroke-width="0.9" />
-            <circle cx="0" cy="-9" r="12.5" fill="#040d1d" stroke="${accent}" stroke-width="1.6" />
+            <polygon points="-27,2 0,16 0,23 -27,9" fill="url(#${p}-left)" stroke="#3b3b44" stroke-width="0.9" />
+            <polygon points="0,16 27,2 27,9 0,23" fill="url(#${p}-right)" stroke="#26262c" stroke-width="0.9" />
+            <circle cx="0" cy="-9" r="12.5" fill="#16161b" stroke="${accent}" stroke-width="1.6" />
             <circle cx="0" cy="-9" r="5" fill="${accent}" />
             <path d="M 0 -25 V -18 M 0 0 V 7 M -16 -9 H -9 M 9 -9 H 16" stroke="${accent}" stroke-width="1.7" stroke-linecap="round" />
-            <text x="0" y="52" text-anchor="middle" fill="#f8fafc" font-size="16.5" font-weight="600" paint-order="stroke" stroke="#030917" stroke-width="5" stroke-linejoin="round">${judgeLabel}</text>
-            <text x="0" y="74" text-anchor="middle" fill="${accent}" font-size="16" font-weight="700" paint-order="stroke" stroke="#030917" stroke-width="4" stroke-linejoin="round">${verdictLabel}</text>
+            <text x="0" y="52" text-anchor="middle" fill="#f4f4f5" font-size="16.5" font-weight="600" paint-order="stroke" stroke="#0d0d10" stroke-width="5" stroke-linejoin="round">${judgeLabel}</text>
+            <text x="0" y="74" text-anchor="middle" fill="${accent}" font-size="16" font-weight="700" paint-order="stroke" stroke="#0d0d10" stroke-width="4" stroke-linejoin="round">${verdictLabel}</text>
           </g>
         </svg>
       </div>
@@ -260,7 +260,7 @@ function renderSplitTreeOgGraphic({ browserLabel, terminalLabel, branches, termi
     <div class="right split-wrap">
       <div class="st-card">
         <svg class="st-wires" viewBox="0 0 496 392" width="496" height="392" fill="none">
-          <g stroke="rgba(148,163,184,0.44)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <g stroke="#3f3f48" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             ${wiresSvg}
             <path d="M ${originX} ${termY} L ${targetX} ${termY}" />
             <path d="${arrowHead(targetX, termY)}" />
@@ -334,38 +334,32 @@ function renderCardStandardSvgOgGraphic({
       <div class="ca-stack">
         <div class="ca-svg-frame">
           <svg xmlns="http://www.w3.org/2000/svg" width="460" height="184" viewBox="0 0 ${width} ${height}" style="display:block;width:100%;height:auto">
-            <defs>
-              <linearGradient id="og-card-bg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#0b1222" />
-                <stop offset="100%" stop-color="#070d1b" />
-              </linearGradient>
-            </defs>
-            <rect x="0.5" y="0.5" width="459" height="183" rx="14" fill="url(#og-card-bg)" stroke="#1e293b" />
+            <rect x="0.5" y="0.5" width="459" height="183" rx="14" fill="#111113" stroke="#232328" />
             <g transform="translate(20,16)">
-              <circle cx="8" cy="8" r="6.5" fill="none" stroke="#4ade80" stroke-width="1.4" />
-              <circle cx="8" cy="8" r="2.2" fill="#4ade80" />
-              <line x1="8" y1="0" x2="8" y2="3" stroke="#4ade80" stroke-width="1.3" />
-              <line x1="8" y1="13" x2="8" y2="16" stroke="#4ade80" stroke-width="1.3" />
-              <line x1="0" y1="8" x2="3" y2="8" stroke="#4ade80" stroke-width="1.3" />
-              <line x1="13" y1="8" x2="16" y2="8" stroke="#4ade80" stroke-width="1.3" />
+              <circle cx="8" cy="8" r="6.5" fill="none" stroke="#46b87f" stroke-width="1.4" />
+              <circle cx="8" cy="8" r="2.2" fill="#46b87f" />
+              <line x1="8" y1="0" x2="8" y2="3" stroke="#46b87f" stroke-width="1.3" />
+              <line x1="8" y1="13" x2="8" y2="16" stroke="#46b87f" stroke-width="1.3" />
+              <line x1="0" y1="8" x2="3" y2="8" stroke="#46b87f" stroke-width="1.3" />
+              <line x1="13" y1="8" x2="16" y2="8" stroke="#46b87f" stroke-width="1.3" />
             </g>
-            <text x="44" y="29" fill="#f8fafc" font-family="${mono}" font-size="13" font-weight="700">Detect<tspan fill="#4ade80">Radar</tspan></text>
-            <rect x="${badgeX}" y="13" width="${badgeWidth}" height="22" rx="11" fill="#0f1a2e" stroke="#1e2f4a" />
-            <circle cx="${badgeX + 11}" cy="24" r="3.5" fill="#4ade80" />
-            <text x="${badgeX + 20}" y="28" fill="#e2e8f0" font-family="${sans}" font-size="11" font-weight="600">${badgeText}</text>
-            <text x="20" y="65" fill="#f8fafc" font-family="${mono}" font-size="19" font-weight="700">${ip}</text>
-            <text x="20" y="86" fill="#64748b" font-family="${sans}" font-size="11">${labelLoc}: <tspan fill="#e2e8f0" font-weight="500">${loc}</tspan></text>
-            <text x="20" y="104" fill="#64748b" font-family="${sans}" font-size="11">${labelOrg}: <tspan fill="#e2e8f0" font-weight="500">${org}</tspan></text>
-            <rect x="20" y="114" width="420" height="36" rx="8" fill="#0f1a2e" stroke="#1e2f4a" />
-            <text x="32" y="129" fill="#94a3b8" font-family="${sans}" font-size="10.5">${labelRadar}</text>
-            <rect x="32" y="136" width="${barW}" height="5" rx="2.5" fill="#1e293b" />
-            <rect x="32" y="136" width="${fillW}" height="5" rx="2.5" fill="#4ade80" />
-            <text x="136" y="142" fill="#f8fafc" font-family="${mono}" font-size="11.5" font-weight="600">${radarPct.toFixed(1)}%</text>
-            <text x="428" y="129" text-anchor="end" fill="#94a3b8" font-family="${sans}" font-size="10.5">${labelMtu}</text>
-            <text x="428" y="143" text-anchor="end" fill="#f8fafc" font-family="${mono}" font-size="11.5" font-weight="600">${mtuVal}</text>
-            <line x1="20" y1="159" x2="440" y2="159" stroke="#1e2f4a" stroke-width="1" />
-            <text x="20" y="174" fill="#64748b" font-family="${sans}" font-size="10.5">${footerLeft}</text>
-            <text x="440" y="174" text-anchor="end" fill="#4ade80" font-family="${mono}" font-size="10.5" font-weight="600">${footerRight}</text>
+            <text x="44" y="29" fill="#fafafa" font-family="${mono}" font-size="13" font-weight="700">DetectRadar</text>
+            <rect x="${badgeX}" y="13" width="${badgeWidth}" height="22" rx="11" fill="#16161a" stroke="#232328" />
+            <circle cx="${badgeX + 11}" cy="24" r="3.5" fill="#46b87f" />
+            <text x="${badgeX + 20}" y="28" fill="#e4e4e7" font-family="${sans}" font-size="11" font-weight="600">${badgeText}</text>
+            <text x="20" y="65" fill="#fafafa" font-family="${mono}" font-size="19" font-weight="700">${ip}</text>
+            <text x="20" y="86" fill="#84848f" font-family="${sans}" font-size="11">${labelLoc}: <tspan fill="#e4e4e7" font-weight="500">${loc}</tspan></text>
+            <text x="20" y="104" fill="#84848f" font-family="${sans}" font-size="11">${labelOrg}: <tspan fill="#e4e4e7" font-weight="500">${org}</tspan></text>
+            <rect x="20" y="114" width="420" height="36" rx="8" fill="#16161a" stroke="#232328" />
+            <text x="32" y="129" fill="#8e8e98" font-family="${sans}" font-size="10.5">${labelRadar}</text>
+            <rect x="32" y="136" width="${barW}" height="5" rx="2.5" fill="#232328" />
+            <rect x="32" y="136" width="${fillW}" height="5" rx="2.5" fill="#46b87f" />
+            <text x="136" y="142" fill="#fafafa" font-family="${mono}" font-size="11.5" font-weight="600">${radarPct.toFixed(1)}%</text>
+            <text x="428" y="129" text-anchor="end" fill="#8e8e98" font-family="${sans}" font-size="10.5">${labelMtu}</text>
+            <text x="428" y="143" text-anchor="end" fill="#fafafa" font-family="${mono}" font-size="11.5" font-weight="600">${mtuVal}</text>
+            <line x1="20" y1="159" x2="440" y2="159" stroke="#232328" stroke-width="1" />
+            <text x="20" y="174" fill="#84848f" font-family="${sans}" font-size="10.5">${footerLeft}</text>
+            <text x="440" y="174" text-anchor="end" fill="#b4b4bc" font-family="${mono}" font-size="10.5" font-weight="600">${footerRight}</text>
           </svg>
         </div>
         <div class="ca-api">
@@ -457,65 +451,17 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       file: 'og-default.png',
       lang: 'zh-CN',
       h1: '<em>IP 纯净度</em>与<br/>网络环境检测',
-      sub: '一键测住宅 / 机房 IP、黑名单、<br/>三项网络泄露与浏览器环境',
+      sub: '一键测住宅 / 数据中心 IP、黑名单、<br/>三项网络泄露与浏览器环境',
       rightHtml: renderScannerOgGraphic({
         grade: 'B',
-        gradeColor: '#fbbf24',
+        gradeColor: '#d99b38',
         title: '微瑕',
-        subHtml: '雷达扫到 <b style="color:#fbbf24">2</b> 个异常点 · <b style="color:#38bdf8">1</b> 项提示',
+        subHtml: '雷达扫到 <b style="color:#d99b38">2</b> 个异常点 · <b style="color:#d4d4d8">1</b> 项提示',
         quadrants: { TL: '泄露检测', TR: 'IP 信誉', BL: '出口与连接', BR: '浏览器环境' },
         blips: [
-          {
-            ring: 'middle',
-            dx: 126,
-            dy: 205,
-            lx1: 126,
-            ly1: 210,
-            lx2: 126,
-            ly2: 220,
-            px: 94,
-            py: 220,
-            pw: 64,
-            label: '数据中心',
-            color: '#fbbf24',
-            tick: 'rgba(251,191,36,0.55)',
-            border: 'rgba(251,191,36,0.38)',
-            textColor: '#fde68a',
-          },
-          {
-            ring: 'outer_hint',
-            dx: 62,
-            dy: 184,
-            lx1: 62,
-            ly1: 179,
-            lx2: 62,
-            ly2: 165,
-            px: 28,
-            py: 144,
-            pw: 68,
-            label: '疑似 VPN',
-            color: '#38bdf8',
-            tick: 'rgba(56,189,248,0.48)',
-            border: 'rgba(56,189,248,0.34)',
-            textColor: '#bae6fd',
-          },
-          {
-            ring: 'middle',
-            dx: 210,
-            dy: 182,
-            lx1: 210,
-            ly1: 177,
-            lx2: 210,
-            ly2: 163,
-            px: 172,
-            py: 142,
-            pw: 76,
-            label: '时区 / 语言',
-            color: '#fbbf24',
-            tick: 'rgba(251,191,36,0.55)',
-            border: 'rgba(251,191,36,0.38)',
-            textColor: '#fde68a',
-          },
+          { ring: 'middle', dx: 126, dy: 205, lx1: 126, ly1: 210, lx2: 126, ly2: 220, px: 94, py: 220, pw: 64, label: '数据中心', color: '#d99b38' },
+          { ring: 'outer_hint', dx: 62, dy: 184, lx1: 62, ly1: 179, lx2: 62, ly2: 165, px: 28, py: 144, pw: 68, label: '疑似 VPN', color: '#6d98c4' },
+          { ring: 'middle', dx: 210, dy: 182, lx1: 210, ly1: 177, lx2: 210, ly2: 163, px: 172, py: 142, pw: 76, label: '时区 / 语言', color: '#d99b38' },
         ],
       }),
       domain: 'detectradar.com',
@@ -527,62 +473,14 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: 'Check residential vs. datacenter IP, blocklists,<br/>network leaks, and browser setup in one click.',
       rightHtml: renderScannerOgGraphic({
         grade: 'B',
-        gradeColor: '#fbbf24',
+        gradeColor: '#d99b38',
         title: 'Minor Issues',
-        subHtml: '<b style="color:#fbbf24">2</b> anomalies · <b style="color:#38bdf8">1</b> hint',
+        subHtml: '<b style="color:#d99b38">2</b> anomalies · <b style="color:#d4d4d8">1</b> hint',
         quadrants: { TL: 'Leaks', TR: 'IP Reputation', BL: 'Exit &amp; Link', BR: 'Browser' },
         blips: [
-          {
-            ring: 'middle',
-            dx: 126,
-            dy: 205,
-            lx1: 126,
-            ly1: 210,
-            lx2: 126,
-            ly2: 220,
-            px: 86,
-            py: 220,
-            pw: 80,
-            label: 'Datacenter',
-            color: '#fbbf24',
-            tick: 'rgba(251,191,36,0.55)',
-            border: 'rgba(251,191,36,0.38)',
-            textColor: '#fde68a',
-          },
-          {
-            ring: 'outer_hint',
-            dx: 62,
-            dy: 184,
-            lx1: 62,
-            ly1: 179,
-            lx2: 62,
-            ly2: 165,
-            px: 18,
-            py: 144,
-            pw: 88,
-            label: 'Proxy / VPN',
-            color: '#38bdf8',
-            tick: 'rgba(56,189,248,0.48)',
-            border: 'rgba(56,189,248,0.34)',
-            textColor: '#bae6fd',
-          },
-          {
-            ring: 'middle',
-            dx: 210,
-            dy: 182,
-            lx1: 210,
-            ly1: 177,
-            lx2: 210,
-            ly2: 163,
-            px: 172,
-            py: 142,
-            pw: 76,
-            label: 'TZ / Lang',
-            color: '#fbbf24',
-            tick: 'rgba(251,191,36,0.55)',
-            border: 'rgba(251,191,36,0.38)',
-            textColor: '#fde68a',
-          },
+          { ring: 'middle', dx: 126, dy: 205, lx1: 126, ly1: 210, lx2: 126, ly2: 220, px: 86, py: 220, pw: 80, label: 'Datacenter', color: '#d99b38' },
+          { ring: 'outer_hint', dx: 62, dy: 184, lx1: 62, ly1: 179, lx2: 62, ly2: 165, px: 18, py: 144, pw: 88, label: 'Proxy / VPN', color: '#6d98c4' },
+          { ring: 'middle', dx: 210, dy: 182, lx1: 210, ly1: 177, lx2: 210, ly2: 163, px: 172, py: 142, pw: 76, label: 'TZ / Lang', color: '#d99b38' },
         ],
       }),
       domain: 'detectradar.com/en/',
@@ -595,10 +493,8 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: '看看你的域名解析有没有绕开代理、<br/>走回本地宽带',
       rightHtml: renderDiamondFlowOgGraphic({
         id: 'dns-zh',
-        accent: '#f87171',
-        accentSoft: 'rgba(248,113,113,0.18)',
-        accentTitleColor: '#fca5a5',
-        accentSubColor: '#f87171',
+        accent: '#e25c5c',
+        accentSoft: 'rgba(226,92,92,0.16)',
         topGrad: 'top-leak',
         browserLabel: '你的浏览器',
         upperTitle: '本地宽带 DNS',
@@ -610,7 +506,7 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
         judgeLabel: '比对结果',
         verdictLabel: '泄露',
         wireUL: 'DNS 查询',
-        wireUR: '解析来源',
+        wireUR: '回传服务端',
         wireLL: 'HTTPS',
         wireLR: '出口 IP',
       }),
@@ -623,10 +519,8 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: 'See which DNS servers handle your lookups<br/>and catch local ISP bypass leaks.',
       rightHtml: renderDiamondFlowOgGraphic({
         id: 'dns-en',
-        accent: '#f87171',
-        accentSoft: 'rgba(248,113,113,0.18)',
-        accentTitleColor: '#fca5a5',
-        accentSubColor: '#f87171',
+        accent: '#e25c5c',
+        accentSoft: 'rgba(226,92,92,0.16)',
         topGrad: 'top-leak',
         browserLabel: 'Browser',
         upperTitle: 'Local ISP DNS',
@@ -638,7 +532,7 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
         judgeLabel: 'Comparison',
         verdictLabel: 'Leak',
         wireUL: 'DNS Query',
-        wireUR: 'Resolver',
+        wireUR: 'Server',
         wireLL: 'HTTPS',
         wireLR: 'Exit IP',
       }),
@@ -652,10 +546,8 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: '检查浏览器有没有绕开代理，<br/>直接暴露真实公网或内网 IP',
       rightHtml: renderDiamondFlowOgGraphic({
         id: 'webrtc-zh',
-        accent: '#f87171',
-        accentSoft: 'rgba(248,113,113,0.18)',
-        accentTitleColor: '#fca5a5',
-        accentSubColor: '#f87171',
+        accent: '#e25c5c',
+        accentSoft: 'rgba(226,92,92,0.16)',
         topGrad: 'top-leak',
         browserLabel: '你的浏览器',
         upperTitle: 'WebRTC 公网 IP',
@@ -680,10 +572,8 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: 'Check if your browser bypasses your proxy<br/>and exposes your real public or local IP.',
       rightHtml: renderDiamondFlowOgGraphic({
         id: 'webrtc-en',
-        accent: '#f87171',
-        accentSoft: 'rgba(248,113,113,0.18)',
-        accentTitleColor: '#fca5a5',
-        accentSubColor: '#f87171',
+        accent: '#e25c5c',
+        accentSoft: 'rgba(226,92,92,0.16)',
         topGrad: 'top-leak',
         browserLabel: 'Browser',
         upperTitle: 'WebRTC Public IP',
@@ -709,24 +599,22 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
       sub: '同时测 IPv4 和 IPv6 出口，<br/>揪出只代理了 IPv4 的直连泄露',
       rightHtml: renderDiamondFlowOgGraphic({
         id: 'ipv6-zh',
-        accent: '#f87171',
-        accentSoft: 'rgba(248,113,113,0.18)',
-        accentTitleColor: '#fca5a5',
-        accentSubColor: '#f87171',
+        accent: '#e25c5c',
+        accentSoft: 'rgba(226,92,92,0.16)',
         topGrad: 'top-leak',
         browserLabel: '你的浏览器',
         upperTitle: '本地宽带 · IPv6',
-        upperSub: '2001:db8::* · 绕开代理',
+        upperSub: '2001:db8::* · 本地直连',
         upperSubMono: true,
         lowerTitle: '代理出口 · IPv4',
         lowerSub: '198.51.100.* · 正常代理',
         lowerSubMono: true,
-        judgeLabel: '双栈比对',
+        judgeLabel: 'IPv4 / IPv6 比对',
         verdictLabel: '泄露',
-        wireUL: 'IPv6',
-        wireUR: '直连出口',
-        wireLL: 'IPv4',
-        wireLR: '代理出口',
+        wireUL: 'IPv6 探测',
+        wireUR: 'IPv6 出口',
+        wireLL: 'IPv4 探测',
+        wireLR: 'IPv4 出口',
       }),
       domain: 'detectradar.com/ipv6-leak-test/',
       footItems: ZH_FOOT,
@@ -734,27 +622,25 @@ function buildPages(macosZhDataUri, macosEnDataUri) {
     {
       file: 'og-ipv6-en.png',
       h1: '<em>IPv6</em> Leak Test',
-      sub: 'Compare your IPv4 and IPv6 exits side by side<br/>to catch direct ISP bypass leaks.',
+      sub: 'Compare your IPv4 and IPv6 exits side by side<br/>to catch local direct ISP leaks.',
       rightHtml: renderDiamondFlowOgGraphic({
         id: 'ipv6-en',
-        accent: '#f87171',
-        accentSoft: 'rgba(248,113,113,0.18)',
-        accentTitleColor: '#fca5a5',
-        accentSubColor: '#f87171',
+        accent: '#e25c5c',
+        accentSoft: 'rgba(226,92,92,0.16)',
         topGrad: 'top-leak',
         browserLabel: 'Browser',
         upperTitle: 'Local ISP · IPv6',
-        upperSub: '2001:db8::* · Direct',
+        upperSub: '2001:db8::* · Local Direct',
         upperSubMono: true,
         lowerTitle: 'Proxy Exit · IPv4',
         lowerSub: '198.51.100.* · Proxied',
         lowerSubMono: true,
-        judgeLabel: 'Dual-Stack',
+        judgeLabel: 'IPv4 / IPv6 Check',
         verdictLabel: 'Leak',
         wireUL: 'IPv6',
-        wireUR: 'Direct',
+        wireUR: 'IPv6 Exit',
         wireLL: 'IPv4',
-        wireLR: 'Proxy',
+        wireLR: 'IPv4 Exit',
       }),
       domain: 'detectradar.com/en/ipv6-leak-test/',
       footItems: EN_FOOT,
@@ -1060,30 +946,15 @@ function buildHtml(page) {
 <head>
 <meta charset="utf-8" />
 <style>
-  :root { --space-950: #020617; --sig: #4ade80; }
+  :root { --canvas: #09090b; --surface: #111113; --surface-alt: #16161a; --pill: #18181c; --border: #232328; --border-strong: #2e2e35; --sig: #46b87f; --leak: #e25c5c; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1200px; height: 630px; }
   body {
     position: relative;
     overflow: hidden;
-    background: var(--space-950);
-    color: #fff;
+    background: var(--canvas);
+    color: #fafafa;
     font-family: 'Inter', 'PingFang SC', 'Hiragino Sans GB', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
-  }
-  .grid {
-    position: absolute; inset: 0;
-    background-image:
-      linear-gradient(rgba(34, 197, 94, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(34, 197, 94, 0.045) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
-  .glow {
-    position: absolute; top: -260px; right: -280px; width: 900px; height: 900px;
-    background: radial-gradient(circle, rgba(34, 197, 94, 0.11) 0%, transparent 62%);
-  }
-  .glow2 {
-    position: absolute; bottom: -320px; left: -300px; width: 820px; height: 820px;
-    background: radial-gradient(circle, rgba(37, 99, 235, 0.09) 0%, transparent 62%);
   }
   .wrap {
     position: relative;
@@ -1093,13 +964,13 @@ function buildHtml(page) {
   .left { flex: 1; min-width: 0; }
   .brand { display: flex; align-items: center; gap: 13px; margin-bottom: 26px; }
   .brand svg { width: 32px; height: 32px; flex: none; }
-  .brand span { font-size: 24px; font-weight: 700; letter-spacing: 0.02em; font-family: ui-monospace, Menlo, monospace; }
-  .brand em { font-style: normal; color: var(--sig); }
-  .brand-cn { font-size: 20px; font-weight: 500; color: #cbd5e1; letter-spacing: 0.02em; margin-left: -2px; }
-  h1 { font-size: 56px; font-weight: 700; line-height: 1.14; letter-spacing: -0.025em; }
+  .brand span { font-size: 24px; font-weight: 700; letter-spacing: 0.01em; font-family: ui-monospace, Menlo, monospace; color: #fafafa; }
+  .brand em { font-style: normal; color: #fafafa; }
+  .brand-cn { font-size: 20px; font-weight: 500; color: #8e8e98; letter-spacing: 0.02em; margin-left: -2px; }
+  h1 { font-size: 56px; font-weight: 700; line-height: 1.14; letter-spacing: -0.025em; color: #fafafa; }
   h1.is-compact { font-size: 48px; }
-  h1 em { font-style: normal; color: var(--sig); }
-  .sub { margin-top: 22px; font-size: 22px; line-height: 1.56; color: #94a3b8; }
+  h1 em { font-style: normal; color: #fafafa; }
+  .sub { margin-top: 22px; font-size: 22px; line-height: 1.56; color: #8e8e98; }
   .right { flex: none; display: flex; flex-direction: column; align-items: center; }
   .scanner-wrap { width: 432px; }
   .flow-wrap { width: 484px; }
@@ -1111,30 +982,30 @@ function buildHtml(page) {
   .about-wrap { width: 460px; }
   .scanner-card {
     width: 100%; border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(16, 25, 42, 0.88);
+    border: 1px solid var(--border);
+    background: var(--surface);
     padding: 20px 18px 16px;
-    box-shadow: 0 24px 60px -16px rgba(2, 6, 23, 0.88);
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.72);
   }
   .sc-head { display: flex; align-items: center; gap: 16px; padding: 0 8px 6px; }
   .sc-grade { font-size: 54px; font-weight: 700; line-height: 0.94; letter-spacing: -0.04em; font-family: ui-monospace, Menlo, monospace; }
   .sc-meta { min-width: 0; }
-  .sc-title { font-size: 21px; font-weight: 700; color: #f8fafc; line-height: 1.2; }
-  .sc-sub { margin-top: 4px; font-size: 14px; color: #94a3b8; line-height: 1.3; }
+  .sc-title { font-size: 21px; font-weight: 700; color: #fafafa; line-height: 1.2; }
+  .sc-sub { margin-top: 4px; font-size: 14px; color: #8e8e98; line-height: 1.3; }
   .sc-sub b { font-weight: 600; }
   .flow-card {
     width: 100%; border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.18);
-    background: #030917;
+    border: 1px solid var(--border);
+    background: #0d0d10;
     overflow: hidden;
-    box-shadow: 0 24px 60px -16px rgba(2, 6, 23, 0.88);
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.72);
   }
   .st-card {
     position: relative; width: 496px; height: 392px;
     border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(15, 23, 42, 0.86);
-    box-shadow: 0 24px 60px -16px rgba(2, 6, 23, 0.88);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.72);
     overflow: hidden;
   }
   .st-wires { position: absolute; inset: 0; pointer-events: none; }
@@ -1158,11 +1029,11 @@ function buildHtml(page) {
   .st-origin-pill {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 6px 11px; border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.24);
-    background: rgba(15, 23, 42, 0.94);
-    color: #e2e8f0; font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-alt);
+    color: #e4e4e7; font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap;
   }
-  .st-prompt { color: #4ade80; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; font-weight: 700; }
+  .st-prompt { color: var(--sig); font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; font-weight: 700; }
   .st-branches { display: flex; flex-direction: column; gap: 14px; }
   .st-branch { display: flex; flex-direction: column; gap: 7px; height: 74px; justify-content: center; }
   .st-branch-term { height: 68px; }
@@ -1170,152 +1041,150 @@ function buildHtml(page) {
     display: inline-flex; align-items: center; gap: 7px;
     align-self: flex-start;
     padding: 5px 10px; border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-alt);
     line-height: 18px; white-space: nowrap;
   }
   .st-flag { font-size: 13px; line-height: 1; }
-  .st-place { font-size: 13px; font-weight: 600; color: #f1f5f9; }
-  .st-ip { font-size: 12px; color: #94a3b8; font-family: ui-monospace, Menlo, monospace; }
-  .st-lat { font-size: 11.5px; color: #64748b; font-family: ui-monospace, Menlo, monospace; }
+  .st-place { font-size: 13px; font-weight: 600; color: #fafafa; }
+  .st-ip { font-size: 12px; color: #8e8e98; font-family: ui-monospace, Menlo, monospace; }
+  .st-lat { font-size: 11.5px; color: #84848f; font-family: ui-monospace, Menlo, monospace; }
   .st-tag {
-    font-size: 11px; color: #cbd5e1;
-    border: 1px solid rgba(148, 163, 184, 0.24);
+    font-size: 11px; color: var(--sig);
+    background: var(--surface);
+    border: 1px solid rgba(70, 184, 127, 0.3);
     border-radius: 999px; padding: 1px 7px;
   }
   .st-sites { display: flex; flex-wrap: nowrap; gap: 6px; }
   .st-pill {
-    font-size: 11.5px; color: #cbd5e1;
-    background: rgba(30, 41, 59, 0.78);
-    border: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 11.5px; color: #b4b4bc;
+    background: var(--pill);
+    border: 1px solid var(--border);
     border-radius: 6px; padding: 3px 8px; white-space: nowrap;
   }
   .st-divider {
     grid-column: 1 / -1; height: 1px;
     margin: 16px 0 14px;
-    background: rgba(148, 163, 184, 0.14);
+    background: var(--border);
   }
   .macos-frame {
     width: 448px; border-radius: 18px; overflow: hidden;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    background: #0b111d;
-    box-shadow: 0 28px 64px -16px rgba(2, 6, 23, 0.9);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.78);
   }
   .macos-frame img { display: block; width: 100%; height: auto; }
   .ca-stack { width: 460px; display: flex; flex-direction: column; gap: 16px; }
   .ca-svg-frame {
     border-radius: 14px; overflow: hidden;
-    box-shadow: 0 24px 56px -14px rgba(2, 6, 23, 0.88);
+    box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.72);
   }
   .ca-api {
     border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(11, 18, 34, 0.88);
+    border: 1px solid var(--border);
+    background: var(--surface);
     padding: 13px 16px;
   }
-  .ca-api-ep { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
-  .ca-api pre { font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.45; color: #e2e8f0; white-space: nowrap; overflow: hidden; }
+  .ca-api-ep { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #8e8e98; margin-bottom: 6px; }
+  .ca-api pre { font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.45; color: #e4e4e7; white-space: nowrap; overflow: hidden; }
   .pn-stack { width: 460px; display: flex; flex-direction: column; gap: 14px; }
   .pn-card {
     border-radius: 16px; overflow: hidden;
-    border: 1px solid rgba(248, 113, 113, 0.32);
-    background: rgba(11, 18, 34, 0.92);
-    box-shadow: 0 24px 56px -14px rgba(2, 6, 23, 0.88);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.72);
   }
   .pn-head {
     display: flex; align-items: center; gap: 9px;
     padding: 13px 18px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    background: rgba(15, 23, 42, 0.72);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
   }
-  .pn-dot { width: 8px; height: 8px; border-radius: 50%; background: #f87171; flex: none; }
-  .pn-title { font-size: 14px; font-weight: 600; color: #f8fafc; }
+  .pn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--leak); flex: none; }
+  .pn-title { font-size: 14px; font-weight: 600; color: #fafafa; }
   .pn-badge {
     margin-left: auto;
-    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #4ade80;
-    background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.28);
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #e4e4e7;
+    background: var(--surface); border: 1px solid var(--border-strong);
     border-radius: 6px; padding: 2px 8px;
   }
   .pn-body { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 8px; }
   .pn-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
-  .pn-k { color: #64748b; flex: none; }
-  .pn-v { color: #e2e8f0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pn-v.is-alert { color: #fca5a5; font-weight: 600; }
+  .pn-k { color: #84848f; flex: none; }
+  .pn-v { color: #e4e4e7; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pn-v.is-alert { color: var(--leak); font-weight: 600; }
   .pn-clients { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .pn-client {
     display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
     padding: 10px 13px; border-radius: 10px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(11, 18, 34, 0.85);
+    border: 1px solid var(--border);
+    background: var(--surface);
   }
-  .pn-client strong { font-size: 13.5px; font-weight: 600; color: #f8fafc; }
-  .pn-client span { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #94a3b8; }
+  .pn-client strong { font-size: 13.5px; font-weight: 600; color: #fafafa; }
+  .pn-client span { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #8e8e98; }
   .dev-card {
     width: 100%; border-radius: 16px; overflow: hidden;
-    border: 1px solid rgba(148, 163, 184, 0.18);
-    background: rgba(11, 18, 34, 0.92);
-    box-shadow: 0 24px 56px -14px rgba(2, 6, 23, 0.88);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.72);
   }
   .dev-bar {
     display: flex; align-items: center; gap: 12px;
     padding: 12px 16px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    background: rgba(15, 23, 42, 0.72);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
   }
   .dev-dots { display: inline-flex; gap: 5px; flex: none; }
-  .dev-dots i { width: 8px; height: 8px; border-radius: 50%; background: #334155; display: block; }
-  .dev-cmd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev-dots i { width: 8px; height: 8px; border-radius: 50%; background: #32323a; display: block; }
+  .dev-cmd { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #b4b4bc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dev-pre {
     padding: 18px 20px;
-    font-family: ui-monospace, Menlo, monospace; font-size: 14px; line-height: 1.62; color: #cbd5e1;
+    font-family: ui-monospace, Menlo, monospace; font-size: 14px; line-height: 1.62; color: #b4b4bc;
   }
-  .dev-pre .dk { color: #94a3b8; }
-  .dev-pre .dv { color: #86efac; }
-  .dev-pre .dn { color: #38bdf8; }
+  .dev-pre .dk { color: #8e8e98; }
+  .dev-pre .dv { color: #e4e4e7; }
+  .dev-pre .dn { color: #46b87f; }
   .dev-foot {
     display: flex; flex-wrap: nowrap; gap: 8px;
     padding: 12px 18px 14px;
-    border-top: 1px solid rgba(148, 163, 184, 0.12);
-    background: rgba(15, 23, 42, 0.45);
+    border-top: 1px solid var(--border);
+    background: var(--surface-alt);
   }
   .dev-pill {
-    font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: #cbd5e1;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    background: rgba(30, 41, 59, 0.7);
+    font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: #b4b4bc;
+    border: 1px solid var(--border-strong);
+    background: var(--pill);
     border-radius: 6px; padding: 3px 9px; white-space: nowrap;
   }
   .ab-card {
     width: 100%; border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid var(--border);
+    background: var(--surface);
     padding: 24px 26px;
     display: flex; flex-direction: column; gap: 18px;
-    box-shadow: 0 24px 60px -16px rgba(2, 6, 23, 0.88);
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.72);
   }
   .ab-row { display: flex; align-items: flex-start; gap: 16px; }
   .ab-num {
     font-family: ui-monospace, Menlo, monospace;
-    font-size: 13px; font-weight: 600; color: #4ade80;
+    font-size: 13px; font-weight: 600; color: #84848f;
     line-height: 1.65; flex: none;
   }
   .ab-body { min-width: 0; }
-  .ab-title { font-size: 16px; font-weight: 600; color: #f8fafc; line-height: 1.4; }
-  .ab-desc { margin-top: 3px; font-size: 14px; color: #94a3b8; line-height: 1.45; }
+  .ab-title { font-size: 16px; font-weight: 600; color: #fafafa; line-height: 1.4; }
+  .ab-desc { margin-top: 3px; font-size: 14px; color: #8e8e98; line-height: 1.45; }
   .foot {
     position: absolute; bottom: 34px; left: 68px; right: 68px;
     display: flex; align-items: center; gap: 14px;
-    font-size: 16.5px; color: #64748b;
+    font-size: 16.5px; color: #84848f;
     white-space: nowrap;
   }
-  .foot b { color: #e2e8f0; font-weight: 600; font-family: ui-monospace, Menlo, monospace; }
-  .foot-search { color: #cbd5e1; font-weight: 500; }
-  .sep { width: 3px; height: 3px; border-radius: 50%; background: #334155; flex: none; }
+  .foot b { color: #e4e4e7; font-weight: 600; font-family: ui-monospace, Menlo, monospace; }
+  .foot-search { color: #b4b4bc; font-weight: 500; }
+  .sep { width: 3px; height: 3px; border-radius: 50%; background: #3f3f46; flex: none; }
 </style>
 </head>
 <body>
-  <div class="grid"></div>
-  <div class="glow"></div>
-  <div class="glow2"></div>
   <div class="wrap">
     <div class="left">
       <div class="brand">${BRAND_SVG}<span>Detect<em>Radar</em></span>${brandTagHtml}</div>

@@ -10,18 +10,11 @@ const IS_ISOLATED_VERIFY = process.env.ASTRO_ISOLATED_CACHE === '1' || process.a
 
 import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
+import rehypeWrapTables from './src/lib/rehypeWrapTables.mjs';
 
 import tailwindcss from '@tailwindcss/vite';
 
-const CORE_LOCALIZED_PATHS = new Set([
-  '/',
-  '/ip/',
-  '/dns-leak-test/',
-  '/webrtc-leak-test/',
-  '/ipv6-leak-test/',
-  '/split-routing-test/',
-  '/about/',
-]);
+const CORE_LOCALIZED_PATHS = new Set(['/', '/ip/', '/dns-leak-test/', '/webrtc-leak-test/', '/ipv6-leak-test/', '/split-routing-test/', '/about/']);
 
 /** @type {Record<string, { priority: number; changefreq: 'weekly' | 'yearly'; lastmod: string }>} */
 const SITEMAP_META = {
@@ -41,29 +34,30 @@ const SITEMAP_META = {
   '/ja/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/ja/ipv6-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/split-routing-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/guides/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
+  '/guides/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/guides/ai-terminal-exit-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/en/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/guides/datacenter-vs-residential-ip/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/guides/fix-webrtc-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/en/guides/timezone-language-mismatch/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/guides/datacenter-vs-residential-ip/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/guides/fix-webrtc-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/guides/multiple-exit-ips-split-routing/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/guides/understanding-score-and-modes/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-17' },
-  '/guides/exit-ip-leak-benchmark-2026/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-06' },
-  '/guides/fix-ipv6-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-29' },
-  '/guides/fix-dns-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
+  '/guides/understanding-score-and-modes/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/guides/exit-ip-leak-benchmark-2026/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/guides/fix-ipv6-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/guides/fix-dns-leak/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/guides/router-proxy-desktop-clean-mobile-leaks/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/guides/ip-quality-score-explained/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/guides/dnsbl-ip-blacklist-check-explained/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/guides/ip-quality-score-explained/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/guides/dnsbl-ip-blacklist-check-explained/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/guides/webrtc-leak-after-switching-proxy/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/card/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/developers/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/panels/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/en/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/de/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
-  '/ja/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/guides/residential-ip-latency-rtt/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/card/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/developers/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/panels/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/macos/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/en/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/de/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/ja/about/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/contact/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-11-26' },
   '/privacy/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-12-30' },
   '/terms/': { priority: 0.3, changefreq: 'yearly', lastmod: '2026-12-30' },
@@ -73,6 +67,10 @@ export default defineConfig({
   site: process.env.PUBLIC_SITE_URL ?? 'https://detectradar.com',
   trailingSlash: 'always',
   cacheDir: IS_ISOLATED_VERIFY ? './node_modules/.astro-verify' : './node_modules/.astro',
+  markdown: {
+    shikiConfig: { themes: { dark: 'github-dark', light: 'github-light' }, defaultColor: false },
+    rehypePlugins: [rehypeWrapTables],
+  },
   server: {
     allowedHosts: true,
   },

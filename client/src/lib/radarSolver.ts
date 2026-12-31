@@ -54,14 +54,6 @@ export const QUADRANT_META: ReadonlyArray<{
   { id: 'BR', qBase: 0, labelX: 296, labelY: 262, anchor: 'end' },
 ];
 
-export const RADAR_COLORS = {
-  emerald: '#4ade80',
-  amber: '#fbbf24',
-  coral: '#f87171',
-  hint: '#38bdf8',
-  unknown: '#94a3b8',
-} as const;
-
 interface RectBox {
   x1: number;
   y1: number;
@@ -292,19 +284,6 @@ export const DIAL_TICKS = Array.from({ length: 12 }, (_, idx) => {
     quadrant,
   };
 });
-
-export function ringStyle(ring: RadarRing) {
-  if (ring === 'inner') {
-    return { tick: 'rgba(248, 113, 113, 0.55)', text: '#fca5a5', border: 'rgba(248, 113, 113, 0.36)', ping: RADAR_COLORS.coral };
-  }
-  if (ring === 'middle') {
-    return { tick: 'rgba(251, 191, 36, 0.55)', text: '#fde68a', border: 'rgba(251, 191, 36, 0.34)', ping: RADAR_COLORS.amber };
-  }
-  if (ring === 'outer_hint') {
-    return { tick: 'rgba(56, 189, 248, 0.45)', text: '#bae6fd', border: 'rgba(56, 189, 248, 0.28)', ping: '' };
-  }
-  return { tick: 'rgba(148, 163, 184, 0.45)', text: '#cbd5e1', border: 'rgba(100, 116, 139, 0.42)', ping: '' };
-}
 
 export function connectorStart(dx: number, dy: number, x1: number, y1: number, x2: number, y2: number) {
   const nearX = Math.max(x1, Math.min(dx, x2));

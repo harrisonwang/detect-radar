@@ -300,14 +300,14 @@ for (const code of SUPPORTED_LOCALES) {
 		<title>{fullTitle}</title>
 		<meta name="description" content={description} />
 		<meta name="author" content="DetectRadar" />
-		<meta name="theme-color" content="#020617" />
+		<meta name="theme-color" content="#09090b" />
 		<script is:inline>
 			(() => {
 				try {
 					const light = localStorage.getItem('detectradar:theme') === 'light';
 					document.documentElement.dataset.theme = light ? 'light' : 'dark';
 					const meta = document.querySelector('meta[name="theme-color"]');
-					if (meta) meta.setAttribute('content', light ? '#f7f7f8' : '#020617');
+					if (meta) meta.setAttribute('content', light ? '#f7f7f8' : '#09090b');
 				} catch {
 				}
 			})();
@@ -465,7 +465,7 @@ for (const code of SUPPORTED_LOCALES) {
 					const next = light ? 'light' : 'dark';
 					document.documentElement.dataset.theme = next;
 					const meta = document.querySelector('meta[name="theme-color"]');
-					if (meta) meta.setAttribute('content', light ? '#f7f7f8' : '#020617');
+					if (meta) meta.setAttribute('content', light ? '#f7f7f8' : '#09090b');
 					if (themeBtn) {
 						const label = light ? themeToDarkLabel : themeToLightLabel;
 						themeBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
@@ -484,11 +484,13 @@ for (const code of SUPPORTED_LOCALES) {
 					applyStaticTheme(readLight());
 					themeBtn.addEventListener('click', () => {
 						const nextLight = document.documentElement.dataset.theme !== 'light';
+						const next = nextLight ? 'light' : 'dark';
 						try {
-							localStorage.setItem('detectradar:theme', nextLight ? 'light' : 'dark');
+							localStorage.setItem('detectradar:theme', next);
 						} catch {
 						}
 						applyStaticTheme(nextLight);
+						window.dispatchEvent(new CustomEvent('detectradar:themechange', { detail: next }));
 					});
 					window.addEventListener('storage', (e) => {
 						if (e.key === null || e.key === 'detectradar:theme') applyStaticTheme(readLight());

@@ -58,7 +58,7 @@ const sampleJson = `{
   applicationCategory="DeveloperApplication"
   featureList={d.features}
   datePublished="2026-12-28"
-  dateModified="2026-12-30"
+  dateModified="2026-12-31"
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
     { name: d.crumbLabel, href: canonical },
@@ -90,30 +90,32 @@ const sampleJson = `{
 
         <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
           {d.endpoints.map((ep) => (
-            <div class="py-3.5 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[25rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5">
-              <code class="min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--accent) pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] lg:pr-0 lg:[mask-image:none]">
-                <span class="text-(--text-dim) mr-2">{ep.method}</span>{ep.path}
-              </code>
-              <p class="col-span-2 lg:col-span-1 order-3 lg:order-none text-sm text-(--text-secondary) leading-relaxed min-w-0">
+            <div class="py-3 grid grid-cols-1 lg:grid-cols-[27.5rem_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
+              <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
+                <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--accent) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">
+                  <span class="text-(--text-dim) mr-2 select-none">{ep.method}</span>{ep.path}
+                </code>
+                <button
+                  type="button"
+                  data-copy-text={ep.path}
+                  title={d.copyEndpointTitle}
+                  aria-label={`${d.copyEndpointTitle}: ${ep.path}`}
+                  class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
+                >
+                  <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                  <Icon name="check" class="copy-icon-done text-[12px]" />
+                </button>
+              </div>
+              <p class="text-sm text-(--text-secondary) leading-relaxed min-w-0">
                 {ep.desc}
               </p>
-              <button
-                type="button"
-                data-copy-text={ep.path}
-                title={d.copyEndpointTitle}
-                aria-label={`${d.copyEndpointTitle}: ${ep.path}`}
-                class="dev-copy-btn justify-self-end inline-flex items-center justify-center w-8 h-8 rounded-md text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
-              >
-                <Icon name="copy" class="copy-icon-idle text-[12px]" />
-                <Icon name="check" class="copy-icon-done text-[12px]" />
-              </button>
             </div>
           ))}
         </div>
 
         <div class="rounded-xl border border-(--border-subtle) bg-(--bg-inset) overflow-hidden">
           <div class="px-4 sm:px-5 py-2.5 border-b border-(--border-subtle) bg-(--bg-surface-muted) flex items-center justify-between gap-3">
-            <code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] sm:pr-0 sm:[mask-image:none]">
+            <code class="no-scrollbar min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] sm:pr-0 sm:[mask-image:none]">
               <span aria-hidden="true" class="text-(--text-dim) mr-2 select-none">$</span>{primaryCurlCmd}
             </code>
             <button
@@ -127,16 +129,16 @@ const sampleJson = `{
               <Icon name="check" class="copy-icon-done text-[11px]" />
             </button>
           </div>
-          <pre class="p-4 sm:p-5 text-xs font-mono text-(--text-primary) overflow-x-auto leading-relaxed m-0"><code>{sampleJson}</code></pre>
+          <pre class="no-scrollbar p-4 sm:p-5 text-xs font-mono text-(--text-primary) overflow-x-auto leading-relaxed m-0"><code>{sampleJson}</code></pre>
         </div>
 
         <div>
           <h3 class="text-sm font-medium text-(--text-primary) mb-3">{d.queryParamsHeading}</h3>
           <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
             {d.queryParams.map((q) => (
-              <div class="py-3 grid grid-cols-1 md:grid-cols-[11rem_15rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+              <div class="py-3 grid grid-cols-1 md:grid-cols-[10.5rem_18rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
                 <dt class="text-sm font-mono text-(--text-primary)">{q.name}</dt>
-                <dd class="text-xs font-mono text-(--text-muted)">{q.value}</dd>
+                <dd class="text-xs font-mono text-(--text-muted) leading-relaxed">{q.value}</dd>
                 <dd class="text-sm text-(--text-secondary) leading-relaxed">{q.note}</dd>
               </div>
             ))}
@@ -147,9 +149,9 @@ const sampleJson = `{
           <h3 class="text-sm font-medium text-(--text-primary) mb-3">{d.keyFieldsHeading}</h3>
           <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
             {d.fields.map((f) => (
-              <div class="py-3 grid grid-cols-1 md:grid-cols-[11rem_15rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+              <div class="py-3 grid grid-cols-1 md:grid-cols-[10.5rem_18rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
                 <dt class="text-sm font-mono text-(--text-primary)">{f.name}</dt>
-                <dd class="text-xs font-mono text-(--text-muted)">{f.value}</dd>
+                <dd class="text-xs font-mono text-(--text-muted) leading-relaxed">{f.value}</dd>
                 <dd class="text-sm text-(--text-secondary) leading-relaxed">{f.note}</dd>
               </div>
             ))}
@@ -157,51 +159,106 @@ const sampleJson = `{
         </div>
       </section>
 
-      <section id="cli" class="scroll-mt-20 mt-14 pt-10 border-t border-(--border-subtle) space-y-5">
-        <div>
-          <h2 class="text-lg sm:text-xl font-semibold text-(--text-strong) tracking-[-0.015em]">{d.cliHeading}</h2>
-          <p class="mt-2 text-sm text-(--text-muted) leading-relaxed">{d.cliIntro}</p>
+      <section id="cli" class="scroll-mt-20 mt-14 pt-10 border-t border-(--border-subtle) space-y-8">
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-semibold text-(--text-strong) tracking-[-0.015em]">{d.cliHeading}</h2>
+            <p class="mt-2 text-sm text-(--text-muted) leading-relaxed">{d.cliIntro}</p>
+          </div>
+
+          <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+            {d.cliCommands.map((item) => (
+              <div class="py-3 grid grid-cols-1 lg:grid-cols-[27.5rem_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
+                <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
+                  <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">
+                    <span aria-hidden="true" class="text-(--text-dim) mr-2 select-none">$</span>{item.cmd}
+                  </code>
+                  <button
+                    type="button"
+                    data-copy-text={item.cmd}
+                    title={d.copyBtn}
+                    aria-label={`${d.copyBtn}: ${item.cmd}`}
+                    class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
+                  >
+                    <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                    <Icon name="check" class="copy-icon-done text-[12px]" />
+                  </button>
+                </div>
+                <p class="text-sm text-(--text-secondary) leading-relaxed min-w-0">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
-          {d.cliCommands.map((item) => (
-            <div class="py-3.5 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[25rem_minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5">
-              <code class="min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] lg:pr-0 lg:[mask-image:none]">
-                <span aria-hidden="true" class="text-(--text-dim) mr-2 select-none">$</span>{item.cmd}
-              </code>
-              <p class="col-span-2 lg:col-span-1 order-3 lg:order-none text-sm text-(--text-secondary) leading-relaxed min-w-0">
-                {item.desc}
-              </p>
-              <button
-                type="button"
-                data-copy-text={item.cmd}
-                title={d.copyBtn}
-                aria-label={`${d.copyBtn}: ${item.cmd}`}
-                class="dev-copy-btn justify-self-end inline-flex items-center justify-center w-8 h-8 rounded-md text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
-              >
-                <Icon name="copy" class="copy-icon-idle text-[12px]" />
-                <Icon name="check" class="copy-icon-done text-[12px]" />
-              </button>
-            </div>
-          ))}
+        <div id="terminal-pair" class="scroll-mt-20 space-y-3.5">
+          <div>
+            <h3 class="text-sm font-medium text-(--text-strong)">{d.pairHeading}</h3>
+            <p class="mt-1.5 text-sm text-(--text-muted) leading-relaxed">{d.pairIntro}</p>
+          </div>
+          <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+            {d.pairCommands.map((item) => (
+              <div class="py-3.5 space-y-2">
+                <p class="text-sm text-(--text-secondary) leading-relaxed">{item.desc}</p>
+                <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
+                  <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">
+                    <span aria-hidden="true" class="text-(--text-dim) mr-2 select-none">$</span>{item.cmd}
+                  </code>
+                  <button
+                    type="button"
+                    data-copy-text={item.cmd}
+                    title={d.copyBtn}
+                    aria-label={`${d.copyBtn}: ${item.cmd}`}
+                    class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
+                  >
+                    <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                    <Icon name="check" class="copy-icon-done text-[12px]" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p class="text-xs text-(--text-muted) leading-relaxed">
+            {d.pairNote}{' '}
+            <a
+              href={localePath('/guides/ai-terminal-exit-mismatch/', locale)}
+              class="font-medium text-(--accent) hover:underline underline-offset-4 transition-colors"
+            >
+              {d.cliGuideLink}
+            </a>
+          </p>
         </div>
 
-        <p class="text-sm text-(--text-muted) flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>{d.cliMoreLead}</span>
-          <a
-            href={`${localePath('/about/', locale)}#cli`}
-            class="font-medium text-(--accent) hover:underline underline-offset-4 transition-colors"
-          >
-            {d.cliAboutLink}
-          </a>
-          <span aria-hidden="true" class="text-(--text-faint)">·</span>
-          <a
-            href={localePath('/guides/ai-terminal-exit-mismatch/', locale)}
-            class="font-medium text-(--accent) hover:underline underline-offset-4 transition-colors"
-          >
-            {d.cliGuideLink}
-          </a>
-        </p>
+        <div id="terminal-dns" class="scroll-mt-20 space-y-3.5">
+          <div>
+            <h3 class="text-sm font-medium text-(--text-strong)">{d.dnsCliHeading}</h3>
+            <p class="mt-1.5 text-sm text-(--text-muted) leading-relaxed">{d.dnsCliIntro}</p>
+          </div>
+          <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+            {d.dnsCliSteps.map((item) => (
+              <div class="py-3.5 space-y-2">
+                <p class="text-sm text-(--text-secondary) leading-relaxed">{item.desc}</p>
+                <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
+                  <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">
+                    <span aria-hidden="true" class="text-(--text-dim) mr-2 select-none">$</span>{item.cmd}
+                  </code>
+                  <button
+                    type="button"
+                    data-copy-text={item.cmd}
+                    title={d.copyBtn}
+                    aria-label={`${d.copyBtn}: ${item.cmd}`}
+                    class="dev-copy-btn shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-(--text-muted) hover:text-(--text-strong) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer"
+                  >
+                    <Icon name="copy" class="copy-icon-idle text-[12px]" />
+                    <Icon name="check" class="copy-icon-done text-[12px]" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p class="text-xs text-(--text-muted) leading-relaxed">{d.dnsCliNote}</p>
+        </div>
       </section>
 
       <section id="agent" class="scroll-mt-20 mt-14 pt-10 border-t border-(--border-subtle) space-y-5">
@@ -285,6 +342,12 @@ const sampleJson = `{
   </div>
 
   <style>
+    .dev-cmd-strip {
+      transition: border-color 160ms var(--ease-out);
+    }
+    .dev-cmd-strip:hover {
+      border-color: var(--border-default);
+    }
     .dev-copy-btn:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;

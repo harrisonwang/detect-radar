@@ -1,50 +1,6 @@
 .grade-card {
   transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
-.grade-card[data-grade="SS"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, var(--sig-soft), transparent 64%),
-    var(--bg-surface-tinted);
-  border-color: var(--sig-border);
-  box-shadow:
-    inset 0 1px 0 var(--accent-border),
-    var(--shadow-card);
-}
-.grade-card[data-grade="S"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, var(--sig-glow), transparent 64%),
-    var(--bg-surface-tinted);
-  border-color: var(--sig-border);
-}
-.grade-card[data-grade="A"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, var(--sig-glow), transparent 64%),
-    var(--bg-surface-tinted);
-  border-color: var(--sig-border);
-}
-.grade-card[data-grade="B"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, var(--warn-soft), transparent 64%),
-    var(--bg-surface-tinted);
-  border-color: var(--warn-border);
-}
-.grade-card[data-grade="C"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, var(--leak-soft), transparent 64%),
-    var(--bg-surface-tinted);
-  border-color: var(--leak-border);
-}
-.grade-card[data-grade="D"] {
-  background:
-    radial-gradient(95% 60% at 14% 10%, var(--leak-soft), transparent 64%),
-    var(--bg-surface-tinted);
-  border-color: var(--leak-border);
-}
-html[data-theme="light"] .grade-card[data-grade] {
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
-  box-shadow: var(--shadow-card);
-}
 .radar-grade-glyph {
   font-size: 2.875rem;
   font-weight: 700;
@@ -179,22 +135,17 @@ html[data-theme="light"] .grade-card[data-grade] {
   isolation: isolate;
 }
 .sev-badge {
-  color: var(--sev-color);
-  background: var(--sev-soft);
-  border: 1px solid var(--sev-border);
-}
-html[data-theme="light"] .sev-badge {
   color: var(--text-secondary);
   background: var(--bg-surface);
-  border-color: var(--border-subtle);
+  border: 1px solid var(--border-subtle);
 }
-html[data-theme="light"] .sev-badge .sev-badge-icon {
+.sev-badge .sev-badge-icon {
   color: var(--sev-dot);
 }
-html[data-theme="light"] .finding-item a:not(.group) {
+.finding-item a:not(.group) {
   color: var(--link);
 }
-html[data-theme="light"] .finding-item a:not(.group):hover {
+.finding-item a:not(.group):hover {
   color: var(--link-hover);
 }
 .finding-item::before {
@@ -249,64 +200,55 @@ html[data-theme="light"] .finding-item a:not(.group):hover {
   border-radius: 9999px;
 }
 
+/* Shared "colored signal, neutral ink" rules for Identity & Readout cards */
+.id-usage-label {
+  color: var(--text-primary);
+}
 .id-sec-addr {
   color: var(--sec-color, var(--text-secondary));
 }
-.rep-flag-pill {
-  color: var(--leak-text);
-  background: var(--leak-soft);
-  border: 1px solid var(--leak-border);
-}
-.rep-human-val {
-  color: var(--human-color, var(--text-primary));
-}
-
-/* Light-mode "colored signal, neutral ink" unification for Identity & Readout cards */
-html[data-theme="light"] .id-usage-label {
-  color: var(--text-primary);
-}
-html[data-theme="light"] [data-sec-leaked="true"] .id-sec-tag {
+[data-sec-leaked="true"] .id-sec-tag {
   color: var(--leak);
   border-color: var(--leak-border);
   background: var(--bg-surface);
   font-weight: 600;
 }
-html[data-theme="light"] [data-sec-leaked="true"] .id-sec-addr {
+[data-sec-leaked="true"] .id-sec-addr {
   color: var(--text-primary);
 }
-html[data-theme="light"] .rep-flag-pill {
+.rep-flag-pill {
   background: var(--bg-surface);
-  border-color: var(--border-subtle);
+  border: 1px solid var(--border-subtle);
   color: var(--leak);
 }
-html[data-theme="light"] .rep-human-val {
+.rep-human-val {
   color: var(--text-primary);
 }
-html[data-theme="light"] .ro-val[data-state="leak"] .ro-tail,
-html[data-theme="light"] .ro-val[data-state="contradiction"] .ro-tail {
+.ro-val[data-state="leak"] .ro-tail,
+.ro-val[data-state="contradiction"] .ro-tail {
   color: var(--text-primary);
   font-weight: 400;
 }
-html[data-theme="light"] .ro-val[data-state="leak"] .ro-sep,
-html[data-theme="light"] .ro-val[data-state="contradiction"] .ro-sep,
-html[data-theme="light"] .ro-val[data-state="coherent"] .ro-sep {
+.ro-val[data-state="leak"] .ro-sep,
+.ro-val[data-state="contradiction"] .ro-sep,
+.ro-val[data-state="coherent"] .ro-sep {
   color: var(--text-faint);
   font-weight: 400;
 }
-html[data-theme="light"] .ro-val[data-state="coherent"] .ro-tail {
+.ro-val[data-state="coherent"] .ro-tail {
   color: var(--text-muted);
 }
-html[data-theme="light"] .ro-val[data-state="leak"] .ro-chevron {
+.ro-val[data-state="leak"] .ro-chevron {
   color: var(--text-dim);
   opacity: 1;
 }
-html[data-theme="light"] .ro-val[data-state="leak"]:hover .ro-chevron {
+.ro-val[data-state="leak"]:hover .ro-chevron {
   color: var(--text-strong);
 }
-html[data-theme="light"] .ro-compare[data-state="contradiction"] .ro-compare-val {
+.ro-compare[data-state="contradiction"] .ro-compare-val {
   color: var(--text-primary);
 }
-html[data-theme="light"] .ro-compare[data-state="contradiction"] .ro-compare-arrow {
+.ro-compare[data-state="contradiction"] .ro-compare-arrow {
   color: var(--warn);
 }
 

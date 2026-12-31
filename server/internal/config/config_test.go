@@ -36,6 +36,17 @@ reputation:
 rtt:
   server_lat: 51.5074
   server_lon: -0.1278
+geodb:
+  service_name: "detectradar"
+  reload_mode: "restart"
+  ipinfo_enabled: false
+  ipinfo_token: "tok_ipinfo"
+  ipinfo_lite_url: "https://example.test/ipinfo.mmdb"
+  ipinfo_min_bytes: 12345
+  global_geo_enabled: false
+  global_geo_min_bytes: 6789
+  global_geo_extra_geofeeds: ["vultr=https://example.test/geofeed.csv"]
+  ip2location_download_token: "tok_ip2loc"
 `
 	viper.Reset()
 	defer viper.Reset()
@@ -64,6 +75,15 @@ rtt:
 		{"reputation.dnsbl_resolver", cfg.Reputation.DNSBLResolver, "127.0.0.1:5353"},
 		{"rtt.server_lat", cfg.RTT.ServerLat, 51.5074},
 		{"rtt.server_lon", cfg.RTT.ServerLon, -0.1278},
+		{"geodb.service_name", cfg.GeoDB.ServiceName, "detectradar"},
+		{"geodb.reload_mode", cfg.GeoDB.ReloadMode, "restart"},
+		{"geodb.ipinfo_enabled", cfg.GeoDB.IPInfoEnabled, false},
+		{"geodb.ipinfo_token", cfg.GeoDB.IPInfoToken, "tok_ipinfo"},
+		{"geodb.ipinfo_lite_url", cfg.GeoDB.IPInfoLiteURL, "https://example.test/ipinfo.mmdb"},
+		{"geodb.ipinfo_min_bytes", cfg.GeoDB.IPInfoMinBytes, int64(12345)},
+		{"geodb.global_geo_enabled", cfg.GeoDB.GlobalGeoEnabled, false},
+		{"geodb.global_geo_min_bytes", cfg.GeoDB.GlobalGeoMinBytes, int64(6789)},
+		{"geodb.ip2location_download_token", cfg.GeoDB.IP2LocationDownloadToken, "tok_ip2loc"},
 	}
 	for _, c := range checks {
 		if c.got != c.want {
@@ -82,6 +102,9 @@ rtt:
 	}
 	if len(cfg.Reputation.DNSBLZones) != 2 || cfg.Reputation.DNSBLZones[0] != "bl.spamcop.net" || cfg.Reputation.DNSBLZones[1] != "dnsbl.dronebl.org" {
 		t.Errorf("reputation.dnsbl_zones: 配置未生效，got %v", cfg.Reputation.DNSBLZones)
+	}
+	if len(cfg.GeoDB.GlobalGeoExtraGeofeeds) != 1 || cfg.GeoDB.GlobalGeoExtraGeofeeds[0] != "vultr=https://example.test/geofeed.csv" {
+		t.Errorf("geodb.global_geo_extra_geofeeds: 配置未生效，got %v", cfg.GeoDB.GlobalGeoExtraGeofeeds)
 	}
 }
 
@@ -105,5 +128,8 @@ func TestDefaultsAreSafe(t *testing.T) {
 	}
 	if cfg.STUN.Addr != ":3478" {
 		t.Errorf("默认 stun.addr = %q, want :3478", cfg.STUN.Addr)
+	}
+	if cfg.GeoDB.ReloadMode != "sighup" || !cfg.GeoDB.IPInfoEnabled || !cfg.GeoDB.GlobalGeoEnabled {
+		t.Errorf("默认 geodb 配置异常: %+v", cfg.GeoDB)
 	}
 }

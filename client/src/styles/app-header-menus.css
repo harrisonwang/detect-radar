@@ -15,8 +15,9 @@
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  color: var(--text-muted);
-  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  background: transparent;
   transition:
     color 0.18s var(--ease-out),
     background-color 0.18s var(--ease-out),
@@ -27,23 +28,11 @@
   flex-shrink: 0;
 }
 .site-header .hbtn:active:not(:disabled) { transform: scale(0.97); }
-.site-header .hbtn.is-open { color: var(--accent); background: var(--bg-surface-strong); }
+.site-header .hbtn.is-open,
 .site-header .hbtn.is-active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
-}
-html[data-theme="light"] .site-header .hbtn {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-}
-html[data-theme="light"] .site-header .hbtn.is-open,
-html[data-theme="light"] .site-header .hbtn.is-active {
   background: var(--bg-surface-strong);
   border-color: var(--border-default);
   color: var(--text-strong);
-  box-shadow: none;
 }
 .site-header .hbtn:disabled { opacity: 0.4; cursor: not-allowed; }
 .site-header .theme-btn .theme-icon-dark { display: none; }
@@ -178,15 +167,17 @@ html[data-theme="light"] .site-header .theme-btn .theme-icon-dark { display: inl
   .site-header .hbtn { width: 36px; height: 36px; }
   .site-header .icon-actions.is-static .hbtn { width: 38px; height: 38px; }
   .site-header .lang-btn { width: auto; min-width: 36px; padding-inline: 0.38rem; font-size: 0.72rem; }
-  .site-header .icon-actions.is-static .lang-btn { min-width: 38px; padding-inline: 0.48rem; }
+  .site-header .icon-actions.is-static .lang-btn { width: auto; min-width: 38px; padding-inline: 0.48rem; }
   .site-header .header-wrap { padding-inline: 0.6875rem; }
   .site-header .brand { gap: 0.3rem; }
   .site-header .brand > span:last-child { font-size: 0.98rem; }
 }
 @media (max-width: 22.5rem) {
   .site-header .report-actions { column-gap: 0.18rem; }
-  .site-header .hbtn { width: 32px; height: 32px; }
-  .site-header .lang-btn { width: auto; min-width: 32px; padding-inline: 0.34rem; }
+  .site-header .hbtn,
+  .site-header .icon-actions.is-static .hbtn { width: 32px; height: 32px; }
+  .site-header .lang-btn,
+  .site-header .icon-actions.is-static .lang-btn { width: auto; min-width: 32px; padding-inline: 0.34rem; }
   .site-header .header-wrap { padding-inline: 0.625rem; }
   .site-header .brand > span:last-child { font-size: 0.95rem; }
 }

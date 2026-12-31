@@ -4,7 +4,6 @@ import { maskIP } from '../ipDisplay';
 import type { DNSExit } from '../types';
 import type { WebRTCVerdictReason, WebRTCVerdictState } from '../webrtcCheck';
 import {
-  C,
   MONO,
   SCALE,
   TOOL_H,
@@ -14,6 +13,7 @@ import {
   dot,
   drawText,
   font,
+  getSharePalette,
   panel,
   toPngBlob,
 } from './canvas';
@@ -44,12 +44,6 @@ interface WebRTCShareCardInput {
   ipv6Global: string | null;
   locale?: Locale;
 }
-
-const WEBRTC_VERDICT_PALETTE: Record<WebRTCVerdictState, { color: string; soft: string; glow: string }> = {
-  leaked: { color: C.leak, soft: C.leakSoft, glow: 'rgba(248, 113, 113, 0.16)' },
-  clear: { color: C.sig, soft: C.sigSoft, glow: 'rgba(74, 222, 128, 0.14)' },
-  unknown: { color: C.unknown, soft: C.unknownSoft, glow: 'rgba(148, 163, 184, 0.12)' },
-};
 
 function webrtcUpperCopy(data: WebRTCShareCardInput, locale: Locale): { title: string; sub: string } {
   const fl = getMessages(locale).webrtc.flow;
@@ -115,6 +109,7 @@ function webrtcUpperCopy(data: WebRTCShareCardInput, locale: Locale): { title: s
 
 export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise<Blob> {
   if (document.fonts?.ready) await document.fonts.ready;
+  const pal = getSharePalette();
   const locale: Locale = data.locale ?? 'zh-CN';
   const m = getMessages(locale);
   const fl = m.webrtc.flow;
@@ -130,27 +125,31 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
   drawToolBackground(ctx);
   drawToolHeader(ctx, sh.cardSubtitle, data.time, locale);
 
-  const pal = WEBRTC_VERDICT_PALETTE[data.verdictState];
+  const verdictStyle =
+    data.verdictState === 'leaked'
+      ? { color: pal.leak, soft: pal.leakSoft }
+      : data.verdictState === 'clear'
+        ? { color: pal.sig, soft: pal.sigSoft }
+        : { color: pal.unknown, soft: pal.unknownSoft };
+
   const halted = !data.apiSupported || data.verdictReason === 'no-candidates';
-  const upperColor = halted ? C.unknown : pal.color;
+  const upperColor = halted ? pal.unknown : verdictStyle.color;
   const upperTopFill =
     data.verdictState === 'leaked'
-      ? '#5c1922'
+      ? pal.stage3d.topLeak
       : !halted && data.verdictState === 'clear'
-        ? '#12402b'
-        : '#293548';
+        ? pal.stage3d.topSig
+        : pal.stage3d.topNeutral;
   const upperCopy = webrtcUpperCopy(data, locale);
 
   drawFlowDiamondStage(ctx, TOOL_PAD, 102, TOOL_W - TOOL_PAD * 2, 250, {
     browserLabel: fl.browserNode,
     upperColor,
     upperTopFill,
-    upperGlow: halted ? 'rgba(148, 163, 184, 0.12)' : pal.glow,
+    upperGlow: halted ? pal.unknownSoft : verdictStyle.soft,
     upperHalted: halted,
     upperTitle: upperCopy.title,
-    upperTitleColor: data.verdictState === 'leaked' ? '#fca5a5' : C.white,
     upperSub: upperCopy.sub,
-    upperSubColor: data.verdictState === 'leaked' ? C.leak : C.slate400,
     upperLeftBadge: fl.wireStun,
     upperRightBadge: halted ? fl.wireNoReturn : fl.wireLocalRead,
     lowerExitLabel: data.exit?.ip ? `${data.exitNetworkName} · ${data.exitRegion}` : m.common.unavailable,
@@ -158,7 +157,7 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
     lowerExitSubSuffix: m.dns.flow.exitSuffix,
     lowerLeftBadge: fl.wireHttps,
     lowerRightBadge: fl.wireApi,
-    rightColor: pal.color,
+    rightColor: verdictStyle.color,
     rightTitle: fl.judgeNode,
     rightSub: data.verdictTitle,
   });
@@ -167,11 +166,11 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
   const cardW = TOOL_W - TOOL_PAD * 2;
   const cardH = TOOL_H - cardY - TOOL_PAD - 28;
   panel(ctx, TOOL_PAD, cardY, cardW, cardH);
-  drawVerdictBand(ctx, cardY, cardW, pal.color, pal.soft, data.verdictTitle, data.verdictNote, locale);
+  drawVerdictBand(ctx, cardY, cardW, verdictStyle.color, verdictStyle.soft, data.verdictTitle, data.verdictNote, locale);
 
   const midY = cardY + 102;
   const splitX = TOOL_PAD + 420;
-  ctx.strokeStyle = C.line;
+  ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(TOOL_PAD, midY);
@@ -183,7 +182,7 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
   const lx = TOOL_PAD + 28;
   drawExitColumn(ctx, lx, midY, splitX - TOOL_PAD - 56, data.exit, data.exitNetworkName, data.exitRegion, data.exitTypeLabel, locale);
 
-  ctx.strokeStyle = C.line;
+  ctx.strokeStyle = pal.line;
   ctx.beginPath();
   ctx.moveTo(lx, midY + 180);
   ctx.lineTo(splitX - 28, midY + 180);
@@ -196,24 +195,24 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
   ];
   stats.forEach(([label, val], idx) => {
     const sy = midY + 206 + idx * 28;
-    drawText(ctx, label, lx, sy, { font: font(13), color: C.slate400 });
-    drawText(ctx, val, splitX - 28, sy, { font: font(13, 600, MONO), color: C.slate200, align: 'right' });
+    drawText(ctx, label, lx, sy, { font: font(13), color: pal.muted });
+    drawText(ctx, val, splitX - 28, sy, { font: font(13, 600, MONO), color: pal.primary, align: 'right' });
   });
 
   const rx = splitX + 28;
   const rightW = TOOL_PAD + cardW - 28 - rx;
   const suspectSet = new Set(data.suspectIPs.map((ip) => canonicalIP(ip)));
-  drawText(ctx, 'WebRTC', rx, midY + 28, { font: font(13, 500), color: C.slate400 });
+  drawText(ctx, 'WebRTC', rx, midY + 28, { font: font(13, 500), color: pal.muted });
 
   const pubShown = data.apiSupported ? Math.min(2, data.publicIPs.length) : 0;
   const r1Y = midY + 66;
-  drawText(ctx, pg.publicIPLabel, rx, r1Y, { font: font(14, 500), color: C.slate200 });
+  drawText(ctx, pg.publicIPLabel, rx, r1Y, { font: font(14, 500), color: pal.primary });
   if (!data.apiSupported) {
     ctx.font = font(11.5, 500, MONO);
     const cw = ctx.measureText(pg.disabledBadge).width + 16;
-    chip(ctx, rx + rightW - cw, r1Y, pg.disabledBadge, C.slate300, 'rgba(148,163,184,0.08)', C.line);
+    chip(ctx, rx + rightW - cw, r1Y, pg.disabledBadge, pal.secondary, pal.panelAlt, pal.border);
   } else if (data.publicIPs.length === 0) {
-    drawText(ctx, pg.noPublicIP, rx + rightW, r1Y, { font: font(13), color: C.slate400, align: 'right' });
+    drawText(ctx, pg.noPublicIP, rx + rightW, r1Y, { font: font(13), color: pal.muted, align: 'right' });
   } else {
     data.publicIPs.slice(0, 2).forEach((ip, idx) => {
       const canon = canonicalIP(ip);
@@ -223,12 +222,12 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
       const samePrefix = !matchesExit && sameIPv6Prefix64(canon, data.exit?.ip);
       let tx = rx;
       if (isSuspect) {
-        dot(ctx, tx + 4, iy, C.leak, 'transparent', 3);
+        dot(ctx, tx + 4, iy, pal.leak, 'transparent', 3);
         tx += 14;
       }
       drawText(ctx, maskIP(canon), tx, iy, {
         font: font(14, 500, MONO),
-        color: isSuspect ? C.leak : C.slate200,
+        color: pal.primary,
       });
       let tag = '';
       if (isSuspect) tag = pg.tagDifferent;
@@ -244,16 +243,16 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
           rx + rightW - tw,
           iy,
           tag,
-          isSuspect ? C.leak : C.slate300,
-          isSuspect ? C.leakSoft : 'rgba(148,163,184,0.08)',
-          isSuspect ? 'rgba(248,113,113,0.35)' : C.line,
+          isSuspect ? pal.leak : pal.secondary,
+          pal.panel,
+          isSuspect ? pal.leakBorder : pal.border,
         );
       }
     });
   }
 
   const sep1Y = pubShown > 0 ? r1Y + 28 + (pubShown - 1) * 26 + 20 : r1Y + 34;
-  ctx.strokeStyle = C.line;
+  ctx.strokeStyle = pal.line;
   ctx.beginPath();
   ctx.moveTo(rx, sep1Y);
   ctx.lineTo(rx + rightW, sep1Y);
@@ -261,45 +260,45 @@ export async function renderWebRTCShareCard(data: WebRTCShareCardInput): Promise
 
   const localShown = data.apiSupported ? Math.min(2, data.localIPs.length) : 0;
   const r2Y = sep1Y + 26;
-  drawText(ctx, pg.localAddrLabel, rx, r2Y, { font: font(14, 500), color: C.slate200 });
+  drawText(ctx, pg.localAddrLabel, rx, r2Y, { font: font(14, 500), color: pal.primary });
   if (!data.apiSupported) {
-    drawText(ctx, pg.apiDisabled, rx + rightW, r2Y, { font: font(13), color: C.slate400, align: 'right' });
+    drawText(ctx, pg.apiDisabled, rx + rightW, r2Y, { font: font(13), color: pal.muted, align: 'right' });
   } else if (data.localIPs.length === 0 && data.mdnsCount > 0) {
     const label = pg.mdnsHidden;
     ctx.font = font(11.5, 500, MONO);
     const cw = ctx.measureText(label).width + 16;
-    chip(ctx, rx + rightW - cw, r2Y, label, C.sig, C.sigSoft, 'rgba(74,222,128,0.35)');
+    chip(ctx, rx + rightW - cw, r2Y, label, pal.sig, pal.panel, pal.sigBorder);
   } else if (data.localIPs.length === 0) {
-    drawText(ctx, pg.localNotExposed, rx + rightW, r2Y, { font: font(13), color: C.slate400, align: 'right' });
+    drawText(ctx, pg.localNotExposed, rx + rightW, r2Y, { font: font(13), color: pal.muted, align: 'right' });
   } else {
     data.localIPs.slice(0, 2).forEach((item, idx) => {
       const iy = r2Y + 28 + idx * 24;
-      drawText(ctx, maskIP(item.ip), rx, iy, { font: font(14, 500, MONO), color: C.slate200 });
+      drawText(ctx, maskIP(item.ip), rx, iy, { font: font(14, 500, MONO), color: pal.primary });
       ctx.font = font(11.5, 500, MONO);
       const cw = ctx.measureText(item.scope).width + 16;
-      chip(ctx, rx + rightW - cw, iy, item.scope, C.slate300, 'rgba(148,163,184,0.08)', C.line);
+      chip(ctx, rx + rightW - cw, iy, item.scope, pal.secondary, pal.panelAlt, pal.border);
     });
   }
 
   const sep2Y = localShown > 0 ? r2Y + 28 + (localShown - 1) * 24 + 20 : r2Y + 34;
-  ctx.strokeStyle = C.line;
+  ctx.strokeStyle = pal.line;
   ctx.beginPath();
   ctx.moveTo(rx, sep2Y);
   ctx.lineTo(rx + rightW, sep2Y);
   ctx.stroke();
 
   const r3Y = sep2Y + 26;
-  drawText(ctx, pg.ipv6AddrLabel, rx, r3Y, { font: font(14, 500), color: C.slate200 });
+  drawText(ctx, pg.ipv6AddrLabel, rx, r3Y, { font: font(14, 500), color: pal.primary });
   if (data.ipv6Global) {
     drawText(ctx, maskIP(data.ipv6Global), rx + rightW, r3Y, {
       font: font(14, 500, MONO),
-      color: C.slate200,
+      color: pal.primary,
       align: 'right',
     });
   } else {
     drawText(ctx, data.apiSupported ? pg.ipv6None : sh.ipv6SkippedCard, rx + rightW, r3Y, {
       font: font(13),
-      color: C.slate400,
+      color: pal.muted,
       align: 'right',
     });
   }

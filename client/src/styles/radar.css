@@ -14,13 +14,13 @@
 .radar-clean-arc {
   animation: radar-fade-only 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
-html[data-theme="light"] .grade-card:not([data-grade="SS"]):not([data-grade="S"]):not([data-grade="A"]) .radar-clean-arc {
+.grade-card:not([data-grade="SS"]):not([data-grade="S"]):not([data-grade="A"]) .radar-clean-arc {
   display: none;
 }
-html[data-theme="light"] .grade-card:not([data-grade="SS"]):not([data-grade="S"]):not([data-grade="A"]) .radar-quadrant-label.is-clean {
+.grade-card:not([data-grade="SS"]):not([data-grade="S"]):not([data-grade="A"]) .radar-quadrant-label.is-clean {
   fill: var(--text-dim);
 }
-html[data-theme="light"] .grade-card:not([data-grade="SS"]):not([data-grade="S"]):not([data-grade="A"]) .radar-rim-tick.is-clean {
+.grade-card:not([data-grade="SS"]):not([data-grade="S"]):not([data-grade="A"]) .radar-rim-tick.is-clean {
   stroke: var(--radar-tick);
   stroke-opacity: 1;
 }

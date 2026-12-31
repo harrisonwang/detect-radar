@@ -7,7 +7,7 @@ locale: "en"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-10-23"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 hasFaqs: true
 ---
 
@@ -85,53 +85,6 @@ Caveats & grading boundary: when a probe server's own interface MTU is below `15
 
 <h2 id="cli">CLI & AI Agent Integration</h2>
 
-When debugging proxy routing in a terminal, Git, or an AI coding assistant, query DetectRadar directly with `curl` and `dig`:
+Alongside the web diagnostics, DetectRadar offers free, no-key read-only JSON exit endpoints (`/api/v1/ip` plus IPv4/IPv6-only hosts), plain-text `curl` egress summaries and Markdown/BBCode cards, browser-vs.-terminal pairing (`/c/<code>` with optional `+AI & Region` read-only scripts), `curl` + `dig` terminal DNS probing, and [SKILL.md](/en/SKILL.md) instructions for Antigravity, Claude Code, and Codex.
 
-### 1. Check Terminal Exit IP (IPv4 / IPv6)
-
-```bash
-curl -sS https://detectradar.com/en/
-curl -sS "https://4.detectradar.com/?lang=en"
-curl -sS "https://6.detectradar.com/?lang=en"
-# Masked forum card (Markdown or BBCode)
-curl -sL "https://detectradar.com/en/?format=md"
-```
-
-CLI requests return a short plain-text summary including public blocklist status and server-observed TCP estimated MTU when available (without HTTP RTT delta). To paste into forums or notes, add `?format=md` or `?format=bbcode` for a Markdown table or BBCode card (full IPs are masked by default; add `&mask=0` to include the full IP). For structured JSON, request `/api/v1/ip?lang=en` for your current connection only (also available on `4.detectradar.com` and `6.detectradar.com`, with optional `connection` metadata for `peer_mss`, `est_mtu`, and link characteristic). Responses use canonical `usage_type` (`residential`, `hosting`, `cellular`, `business`, `education`, `government`, `traveler`, `isp`, or `unknown`), `access_type` (`fixed`, `mobile`, `satellite`, `dialup`, `unknown`), `side_tags` (`dual_isp`, `single_isp`, `warp`, `icloud_private_relay`, `cdn`), tri-state `privacy` flags (`true` / `false` / `null`), and `ip_origin` (`native`, `broadcast`, `cloud_region`, `leased`, `anycast`, `unknown`), served with `Cache-Control: no-store`. To inspect any public IPv4/IPv6 address, use the online [IP Check](/en/ip/) page.
-
-### 2. Compare Browser vs. Terminal Egress (with Split Page `+AI & Region`)
-
-When troubleshooting why your browser and terminal route through different exits, click **Compare Terminal** in the Network Identity card on the [home page](/en/) or **Check Terminal & AI** on [Split Routing Test](/en/split-routing-test/) to generate a 15-minute one-time pairing code and run:
-
-```bash
-# Exit IP and estimated MTU comparison only
-curl -sS https://detectradar.com/c/<code>
-
-# "+AI & Region" mode: inspect local proxy route, AI reachability & platform regions (macOS / Linux)
-curl -fsSL https://detectradar.com/c/<code>.sh | sh
-
-# Windows (works in cmd or PowerShell)
-powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"
-```
-
-The basic command returns an immediate plain-text comparison of both IPs, regions, ASNs, network types, MTU differences, and common split-tunnel causes while displaying an inline terminal comparison strip inside the home Network Identity card with the terminal exit and match/split verdict. In **`+AI & Region`** mode, the inspectable read-only script (`/c/<code>.sh` for macOS/Linux, `/c/<code>.ps1` for Windows; `/c/probe.sh` and `/c/probe.ps1` remain compatible) additionally checks local proxy routing (sanitized; never transmits credentials or API keys), probes native TLS auth-layer reachability for Claude Code, Codex, Antigravity, and Claude / GPT / Gemini APIs, and reads how Google (via YouTube page context — region only, never streaming unlock), Apple, and Cloudflare classify your terminal exit's region (`platform_regions`), syncing via `POST /c/<code>` (16KB body cap, strict sanitization) straight into the terminal fork branch (`Reachable`, `Unsupported`, `Restricted`, `TLS error`, `Timeout`, `Unreachable`, plus platform region match/mismatch; reflects network & region facts only, excluding web captchas and account risk checks).
-
-### 3. Test Terminal DNS Resolvers
-
-```bash
-# 1. Create a one-time probe subdomain
-curl -sS -X POST https://detectradar.com/api/v1/leaks/dns \
-  -H "Content-Type: application/json" -d '{}'
-
-# 2. Trigger a live lookup against test_domain
-dig +short "r1.<test_domain>"
-
-# 3. Wait 1–2s and fetch observed recursive resolvers
-curl -sS "https://detectradar.com/api/v1/leaks/dns/<id>?lang=en"
-```
-
-Standalone probes (not bound to a `scan_id`) return `assessment.state: "unobserved"` when no queries arrive, or `"unknown"` when resolvers are observed without a bound exit; when a resolver attaches a public EDNS0 Client Subnet (ECS), the matching `dns_servers` entry also includes an optional `ecs` object (`subnet`, `country`, `isp`, `asn`, `network_type`, `suspect`). Compare `dns_servers` against your exit IP or submit `{ exit: { ip, country, network, asn, type }, resolvers, observed_rounds: 1, total_rounds: 1 }` to `POST /api/v1/leaks/dns/assessment` (`exit.network` from `/api/v1/ip` `isp`/`org`, `exit.type`: `"access"` | `"hosting"` | `"proxy"`, `resolvers` from `dns_servers`).
-
-### 4. Let an AI Agent Run the Check
-
-Share <span class="break-all">[https://detectradar.com/en/SKILL.md](/en/SKILL.md)</span> with Antigravity, Claude Code, or Codex to automate terminal egress, IPv6, DNS, and native TLS AI reachability checks (including optional `/c/<code>` sync). CLI endpoints are unauthenticated and rate-limited per IP (avoid polling). They cannot observe browser-side HTTP RTT delta, WebRTC, timezone/language, or fingerprints — use the web app for browser checks.
+All endpoints, field schemas, copyable CLI commands, and pairing steps live on the [Open API & CLI](/en/developers/) page. CLI endpoints inspect network and region facts for the caller's live connection only and cannot observe browser WebRTC, timezone/language, or fingerprints — use the web app for browser checks.

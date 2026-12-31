@@ -7,7 +7,7 @@ locale: "de"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 hasFaqs: true
 ---
 
@@ -63,12 +63,4 @@ Der [IPv6 Leak Test](/de/ipv6-leak-test/) und die Startseite prüfen dedizierte 
 
 <h2 id="cli">CLI & Terminal-Abgleich</h2>
 
-```bash
-curl -sSL "https://detectradar.com/?lang=de"
-curl -sSL "https://4.detectradar.com/?lang=de"
-curl -sSL "https://6.detectradar.com/?lang=de"
-# Maskierte Forum-Karte (Markdown oder BBCode)
-curl -sSL "https://detectradar.com/?lang=de&format=md"
-```
-
-Für strukturiertes JSON der aktuellen Verbindung steht `/api/v1/ip?lang=de` (`Cache-Control: no-store`, kanonisches `usage_type` inkl. `residential` | `hosting` | `cellular` | `business` | `education` | `government` | `traveler` | `unknown`, plus `access_type`, `side_tags`, `privacy` und `ip_origin`) zur Verfügung; beliebige öffentliche IPv4-/IPv6-Adressen lassen sich im Browser auf [IP-Prüfung](/de/ip/) prüfen. Mit **Terminal prüfen** auf der [Startseite](/de/) oder **Terminal & KI prüfen** im [Split-Routing-Test](/de/split-routing-test/) lässt sich ein 15-Minuten-Einmalcode für `curl -sS https://detectradar.com/c/<code>` (bzw. `curl -fsSL https://detectradar.com/c/<code>.sh | sh` unter macOS/Linux und `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"` unter Windows für `+AI & Region`) erzeugen, um Browser- und Terminal-Exit direkt abzugleichen.
+Neben der Web-Diagnose bietet DetectRadar kostenlose Read-Only-JSON-Endpunkte (`/api/v1/ip` inkl. reiner IPv4-/IPv6-Hosts), `curl`-Ausgaben im Terminal, Browser-vs.-Terminal-Abgleich (`/c/<code>` samt `+AI & Region`), Terminal-DNS-Tests (`curl` + `dig`) sowie [SKILL.md](/en/SKILL.md) für AI-Coding-Assistenten. Alle Endpunkte, Feld-Spezifikationen und kopierbaren Befehle findest du gebündelt unter [Offene API & CLI (EN)](/en/developers/).

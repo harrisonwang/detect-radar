@@ -131,6 +131,13 @@ private enum PopoverPreviewRenderer {
             minCanvasHeight: unifiedCanvasH,
             url: outDir.appendingPathComponent("macos-bar-preview-light-v3.png")
         )
+        renderPopoverShot(
+            snapshot: alertSnapZH,
+            dark: false,
+            language: .zh,
+            minCanvasHeight: unifiedCanvasH,
+            url: outDir.appendingPathComponent("macos-bar-preview-alert-light-v3.png")
+        )
 
         renderPopoverShot(
             snapshot: cleanSnapEN,
@@ -152,6 +159,13 @@ private enum PopoverPreviewRenderer {
             language: .en,
             minCanvasHeight: unifiedCanvasH,
             url: outDir.appendingPathComponent("macos-bar-preview-light-en-v3.png")
+        )
+        renderPopoverShot(
+            snapshot: alertSnapEN,
+            dark: false,
+            language: .en,
+            minCanvasHeight: unifiedCanvasH,
+            url: outDir.appendingPathComponent("macos-bar-preview-alert-light-en-v3.png")
         )
     }
 

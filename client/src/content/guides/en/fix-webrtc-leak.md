@@ -2,9 +2,9 @@
 guideSlug: "fix-webrtc-leak"
 title: "How to Fix WebRTC Leaks (Chrome, Firefox, VPN)"
 h1: "How to Fix WebRTC Leaks on Chrome, Firefox, Brave, VPNs & Proxy Clients"
-description: "16.8% of proxy scans leak real IPs via WebRTC UDP. Fix Chrome, Firefox, Brave, Edge, VPNs, and Clash/Surge while keeping voice calls working."
+description: "16.6% of proxy scans leak real IPs via WebRTC UDP. Fix Chrome, Firefox, Brave, Edge, VPNs, and Clash/Surge while keeping voice calls working."
 tldr: "WebRTC leaks happen when browsers send UDP STUN packets outside your VPN or proxy. Fix them by routing UDP through your VPN or TUN client (keeps calls working), or by disabling non-proxied UDP in the browser."
-summary: "Why 16.8% of proxy tests leak WebRTC IPs, how to keep voice calls working via TUN/UDP relay, and exact browser fixes for Chrome, Firefox, Brave, Edge, and Safari."
+summary: "Why 16.6% of proxy tests leak WebRTC IPs, how to keep voice calls working via TUN/UDP relay, and exact browser fixes for Chrome, Firefox, Brave, Edge, and Safari."
 category: "leak"
 categoryLabel: "Leak Fix"
 canonical: "/en/guides/fix-webrtc-leak/"
@@ -12,7 +12,7 @@ locale: "en"
 order: 4
 ogImage: "/og-webrtc-en.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 toolHref: "/en/webrtc-leak-test/"
 toolLabel: "Open WebRTC Leak Test"
 relatedSlugs:
@@ -34,7 +34,7 @@ faqs:
 
 Before starting browser audio or video, WebRTC sends UDP probes to a STUN server to gather reachable IP addresses (ICE candidates). Because HTTP proxies do not carry UDP, those packets often escape over your local ISP even while web traffic stays inside your proxy. You can check whether your browser currently exposes a mismatched public address on the [WebRTC Leak Test](/en/webrtc-leak-test/).
 
-In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **16.8%** of scans (`14.8%` in Policy v3) exposed a mismatched public WebRTC IP, including **21.5%** on AWS (`AS16509`), **18.7%** on DMIT (`AS906`), and **33.5%** on Oracle Cloud (`AS31898`). These leaks are usually caused by local client UDP routing, not by the server provider.
+In our [50,875-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **16.6%** of scans (`16.0%` in Policy v3) exposed a mismatched public WebRTC IP, including **15.9%** on AWS (`AS16509`), **17.2%** on DMIT (`AS906`), and **29.3%** on Oracle Cloud (`AS31898`). These leaks are usually caused by local client UDP routing, not by the server provider.
 
 DetectRadar runs a same-domain UDP STUN server (`stun:detectradar.com:3478`) and compares gathered public candidates against your HTTP exit IP:
 

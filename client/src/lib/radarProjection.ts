@@ -63,26 +63,6 @@ interface IdentityProjectionInput {
   fraudScoreAvailable: boolean;
 }
 
-export const GRADE_HEX: Record<RadarGrade, string> = {
-  SS: '#4ade80',
-  S: '#4ade80',
-  A: '#4ade80',
-  B: '#fbbf24',
-  C: '#f87171',
-  D: '#f87171',
-  '?': '#94a3b8',
-};
-
-export const GRADE_RGB: Record<RadarGrade, string> = {
-  SS: '74, 222, 128',
-  S: '74, 222, 128',
-  A: '74, 222, 128',
-  B: '251, 191, 36',
-  C: '248, 113, 113',
-  D: '248, 113, 113',
-  '?': '148, 163, 184',
-};
-
 export function classifyHumanTraffic(
   ipType: IPUsageKind,
   humanRatio?: number,

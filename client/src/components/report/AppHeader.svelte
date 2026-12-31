@@ -149,7 +149,7 @@
         <span class="relative size-6 sm:size-8 flex items-center justify-center">
           <Icon name="crosshairs" class="text-(--sig) text-xl group-hover:rotate-180 transition-transform duration-700" />
         </span>
-        <span class="text-lg sm:text-xl font-bold tracking-tight text-(--text-strong) font-mono">Detect<span class="text-(--accent)">Radar</span></span>
+        <span class="text-lg sm:text-xl font-bold tracking-tight text-(--text-strong) font-mono">DetectRadar</span>
       </a>
 
       <nav id="site-nav" aria-label={m.nav.ariaLabel} class="site-nav" class:is-open={menuOpen}>

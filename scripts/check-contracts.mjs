@@ -1255,7 +1255,7 @@ async function checkReportAndGeoContract() {
     fail(`reportGeo[dns-exact-sub]: unexpected subtitle "${dnsDcReport.verdict.sub}"`);
   }
   const dnsFinding = dnsDcReport.findings.find((f) => f.id === 'dns-leak');
-  if (!dnsFinding || !dnsFinding.fact.includes('当前使用机房出口') || dnsFinding.fact.includes('机房或代理')) {
+  if (!dnsFinding || !dnsFinding.fact.includes('当前使用数据中心出口') || dnsFinding.fact.includes('机房或代理')) {
     fail(`reportGeo[dns-hosting-fact]: unexpected DNS finding fact "${dnsFinding?.fact}"`);
   }
   const ipv6Row = dnsDcReport.leaks.find((r) => r.key === 'ipv6');

@@ -83,7 +83,7 @@ const homeHref = localePath('/', data.locale);
               <nav
                 aria-label={m.seo.guides.tocAria}
                 data-nosnippet
-                class="not-prose lg:hidden mb-7 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 text-xs"
+                class="no-scrollbar not-prose lg:hidden mb-7 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 pr-6 text-xs [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)]"
               >
                 {h2s.map((h) => (
                   <a

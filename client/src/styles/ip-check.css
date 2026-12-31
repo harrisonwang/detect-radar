@@ -1,52 +1,14 @@
 .ip-ledger-card {
   border-radius: var(--card-radius);
   overflow: hidden;
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .ip-detail-card {
   border-radius: var(--card-radius);
   overflow: hidden;
-  background: var(--bg-surface);
-  border-color: var(--border-subtle);
-  box-shadow: var(--shadow-card);
-}
-.ip-ledger-card[data-tone="clean"] {
-  background:
-    radial-gradient(60% 50% at 0% 0%, var(--sig-glow), transparent 68%),
-    var(--bg-surface-tinted);
-  border-color: var(--sig-border);
-  box-shadow:
-    inset 0 1px 0 var(--sig-border),
-    var(--shadow-card);
-}
-.ip-ledger-card[data-tone="neutral"] {
-  background:
-    radial-gradient(60% 50% at 0% 0%, var(--bg-hover-subtle), transparent 68%),
-    var(--bg-surface-tinted);
-  border-color: var(--border-muted);
-  box-shadow:
-    inset 0 1px 0 var(--border-subtle),
-    var(--shadow-card);
-}
-.ip-ledger-card[data-tone="caution"] {
-  background:
-    radial-gradient(60% 50% at 0% 0%, var(--warn-soft), transparent 68%),
-    var(--bg-surface-tinted);
-  border-color: var(--warn-border);
-  box-shadow:
-    inset 0 1px 0 var(--warn-border),
-    var(--shadow-card);
-}
-.ip-ledger-card[data-tone="flagged"] {
-  background:
-    radial-gradient(60% 50% at 0% 0%, var(--leak-soft), transparent 68%),
-    var(--bg-surface-tinted);
-  border-color: var(--leak-border);
-  box-shadow:
-    inset 0 1px 0 var(--leak-border),
-    var(--shadow-card);
-}
-html[data-theme="light"] .ip-ledger-card[data-tone] {
   background: var(--bg-surface);
   border-color: var(--border-subtle);
   box-shadow: var(--shadow-card);

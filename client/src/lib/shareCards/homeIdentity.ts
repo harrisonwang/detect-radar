@@ -1,13 +1,11 @@
 import { getMessages, type Locale } from '../../i18n';
 import { formatCompareLocation, formatCompareOperator } from '../comparePresentation';
 import { maskIP } from '../ipDisplay';
-import { GRADE_HEX, GRADE_RGB } from '../radarProjection';
-import { RADAR_COLORS } from '../radarSolver';
 import type { ReportModel } from '../report';
 import { pickOwn } from '../recordLookup';
 import type { ScanDiff } from '../scanHistory';
 import { USAGE_KIND, type CompareSession, type RadarGrade } from '../types';
-import { C, MONO, SANS, drawBorderlessPill, drawText, font, truncate } from './canvas';
+import { MONO, SANS, drawBorderlessPill, drawText, font, getSharePalette, panel, truncate } from './canvas';
 
 export function resolvePosterFooterCta(grade: RadarGrade, locale: Locale): string {
   const gr = getMessages(locale).home.grade;
@@ -34,28 +32,26 @@ export function drawTerminalWhisper(
   const term = compare.terminal;
   const diff = compare.comparison;
   if (!term || !diff) return;
+  const pal = getSharePalette();
   const isSplit = diff.state === 'different_exit';
   const isMatched = diff.state === 'same_ip';
   const tc = getMessages(locale).home.identity.terminalCompare;
   const st = getMessages(locale).home.shareText;
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 10);
-  ctx.fill();
+  panel(ctx, x, y, w, h, pal.panel, 10, pal.line);
 
   const midY = y + h / 2;
-  ctx.fillStyle = isSplit ? C.leak : isMatched ? C.sig : C.slate400;
+  ctx.fillStyle = isSplit ? pal.leak : isMatched ? pal.sig : pal.unknown;
   ctx.beginPath();
   ctx.arc(x + 20, midY, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
   const label = isSplit ? st.terminalSplitLabel : isMatched ? st.terminalMatchedLabel : tc.sameNetBadge;
-  drawText(ctx, label, x + 34, midY + 0.5, { font: font(fontSize, 500), color: isSplit ? C.leak : C.slate200 });
+  drawText(ctx, label, x + 34, midY + 0.5, { font: font(fontSize, 500), color: isSplit ? pal.leak : pal.primary });
 
   const rightText = [maskIP(term.ip), formatCompareLocation(term, locale), term.asn || formatCompareOperator(term, locale)].filter(Boolean).join(' · ');
   ctx.font = font(fontSize - 1.5, 400, MONO);
-  drawText(ctx, truncate(ctx, rightText, w * 0.56), x + w - 18, midY + 0.5, { font: font(fontSize - 1.5, 400, MONO), color: C.slate400, align: 'right' });
+  drawText(ctx, truncate(ctx, rightText, w * 0.56), x + w - 18, midY + 0.5, { font: font(fontSize - 1.5, 400, MONO), color: pal.muted, align: 'right' });
 }
 
 export function drawImprovementWhisper(
@@ -68,20 +64,15 @@ export function drawImprovementWhisper(
   locale: Locale,
   fontSize: number,
 ) {
+  const pal = getSharePalette();
   const m = getMessages(locale);
   const hist = m.home.history;
   const shortMap: Record<string, string> = m.home.diagnosis.findingShort;
 
-  ctx.fillStyle = 'rgba(74, 222, 128, 0.07)';
-  ctx.strokeStyle = 'rgba(74, 222, 128, 0.22)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 10);
-  ctx.fill();
-  ctx.stroke();
+  panel(ctx, x, y, w, h, pal.panel, 10, pal.sigBorder);
 
   const midY = y + h / 2;
-  ctx.fillStyle = C.sig;
+  ctx.fillStyle = pal.sig;
   ctx.beginPath();
   ctx.arc(x + 20, midY, 4.5, 0, Math.PI * 2);
   ctx.fill();
@@ -89,7 +80,7 @@ export function drawImprovementWhisper(
   const leftFont = font(fontSize, 500, SANS);
   ctx.font = leftFont;
   const leftW = ctx.measureText(hist.comparedPrev).width;
-  drawText(ctx, hist.comparedPrev, x + 34, midY + 0.5, { font: leftFont, color: C.slate200 });
+  drawText(ctx, hist.comparedPrev, x + 34, midY + 0.5, { font: leftFont, color: pal.primary });
 
   const resolved = [...diff.resolvedFindings].sort((a, b) => (a.endsWith('-leak') ? 0 : 1) - (b.endsWith('-leak') ? 0 : 1));
   const gradeFlow = diff.gradeChanged && diff.prevGrade !== '?' && diff.currentGrade !== '?' ? `${diff.prevGrade} → ${diff.currentGrade}` : '';
@@ -103,19 +94,20 @@ export function drawImprovementWhisper(
   ctx.font = rightFont;
   drawText(ctx, truncate(ctx, [gradeFlow, detail].filter(Boolean).join(' · '), Math.max(80, w - 34 - leftW - 42)), x + w - 18, midY + 0.5, {
     font: rightFont,
-    color: '#86efac',
+    color: pal.sig,
     align: 'right',
   });
 }
 
 function originBadgeForPoster(report: ReportModel, locale: Locale): { label: string; color: string } | null {
+  const pal = getSharePalette();
   const ipOrigin = report.identity.ipOrigin;
   const status = ipOrigin ? ipOrigin.status : undefined;
   if (!status || status === 'unknown') return null;
   const oc = getMessages(locale).home.identity.ipOrigin;
-  if (status === 'broadcast' || status === 'cloud_region') return { label: oc.broadcast, color: '#7dd3fc' };
-  if (status === 'native') return { label: oc.native, color: C.slate300 };
-  if (status === 'anycast') return { label: oc.anycast, color: C.slate300 };
+  if (status === 'broadcast' || status === 'cloud_region') return { label: oc.broadcast, color: pal.secondary };
+  if (status === 'native') return { label: oc.native, color: pal.secondary };
+  if (status === 'anycast') return { label: oc.anycast, color: pal.secondary };
   return null;
 }
 
@@ -126,29 +118,30 @@ export function drawCompactIdentityBlock(
   x: number,
   y: number,
   w: number,
-  grade: RadarGrade,
+  _grade: RadarGrade,
 ) {
+  const pal = getSharePalette();
   const id = report.identity;
   let cursorX = x;
   if (id.countryCode) {
-    cursorX += drawBorderlessPill(ctx, cursorX, y, id.countryCode.toUpperCase(), GRADE_HEX[grade], `rgba(${GRADE_RGB[grade]}, 0.18)`, 13.5, MONO) + 12;
+    cursorX += drawBorderlessPill(ctx, cursorX, y, id.countryCode.toUpperCase(), pal.primary, pal.panel, 13.5, MONO, pal.border) + 12;
   }
 
   const line1Text = [id.geo && id.geo !== '—' ? id.geo : '', id.org && id.org !== '—' ? id.org : ''].filter(Boolean).join(' · ') || '—';
   const line1Font = font(18.5, 500, SANS);
   ctx.font = line1Font;
-  drawText(ctx, truncate(ctx, line1Text, Math.max(80, x + w - cursorX)), cursorX, y + 0.5, { font: line1Font, color: C.slate200 });
+  drawText(ctx, truncate(ctx, line1Text, Math.max(80, x + w - cursorX)), cursorX, y + 0.5, { font: line1Font, color: pal.primary });
 
   const usageLabel = id.status === 'ready' && id.usageLabel ? id.usageLabel : '';
   const originBadge = id.status === 'ready' ? originBadgeForPoster(report, locale) : null;
   const tailParts = [id.asn && id.asn !== '—' ? id.asn : '', id.masked && id.masked !== '—' ? id.masked : ''].filter(Boolean);
   const line2Y = y + 36;
-  const usageColor = (id.ipType === USAGE_KIND.HOSTING || id.ipType === USAGE_KIND.RELAY) && report.scenario === 'strict' ? RADAR_COLORS.amber : C.slate200;
+  const usageColor = (id.ipType === USAGE_KIND.HOSTING || id.ipType === USAGE_KIND.RELAY) && report.scenario === 'strict' ? pal.warn : pal.primary;
   let line2X = x;
   const drawSep = () => {
     const sepFont = font(15.5, 400, SANS);
     ctx.font = sepFont;
-    drawText(ctx, ' · ', line2X, line2Y, { font: sepFont, color: C.slate500 });
+    drawText(ctx, ' · ', line2X, line2Y, { font: sepFont, color: pal.dim });
     line2X += ctx.measureText(' · ').width;
   };
   if (usageLabel) {
@@ -169,7 +162,7 @@ export function drawCompactIdentityBlock(
   if (tailText) {
     const line2Font = font(15.5, 400, MONO);
     ctx.font = line2Font;
-    drawText(ctx, truncate(ctx, tailText, Math.max(80, x + w - line2X)), line2X, line2Y, { font: line2Font, color: C.slate400 });
+    drawText(ctx, truncate(ctx, tailText, Math.max(80, x + w - line2X)), line2X, line2Y, { font: line2Font, color: pal.muted });
   }
 }
 
@@ -180,20 +173,21 @@ export function drawIdentityRow(
   x: number,
   y: number,
   w: number,
-  grade: RadarGrade,
+  _grade: RadarGrade,
   textSize: number,
   includeAsn: boolean,
 ) {
+  const pal = getSharePalette();
   const id = report.identity;
   const ipText = id.masked || '—';
   const ipFont = font(textSize - 2, 400, MONO);
   ctx.font = ipFont;
   const ipW = ctx.measureText(ipText).width;
-  drawText(ctx, ipText, x + w, y + 0.5, { font: ipFont, color: C.slate400, align: 'right' });
+  drawText(ctx, ipText, x + w, y + 0.5, { font: ipFont, color: pal.muted, align: 'right' });
 
   let cursorX = x;
   if (id.countryCode) {
-    cursorX += drawBorderlessPill(ctx, cursorX, y, id.countryCode.toUpperCase(), GRADE_HEX[grade], `rgba(${GRADE_RGB[grade]}, 0.18)`, textSize - 4, MONO) + 14;
+    cursorX += drawBorderlessPill(ctx, cursorX, y, id.countryCode.toUpperCase(), pal.primary, pal.panel, textSize - 4, MONO, pal.border) + 14;
   }
 
   const orgVal = id.org && id.org !== '—' ? id.org : '';
@@ -215,5 +209,5 @@ export function drawIdentityRow(
     chosenSize = textSize - 2;
     ctx.font = font(chosenSize, 500, SANS);
   }
-  drawText(ctx, truncate(ctx, leftText, maxLeftW), cursorX, y + 0.5, { font: font(chosenSize, 500, SANS), color: C.slate200 });
+  drawText(ctx, truncate(ctx, leftText, maxLeftW), cursorX, y + 0.5, { font: font(chosenSize, 500, SANS), color: pal.primary });
 }

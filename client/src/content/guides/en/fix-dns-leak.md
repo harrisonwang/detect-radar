@@ -2,7 +2,7 @@
 guideSlug: "fix-dns-leak"
 title: "How to Fix DNS Leaks on VPNs, Clash & Browsers"
 h1: "What Is a DNS Leak and How to Fix It on Clash, Surge, v2rayN & Browsers"
-description: "Why 38% of DNS tests leak local ISP resolvers, why Cloudflare/Google Anycast DNS is not a leak, and exact fixes for Clash Verge, Surge, Shadowrocket, and Chrome."
+description: "Why 34.6% of DNS tests leak local ISP resolvers, why Cloudflare/Google Anycast DNS is not a leak, and exact fixes for Clash Verge, Surge, Shadowrocket, and Chrome."
 tldr: "A DNS leak occurs when your web traffic exits through a proxy while domain lookups still hit your local ISP's recursive DNS servers. Enable Fake-IP or remote proxy DNS in your client. Public Anycast resolvers like Cloudflare or Google are not treated as leaks on DetectRadar."
 summary: "Separate real ISP DNS leaks from public Anycast DNS false alarms, and fix recursive resolver bypass across major proxy clients and browsers."
 category: "leak"
@@ -12,7 +12,7 @@ locale: "en"
 order: 9
 ogImage: "/og-dns-en.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-28"
+dateModified: "2026-12-31"
 toolHref: "/en/dns-leak-test/"
 toolLabel: "Open DNS Leak Test"
 relatedSlugs:
@@ -34,7 +34,7 @@ faqs:
 
 Every time your browser opens a domain, a recursive DNS resolver translates the hostname into an IP address. The [DNS Leak Test](/en/dns-leak-test/) runs a self-hosted authoritative nameserver (`*.leak.detectradar.com`) with DNSTap logging to capture the exact recursive resolver IPs querying our domain for your session.
 
-In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **38.0% of completed DNS runs** (`6,743 / 17,730`) exposed a real local ISP resolver, making DNS the most common network-layer leak.
+In our [50,875-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **34.6% of completed DNS runs** (`15,133 / 43,755`) exposed a real local ISP resolver, making DNS the most common network-layer leak.
 
 One common false alarm: **seeing Cloudflare (`1.1.1.1`), Google (`8.8.8.8`), Quad9, NextDNS, AdGuard, AliDNS, or DNSPod in a different country is not a DNS leak**:
 

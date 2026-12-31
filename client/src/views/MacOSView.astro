@@ -53,17 +53,19 @@ const localeCfg = getLocaleConfig(locale);
 const PREVIEW_LANG_SUFFIX = localeCfg.assetSuffix;
 const PREVIEWS = [
   {
-    id: 'clean-dark',
+    id: 'clean',
     label: m.macos.previews.cleanLabel,
-    src: `/images/macos-bar-preview-dark${PREVIEW_LANG_SUFFIX}-v3.png`,
+    darkSrc: `/images/macos-bar-preview-dark${PREVIEW_LANG_SUFFIX}-v3.png`,
+    lightSrc: `/images/macos-bar-preview-light${PREVIEW_LANG_SUFFIX}-v3.png`,
     width: 672,
     height: 634,
     alt: m.macos.previews.cleanAlt,
   },
   {
-    id: 'alert-dark',
+    id: 'alert',
     label: m.macos.previews.alertLabel,
-    src: `/images/macos-bar-preview-alert${PREVIEW_LANG_SUFFIX}-v3.png`,
+    darkSrc: `/images/macos-bar-preview-alert${PREVIEW_LANG_SUFFIX}-v3.png`,
+    lightSrc: `/images/macos-bar-preview-alert-light${PREVIEW_LANG_SUFFIX}-v3.png`,
     width: 672,
     height: 634,
     alt: m.macos.previews.alertAlt,
@@ -80,7 +82,7 @@ const copiedFallback = m.macos.copiedFallback;
   description={m.seo.macos.description}
   ogImage={`${ogImagePath('macos', locale)}?v=2`}
   pageType="software"
-  dateModified="2026-12-30"
+  dateModified="2026-12-31"
   faqs={m.macos.faqs}
   breadcrumbs={[
     { name: m.seo.guides.homeCrumb, href: localePath('/', locale) },
@@ -96,7 +98,7 @@ const copiedFallback = m.macos.copiedFallback;
     ...(primaryDownload.isDirectFile
       ? { downloadUrl: primaryDownload.href }
       : { installUrl: primaryDownload.href }),
-    screenshots: PREVIEWS.map((p) => p.src),
+    screenshots: PREVIEWS.map((p) => p.darkSrc),
   }}
 >
   <div class="min-h-screen flex flex-col relative">
@@ -155,7 +157,7 @@ const copiedFallback = m.macos.copiedFallback;
             <p class="text-xs text-(--text-muted) mb-2">{m.macos.brewLead}</p>
             <div class="cmd-strip flex items-center gap-2.5 rounded-xl border border-(--border-subtle) bg-(--bg-inset) px-3.5 py-2">
               <span aria-hidden="true" class="font-mono text-xs text-(--text-dim) select-none shrink-0">$</span>
-              <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs sm:text-[13px] text-(--text-primary) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
+              <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs sm:text-[13px] text-(--text-primary) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
                 {BREW_CMD}
               </code>
               <button
@@ -184,7 +186,7 @@ const copiedFallback = m.macos.copiedFallback;
                 </p>
                 <div class="cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) px-3 py-1.5">
                   <span aria-hidden="true" class="font-mono text-xs text-(--text-dim) select-none shrink-0">$</span>
-                  <code class="flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-secondary) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
+                  <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-secondary) select-all pr-4 [mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]">
                     {XATTR_CMD}
                   </code>
                   <button
@@ -209,25 +211,38 @@ const copiedFallback = m.macos.copiedFallback;
         <figure class="lg:col-span-5 min-w-0 w-full max-w-[440px] mx-auto lg:mx-0">
           <div
             id="macos-preview-stage"
-            data-state="clean-dark"
+            data-state="clean"
             class="preview-stage grid"
           >
             {PREVIEWS.map((item, idx) => (
-              <img
-                src={item.src}
-                alt={item.alt}
-                width={item.width}
-                height={item.height}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                fetchpriority={idx === 0 ? 'high' : undefined}
-                decoding="async"
+              <div
                 data-stage-img={item.id}
                 aria-hidden={idx === 0 ? undefined : 'true'}
                 class:list={[
-                  'preview-layer col-start-1 row-start-1 w-full h-auto block',
+                  'preview-layer col-start-1 row-start-1 w-full',
                   idx === 0 && 'is-active',
                 ]}
-              />
+              >
+                <img
+                  src={item.darkSrc}
+                  alt={item.alt}
+                  width={item.width}
+                  height={item.height}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={idx === 0 ? 'high' : undefined}
+                  decoding="async"
+                  class="preview-img-dark w-full h-auto block"
+                />
+                <img
+                  src={item.lightSrc}
+                  alt={item.alt}
+                  width={item.width}
+                  height={item.height}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  class="preview-img-light w-full h-auto block"
+                />
+              </div>
             ))}
           </div>
 
@@ -375,8 +390,18 @@ const copiedFallback = m.macos.copiedFallback;
       box-shadow: var(--shadow-elevated);
       transition: border-color 180ms var(--ease-out);
     }
-    .preview-stage[data-state='alert-dark'] {
+    .preview-stage[data-state='alert'] {
       border-color: var(--warn-border);
+    }
+
+    .preview-img-light {
+      display: none;
+    }
+    :global(html[data-theme="light"]) .preview-img-dark {
+      display: none;
+    }
+    :global(html[data-theme="light"]) .preview-img-light {
+      display: block;
     }
 
     .preview-layer {
@@ -421,7 +446,8 @@ const copiedFallback = m.macos.copiedFallback;
 
     const stage = document.getElementById('macos-preview-stage');
     const tabs = Array.from(document.querySelectorAll<HTMLElement>('[data-stage-tab]'));
-    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('[data-stage-img]'));
+    const layers = Array.from(document.querySelectorAll<HTMLElement>('[data-stage-img]'));
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('#macos-preview-stage img'));
 
     const warmImages = () => {
       imgs.forEach((img) => {
@@ -431,14 +457,14 @@ const copiedFallback = m.macos.copiedFallback;
       });
     };
 
-    if (stage && tabs.length && imgs.length) {
+    if (stage && tabs.length && layers.length) {
       const activate = (id: string) => {
         stage.setAttribute('data-state', id);
-        imgs.forEach((img) => {
-          const active = img.getAttribute('data-stage-img') === id;
-          img.classList.toggle('is-active', active);
-          if (active) img.removeAttribute('aria-hidden');
-          else img.setAttribute('aria-hidden', 'true');
+        layers.forEach((layer) => {
+          const active = layer.getAttribute('data-stage-img') === id;
+          layer.classList.toggle('is-active', active);
+          if (active) layer.removeAttribute('aria-hidden');
+          else layer.setAttribute('aria-hidden', 'true');
         });
         tabs.forEach((tab) => {
           const active = tab.getAttribute('data-stage-tab') === id;

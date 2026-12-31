@@ -2,9 +2,9 @@
 guideSlug: "fix-webrtc-leak"
 title: "WebRTC 泄露怎么关：Clash、Surge 与浏览器修复指南"
 h1: "WebRTC 泄露怎么关：浏览器、VPN 与代理客户端修复指南"
-description: "实测 16.8% 的代理扫描存在 WebRTC 泄露。整理 Chrome、Firefox、Brave、Clash Verge、Surge、Shadowrocket 与 v2rayN 修复步骤，并说明如何保留语音通话。"
+description: "实测 16.6% 的代理扫描存在 WebRTC 泄露。整理 Chrome、Firefox、Brave、Clash Verge、Surge、Shadowrocket 与 v2rayN 修复步骤，并说明如何保留语音通话。"
 tldr: "WebRTC 泄露是浏览器通过 UDP STUN 直接探出了真实公网 IP。修法二选一：在 VPN 或代理客户端开启 TUN 并启用节点 UDP 转发（保留通话），或在浏览器禁用非代理 UDP。"
-summary: "为什么 16.8% 的代理实测会漏出真实 IP？附主流浏览器及 Clash Verge、Surge、Shadowrocket、v2rayN、VPN 的分端修复与保留通话方案。"
+summary: "为什么 16.6% 的代理实测会漏出真实 IP？附主流浏览器及 Clash Verge、Surge、Shadowrocket、v2rayN、VPN 的分端修复与保留通话方案。"
 category: "leak"
 categoryLabel: "泄露修复"
 canonical: "/guides/fix-webrtc-leak/"
@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 4
 ogImage: "/og-webrtc.png"
 datePublished: "2026-12-02"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 toolHref: "/webrtc-leak-test/"
 toolLabel: "打开 WebRTC 泄露检测"
 relatedSlugs:
@@ -30,17 +30,17 @@ faqs:
     answer: "两边使用的 STUN 服务器不同。DetectRadar 只连接自建同域海外 STUN（stun:detectradar.com:3478），测的是访问常规海外服务时代理本身有没有漏放 WebRTC UDP；部分其他检测站会在页面里同时塞入国内公共 STUN，在「国内直连 + 海外代理」分流模式下，客户端或软路由会按规则放行国内 STUN 直连从而返回宽带 IP。这属于规则分流正常行为，不代表海外 UDP 代理故障；若需防范网页主动借道国内 STUN 探出直连 IP，请改用全局代理或在浏览器侧禁用非代理 UDP。"
 ---
 
-## 什么是 WebRTC UDP 泄露与反向分流？
+## 什么是 WebRTC UDP 泄露？
 
 建立浏览器音视频连接前，WebRTC 会向 STUN 服务器发送 UDP 探测包以收集可用地址（ICE 候选）。由于普通 HTTP 代理不接管 UDP，这些探测包很容易绕开代理直接走回本地宽带；你可以先用 [WebRTC 泄露检测](/webrtc-leak-test/) 实测当前浏览器是否已暴露真实公网地址。
 
-在 [22,909 次实测基准报告](/guides/exit-ip-leak-benchmark-2026/) 中，**16.8%** 的扫描检出 WebRTC 公网地址泄露（Policy v3 口径 14.8%），其中 AWS（`AS16509`）占 **21.5%**、DMIT（`AS906`）占 **18.7%**、Oracle Cloud（`AS31898`）占 **33.5%**。这类泄露大多源于本地客户端未接管 UDP，而不是节点或机房本身的问题。
+在 [50,875 次实测报告](/guides/exit-ip-leak-benchmark-2026/) 中，**16.6%** 的扫描检出 WebRTC 公网地址泄露（Policy v3 窗口 16.0%），其中 AWS（`AS16509`）占 **15.9%**、DMIT（`AS906`）占 **17.2%**、Oracle Cloud（`AS31898`）占 **29.3%**。这类泄露大多源于本地客户端未接管 UDP，而不是节点或数据中心本身的问题。
 
 DetectRadar 使用自建同域 UDP STUN（`stun:detectradar.com:3478`）收集候选地址并与当前网页出口 IP 比对：
 
 - **常规泄露**：网页走了代理或 VPN，但 WebRTC 的 UDP 包绕开隧道走回本机宽带，暴露真实公网 IP。
-- **反向分流**：网页走本地直连，但 WebRTC 反而经过代理或机房节点发出了公网候选，导致双端出口不一致。
-- **未泄露**：公网候选与出口一致、仅暴露浏览器 mDNS 隐藏地址（`*.local`）或已关闭 WebRTC。注：仅出现局域网私网地址时，在 [WebRTC 专项页](/webrtc-leak-test/) 判为未泄露，首页概览会标注提示供确认。
+- **网页直连但 WebRTC 走代理**：网页走本地直连，但 WebRTC 反而经过代理或数据中心节点发出了公网地址，导致两边出口不一致。
+- **未泄露**：公网地址与出口一致、仅暴露浏览器 mDNS 隐藏地址（`*.local`）或已关闭 WebRTC。注：仅出现局域网私网地址时，在 [WebRTC 专项页](/webrtc-leak-test/) 判为未泄露，首页概览会标注提示供确认。
 
 ## 选浏览器端还是客户端修复？
 
@@ -106,9 +106,9 @@ Brave 自带这个选项，不需要装扩展：
 
 <span id="reverse-split" class="block scroll-mt-20" aria-hidden="true"></span>
 
-## 反向分流（网页直连、WebRTC 走代理）怎么修？
+## 网页直连、WebRTC 却走代理怎么修？
 
-如果检测提示「当前网页走直连，但 WebRTC 走了代理/机房节点」，说明网页访问（或本机 IPv6）命中了直连规则，而代理软件的 TUN / UDP 转发仍在把 WebRTC 探测发往代理节点，导致两边出口对不上。这种情况**不要再按正向泄露去反复开关 UDP 转发**，按你的实际需求二选一调整即可：
+如果检测提示「当前网页走直连，但 WebRTC 走了代理/数据中心节点」，说明网页访问（或本机 IPv6）命中了直连规则，而代理软件的 TUN / UDP 转发仍在把 WebRTC 探测发往代理节点，导致两边出口对不上。这种情况**不要再按常规泄露去反复开关 UDP 转发**，按你的实际需求二选一调整即可：
 
 - **想统一走代理**：把浏览器以及当前访问域名（包括双栈 IPv6）都放进同一代理规则，或临时切到全局模式复测确认出口一致。
 - **想彻底走本地直连**：关闭代理客户端（或把浏览器与目标站点的 TCP 与 UDP 流量一并设为直连），刷新页面复测即可恢复正常。
@@ -118,8 +118,8 @@ Brave 自带这个选项，不需要装扩展：
 1. **节点未开启 UDP 转发，或自建 VPS 服务端拦截了 UDP**：即使客户端开了 TUN，只要节点配置缺少 `udp: true` / `udp-relay`，或者云主机（如 Oracle Cloud 安全列表 / `iptables` 防火墙）默认拦截入站或出站 UDP，STUN 探测仍可能绕开代理改走本机网络。
 2. **浏览器未彻底重启所有后台进程**：在 Windows / macOS 给 Chrome 或 Edge 添加 `--force-webrtc-ip-handling-policy` 启动参数后，必须彻底退出托盘与后台进程再重新打开，否则沿用旧进程不会生效。
 3. **移动端内置 WebView、分应用代理或规则把 UDP 3478 放进直连**：检查 Shadowrocket / Stash（iOS）或 v2rayNG / FlClash（Android）的分流规则与绕过应用列表，避免浏览器或 X 等宿主应用的 UDP 走直连；若在 App 内置 WebView 中反复复测仍漏，建议切到系统 Chrome / Safari 打开，并在改完配置后开关一次飞行模式或重启 App 清掉旧连接。
-4. **公网候选中露出的是本机 IPv6 地址**：若 WebRTC 暴露的额外公网地址为 IPv6，请同时按 [IPv6 泄露修复指南](/guides/fix-ipv6-leak/) 排查双栈路由。
+4. **公网地址中露出的是本机 IPv6 地址**：若 WebRTC 暴露的额外公网地址为 IPv6，请同时按 [IPv6 泄露修复指南](/guides/fix-ipv6-leak/) 排查 IPv6 线路。
 
 ## 复测验证
 
-改完后在 [WebRTC 泄露检测](/webrtc-leak-test/) 重新测试，同页会保留上一次结果方便直接对比。如公网候选中出现额外的 IPv6 地址，请前往 [IPv6 泄露检测](/ipv6-leak-test/) 核查双栈旁路；需要时也可以去 [DNS 泄露检测](/dns-leak-test/) 核对递归解析器。
+改完后在 [WebRTC 泄露检测](/webrtc-leak-test/) 重新测试，同页会保留上一次结果方便直接对比。如公网地址中出现额外的 IPv6 地址，请前往 [IPv6 泄露检测](/ipv6-leak-test/) 核查 IPv6 本地直连泄露；需要时也可以去 [DNS 泄露检测](/dns-leak-test/) 核对 DNS 解析器。

@@ -13,19 +13,19 @@ import {
   sortSplitGroups,
 } from '../terminalRouteFormat';
 import type { AIProbeItem, AIProbeStatus, TerminalDiagnostics, TerminalProxyInfo } from '../types';
-
-export { externalSiteLeaves, isSplitDomesticOnly };
 import {
-  C,
   MONO,
   SANS,
   drawBorderlessPill,
   drawCrosshairMark,
   drawText,
   font,
+  getSharePalette,
   panel,
   truncate,
 } from './canvas';
+
+export { externalSiteLeaves, isSplitDomesticOnly };
 
 export interface SplitShareCardInput {
   time: number;
@@ -82,10 +82,11 @@ function formatCompactRouteTag(proxy: TerminalProxyInfo | undefined, locale: Loc
 }
 
 function aiProbeTone(st: AIProbeStatus): { color: string; failed: boolean } {
-  if (st === 'available') return { color: C.sig, failed: false };
-  if (st === 'geo_blocked' || st === 'tls_error') return { color: C.warn, failed: true };
-  if (isAIProblem(st)) return { color: C.leak, failed: true };
-  return { color: C.unknown, failed: false };
+  const pal = getSharePalette();
+  if (st === 'available') return { color: pal.sig, failed: false };
+  if (st === 'geo_blocked' || st === 'tls_error') return { color: pal.warn, failed: true };
+  if (isAIProblem(st)) return { color: pal.leak, failed: true };
+  return { color: pal.unknown, failed: false };
 }
 
 function formatProbeReadout(item: AIProbeItem, locale: Locale): string {
@@ -104,6 +105,7 @@ function computeStatusBadge(
   terminalIsSplit: boolean,
   nonDomesticBrowserCount: number,
 ) {
+  const pal = getSharePalette();
   const sp = getMessages(locale).split;
   const hasAIProbes = orderedProbes.length > 0;
   const aiAvailableCount = orderedProbes.filter((p) => p.status === 'available').length;
@@ -111,36 +113,35 @@ function computeStatusBadge(
   const hasBypass = data.view.bypassCount > 0;
   const hasSeverityLeak = terminalIsSplit || aiFailCount > 0 || hasBypass;
   const hasSeverityWarn = !hasSeverityLeak && (Boolean(data.hasDrift) || nonDomesticBrowserCount > 1);
-  const glowRgb = hasSeverityLeak ? '248, 113, 113' : hasSeverityWarn ? '251, 191, 36' : '74, 222, 128';
 
   let text = sp.share.badgeExits(data.view.exitCount);
-  let color: string = C.sig;
-  let soft: string = C.sigSoft;
+  let color: string = pal.sig;
+  let border: string = pal.sigBorder;
   if (hasAIProbes) {
     const aiTag = `AI ${aiAvailableCount}/${orderedProbes.length}`;
     if (terminalIsSplit || aiFailCount > 0 || hasBypass) {
       text = `${sp.share.badgeExitsShort(data.view.exitCount)} · ${aiTag}`;
-      color = C.leak;
-      soft = C.leakSoft;
+      color = pal.leak;
+      border = pal.leakBorder;
     } else {
       text = `${nonDomesticBrowserCount <= 1 ? sp.share.badgeUnified : sp.share.badgeExitsShort(data.view.exitCount)} · ${aiTag}`;
     }
   } else if (hasBypass) {
     text = `${sp.share.badgeExitsShort(data.view.exitCount)} · ${sp.h3BypassLabel}`;
-    color = C.leak;
-    soft = C.leakSoft;
+    color = pal.leak;
+    border = pal.leakBorder;
   } else if (terminalIsSplit) {
     text = sp.share.badgeTerminalSplit(data.view.exitCount);
-    color = C.leak;
-    soft = C.leakSoft;
+    color = pal.leak;
+    border = pal.leakBorder;
   } else if (hasSeverityWarn) {
-    color = C.warn;
-    soft = C.warnSoft;
+    color = pal.warn;
+    border = pal.warnBorder;
   } else if (data.view.exitCount === 0) {
-    color = C.unknown;
-    soft = C.unknownSoft;
+    color = pal.unknown;
+    border = pal.border;
   }
-  return { text, color, soft, glowRgb, aiFailCount };
+  return { text, color, bg: pal.panel, border, aiFailCount };
 }
 
 export function buildSplitCardContext(data: SplitShareCardInput, locale: Locale): SplitCardContext {
@@ -174,15 +175,16 @@ export function buildSplitCardContext(data: SplitShareCardInput, locale: Locale)
 export function resolveExitBadge(
   locale: Locale,
   opts: { hasGroupBypass: boolean; domesticOnly: boolean; isSecondarySplit: boolean; nonDomesticBrowserCount: number; siteCount: number },
-): { label: string; color: string; bg: string } {
+): { label: string; color: string; bg: string; border: string } {
+  const pal = getSharePalette();
   const sp = getMessages(locale).split;
-  if (opts.hasGroupBypass) return { label: sp.h3BypassLabel, color: C.leak, bg: C.leakSoft };
-  if (opts.domesticOnly) return { label: sp.share.tagDirect, color: C.slate400, bg: 'rgba(148, 163, 184, 0.12)' };
-  if (opts.isSecondarySplit) return { label: sp.share.tagSplit, color: C.warn, bg: C.warnSoft };
+  if (opts.hasGroupBypass) return { label: sp.h3BypassLabel, color: pal.leak, bg: pal.panel, border: pal.leakBorder };
+  if (opts.domesticOnly) return { label: sp.share.tagDirect, color: pal.muted, bg: pal.panelAlt, border: pal.border };
+  if (opts.isSecondarySplit) return { label: sp.share.tagSplit, color: pal.warn, bg: pal.panel, border: pal.warnBorder };
   if (opts.nonDomesticBrowserCount === 1 && opts.siteCount >= 8) {
-    return { label: sp.share.tagUnifiedSites(opts.siteCount), color: C.sig, bg: C.sigSoft };
+    return { label: sp.share.tagUnifiedSites(opts.siteCount), color: pal.sig, bg: pal.panel, border: pal.sigBorder };
   }
-  return { label: '', color: C.slate400, bg: 'rgba(148, 163, 184, 0.10)' };
+  return { label: '', color: pal.muted, bg: pal.panelAlt, border: pal.border };
 }
 
 export function drawSplitBrandAndHeader(
@@ -191,26 +193,25 @@ export function drawSplitBrandAndHeader(
   y: number,
   w: number,
   locale: Locale,
-  badge: { text: string; color: string; soft: string },
+  badge: { text: string; color: string; bg: string; border: string },
   sizes: { mark: number; brand: number; sub: number; badge: number },
 ): void {
+  const pal = getSharePalette();
   const sp = getMessages(locale).split;
   const localeCfg = getLocaleConfig(locale);
-  drawCrosshairMark(ctx, x + sizes.mark, y, sizes.mark, C.radar);
+  drawCrosshairMark(ctx, x + sizes.mark, y, sizes.mark, pal.sig);
   const textX = x + sizes.mark * 2 + 8;
-  drawText(ctx, 'Detect', textX, y, { font: font(sizes.brand, 700, MONO), color: C.white });
-  const detectW = ctx.measureText('Detect').width;
-  drawText(ctx, 'Radar', textX + detectW, y, { font: font(sizes.brand, 700, MONO), color: C.radar });
-  let afterBrandX = textX + detectW + ctx.measureText('Radar').width;
+  drawText(ctx, 'DetectRadar', textX, y, { font: font(sizes.brand, 700, MONO), color: pal.strong });
+  let afterBrandX = textX + ctx.measureText('DetectRadar').width;
   if (localeCfg.brandTagline) {
     const tag = ` ${localeCfg.brandTagline}`;
-    drawText(ctx, tag, afterBrandX + 2, y + 0.5, { font: font(sizes.sub + 1, 500, SANS), color: C.slate200 });
+    drawText(ctx, tag, afterBrandX + 2, y + 0.5, { font: font(sizes.sub + 1, 500, SANS), color: pal.secondary });
     afterBrandX += ctx.measureText(tag).width + 2;
   }
-  drawText(ctx, `· ${sp.share.cardSubtitle}`, afterBrandX + 8, y + 0.5, { font: font(sizes.sub, 500), color: C.slate400 });
+  drawText(ctx, `· ${sp.share.cardSubtitle}`, afterBrandX + 8, y + 0.5, { font: font(sizes.sub, 500), color: pal.muted });
   ctx.font = font(sizes.badge, 500, MONO);
-  const badgeW = Math.ceil(ctx.measureText(badge.text).width + 20);
-  drawBorderlessPill(ctx, x + w - badgeW, y, badge.text, badge.color, badge.soft, sizes.badge, MONO);
+  const badgeW = Math.ceil(ctx.measureText(badge.text).width + 16);
+  drawBorderlessPill(ctx, x + w - badgeW, y, badge.text, badge.color, badge.bg, sizes.badge, MONO, badge.border);
 }
 
 export function drawSplitOriginNode(
@@ -222,15 +223,9 @@ export function drawSplitOriginNode(
   label: string,
   mono = false,
 ): void {
-  panel(ctx, x, midY - h / 2, w, h, 'rgba(15, 23, 42, 0.72)', 8);
-  ctx.save();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x, midY - h / 2, w, h, 8);
-  ctx.stroke();
-  ctx.restore();
-  drawText(ctx, label, x + w / 2, midY + 0.5, { font: font(mono ? 14 : 15, 600, mono ? MONO : SANS), color: C.slate200, align: 'center' });
+  const pal = getSharePalette();
+  panel(ctx, x, midY - h / 2, w, h, pal.panel, 8, pal.border);
+  drawText(ctx, label, x + w / 2, midY + 0.5, { font: font(mono ? 14 : 15, 600, mono ? MONO : SANS), color: pal.primary, align: 'center' });
 }
 
 export function drawTerminalHeaderRow(
@@ -239,6 +234,7 @@ export function drawTerminalHeaderRow(
   locale: Locale,
   box: { x: number; y: number; w: number; h: number; padX: number; titleSize: number; metaSize: number; routeSize: number },
 ): void {
+  const pal = getSharePalette();
   const sp = getMessages(locale).split;
   const midY = box.y + box.h / 2;
   const tg = sc.terminalExitGroup;
@@ -252,12 +248,12 @@ export function drawTerminalHeaderRow(
   let rightCursor = box.x + box.w - box.padX;
   if (tIp) {
     ctx.font = font(box.metaSize, 400, MONO);
-    drawText(ctx, tIp, rightCursor, midY + 0.5, { font: font(box.metaSize, 400, MONO), color: C.slate400, align: 'right' });
+    drawText(ctx, tIp, rightCursor, midY + 0.5, { font: font(box.metaSize, 400, MONO), color: pal.muted, align: 'right' });
     rightCursor -= ctx.measureText(tIp).width + 14;
   }
   if (routeTag) {
     const badRoute = Boolean((sc.proxy && sc.proxy.cli_mismatch) || (sc.proxy && sc.proxy.mode === 'direct' && sc.badge.aiFailCount > 0) || termBad);
-    const routeColor = badRoute ? C.leak : sc.proxy && sc.proxy.tun_active ? C.sig : C.slate300;
+    const routeColor = badRoute ? pal.leak : sc.proxy && sc.proxy.tun_active ? pal.sig : pal.secondary;
     ctx.font = font(box.routeSize, 500, MONO);
     drawText(ctx, routeTag, rightCursor, midY + 0.5, { font: font(box.routeSize, 500, MONO), color: routeColor, align: 'right' });
     rightCursor -= ctx.measureText(routeTag).width + 16;
@@ -265,7 +261,7 @@ export function drawTerminalHeaderRow(
   ctx.font = font(box.titleSize, 600);
   drawText(ctx, truncate(ctx, `${tPlace}${suffix}`, Math.max(140, rightCursor - (box.x + box.padX))), box.x + box.padX, midY + 0.5, {
     font: font(box.titleSize, 600),
-    color: sc.terminalIsSplit ? '#fca5a5' : C.slate100,
+    color: sc.terminalIsSplit ? pal.leak : pal.strong,
   });
 }
 
@@ -273,15 +269,16 @@ export function drawAIProbeMatrix(
   ctx: CanvasRenderingContext2D,
   probes: AIProbeItem[],
   locale: Locale,
-  opts: { x: number; y: number; w: number; h: number; rowH: number; padX: number; colGap: number; radius: number; padTop: number; readoutSize: number; nameSize: number; dotR: number; dividerColor: string },
+  opts: { x: number; y: number; w: number; h: number; rowH: number; padX: number; colGap: number; radius: number; padTop: number; readoutSize: number; nameSize: number; dotR: number },
 ): void {
+  const pal = getSharePalette();
   const tc = getMessages(locale).home.identity.terminalCompare;
   const probeNames: Record<string, string> = tc.diagProbeName;
   const rows = Math.ceil(probes.length / 3);
-  panel(ctx, opts.x, opts.y, opts.w, opts.h, 'rgba(15, 23, 42, 0.58)', opts.radius);
+  panel(ctx, opts.x, opts.y, opts.w, opts.h, pal.panelAlt, opts.radius, pal.line);
   const colW = (opts.w - opts.padX * 2 - opts.colGap * 2) / 3;
   if (rows > 1) {
-    ctx.strokeStyle = opts.dividerColor;
+    ctx.strokeStyle = pal.lineSubtle;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(opts.x + opts.padX, opts.y + opts.padTop + opts.rowH);
@@ -302,20 +299,21 @@ export function drawAIProbeMatrix(
     ctx.fill();
     ctx.font = font(opts.readoutSize, 500, MONO);
     const readoutW = ctx.measureText(readout).width;
-    drawText(ctx, readout, cx0 + colW, cyMid + 0.5, { font: font(opts.readoutSize, 500, MONO), color: item.status === 'available' ? C.slate300 : tone.color, align: 'right' });
+    drawText(ctx, readout, cx0 + colW, cyMid + 0.5, { font: font(opts.readoutSize, 500, MONO), color: item.status === 'available' ? pal.secondary : tone.color, align: 'right' });
     ctx.font = font(opts.nameSize, 500, MONO);
-    drawText(ctx, truncate(ctx, serviceName, Math.max(60, colW - readoutW - 18)), cx0 + opts.dotR * 2 + 7, cyMid + 0.5, { font: font(opts.nameSize, 500, MONO), color: C.slate200 });
+    drawText(ctx, truncate(ctx, serviceName, Math.max(60, colW - readoutW - 18)), cx0 + opts.dotR * 2 + 7, cyMid + 0.5, { font: font(opts.nameSize, 500, MONO), color: pal.primary });
   });
 }
 
 export function drawSplitFooter(ctx: CanvasRenderingContext2D, x: number, footY: number, w: number, locale: Locale, urlSize: number, subSize: number, noteSize: number): void {
+  const pal = getSharePalette();
   const sp = getMessages(locale).split;
   const localeCfg = getLocaleConfig(locale);
   const footUrl = `detectradar.com${localePath('/split-routing-test/', locale)}`;
-  drawText(ctx, footUrl, x, footY, { font: font(urlSize, 500, MONO), color: C.slate400 });
+  drawText(ctx, footUrl, x, footY, { font: font(urlSize, 500, MONO), color: pal.secondary });
   if (localeCfg.searchFallback) {
     const footUrlW = ctx.measureText(footUrl).width;
-    drawText(ctx, ` · ${localeCfg.searchFallback}`, x + footUrlW + 2, footY + 0.5, { font: font(subSize, 400, SANS), color: C.slate400 });
+    drawText(ctx, ` · ${localeCfg.searchFallback}`, x + footUrlW + 2, footY + 0.5, { font: font(subSize, 400, SANS), color: pal.muted });
   }
-  drawText(ctx, sp.share.footerNote, x + w, footY, { font: font(noteSize, 400, MONO), color: C.slate500, align: 'right' });
+  drawText(ctx, sp.share.footerNote, x + w, footY, { font: font(noteSize, 400, MONO), color: pal.dim, align: 'right' });
 }

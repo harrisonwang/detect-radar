@@ -6,9 +6,6 @@
 .diagnostic-layout .diagnosis {
   padding: 1.125rem 1.25rem 1.25rem;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(110deg, var(--verdict-soft, var(--sig-soft)), transparent 66%);
-}
-html[data-theme="light"] .diagnostic-layout .diagnosis {
   background: var(--bg-surface);
 }
 .diagnostic-layout .card-label,
@@ -118,8 +115,8 @@ html[data-theme="light"] .diagnostic-layout .diagnosis {
   overflow-wrap: anywhere;
 }
 .diagnostic-layout .network-name.leak-text,
-.diagnostic-layout .suspect-network .network-name { color: var(--leak); }
-.diagnostic-layout .suspect-network .ip-address { color: var(--leak); }
+.diagnostic-layout .suspect-network .network-name,
+.diagnostic-layout .suspect-network .ip-address { color: var(--text-primary); }
 .diagnostic-layout .region { color: var(--text-muted); font-size: 0.8125rem; }
 .diagnostic-layout .exit-identity,
 .diagnostic-layout .readout-placeholder { margin-top: 0.625rem; }
@@ -202,15 +199,9 @@ html[data-theme="light"] .diagnostic-layout .diagnosis {
   line-height: 1.5;
   white-space: nowrap;
 }
-.diagnostic-layout .badge.new { color: var(--accent); background: var(--sig-soft); border-color: transparent; }
+.diagnostic-layout .badge.new { background: var(--bg-surface); border-color: var(--sig-border); color: var(--sig); font-weight: 500; }
 .diagnostic-layout .badge.danger,
-.diagnostic-layout .badge.ecs-leak { color: var(--leak); background: var(--leak-soft); border-color: transparent; }
-html[data-theme="light"] .diagnostic-layout .network-name.leak-text,
-html[data-theme="light"] .diagnostic-layout .suspect-network .network-name,
-html[data-theme="light"] .diagnostic-layout .suspect-network .ip-address { color: var(--text-primary); }
-html[data-theme="light"] .diagnostic-layout .badge.danger,
-html[data-theme="light"] .diagnostic-layout .badge.ecs-leak { background: var(--bg-surface); border-color: var(--leak-border); color: var(--leak); font-weight: 500; }
-html[data-theme="light"] .diagnostic-layout .badge.new { background: var(--bg-surface); border-color: var(--sig-border); color: var(--sig); font-weight: 500; }
+.diagnostic-layout .badge.ecs-leak { background: var(--bg-surface); border-color: var(--leak-border); color: var(--leak); font-weight: 500; }
 .diagnostic-layout .resolver-details { border-top: 1px solid var(--line); }
 .diagnostic-layout summary {
   display: flex;
@@ -266,10 +257,13 @@ html[data-theme="light"] .diagnostic-layout .badge.new { background: var(--bg-su
   max-width: 100%;
   overflow-x: auto;
   white-space: nowrap;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.75rem;
   color: var(--text-primary);
 }
+.diagnostic-layout .ip-address::-webkit-scrollbar { display: none; }
 .diagnostic-layout.is-webrtc .ip-address { font-size: 0.8125rem; }
 .diagnostic-layout .old-addresses { padding-top: 0.625rem; border-top: 1px solid var(--line); }
 .diagnostic-layout .old-addresses .ip-address { color: var(--text-muted); }

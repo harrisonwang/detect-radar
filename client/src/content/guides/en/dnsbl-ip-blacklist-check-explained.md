@@ -12,7 +12,7 @@ locale: "en"
 order: 12
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-28"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 toolHref: "/en/ip/"
 toolLabel: "Check IP Blacklist Status"
 relatedSlugs:
@@ -83,11 +83,11 @@ DetectRadar queries **four public DNSBL zones** alongside the **official Tor Exi
 
 ## Why Clean Users Still Hit Public Blacklists (Empirical Patterns)
 
-In our [22,909-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **12.1%** of scans (`10.2%` under Policy v3) hit at least one public DNSBL — and the breakdown across ASNs reveals three very different root causes:
+In our [50,875-scan 2026 benchmark](/en/guides/exit-ip-leak-benchmark-2026/), **10.5%** of scans (`9.5%` under Policy v3) hit at least one public DNSBL — and the breakdown across ASNs reveals three very different root causes:
 
-1. **Dynamic residential pools inheriting prior tenants**: Taiwanese broadband ISP **HiNet (`AS3462`)** showed a **73.8%** Cloudflare Radar human traffic share, yet **32.8%** of observed scans still hit a public DNSBL because dynamically rotated consumer IPv4 pools inherit listings from earlier subscribers or infected home routers.
-2. **Shared proxy & multi-tenant exit pools**: High-density shared pools (for example, Cloudflare WARP / Edge `AS13335` at **44.5%** or FDCServers `AS30058` at **36.9%** in our sample) concentrate outbound traffic from many unrelated users onto the same IPv4 addresses.
-3. **Prior tenant residue on recycled VPS IPv4s**: Even on a brand-new private VPS, the IPv4 address may have been recycled from an earlier customer whose server sent spam or ran an abused service. Meanwhile, well-policed hosting ASNs in our sample stayed low (DMIT `AS906`: **0.6%**, AWS `AS16509`: **2.6%**, IT7 / BandwagonHost `AS25820`: **5.0%**).
+1. **Dynamic residential pools inheriting prior tenants**: Taiwanese broadband ISP **HiNet (`AS3462`)** showed a **72.8%** Cloudflare Radar human traffic share, yet **35.7%** of observed scans still hit a public DNSBL because dynamically rotated consumer IPv4 pools inherit listings from earlier subscribers or infected home routers.
+2. **Shared proxy & multi-tenant exit pools**: High-density shared pools (for example, FDCServers `AS30058` at **33.0%** or Cloudflare WARP / Edge `AS13335` at **19.4%** in our sample) concentrate outbound traffic from many unrelated users onto the same IPv4 addresses.
+3. **Prior tenant residue on recycled VPS IPv4s**: Even on a brand-new private VPS, the IPv4 address may have been recycled from an earlier customer whose server sent spam or ran an abused service. Meanwhile, well-policed hosting ASNs in our sample stayed low (DMIT `AS906`: **0.6%**, AWS `AS16509`: **2.1%**, IT7 / BandwagonHost `AS25820`: **11.0%**).
 
 ## Step-by-Step Troubleshooting & Delisting Checklist
 

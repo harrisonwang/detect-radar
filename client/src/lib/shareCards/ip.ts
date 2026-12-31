@@ -1,15 +1,14 @@
 import { getMessages, type Locale } from '../../i18n';
 import { buildLedgerViewModel, type IPCheckProfile } from '../ipCheck';
 import { maskIP } from '../ipDisplay';
-import { C, MONO, SANS, SCALE, dot, drawText, font, toPngBlob, truncate } from './canvas';
+import { MONO, SANS, SCALE, dot, drawCanvasBackdrop, drawText, font, getSharePalette, panel, toPngBlob, truncate } from './canvas';
 import {
-  LEDGER_COLOR,
-  TONE_PALETTE,
-  drawIPBackdrop,
   drawIPBrandHeader,
   drawIPCardFooter,
   drawRoundedBar,
   drawRowDivider,
+  ledgerColorFor,
+  toneStyleFor,
 } from './ipCardShared';
 
 const LAND_W = 928;
@@ -21,9 +20,10 @@ const PORT_H = 1000;
 const PORT_PAD = 44;
 
 async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): Promise<Blob> {
+  const pal = getSharePalette();
   const ic = getMessages(locale).ipCheck;
   const ld = ic.ledger;
-  const pal = TONE_PALETTE[profile.verdictTone];
+  const tone = toneStyleFor(profile.verdictTone);
   const ledger = buildLedgerViewModel(profile, locale);
 
   const canvas = document.createElement('canvas');
@@ -32,7 +32,7 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
   const ctx = canvas.getContext('2d')!;
   ctx.scale(SCALE, SCALE);
 
-  drawIPBackdrop(ctx, LAND_W, LAND_H, pal.rgb, profile.verdictTone);
+  drawCanvasBackdrop(ctx, LAND_W, LAND_H);
   drawIPBrandHeader(ctx, LAND_W, LAND_PAD, 38, profile, locale, {
     mark: 10, markOff: 10, textOff: 28, brand: 20, tag: 14.5, date: 12, sep: 12.5, sub: 13,
   });
@@ -46,33 +46,23 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
   const innerW = innerR - innerL;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(16, 25, 42, 0.84)';
-  ctx.strokeStyle = `rgba(${pal.rgb}, ${profile.verdictTone === 'neutral' ? '0.2' : '0.24'})`;
-  ctx.lineWidth = 1;
+  panel(ctx, pX, pY, pW, pH, pal.panel, 14, pal.line);
   ctx.beginPath();
   ctx.roundRect(pX, pY, pW, pH, 14);
-  ctx.fill();
-  ctx.stroke();
   ctx.clip();
 
   const heroH = 136;
-  const hg = ctx.createRadialGradient(pX, pY, 0, pX, pY, 420);
-  hg.addColorStop(0, `rgba(${pal.rgb}, ${profile.verdictTone === 'neutral' ? '0.07' : '0.1'})`);
-  hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = hg;
-  ctx.fillRect(pX, pY, pW, heroH);
-
-  drawText(ctx, `${profile.isSelf ? ic.selfBadge : ic.targetBadge}  ·  ${profile.ipVersion}`, innerL, pY + 30, { font: font(12.5, 400), color: C.slate400 });
+  drawText(ctx, `${profile.isSelf ? ic.selfBadge : ic.targetBadge}  ·  ${profile.ipVersion}`, innerL, pY + 30, { font: font(12.5, 400), color: pal.muted });
 
   const ipY = pY + 72;
   ctx.font = font(18.5, 500);
   const verdictW = ctx.measureText(profile.verdictTitle).width;
-  dot(ctx, innerR - verdictW - 13, ipY, pal.color, pal.soft, 4.2);
-  drawText(ctx, profile.verdictTitle, innerR, ipY, { font: font(18.5, 500), color: C.slate100, align: 'right' });
+  dot(ctx, innerR - verdictW - 13, ipY, tone.color, tone.soft, 4.2);
+  drawText(ctx, profile.verdictTitle, innerR, ipY, { font: font(18.5, 500), color: pal.strong, align: 'right' });
 
   const ipSize = profile.ipVersion === 'IPv6' ? 28 : 34;
   ctx.font = font(ipSize, 700, MONO);
-  drawText(ctx, truncate(ctx, maskIP(profile.ip), innerW - verdictW - 44), innerL, ipY, { font: font(ipSize, 700, MONO), color: C.white });
+  drawText(ctx, truncate(ctx, maskIP(profile.ip), innerW - verdictW - 44), innerL, ipY, { font: font(ipSize, 700, MONO), color: pal.strong });
 
   const subY = pY + 108;
   ctx.font = font(14.5, 400, SANS);
@@ -87,25 +77,25 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
   }
   if (locW + midSepW + opW + asnW <= innerW) {
     let cur = innerL;
-    drawText(ctx, profile.location, cur, subY, { font: font(14.5, 400, SANS), color: C.slate200 });
+    drawText(ctx, profile.location, cur, subY, { font: font(14.5, 400, SANS), color: pal.primary });
     cur += locW;
-    drawText(ctx, midSep, cur, subY, { font: font(14.5, 400, SANS), color: C.slate600 });
+    drawText(ctx, midSep, cur, subY, { font: font(14.5, 400, SANS), color: pal.dim });
     cur += midSepW;
-    drawText(ctx, profile.operator, cur, subY, { font: font(14.5, 400, SANS), color: C.slate300 });
+    drawText(ctx, profile.operator, cur, subY, { font: font(14.5, 400, SANS), color: pal.secondary });
     cur += opW;
-    if (profile.asn) drawText(ctx, `  ${profile.asn}`, cur, subY + 0.5, { font: font(13, 400, MONO), color: C.slate400 });
+    if (profile.asn) drawText(ctx, `  ${profile.asn}`, cur, subY + 0.5, { font: font(13, 400, MONO), color: pal.muted });
   } else {
     ctx.font = font(14.5, 400, SANS);
     drawText(ctx, truncate(ctx, `${profile.location} · ${profile.operator}${profile.asn ? ` ${profile.asn}` : ''}`, innerW), innerL, subY, {
       font: font(14.5, 400, SANS),
-      color: C.slate200,
+      color: pal.primary,
     });
   }
 
   const ledgerTop = pY + heroH;
   const rowH = (pH - heroH) / 5;
   const valX = pX + 178;
-  const weightFor = (tone: string) => (tone === 'neutral' || tone === 'muted' ? 400 : 500);
+  const weightFor = (t: string) => (t === 'neutral' || t === 'muted' ? 400 : 500);
 
   const rows: Array<{ label: string; basis: string; drawVal: (cy: number) => number }> = [
     {
@@ -114,14 +104,14 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
       drawVal: (cy) => {
         const valW = weightFor(ledger.network.valueTone);
         ctx.font = font(14.5, valW);
-        drawText(ctx, ledger.network.value, valX, cy, { font: font(14.5, valW), color: LEDGER_COLOR[ledger.network.valueTone] });
+        drawText(ctx, ledger.network.value, valX, cy, { font: font(14.5, valW), color: ledgerColorFor(ledger.network.valueTone) });
         let cur = valX + ctx.measureText(ledger.network.value).width;
         if (ledger.network.tag) {
-          drawText(ctx, ' · ', cur, cy, { font: font(14.5, 400), color: C.slate600 });
+          drawText(ctx, ' · ', cur, cy, { font: font(14.5, 400), color: pal.dim });
           cur += ctx.measureText(' · ').width;
           const tagW = weightFor(ledger.network.tagTone);
           ctx.font = font(14.5, tagW);
-          drawText(ctx, ledger.network.tag, cur, cy, { font: font(14.5, tagW), color: ledger.network.tagTone === 'neutral' ? C.slate300 : LEDGER_COLOR[ledger.network.tagTone] });
+          drawText(ctx, ledger.network.tag, cur, cy, { font: font(14.5, tagW), color: ledger.network.tagTone === 'neutral' ? pal.secondary : ledgerColorFor(ledger.network.tagTone) });
           cur += ctx.measureText(ledger.network.tag).width;
         }
         return cur;
@@ -133,7 +123,7 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
       drawVal: (cy) => {
         const w = weightFor(ledger.origin.tone);
         ctx.font = font(14.5, w);
-        drawText(ctx, ledger.origin.value, valX, cy, { font: font(14.5, w), color: LEDGER_COLOR[ledger.origin.tone] });
+        drawText(ctx, ledger.origin.value, valX, cy, { font: font(14.5, w), color: ledgerColorFor(ledger.origin.tone) });
         return valX + ctx.measureText(ledger.origin.value).width;
       },
     },
@@ -144,7 +134,7 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
         const w = weightFor(ledger.reputation.tone);
         ctx.font = font(14.5, w);
         const text = truncate(ctx, ledger.reputation.value, 320);
-        drawText(ctx, text, valX, cy, { font: font(14.5, w), color: LEDGER_COLOR[ledger.reputation.tone] });
+        drawText(ctx, text, valX, cy, { font: font(14.5, w), color: ledgerColorFor(ledger.reputation.tone) });
         return valX + ctx.measureText(text).width;
       },
     },
@@ -155,13 +145,13 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
         if (ledger.human.ratio !== null) {
           const pctText = `${ledger.human.ratio.toFixed(1)}%`;
           ctx.font = font(14, 400, MONO);
-          drawText(ctx, pctText, valX, cy, { font: font(14, 400, MONO), color: C.slate200 });
+          drawText(ctx, pctText, valX, cy, { font: font(14, 400, MONO), color: pal.primary });
           const barX = valX + ctx.measureText(pctText).width + 14;
           drawRoundedBar(ctx, barX, cy - 2, 118, 4.5, ledger.human.ratio, ledger.human.barColor);
           return barX + 118;
         }
         ctx.font = font(14, 400);
-        drawText(ctx, ledger.human.emptyText, valX, cy, { font: font(14, 400), color: C.slate400 });
+        drawText(ctx, ledger.human.emptyText, valX, cy, { font: font(14, 400), color: pal.muted });
         return valX + ctx.measureText(ledger.human.emptyText).width;
       },
     },
@@ -170,7 +160,7 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
       basis: ledger.timezone.basis,
       drawVal: (cy) => {
         ctx.font = font(13.5, 400, MONO);
-        drawText(ctx, ledger.timezone.value, valX, cy, { font: font(13.5, 400, MONO), color: ledger.timezone.tone === 'muted' ? C.slate500 : C.slate200 });
+        drawText(ctx, ledger.timezone.value, valX, cy, { font: font(13.5, 400, MONO), color: ledger.timezone.tone === 'muted' ? pal.dim : pal.primary });
         return valX + ctx.measureText(ledger.timezone.value).width;
       },
     },
@@ -180,11 +170,11 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
     const ry = ledgerTop + idx * rowH;
     drawRowDivider(ctx, pX, ry, pW);
     const cy = ry + rowH / 2;
-    drawText(ctx, row.label, innerL, cy, { font: font(13.5, 400), color: C.slate400 });
+    drawText(ctx, row.label, innerL, cy, { font: font(13.5, 400), color: pal.muted });
     const endX = row.drawVal(cy);
     if (row.basis) {
       ctx.font = font(12.5, 400);
-      drawText(ctx, truncate(ctx, row.basis, Math.max(120, innerR - endX - 20)), innerR, cy, { font: font(12.5, 400), color: C.slate400, align: 'right' });
+      drawText(ctx, truncate(ctx, row.basis, Math.max(120, innerR - endX - 20)), innerR, cy, { font: font(12.5, 400), color: pal.muted, align: 'right' });
     }
   });
   ctx.restore();
@@ -194,9 +184,10 @@ async function renderIPLandscapeCard(profile: IPCheckProfile, locale: Locale): P
 }
 
 async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Promise<Blob> {
+  const pal = getSharePalette();
   const ic = getMessages(locale).ipCheck;
   const ld = ic.ledger;
-  const pal = TONE_PALETTE[profile.verdictTone];
+  const tone = toneStyleFor(profile.verdictTone);
   const ledger = buildLedgerViewModel(profile, locale);
 
   const canvas = document.createElement('canvas');
@@ -205,7 +196,7 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
   const ctx = canvas.getContext('2d')!;
   ctx.scale(SCALE, SCALE);
 
-  drawIPBackdrop(ctx, PORT_W, PORT_H, pal.rgb, profile.verdictTone);
+  drawCanvasBackdrop(ctx, PORT_W, PORT_H);
   drawIPBrandHeader(ctx, PORT_W, PORT_PAD, 48, profile, locale, {
     mark: 11, markOff: 11, textOff: 31, brand: 22, tag: 16, date: 13, sep: 13.5, sub: 14,
   });
@@ -219,38 +210,28 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
   const innerW = innerR - innerL;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(16, 25, 42, 0.84)';
-  ctx.strokeStyle = `rgba(${pal.rgb}, ${profile.verdictTone === 'neutral' ? '0.2' : '0.24'})`;
-  ctx.lineWidth = 1;
+  panel(ctx, pX, pY, pW, pH, pal.panel, 16, pal.line);
   ctx.beginPath();
   ctx.roundRect(pX, pY, pW, pH, 16);
-  ctx.fill();
-  ctx.stroke();
   ctx.clip();
 
   const heroH = 236;
-  const hg = ctx.createRadialGradient(pX, pY, 0, pX, pY, 460);
-  hg.addColorStop(0, `rgba(${pal.rgb}, ${profile.verdictTone === 'neutral' ? '0.08' : '0.12'})`);
-  hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = hg;
-  ctx.fillRect(pX, pY, pW, heroH);
-
-  drawText(ctx, `${profile.isSelf ? ic.selfBadge : ic.targetBadge}  ·  ${profile.ipVersion}`, innerL, pY + 38, { font: font(14.5, 400), color: C.slate400 });
+  drawText(ctx, `${profile.isSelf ? ic.selfBadge : ic.targetBadge}  ·  ${profile.ipVersion}`, innerL, pY + 38, { font: font(14.5, 400), color: pal.muted });
 
   const ipSize = profile.ipVersion === 'IPv6' ? 32 : 42;
   ctx.font = font(ipSize, 700, MONO);
-  drawText(ctx, truncate(ctx, maskIP(profile.ip), innerW), innerL, pY + 98, { font: font(ipSize, 700, MONO), color: C.white });
+  drawText(ctx, truncate(ctx, maskIP(profile.ip), innerW), innerL, pY + 98, { font: font(ipSize, 700, MONO), color: pal.strong });
 
-  dot(ctx, innerL + 6, pY + 150, pal.color, pal.soft, 5);
+  dot(ctx, innerL + 6, pY + 150, tone.color, tone.soft, 5);
   ctx.font = font(22, 500);
-  drawText(ctx, truncate(ctx, profile.verdictTitle, innerW - 28), innerL + 22, pY + 150, { font: font(22, 500), color: C.slate100 });
+  drawText(ctx, truncate(ctx, profile.verdictTitle, innerW - 28), innerL + 22, pY + 150, { font: font(22, 500), color: pal.strong });
 
   ctx.font = font(16, 400, SANS);
-  drawText(ctx, truncate(ctx, `${profile.location} · ${profile.operator}${profile.asn ? ` ${profile.asn}` : ''}`, innerW), innerL, pY + 196, { font: font(16, 400, SANS), color: C.slate300 });
+  drawText(ctx, truncate(ctx, `${profile.location} · ${profile.operator}${profile.asn ? ` ${profile.asn}` : ''}`, innerW), innerL, pY + 196, { font: font(16, 400, SANS), color: pal.secondary });
 
   const ledgerTop = pY + heroH;
   const rowH = (pH - heroH) / 5;
-  const weightFor = (tone: string) => (tone === 'neutral' || tone === 'muted' ? 400 : 500);
+  const weightFor = (t: string) => (t === 'neutral' || t === 'muted' ? 400 : 500);
 
   const rows: Array<{ label: string; basis: string; drawValRight: (vy: number) => void }> = [
     {
@@ -261,15 +242,15 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
         if (ledger.network.tag) {
           const tagW = weightFor(ledger.network.tagTone);
           ctx.font = font(18.5, tagW);
-          drawText(ctx, ledger.network.tag, rx, vy, { font: font(18.5, tagW), color: ledger.network.tagTone === 'neutral' ? C.slate300 : LEDGER_COLOR[ledger.network.tagTone], align: 'right' });
+          drawText(ctx, ledger.network.tag, rx, vy, { font: font(18.5, tagW), color: ledger.network.tagTone === 'neutral' ? pal.secondary : ledgerColorFor(ledger.network.tagTone), align: 'right' });
           rx -= ctx.measureText(ledger.network.tag).width;
           ctx.font = font(18.5, 400);
-          drawText(ctx, ' · ', rx, vy, { font: font(18.5, 400), color: C.slate600, align: 'right' });
+          drawText(ctx, ' · ', rx, vy, { font: font(18.5, 400), color: pal.dim, align: 'right' });
           rx -= ctx.measureText(' · ').width;
         }
         const valW = weightFor(ledger.network.valueTone);
         ctx.font = font(18.5, valW);
-        drawText(ctx, ledger.network.value, rx, vy, { font: font(18.5, valW), color: LEDGER_COLOR[ledger.network.valueTone], align: 'right' });
+        drawText(ctx, ledger.network.value, rx, vy, { font: font(18.5, valW), color: ledgerColorFor(ledger.network.valueTone), align: 'right' });
       },
     },
     {
@@ -278,7 +259,7 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
       drawValRight: (vy) => {
         const w = weightFor(ledger.origin.tone);
         ctx.font = font(18.5, w);
-        drawText(ctx, ledger.origin.value, innerR, vy, { font: font(18.5, w), color: LEDGER_COLOR[ledger.origin.tone], align: 'right' });
+        drawText(ctx, ledger.origin.value, innerR, vy, { font: font(18.5, w), color: ledgerColorFor(ledger.origin.tone), align: 'right' });
       },
     },
     {
@@ -287,7 +268,7 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
       drawValRight: (vy) => {
         const w = weightFor(ledger.reputation.tone);
         ctx.font = font(18.5, w);
-        drawText(ctx, truncate(ctx, ledger.reputation.value, 430), innerR, vy, { font: font(18.5, w), color: LEDGER_COLOR[ledger.reputation.tone], align: 'right' });
+        drawText(ctx, truncate(ctx, ledger.reputation.value, 430), innerR, vy, { font: font(18.5, w), color: ledgerColorFor(ledger.reputation.tone), align: 'right' });
       },
     },
     {
@@ -297,12 +278,12 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
         if (ledger.human.ratio !== null) {
           const pctText = `${ledger.human.ratio.toFixed(1)}%`;
           ctx.font = font(18.5, 500, MONO);
-          drawText(ctx, pctText, innerR, vy, { font: font(18.5, 500, MONO), color: C.slate200, align: 'right' });
+          drawText(ctx, pctText, innerR, vy, { font: font(18.5, 500, MONO), color: pal.primary, align: 'right' });
           drawRoundedBar(ctx, innerR - ctx.measureText(pctText).width - 14 - 96, vy - 2.75, 96, 5.5, ledger.human.ratio, ledger.human.barColor);
           return;
         }
         ctx.font = font(18, 400);
-        drawText(ctx, ledger.human.emptyText, innerR, vy, { font: font(18, 400), color: C.slate400, align: 'right' });
+        drawText(ctx, ledger.human.emptyText, innerR, vy, { font: font(18, 400), color: pal.muted, align: 'right' });
       },
     },
     {
@@ -310,7 +291,7 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
       basis: ledger.timezone.basis,
       drawValRight: (vy) => {
         ctx.font = font(17.5, 400, MONO);
-        drawText(ctx, truncate(ctx, ledger.timezone.value, 430), innerR, vy, { font: font(17.5, 400, MONO), color: ledger.timezone.tone === 'muted' ? C.slate500 : C.slate200, align: 'right' });
+        drawText(ctx, truncate(ctx, ledger.timezone.value, 430), innerR, vy, { font: font(17.5, 400, MONO), color: ledger.timezone.tone === 'muted' ? pal.dim : pal.primary, align: 'right' });
       },
     },
   ];
@@ -319,11 +300,11 @@ async function renderIPPortraitCard(profile: IPCheckProfile, locale: Locale): Pr
     const ry = ledgerTop + idx * rowH;
     drawRowDivider(ctx, pX, ry, pW);
     const cy = ry + rowH / 2;
-    drawText(ctx, row.label, innerL, cy, { font: font(16.5, 400), color: C.slate400 });
+    drawText(ctx, row.label, innerL, cy, { font: font(16.5, 400), color: pal.muted });
     row.drawValRight(row.basis ? cy - 12 : cy);
     if (row.basis) {
       ctx.font = font(14, 400);
-      drawText(ctx, truncate(ctx, row.basis, 420), innerR, cy + 16, { font: font(14, 400), color: C.slate400, align: 'right' });
+      drawText(ctx, truncate(ctx, row.basis, 420), innerR, cy + 16, { font: font(14, 400), color: pal.muted, align: 'right' });
     }
   });
   ctx.restore();

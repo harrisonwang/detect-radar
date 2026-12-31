@@ -1,4 +1,7 @@
 import { getMessages, type Locale } from '../../i18n';
+import { getSharePalette, resolveCanvasColor } from './palette';
+
+export { getSharePalette, resolveCanvasColor };
 
 export const TOOL_W = 1200;
 export const TOOL_H = 840;
@@ -7,30 +10,6 @@ export const TOOL_PAD = 48;
 
 export const SANS = `Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`;
 export const MONO = `"JetBrains Mono", ui-monospace, Menlo, monospace`;
-
-export const C = {
-  bg: '#020617',
-  stage: '#030917',
-  panel: 'rgba(15, 23, 42, 0.78)',
-  line: 'rgba(255, 255, 255, 0.08)',
-  grid: 'rgba(34, 197, 94, 0.03)',
-  radar: '#4ade80',
-  white: '#ffffff',
-  slate100: '#f1f5f9',
-  slate200: '#e2e8f0',
-  slate300: '#cbd5e1',
-  slate400: '#94a3b8',
-  slate500: '#64748b',
-  slate600: '#475569',
-  sig: '#4ade80',
-  warn: '#fbbf24',
-  leak: '#f87171',
-  unknown: '#94a3b8',
-  sigSoft: 'rgba(74, 222, 128, 0.12)',
-  warnSoft: 'rgba(251, 191, 36, 0.12)',
-  leakSoft: 'rgba(248, 113, 113, 0.14)',
-  unknownSoft: 'rgba(148, 163, 184, 0.12)',
-} as const;
 
 export function font(size: number, weight = 400, family = SANS): string {
   return `${weight} ${size}px ${family}`;
@@ -59,7 +38,7 @@ export function drawText(
   } = {},
 ) {
   ctx.font = opts.font ?? font(14);
-  ctx.fillStyle = opts.color ?? C.slate300;
+  ctx.fillStyle = opts.color ?? getSharePalette().secondary;
   ctx.textAlign = opts.align ?? 'left';
   ctx.textBaseline = opts.baseline ?? 'middle';
   ctx.fillText(s, x, y);
@@ -71,11 +50,13 @@ export function panel(
   y: number,
   w: number,
   h: number,
-  fill: string = C.panel,
+  fill?: string,
   radius = 14,
+  stroke?: string,
 ) {
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = C.line;
+  const pal = getSharePalette();
+  ctx.fillStyle = fill ?? pal.panel;
+  ctx.strokeStyle = stroke ?? pal.line;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
@@ -109,14 +90,14 @@ export function chip(
   y: number,
   label: string,
   color: string,
-  soft: string,
+  bg: string,
   borderColor?: string,
   size = 11.5,
 ): number {
   ctx.font = font(size, 500, MONO);
   const w = ctx.measureText(label).width + 16;
   const h = size + 11;
-  ctx.fillStyle = soft;
+  ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.roundRect(x, y - h / 2, w, h, 6);
   ctx.fill();
@@ -141,6 +122,7 @@ export function drawBorderlessPill(
   bg: string,
   size = 11.5,
   family = SANS,
+  borderColor?: string,
 ): number {
   ctx.font = font(size, 500, family);
   const w = Math.ceil(ctx.measureText(label).width + 16);
@@ -149,6 +131,11 @@ export function drawBorderlessPill(
   ctx.beginPath();
   ctx.roundRect(x, y - h / 2, w, h, 6);
   ctx.fill();
+  if (borderColor) {
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
   ctx.fillStyle = color;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -156,24 +143,13 @@ export function drawBorderlessPill(
   return w;
 }
 
-export function drawDeepSpaceGrid(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  ctx.fillStyle = C.bg;
+export function drawCanvasBackdrop(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const pal = getSharePalette();
+  ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, width, height);
-
-  ctx.strokeStyle = C.grid;
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= width; x += 40) {
-    ctx.beginPath();
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, height);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= height; y += 40) {
-    ctx.beginPath();
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(width, y + 0.5);
-    ctx.stroke();
-  }
+  ctx.strokeStyle = pal.line;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, width - 2, height - 2);
 }
 
 export function drawCrosshairMark(

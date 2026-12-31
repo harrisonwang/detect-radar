@@ -3,14 +3,14 @@ import { countryFlag } from '../countryFlag';
 import { maskIP } from '../ipDisplay';
 import type { SplitCategory, SplitGroup, SplitLeaf } from '../splitRoute';
 import {
-  C,
   MONO,
   SANS,
   SCALE,
   drawBorderlessPill,
-  drawDeepSpaceGrid,
+  drawCanvasBackdrop,
   drawText,
   font,
+  getSharePalette,
   panel,
   toPngBlob,
   truncate,
@@ -110,6 +110,7 @@ function buildPortraitLedgerRows(
 }
 
 export async function renderSplitPortraitCard(data: SplitShareCardInput, locale: Locale): Promise<Blob> {
+  const pal = getSharePalette();
   const sp = getMessages(locale).split;
   const localeCfg = getLocaleConfig(locale);
   const sc = buildSplitCardContext(data, locale);
@@ -127,19 +128,14 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
   const ctx = canvas.getContext('2d')!;
   ctx.scale(SCALE, SCALE);
 
-  drawDeepSpaceGrid(ctx, PW, PH);
-  const glow = ctx.createRadialGradient(PW * 0.84, PH * 0.1, 0, PW * 0.84, PH * 0.1, 680);
-  glow.addColorStop(0, `rgba(${sc.badge.glowRgb}, 0.12)`);
-  glow.addColorStop(1, `rgba(${sc.badge.glowRgb}, 0)`);
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, PW, PH);
+  drawCanvasBackdrop(ctx, PW, PH);
 
   drawSplitBrandAndHeader(ctx, PX, 68, innerW, locale, sc.badge, { mark: 11.5, brand: 25, sub: 18, badge: 15 });
   ctx.font = font(42, 700);
-  drawText(ctx, truncate(ctx, data.headline, innerW), PX, 134, { font: font(42, 700), color: C.white });
+  drawText(ctx, truncate(ctx, data.headline, innerW), PX, 134, { font: font(42, 700), color: pal.strong });
   if (data.subline) {
     ctx.font = font(18.5, 400);
-    drawText(ctx, truncate(ctx, data.subline, innerW), PX, 180, { font: font(18.5, 400), color: data.hasDrift ? C.warn : C.slate400 });
+    drawText(ctx, truncate(ctx, data.subline, innerW), PX, 180, { font: font(18.5, 400), color: data.hasDrift ? pal.warn : pal.muted });
   }
 
   const stageTop = data.subline ? 228 : 204;
@@ -187,7 +183,7 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
   let curY = stageTop + Math.min(72, Math.round(Math.max(0, stageH - total) * 0.36));
 
   if (sc.hasTerminalSection) {
-    drawText(ctx, sp.browser, PX, curY + 11, { font: font(15, 500), color: C.slate400 });
+    drawText(ctx, sp.browser, PX, curY + 11, { font: font(15, 500), color: pal.muted });
     curY += browserLabelH;
   }
 
@@ -198,16 +194,11 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
     const isSecondarySplit = !domesticOnly && sc.nonDomesticBrowserCount > 1 && g.key !== sc.primaryNonDomKey;
     const isTerminalLinked = Boolean(sc.terminalExitGroup && g.terminalJoined);
     const cardStroke = hasGroupBypass
-      ? 'rgba(248, 113, 113, 0.40)'
-      : isTerminalLinked ? (sc.terminalSameExit ? 'rgba(74, 222, 128, 0.36)' : 'rgba(251, 191, 36, 0.38)') : 'rgba(148, 163, 184, 0.18)';
+      ? pal.leakBorder
+      : isTerminalLinked ? (sc.terminalSameExit ? pal.sigBorder : pal.warnBorder) : pal.line;
 
     ctx.save();
-    panel(ctx, PX, curY, innerW, card.totalH, hasGroupBypass ? 'rgba(127, 29, 29, 0.14)' : 'rgba(15, 23, 42, 0.72)', 15);
-    ctx.strokeStyle = cardStroke;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(PX, curY, innerW, card.totalH, 15);
-    ctx.stroke();
+    panel(ctx, PX, curY, innerW, card.totalH, pal.panel, 15, cardStroke);
 
     const row1Y = curY + tier.row1Off;
     const row2Y = curY + tier.row2Off;
@@ -217,14 +208,14 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
     let rightCursor = PX + innerW - tier.cardPadX;
     if (latText) {
       ctx.font = font(tier.statSize, 400, MONO);
-      drawText(ctx, latText, rightCursor, row1Y, { font: font(tier.statSize, 400, MONO), color: C.slate400, align: 'right' });
+      drawText(ctx, latText, rightCursor, row1Y, { font: font(tier.statSize, 400, MONO), color: pal.muted, align: 'right' });
       rightCursor -= ctx.measureText(latText).width + 11;
       ctx.font = font(tier.statSize - 1, 400);
-      drawText(ctx, '·', rightCursor, row1Y, { font: font(tier.statSize - 1, 400), color: C.slate500, align: 'right' });
+      drawText(ctx, '·', rightCursor, row1Y, { font: font(tier.statSize - 1, 400), color: pal.dim, align: 'right' });
       rightCursor -= ctx.measureText('·').width + 11;
     }
     ctx.font = font(tier.statSize, 500, SANS);
-    drawText(ctx, countText, rightCursor, row1Y, { font: font(tier.statSize, 500, SANS), color: C.slate200, align: 'right' });
+    drawText(ctx, countText, rightCursor, row1Y, { font: font(tier.statSize, 500, SANS), color: pal.primary, align: 'right' });
     rightCursor -= ctx.measureText(countText).width + 20;
 
     const badge = resolveExitBadge(locale, { hasGroupBypass, domesticOnly, isSecondarySplit, nonDomesticBrowserCount: sc.nonDomesticBrowserCount, siteCount });
@@ -232,14 +223,14 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
     const maxTitleW = Math.max(200, rightCursor - (PX + tier.cardPadX) - (badge.label ? 132 : 0));
     ctx.font = font(tier.placeSize, 600);
     const cleanTitle = truncate(ctx, `${flag ? `${flag} ` : ''}${g.place}`.trim(), maxTitleW);
-    drawText(ctx, cleanTitle, PX + tier.cardPadX, row1Y, { font: font(tier.placeSize, 600), color: '#f8fafc' });
-    if (badge.label) drawBorderlessPill(ctx, PX + tier.cardPadX + ctx.measureText(cleanTitle).width + 14, row1Y, badge.label, badge.color, badge.bg, tier.tagSize);
+    drawText(ctx, cleanTitle, PX + tier.cardPadX, row1Y, { font: font(tier.placeSize, 600), color: pal.strong });
+    if (badge.label) drawBorderlessPill(ctx, PX + tier.cardPadX + ctx.measureText(cleanTitle).width + 14, row1Y, badge.label, badge.color, badge.bg, tier.tagSize, undefined, badge.border);
 
     const subMeta = [maskIP(g.ip), g.asn, g.isWarp ? 'WARP' : '', g.isIPv6 ? 'IPv6' : ''].filter(Boolean).join('  ·  ');
-    if (subMeta) drawText(ctx, subMeta, PX + tier.cardPadX, row2Y, { font: font(tier.subSize, 400, MONO), color: C.slate400 });
+    if (subMeta) drawText(ctx, subMeta, PX + tier.cardPadX, row2Y, { font: font(tier.subSize, 400, MONO), color: pal.muted });
 
     if (card.visible.length > 0) {
-      ctx.strokeStyle = hasGroupBypass ? 'rgba(248, 113, 113, 0.2)' : 'rgba(148, 163, 184, 0.11)';
+      ctx.strokeStyle = hasGroupBypass ? pal.leakBorder : pal.lineSubtle;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(PX + tier.cardPadX, curY + tier.headH);
@@ -249,9 +240,9 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
       let ry = curY + tier.headH + tier.bodyPadTop;
       card.visible.forEach((row, rIdx) => {
         if (rIdx > 0) ry += tier.catRowGap;
-        drawText(ctx, row.label, PX + tier.cardPadX, ry + tier.lineH / 2, { font: font(tier.catSize, row.isBypass ? 500 : 400), color: row.isBypass ? C.leak : C.slate500 });
+        drawText(ctx, row.label, PX + tier.cardPadX, ry + tier.lineH / 2, { font: font(tier.catSize, row.isBypass ? 500 : 400), color: row.isBypass ? pal.leak : pal.dim });
         for (const item of row.items) {
-          drawText(ctx, item.text, sitesX + item.x, ry + item.lineIdx * tier.lineH + tier.lineH / 2, { font: font(tier.siteSize, item.isBypass ? 500 : 400), color: item.isBypass ? '#fca5a5' : row.isSecondaryWarn ? C.warn : C.slate200 });
+          drawText(ctx, item.text, sitesX + item.x, ry + item.lineIdx * tier.lineH + tier.lineH / 2, { font: font(tier.siteSize, item.isBypass ? 500 : 400), color: item.isBypass ? pal.leak : row.isSecondaryWarn ? pal.warn : pal.primary });
         }
         ry += row.lineCount * tier.lineH;
       });
@@ -259,7 +250,7 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
 
     if (card.hidden.length > 0) {
       const moreTop = curY + card.totalH - tier.moreRowH;
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+      ctx.strokeStyle = pal.lineSubtle;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(PX, moreTop);
@@ -267,7 +258,7 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
       ctx.stroke();
       const hiddenPreview = card.hidden.slice(0, 3).map((r) => r.label).join(' / ');
       const hiddenSiteCount = card.hidden.reduce((sum, r) => sum + r.rawSiteCount, 0);
-      drawText(ctx, `+ ${hiddenPreview} · ${sp.mobileSiteCount(hiddenSiteCount)}`, PX + innerW / 2, moreTop + tier.moreRowH / 2, { font: font(tier.catSize, 400), color: C.slate400, align: 'center' });
+      drawText(ctx, `+ ${hiddenPreview} · ${sp.mobileSiteCount(hiddenSiteCount)}`, PX + innerW / 2, moreTop + tier.moreRowH / 2, { font: font(tier.catSize, 400), color: pal.muted, align: 'center' });
     }
     ctx.restore();
     curY += card.totalH + tier.cardGap;
@@ -276,20 +267,20 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
   if (extraBrowserCount > 0 || sc.hasFailedNote) {
     let noteY = curY - tier.cardGap + 20;
     if (extraBrowserCount > 0) {
-      drawText(ctx, sp.share.moreExits(extraBrowserCount), PX + 2, noteY, { font: font(14, 400, MONO), color: C.slate500 });
+      drawText(ctx, sp.share.moreExits(extraBrowserCount), PX + 2, noteY, { font: font(14, 400, MONO), color: pal.dim });
       noteY += 30;
     }
     if (sc.hasFailedNote) {
       const failedText = `${sp.share.unreachableLabel}: ${data.view.failed.slice(0, 6).map((l) => l.label).join(' / ')}${data.view.failed.length > 6 ? ` +${data.view.failed.length - 6}` : ''}`;
       ctx.font = font(14, 400);
-      drawText(ctx, truncate(ctx, failedText, innerW), PX + 2, noteY, { font: font(14, 400), color: C.slate500 });
+      drawText(ctx, truncate(ctx, failedText, innerW), PX + 2, noteY, { font: font(14, 400), color: pal.dim });
     }
     curY += extraMetaH;
   }
 
   if (sc.hasTerminalSection) {
     const divY = curY - tier.cardGap + 21;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.strokeStyle = pal.line;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(PX, divY);
@@ -297,25 +288,19 @@ export async function renderSplitPortraitCard(data: SplitShareCardInput, locale:
     ctx.stroke();
 
     curY = divY + 21;
-    drawText(ctx, `>_ ${sp.terminal}`, PX, curY + 11, { font: font(15, 600, MONO), color: C.slate300 });
+    drawText(ctx, `>_ ${sp.terminal}`, PX, curY + 11, { font: font(15, 600, MONO), color: pal.secondary });
     curY += 28;
 
     const termBad = sc.terminalIsSplit || sc.badge.aiFailCount > 0;
     const termCardH = 68;
-    panel(ctx, PX, curY, innerW, termCardH, 'rgba(15, 23, 42, 0.72)', 14);
-    ctx.save();
-    ctx.strokeStyle = termBad ? 'rgba(248, 113, 113, 0.42)' : sc.terminalSameExit || (sc.hasAIProbes && sc.badge.aiFailCount === 0) ? 'rgba(74, 222, 128, 0.36)' : 'rgba(148, 163, 184, 0.18)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(PX, curY, innerW, termCardH, 14);
-    ctx.stroke();
-    ctx.restore();
+    const termStroke = termBad ? pal.leakBorder : sc.terminalSameExit || (sc.hasAIProbes && sc.badge.aiFailCount === 0) ? pal.sigBorder : pal.line;
+    panel(ctx, PX, curY, innerW, termCardH, pal.panel, 14, termStroke);
 
     drawTerminalHeaderRow(ctx, sc, locale, { x: PX, y: curY, w: innerW, h: termCardH, padX: tier.cardPadX, titleSize: 18, metaSize: 15, routeSize: 14 });
     if (sc.hasAIProbes) {
       drawAIProbeMatrix(ctx, sc.orderedProbes, locale, {
         x: PX, y: curY + termCardH + 14, w: innerW, h: aiMatrixH, rowH: aiRowH,
-        padX: 24, colGap: 28, radius: 12, padTop: 8, readoutSize: 14.5, nameSize: 15, dotR: 3.8, dividerColor: 'rgba(255, 255, 255, 0.06)',
+        padX: 24, colGap: 28, radius: 12, padTop: 8, readoutSize: 14.5, nameSize: 15, dotR: 3.8,
       });
     }
   }

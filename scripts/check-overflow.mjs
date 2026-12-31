@@ -10,47 +10,17 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST_DIR = path.join(ROOT, 'client', 'dist');
 
+const CORE_ROUTES = ['/', '/ip/', '/dns-leak-test/', '/webrtc-leak-test/', '/ipv6-leak-test/', '/split-routing-test/'];
+const BILINGUAL_ROUTES = [
+  ...CORE_ROUTES,
+  '/guides/', '/guides/exit-ip-leak-benchmark-2026/', '/guides/residential-ip-latency-rtt/',
+  '/card/', '/developers/', '/panels/', '/macos/',
+];
 const ROUTES = [
-  '/',
-  '/ip/',
-  '/dns-leak-test/',
-  '/webrtc-leak-test/',
-  '/ipv6-leak-test/',
-  '/split-routing-test/',
-  '/guides/',
-  '/guides/ai-terminal-exit-mismatch/',
-  '/guides/exit-ip-leak-benchmark-2026/',
-  '/card/',
-  '/developers/',
-  '/panels/',
-  '/macos/',
-  '/about/',
-  '/en/',
-  '/en/ip/',
-  '/en/dns-leak-test/',
-  '/en/webrtc-leak-test/',
-  '/en/ipv6-leak-test/',
-  '/en/split-routing-test/',
-  '/en/guides/',
-  '/en/guides/exit-ip-leak-benchmark-2026/',
-  '/en/card/',
-  '/en/developers/',
-  '/en/panels/',
-  '/en/macos/',
-  '/de/',
-  '/de/ip/',
-  '/de/dns-leak-test/',
-  '/de/webrtc-leak-test/',
-  '/de/ipv6-leak-test/',
-  '/de/split-routing-test/',
-  '/de/about/',
-  '/ja/',
-  '/ja/ip/',
-  '/ja/dns-leak-test/',
-  '/ja/webrtc-leak-test/',
-  '/ja/ipv6-leak-test/',
-  '/ja/split-routing-test/',
-  '/ja/about/',
+  ...BILINGUAL_ROUTES, '/guides/ai-terminal-exit-mismatch/', '/about/',
+  ...BILINGUAL_ROUTES.map((r) => `/en${r}`),
+  ...[...CORE_ROUTES, '/about/'].map((r) => `/de${r}`),
+  ...[...CORE_ROUTES, '/about/'].map((r) => `/ja${r}`),
 ];
 
 const VIEWPORTS = [

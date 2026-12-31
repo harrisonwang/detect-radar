@@ -229,7 +229,7 @@ export const enHome = {
       specialistAction: 'Specialist test',
       fixGuideAction: 'Fix guide',
       learnMoreAction: 'Learn more',
-      webrtcIpv6LinkHint: 'Both WebRTC and IPv6 leaked—proxy or disable IPv6 first, then retest WebRTC (they often share the same dual-stack bypass).',
+      webrtcIpv6LinkHint: 'Both WebRTC and IPv6 leaked—proxy or disable IPv6 first, then retest WebRTC (usually caused by IPv6 not routed through the proxy).',
       dnsUnobservedHint: "No DNS queries were captured on this run, so DNS leak checks aren't included yet. Re-scan above or run the ",
       dnsUnobservedLink: 'DNS Leak Test',
       dnsUnobservedSuffix: '.',

@@ -2,21 +2,41 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-GEODB_ENV_FILE="${GEODB_ENV_FILE:-/etc/detectradar/geodb.env}"
+CONFIG_FILE="${CONFIG_FILE:-${SCRIPT_DIR}/../configs/config.yaml}"
 ONLY_MODE="all"
+DRY_RUN=0
 
 usage() {
   cat <<'EOF'
-Usage: update_geodb.sh [--only=overseas|base|all] [--env-file=PATH]
+Usage: update_geodb.sh [--only=overseas|base|all] [--config=PATH] [--dry-run]
 
 Modes:
   --only=overseas  Daily refresh: ipinfo_lite.mmdb + global-geo.mmdb
   --only=base      Monthly refresh: IP2Location DB11/ASN + ip2region v4/v6 + cn-geo.mmdb
   --only=all       Run both base and overseas (default)
 
-Config file:
-  Reads /etc/detectradar/geodb.env by default (override via GEODB_ENV_FILE or --env-file).
-  See scripts/geodb.env.example for all supported variables and recommended cron entries.
+Options:
+  --config=PATH    Unified DetectRadar config.yaml (default: ../configs/config.yaml;
+                   also overridable via CONFIG_FILE env var)
+  --dry-run        Print resolved paths and settings from config.yaml and exit
+
+Config layout (config.yaml):
+  Reads database output paths from ipintel.*_db_path and updater settings from geodb.*:
+    geodb:
+      service_name: "detectradar"
+      reload_mode: "sighup" # sighup | restart | none
+      ipinfo_enabled: true
+      ipinfo_token: ""
+      ipinfo_lite_url: ""
+      ipinfo_min_bytes: 10000000
+      global_geo_enabled: true
+      global_geo_min_bytes: 30000
+      global_geo_extra_geofeeds: []
+      ip2location_download_token: ""
+
+Recommended root crontab (UTC):
+  30 4 * * * /opt/detectradar/scripts/update_geodb.sh --config=/opt/detectradar/configs/config.yaml --only=overseas >> /var/log/detectradar-geodb.log 2>&1
+  0 4 3 * * /opt/detectradar/scripts/update_geodb.sh --config=/opt/detectradar/configs/config.yaml --only=base >> /var/log/detectradar-geodb.log 2>&1
 EOF
 }
 
@@ -25,8 +45,11 @@ for arg in "$@"; do
     --only=*)
       ONLY_MODE="${arg#--only=}"
       ;;
-    --env-file=*)
-      GEODB_ENV_FILE="${arg#--env-file=}"
+    --config=*)
+      CONFIG_FILE="${arg#--config=}"
+      ;;
+    --dry-run)
+      DRY_RUN=1
       ;;
     -h|--help)
       usage
@@ -48,42 +71,225 @@ case "${ONLY_MODE}" in
     ;;
 esac
 
-if [[ -f "${GEODB_ENV_FILE}" ]]; then
-  # shellcheck disable=SC1090
-  source "${GEODB_ENV_FILE}"
+if [[ ! -f "${CONFIG_FILE}" ]]; then
+  echo "Config file not found: ${CONFIG_FILE}" >&2
+  echo "Pass --config=/path/to/config.yaml or set CONFIG_FILE." >&2
+  exit 2
 fi
 
-DATA_DIR="${DATA_DIR:-${SCRIPT_DIR}/../data}"
-IP2LOC_DIR="${IP2LOC_DIR:-${DATA_DIR}/ip2location}"
-IP2REG_DIR="${IP2REG_DIR:-${DATA_DIR}/ip2region-cn}"
-CNGEO_DIR="${CNGEO_DIR:-${DATA_DIR}/cn-geo}"
-IPINFO_DIR="${IPINFO_DIR:-${DATA_DIR}/ipinfo}"
-GLOBAL_GEO_DIR="${GLOBAL_GEO_DIR:-${DATA_DIR}/global-geo}"
+load_yaml_config() {
+  python3 - "${CONFIG_FILE}" <<'PY'
+import os, re, shlex, sys
 
-ZXIPV6_DB="${ZXIPV6_DB:-${DATA_DIR}/zx-ipv6/ipv6wry.db}"
-CNGEO_BUILDER="${CNGEO_BUILDER:-${SCRIPT_DIR}/../cn-geo-builder}"
-GLOBAL_GEO_BUILDER="${GLOBAL_GEO_BUILDER:-${SCRIPT_DIR}/../global-geo-builder}"
+cfg_path = os.path.abspath(sys.argv[1])
+cfg_dir = os.path.dirname(cfg_path)
+base_dir = os.path.dirname(cfg_dir) if os.path.basename(cfg_dir) == "configs" else cfg_dir
 
-# Backwards-compatible with legacy RESTART_SERVICE in /etc/detectradar/geodb.env.
-SERVICE_NAME="${SERVICE_NAME:-${RESTART_SERVICE:-}}"
-RELOAD_MODE="${RELOAD_MODE:-sighup}" # sighup | restart | none
+def strip_comment(val: str) -> str:
+    in_s = False
+    in_d = False
+    esc = False
+    out = []
+    for i, ch in enumerate(val):
+        if esc:
+            out.append(ch)
+            esc = False
+            continue
+        if in_d and ch == "\\":
+            out.append(ch)
+            esc = True
+            continue
+        if ch == "'" and not in_d:
+            in_s = not in_s
+            out.append(ch)
+            continue
+        if ch == '"' and not in_s:
+            in_d = not in_d
+            out.append(ch)
+            continue
+        if ch == "#" and not in_s and not in_d and (i == 0 or val[i - 1].isspace()):
+            break
+        out.append(ch)
+    return "".join(out).strip()
 
-IP2LOCATION_DOWNLOAD_TOKEN="${IP2LOCATION_DOWNLOAD_TOKEN:-}"
+def unquote(val: str) -> str:
+    if len(val) >= 2 and ((val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")):
+        inner = val[1:-1]
+        if val[0] == '"':
+            inner = inner.replace('\\"', '"').replace("\\\\", "\\")
+        else:
+            inner = inner.replace("''", "'")
+        return inner
+    return val
+
+def parse_inline_list(val: str):
+    inner = val[1:-1].strip()
+    if not inner:
+        return []
+    items, buf = [], []
+    in_s = in_d = esc = False
+    for ch in inner:
+        if esc:
+            buf.append(ch); esc = False; continue
+        if in_d and ch == "\\":
+            buf.append(ch); esc = True; continue
+        if ch == "'" and not in_d:
+            in_s = not in_s; buf.append(ch); continue
+        if ch == '"' and not in_s:
+            in_d = not in_d; buf.append(ch); continue
+        if ch == "," and not in_s and not in_d:
+            tok = unquote("".join(buf).strip())
+            if tok:
+                items.append(tok)
+            buf = []
+            continue
+        buf.append(ch)
+    tok = unquote("".join(buf).strip())
+    if tok:
+        items.append(tok)
+    return items
+
+sections = {"ipintel": {}, "geodb": {}}
+cur_section = None
+cur_list_key = None
+
+with open(cfg_path, "r", encoding="utf-8") as f:
+    for raw_line in f:
+        line = raw_line.rstrip("\r\n")
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if indent == 0:
+            cur_list_key = None
+            m = re.match(r"^([A-Za-z0-9_]+)\s*:\s*(?:#.*)?$", line)
+            cur_section = m.group(1) if (m and m.group(1) in sections) else None
+            continue
+        if cur_section is None:
+            continue
+        if cur_list_key is not None and stripped.startswith("- "):
+            item = unquote(strip_comment(stripped[2:].strip()))
+            if item:
+                sections[cur_section].setdefault(cur_list_key, []).append(item)
+            continue
+        m = re.match(r"^([A-Za-z0-9_]+)\s*:\s*(.*)$", stripped)
+        if not m:
+            cur_list_key = None
+            continue
+        key, rest = m.group(1), strip_comment(m.group(2))
+        cur_list_key = None
+        if rest == "":
+            sections[cur_section][key] = []
+            cur_list_key = key
+        elif rest.startswith("[") and rest.endswith("]"):
+            sections[cur_section][key] = parse_inline_list(rest)
+        else:
+            sections[cur_section][key] = unquote(rest)
+
+def get_str(sec: str, key: str, default: str = "") -> str:
+    val = sections[sec].get(key)
+    if val is None or isinstance(val, list):
+        return default
+    return str(val)
+
+def get_bool(sec: str, key: str, default: bool = True) -> str:
+    val = sections[sec].get(key)
+    if val is None or isinstance(val, list):
+        return "1" if default else "0"
+    s = str(val).strip().lower()
+    if s in ("1", "true", "yes", "on"):
+        return "1"
+    if s in ("0", "false", "no", "off"):
+        return "0"
+    return "1" if default else "0"
+
+def get_int(sec: str, key: str, default: int) -> str:
+    val = get_str(sec, key, "")
+    try:
+        return str(int(val))
+    except ValueError:
+        return str(default)
+
+def get_list_csv(sec: str, key: str) -> str:
+    val = sections[sec].get(key)
+    if isinstance(val, list):
+        return ",".join(str(x).strip() for x in val if str(x).strip())
+    if isinstance(val, str):
+        return val.strip()
+    return ""
+
+def resolve_path(p: str, default_rel: str) -> str:
+    raw = p.strip() or default_rel
+    if os.path.isabs(raw):
+        return raw
+    return os.path.normpath(os.path.join(base_dir, raw))
+
+emit = {
+    "BASE_DIR": base_dir,
+    "DATA_DIR": os.path.join(base_dir, "data"),
+    "IP2LOC_DB11_DEST": resolve_path(get_str("ipintel", "city_db_path"), "data/ip2location/IP2LOCATION-LITE-DB11.MMDB"),
+    "IP2LOC_ASN_DEST": resolve_path(get_str("ipintel", "asn_db_path"), "data/ip2location/IP2LOCATION-LITE-ASN.MMDB"),
+    "IP2REG_V4_DEST": resolve_path(get_str("ipintel", "cn_v4_db_path"), "data/ip2region-cn/ip2region_v4.xdb"),
+    "IP2REG_V6_DEST": resolve_path(get_str("ipintel", "cn_v6_db_path"), "data/ip2region-cn/ip2region_v6.xdb"),
+    "CNGEO_DEST": resolve_path(get_str("ipintel", "cn_geo_db_path"), "data/cn-geo/cn-geo.mmdb"),
+    "IPINFO_LITE_DEST": resolve_path(get_str("ipintel", "ipinfo_lite_db_path"), "data/ipinfo/ipinfo_lite.mmdb"),
+    "GLOBAL_GEO_DEST": resolve_path(get_str("ipintel", "global_geo_db_path"), "data/global-geo/global-geo.mmdb"),
+    "SERVICE_NAME": get_str("geodb", "service_name", ""),
+    "RELOAD_MODE": get_str("geodb", "reload_mode", "sighup") or "sighup",
+    "IPINFO_ENABLED": get_bool("geodb", "ipinfo_enabled", True),
+    "IPINFO_TOKEN": get_str("geodb", "ipinfo_token", ""),
+    "IPINFO_LITE_URL": get_str("geodb", "ipinfo_lite_url", ""),
+    "IPINFO_MIN_BYTES": get_int("geodb", "ipinfo_min_bytes", 10000000),
+    "GLOBAL_GEO_ENABLED": get_bool("geodb", "global_geo_enabled", True),
+    "GLOBAL_GEO_MIN_BYTES": get_int("geodb", "global_geo_min_bytes", 30000),
+    "GLOBAL_GEO_EXTRA_GEOFEEDS": get_list_csv("geodb", "global_geo_extra_geofeeds"),
+    "IP2LOCATION_DOWNLOAD_TOKEN": get_str("geodb", "ip2location_download_token", ""),
+    "CNGEO_BUILDER": resolve_path(get_str("geodb", "cn_geo_builder"), "cn-geo-builder"),
+    "GLOBAL_GEO_BUILDER": resolve_path(get_str("geodb", "global_geo_builder"), "global-geo-builder"),
+    "ZXIPV6_DB": resolve_path(get_str("geodb", "zx_ipv6_db"), "data/zx-ipv6/ipv6wry.db"),
+}
+
+for k, v in emit.items():
+    print(f"{k}={shlex.quote(v)}")
+PY
+}
+
+eval "$(load_yaml_config)"
+
 IP2LOC_DB11_CODE="${IP2LOC_DB11_CODE:-DB11LITEMMDB}"
 IP2LOC_ASN_CODE="${IP2LOC_ASN_CODE:-DBASNLITEMMDB}"
 IP2REG_V4_URL="${IP2REG_V4_URL:-https://github.com/lionsoul2014/ip2region/raw/master/data/ip2region_v4.xdb}"
 IP2REG_V6_URL="${IP2REG_V6_URL:-https://github.com/lionsoul2014/ip2region/raw/master/data/ip2region_v6.xdb}"
 
-IPINFO_ENABLED="${IPINFO_ENABLED:-1}"
-IPINFO_TOKEN="${IPINFO_TOKEN:-}"
-IPINFO_LITE_URL="${IPINFO_LITE_URL:-}"
-IPINFO_LITE_DEST="${IPINFO_LITE_DEST:-${IPINFO_DIR}/ipinfo_lite.mmdb}"
-IPINFO_MIN_BYTES="${IPINFO_MIN_BYTES:-10000000}"
-
-GLOBAL_GEO_ENABLED="${GLOBAL_GEO_ENABLED:-1}"
-GLOBAL_GEO_DEST="${GLOBAL_GEO_DEST:-${GLOBAL_GEO_DIR}/global-geo.mmdb}"
-GLOBAL_GEO_MIN_BYTES="${GLOBAL_GEO_MIN_BYTES:-30000}"
-GLOBAL_GEO_EXTRA_GEOFEEDS="${GLOBAL_GEO_EXTRA_GEOFEEDS:-}"
+if [[ "${DRY_RUN}" == "1" ]]; then
+  mask_token() { [[ -n "$1" ]] && printf 'set (len=%d)' "${#1}" || printf '(empty)'; }
+  cat <<EOF
+config_file                = ${CONFIG_FILE}
+base_dir                   = ${BASE_DIR}
+only_mode                  = ${ONLY_MODE}
+service_name               = ${SERVICE_NAME:-"(none)"}
+reload_mode                = ${RELOAD_MODE}
+ipinfo_enabled             = ${IPINFO_ENABLED}
+ipinfo_token               = $(mask_token "${IPINFO_TOKEN}")
+ipinfo_lite_url            = ${IPINFO_LITE_URL:-"(default)"}
+ipinfo_lite_dest           = ${IPINFO_LITE_DEST}
+ipinfo_min_bytes           = ${IPINFO_MIN_BYTES}
+global_geo_enabled         = ${GLOBAL_GEO_ENABLED}
+global_geo_builder         = ${GLOBAL_GEO_BUILDER}
+global_geo_dest            = ${GLOBAL_GEO_DEST}
+global_geo_min_bytes       = ${GLOBAL_GEO_MIN_BYTES}
+global_geo_extra_geofeeds  = ${GLOBAL_GEO_EXTRA_GEOFEEDS:-"(none)"}
+ip2location_download_token = $(mask_token "${IP2LOCATION_DOWNLOAD_TOKEN}")
+ip2loc_db11_dest           = ${IP2LOC_DB11_DEST}
+ip2loc_asn_dest            = ${IP2LOC_ASN_DEST}
+ip2reg_v4_dest             = ${IP2REG_V4_DEST}
+ip2reg_v6_dest             = ${IP2REG_V6_DEST}
+cngeo_builder              = ${CNGEO_BUILDER}
+cngeo_dest                 = ${CNGEO_DEST}
+zxipv6_db                  = ${ZXIPV6_DB}
+EOF
+  exit 0
+fi
 
 LOCK_FILE="${LOCK_FILE:-/tmp/detectradar-geodb.lock}"
 if command -v flock >/dev/null 2>&1; then
@@ -309,10 +515,10 @@ build_cn_geo_mmdb() {
     --apnic-dir "${apnic_tmp}"
     --fetch-apnic
   )
-  [[ -f "${IP2LOC_DIR}/IP2LOCATION-LITE-ASN.MMDB" ]] && args+=(--asn-mmdb "${IP2LOC_DIR}/IP2LOCATION-LITE-ASN.MMDB")
-  [[ -f "${IP2LOC_DIR}/IP2LOCATION-LITE-DB11.MMDB" ]] && args+=(--city-mmdb "${IP2LOC_DIR}/IP2LOCATION-LITE-DB11.MMDB")
-  [[ -f "${IP2REG_DIR}/ip2region_v4.xdb" ]] && args+=(--ip2region-v4 "${IP2REG_DIR}/ip2region_v4.xdb")
-  [[ -f "${IP2REG_DIR}/ip2region_v6.xdb" ]] && args+=(--ip2region-v6 "${IP2REG_DIR}/ip2region_v6.xdb")
+  [[ -f "${IP2LOC_ASN_DEST}" ]] && args+=(--asn-mmdb "${IP2LOC_ASN_DEST}")
+  [[ -f "${IP2LOC_DB11_DEST}" ]] && args+=(--city-mmdb "${IP2LOC_DB11_DEST}")
+  [[ -f "${IP2REG_V4_DEST}" ]] && args+=(--ip2region-v4 "${IP2REG_V4_DEST}")
+  [[ -f "${IP2REG_V6_DEST}" ]] && args+=(--ip2region-v6 "${IP2REG_V6_DEST}")
   [[ -f "${ZXIPV6_DB}" ]] && args+=(--zx-ipv6-db "${ZXIPV6_DB}")
 
   log "building cn-geo.mmdb via cn-geo-builder..."
@@ -326,18 +532,18 @@ build_cn_geo_mmdb() {
     FAILED=$((FAILED + 1))
     return 1
   fi
-  install_if_changed "${out_tmp}" "${CNGEO_DIR}/cn-geo.mmdb" "cn-geo.mmdb"
+  install_if_changed "${out_tmp}" "${CNGEO_DEST}" "cn-geo.mmdb"
 }
 
 update_ipinfo_lite_mmdb() {
   if [[ "${IPINFO_ENABLED}" != "1" ]]; then
-    log "IPINFO_ENABLED=${IPINFO_ENABLED}; skipping ipinfo_lite.mmdb"
+    log "geodb.ipinfo_enabled=false; skipping ipinfo_lite.mmdb"
     return 0
   fi
   local download_url="${IPINFO_LITE_URL}"
   if [[ -z "${download_url}" ]]; then
     if [[ -z "${IPINFO_TOKEN}" ]]; then
-      log "IPINFO_TOKEN not set; skipping ipinfo_lite.mmdb"
+      log "geodb.ipinfo_token not set; skipping ipinfo_lite.mmdb"
       return 0
     fi
     download_url="https://ipinfo.io/data/ipinfo_lite.mmdb?token=${IPINFO_TOKEN}"
@@ -362,7 +568,7 @@ update_ipinfo_lite_mmdb() {
 
 build_global_geo_mmdb() {
   if [[ "${GLOBAL_GEO_ENABLED}" != "1" ]]; then
-    log "GLOBAL_GEO_ENABLED=${GLOBAL_GEO_ENABLED}; skipping global-geo.mmdb"
+    log "geodb.global_geo_enabled=false; skipping global-geo.mmdb"
     return 0
   fi
   if [[ ! -x "${GLOBAL_GEO_BUILDER}" ]]; then
@@ -397,20 +603,18 @@ build_global_geo_mmdb() {
 }
 
 if [[ "${ONLY_MODE}" == "all" || "${ONLY_MODE}" == "base" ]]; then
-  mkdir -p "${IP2LOC_DIR}" "${IP2REG_DIR}" "${CNGEO_DIR}"
   if [[ -n "${IP2LOCATION_DOWNLOAD_TOKEN}" ]]; then
-    update_ip2location_mmdb "${IP2LOC_DB11_CODE}" "${IP2LOC_DIR}/IP2LOCATION-LITE-DB11.MMDB" 30000000 || true
-    update_ip2location_mmdb "${IP2LOC_ASN_CODE}" "${IP2LOC_DIR}/IP2LOCATION-LITE-ASN.MMDB" 5000000 || true
+    update_ip2location_mmdb "${IP2LOC_DB11_CODE}" "${IP2LOC_DB11_DEST}" 30000000 || true
+    update_ip2location_mmdb "${IP2LOC_ASN_CODE}" "${IP2LOC_ASN_DEST}" 5000000 || true
   else
-    log "IP2LOCATION_DOWNLOAD_TOKEN not set; skipping IP2Location MMDB"
+    log "geodb.ip2location_download_token not set; skipping IP2Location MMDB"
   fi
-  update_ip2region_xdb "${IP2REG_V4_URL}" "${IP2REG_DIR}/ip2region_v4.xdb" 5000000 "ip2region_v4.xdb" || true
-  update_ip2region_xdb "${IP2REG_V6_URL}" "${IP2REG_DIR}/ip2region_v6.xdb" 10000000 "ip2region_v6.xdb" || true
+  update_ip2region_xdb "${IP2REG_V4_URL}" "${IP2REG_V4_DEST}" 5000000 "ip2region_v4.xdb" || true
+  update_ip2region_xdb "${IP2REG_V6_URL}" "${IP2REG_V6_DEST}" 10000000 "ip2region_v6.xdb" || true
   build_cn_geo_mmdb || true
 fi
 
 if [[ "${ONLY_MODE}" == "all" || "${ONLY_MODE}" == "overseas" ]]; then
-  mkdir -p "${IPINFO_DIR}" "${GLOBAL_GEO_DIR}"
   update_ipinfo_lite_mmdb || true
   build_global_geo_mmdb || true
 fi
@@ -432,10 +636,10 @@ if [[ "${UPDATED}" -gt 0 && -n "${SERVICE_NAME}" ]]; then
       log "${SERVICE_NAME} is active"
       ;;
     none)
-      log "RELOAD_MODE=none; skipping signal/restart for ${SERVICE_NAME}"
+      log "geodb.reload_mode=none; skipping signal/restart for ${SERVICE_NAME}"
       ;;
     *)
-      log "ERROR: unknown RELOAD_MODE=${RELOAD_MODE}"
+      log "ERROR: unknown geodb.reload_mode=${RELOAD_MODE}"
       exit 1
       ;;
   esac

@@ -2,9 +2,9 @@
 guideSlug: "ip-quality-score-explained"
 title: "IP Quality Score Explained: 4 Verifiable Signals"
 h1: "What Is an IP Quality Score? Why Fraud Scores Disagree & What to Check Instead"
-description: "Why two IP quality score or fraud score tools disagree on the same IP, backed by 22,909 scans, and 4 verifiable network signals to audit instead."
-tldr: "An IP quality score or IP fraud score is not a universal internet standard — it is a vendor-specific heuristic that blends range ownership, public blocklists, and private telemetry with hidden weights. In DetectRadar's 22,909-scan dataset, clean DNSBL status and high human traffic frequently diverge across the same ASN, and client-side DNS (38.0%) or WebRTC (16.8%) leaks occur far more often than blocklist hits (12.1%). Auditing four objective signals directly gives far clearer diagnostics than chasing a single 0–100 score."
-summary: "Why IP quality score and fraud score checkers contradict each other on the exact same address, backed by 22,909 scans, plus the four verifiable signals that matter most."
+description: "Why two IP quality score or fraud score tools disagree on the same IP, backed by 50,875 scans, and 4 verifiable network signals to audit instead."
+tldr: "An IP quality score or IP fraud score is not a universal internet standard — it is a vendor-specific heuristic that blends range ownership, public blocklists, and private telemetry with hidden weights. In DetectRadar's 50,875-scan dataset, clean DNSBL status and high human traffic frequently diverge across the same ASN, and client-side DNS (34.6%) or WebRTC (16.6%) leaks occur far more often than blocklist hits (10.5%). Auditing four objective signals directly gives far clearer diagnostics than chasing a single 0–100 score."
+summary: "Why IP quality score and fraud score checkers contradict each other on the exact same address, backed by 50,875 scans, plus the four verifiable signals that matter most."
 category: "ip"
 categoryLabel: "Exit IP & ASN"
 canonical: "/en/guides/ip-quality-score-explained/"
@@ -12,7 +12,7 @@ locale: "en"
 order: 11
 ogImage: "/og-default-en.png"
 datePublished: "2026-12-28"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 toolHref: "/en/ip/"
 toolLabel: "Open IP Check & Lookup"
 relatedSlugs:
@@ -56,26 +56,26 @@ When people search for an **IP quality score**, **IP fraud score**, or **IP puri
 
 The catch is that **no central authority assigns IP quality scores**. Every commercial scoring site compiles its own private formula out of five layers: ASN/CIDR ownership, public DNSBLs, network-wide bot traffic share, RIR registration vs. broadcast history, and proprietary customer logs that cannot be independently verified. Because every vendor uses hidden weights and different refresh schedules, the exact same IP routinely scores `0 / 100` on one site and `75 / 100` on another.
 
-## 22,909 Real Scans: Blocklists and Human Share Frequently Diverge
+## 50,875 Real Scans: Blocklists and Human Share Frequently Diverge
 
-In our [2026 Exit IP & Leak Benchmark (22,909 anonymized scans)](/en/guides/exit-ip-leak-benchmark-2026/), seven representative high-volume ASNs illustrate why a single number obscures what is actually happening:
+In our [2026 Exit IP & Leak Benchmark (50,875 anonymized scans)](/en/guides/exit-ip-leak-benchmark-2026/), seven representative high-volume ASNs illustrate why a single number obscures what is actually happening:
 
 | ASN | Class | Scans | DNSBL % | 28d Human % | Key Takeaway |
 | --- | --- | ---: | ---: | ---: | --- |
-| AWS (`AS16509`) | Cloud | 1,646 | 2.6% | 5.5% | Clean blocklists, heavily automated ASN |
-| Oracle (`AS31898`) | Cloud | 352 | 0.3% | 3.3% | Near-zero DNSBL, very low human share |
-| DMIT (`AS906`) | VPS | 705 | 0.6% | 29.1% | Well-policed hosting range |
-| BandwagonHost (`AS25820`) | VPS | 638 | 5.0% | 25.5% | Standard proxy VPS, clean in Daily mode |
-| FDCServers (`AS30058`) | VPS | 612 | 36.9% | 29.2% | Same class, >60× higher DNSBL rate |
-| HiNet (`AS3462`) | Broadband | 677 | 32.8% | 73.8% | High human share, dynamic pool residue |
-| AT&T (`AS7018`) | Broadband | 432 | 3.7% | 83.2% | High human share, low DNSBL exposure |
+| AWS (`AS16509`) | Cloud | 4,189 | 2.1% | 5.7% | Clean blocklists, heavily automated ASN |
+| Oracle (`AS31898`) | Cloud | 639 | 0.6% | 3.4% | Near-zero DNSBL, very low human share |
+| DMIT (`AS906`) | VPS | 1,304 | 0.6% | 30.8% | Well-policed hosting range |
+| BandwagonHost (`AS25820`) | VPS | 955 | 11.0% | 32.3% | Standard proxy VPS, clean in Daily mode |
+| FDCServers (`AS30058`) | VPS | 1,282 | 33.0% | 34.6% | Same class, 55× higher DNSBL rate |
+| HiNet (`AS3462`) | Broadband | 1,673 | 35.7% | 72.8% | High human share, dynamic pool residue |
+| AT&T (`AS7018`) | Broadband | 835 | 3.1% | 84.4% | High human share, low DNSBL exposure |
 
-Even more striking: across all completed scans (`n=22,025`), **client-side leaks dwarfed IP reputation issues**:
+Even more striking: across all completed scans (`n=49,991`), **client-side leaks dwarfed IP reputation issues**:
 
-- **DNS leaks**: **38.0%** of completed DNS observations (`30.6%` of all scans)
-- **WebRTC public IP leaks**: **16.8%**
-- **IPv6 bypass leaks**: **4.6%**
-- **Public DNSBL hits**: **12.1%** (`10.2%` under Policy v3)
+- **DNS leaks**: **34.6%** of completed DNS observations (`30.3%` of all scans)
+- **WebRTC public IP leaks**: **16.6%**
+- **IPv6 bypass leaks**: **3.9%**
+- **Public DNSBL hits**: **10.5%** (`9.5%` under Policy v3)
 
 Focusing exclusively on an opaque IP fraud percentage while ignoring a local DNS or WebRTC leak fixes the wrong layer.
 

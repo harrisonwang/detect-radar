@@ -128,7 +128,7 @@ export const zhCommon = {
     macao: '中国澳门',
     taiwan: '中国台湾',
     requestTimedOut: (ms: number) => `请求超时 (>${ms}ms)`,
-    seeMethodologyJoin: '，完整口径见 ',
+    seeMethodologyJoin: '，详见 ',
     fixGuideJoin: '，修复步骤见 ',
     andJoin: ' 与 ',
     listMoreSuffix: (first: string) => `${first}等`,
@@ -153,7 +153,7 @@ export const zhCommon = {
     },
     usageTypeNote: {
       residential: '家庭或个人住宅宽带',
-      isp: '运营商接入网（家用或商用宽带）',
+      isp: '运营商宽带网络（家用或商用）',
       cellular: '移动蜂窝网络（4G/5G 流量）',
       hosting: '云服务器或托管机房',
       business: '企业宽带或商用专线',

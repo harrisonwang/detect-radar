@@ -3,14 +3,14 @@ import { countryFlag } from '../countryFlag';
 import { maskIP } from '../ipDisplay';
 import type { SplitLeaf } from '../splitRoute';
 import {
-  C,
   MONO,
   SCALE,
   drawBorderlessPill,
-  drawDeepSpaceGrid,
+  drawCanvasBackdrop,
   drawRoundedOrthoWire,
   drawText,
   font,
+  getSharePalette,
   panel,
   toPngBlob,
   truncate,
@@ -97,6 +97,7 @@ function layoutLandscapePills(
 }
 
 export async function renderSplitLandscapeCard(data: SplitShareCardInput, locale: Locale): Promise<Blob> {
+  const pal = getSharePalette();
   const sp = getMessages(locale).split;
   const sc = buildSplitCardContext(data, locale);
   const maxBrowserGroups = sc.hasTerminalSection
@@ -155,19 +156,14 @@ export async function renderSplitLandscapeCard(data: SplitShareCardInput, locale
   const { tier, pillLayouts, branchHeights, browserBandH, dividerH, aiMatrixH, termBandH, total: topologyTotalH } = layout;
   const browserStartY = middleTop + Math.min(52, Math.round(Math.max(0, middleH - topologyTotalH) * 0.42));
 
-  drawDeepSpaceGrid(ctx, SW, SH);
-  const glow = ctx.createRadialGradient(SW * 0.86, SH * 0.12, 0, SW * 0.86, SH * 0.12, 620);
-  glow.addColorStop(0, `rgba(${sc.badge.glowRgb}, 0.11)`);
-  glow.addColorStop(1, `rgba(${sc.badge.glowRgb}, 0)`);
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, SW, SH);
+  drawCanvasBackdrop(ctx, SW, SH);
 
   drawSplitBrandAndHeader(ctx, SPAD_X, headerY, SW - SPAD_X * 2, locale, sc.badge, { mark: 9.5, brand: 20, sub: 15, badge: 13 });
   ctx.font = font(30, 700);
-  drawText(ctx, truncate(ctx, data.headline, SW - SPAD_X * 2), SPAD_X, headlineY, { font: font(30, 700), color: C.white });
+  drawText(ctx, truncate(ctx, data.headline, SW - SPAD_X * 2), SPAD_X, headlineY, { font: font(30, 700), color: pal.strong });
   if (data.subline) {
     ctx.font = font(15, 400);
-    drawText(ctx, truncate(ctx, data.subline, SW - SPAD_X * 2), SPAD_X, sublineY, { font: font(15, 400), color: data.hasDrift ? C.warn : C.slate400 });
+    drawText(ctx, truncate(ctx, data.subline, SW - SPAD_X * 2), SPAD_X, sublineY, { font: font(15, 400), color: data.hasDrift ? pal.warn : pal.muted });
   }
 
   const browserOriginMidY = browserStartY + browserBandH / 2;
@@ -181,24 +177,19 @@ export async function renderSplitLandscapeCard(data: SplitShareCardInput, locale
     const domesticOnly = isSplitDomesticOnly(g);
     const hasGroupBypass = g.bypassLeaves.length > 0;
     const isSecondarySplit = !domesticOnly && sc.nonDomesticBrowserCount > 1 && g.key !== sc.primaryNonDomKey;
-    const wireColor = hasGroupBypass ? 'rgba(248, 113, 113, 0.78)' : isSecondarySplit ? 'rgba(251, 191, 36, 0.72)' : 'rgba(148, 163, 184, 0.36)';
+    const wireColor = hasGroupBypass ? pal.leak : isSecondarySplit ? pal.warn : pal.stage3d.wireMuted;
     drawRoundedOrthoWire(ctx, originX + originW + 5, browserOriginMidY, branchX - 7, headMidY, trunkX, wireColor, false);
 
     ctx.save();
-    if (domesticOnly) ctx.globalAlpha = 0.8;
-    panel(ctx, branchX, curY, branchW, tier.branchHeadH, 'rgba(21, 31, 48, 0.76)', 9);
-    ctx.strokeStyle = hasGroupBypass ? 'rgba(248, 113, 113, 0.36)' : 'rgba(148, 163, 184, 0.14)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(branchX, curY, branchW, tier.branchHeadH, 9);
-    ctx.stroke();
+    if (domesticOnly) ctx.globalAlpha = 0.82;
+    panel(ctx, branchX, curY, branchW, tier.branchHeadH, pal.panel, 9, hasGroupBypass ? pal.leakBorder : pal.border);
 
     const flag = countryFlag(g.countryCode);
     const titleStr = `${flag ? `${flag} ` : ''}${g.place}`.trim();
     const metaRight = [g.isWarp ? 'WARP' : '', maskIP(g.ip), typeof g.avgLatencyMs === 'number' ? `${g.avgLatencyMs}ms` : '', g.isIPv6 ? 'IPv6' : ''].filter(Boolean).join('  ');
     ctx.font = font(tier.headMetaSize, 400, MONO);
     const rightMetaW = ctx.measureText(metaRight).width;
-    drawText(ctx, metaRight, branchX + branchW - 16, headMidY + 0.5, { font: font(tier.headMetaSize, 400, MONO), color: C.slate400, align: 'right' });
+    drawText(ctx, metaRight, branchX + branchW - 16, headMidY + 0.5, { font: font(tier.headMetaSize, 400, MONO), color: pal.muted, align: 'right' });
 
     const badge = resolveExitBadge(locale, {
       hasGroupBypass, domesticOnly, isSecondarySplit,
@@ -208,9 +199,9 @@ export async function renderSplitLandscapeCard(data: SplitShareCardInput, locale
     const reservedRight = rightMetaW + 38 + (badge.label ? 104 : 0);
     ctx.font = font(tier.headTitleSize, 600);
     const cleanTitle = truncate(ctx, titleStr, Math.max(130, branchW - reservedRight));
-    drawText(ctx, cleanTitle, branchX + 16, headMidY + 0.5, { font: font(tier.headTitleSize, 600), color: C.slate100 });
+    drawText(ctx, cleanTitle, branchX + 16, headMidY + 0.5, { font: font(tier.headTitleSize, 600), color: pal.strong });
     if (badge.label) {
-      drawBorderlessPill(ctx, branchX + 16 + ctx.measureText(cleanTitle).width + 10, headMidY, badge.label, badge.color, badge.bg, tier.tagSize);
+      drawBorderlessPill(ctx, branchX + 16 + ctx.measureText(cleanTitle).width + 10, headMidY, badge.label, badge.color, badge.bg, tier.tagSize, undefined, badge.border);
     }
 
     if (pl.rows > 0) {
@@ -218,24 +209,22 @@ export async function renderSplitLandscapeCard(data: SplitShareCardInput, locale
       const padX = Math.round(tier.chipFont * 0.72);
       for (const ch of pl.placed) {
         const cy = pillsBaseY + ch.y;
-        ctx.fillStyle = ch.isBypass ? C.leakSoft : ch.highlightWarn ? C.warnSoft : 'rgba(148, 163, 184, 0.08)';
+        ctx.fillStyle = pal.pill;
+        ctx.strokeStyle = ch.isBypass ? pal.leakBorder : ch.highlightWarn ? pal.warnBorder : pal.line;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.roundRect(ch.x, cy, ch.w, tier.chipH, 6.5);
         ctx.fill();
-        if (!ch.isBypass && !ch.highlightWarn) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.075)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
+        ctx.stroke();
         drawText(ctx, ch.label, ch.x + padX, cy + tier.chipH / 2 + 0.5, {
           font: font(tier.chipFont, ch.isBypass || ch.highlightWarn ? 500 : 400),
-          color: ch.isBypass ? C.leak : ch.highlightWarn ? C.warn : C.slate200,
+          color: ch.isBypass ? pal.leak : ch.highlightWarn ? pal.warn : pal.primary,
         });
       }
       if (pl.remaining > 0) {
         drawText(ctx, `+${pl.remaining}`, pl.lastRowEndX + 3, pillsBaseY + pl.lastRowIdx * (tier.chipH + tier.chipRowGap) + tier.chipH / 2 + 0.5, {
           font: font(Math.max(11.5, tier.chipFont - 0.5), 500, MONO),
-          color: C.slate500,
+          color: pal.dim,
         });
       }
     }
@@ -245,18 +234,18 @@ export async function renderSplitLandscapeCard(data: SplitShareCardInput, locale
 
   let noteY = browserStartY + browserBandH + 14;
   if (extraBrowserCount > 0) {
-    drawText(ctx, sp.share.moreExits(extraBrowserCount), branchX + 2, noteY, { font: font(12, 400, MONO), color: C.slate500 });
+    drawText(ctx, sp.share.moreExits(extraBrowserCount), branchX + 2, noteY, { font: font(12, 400, MONO), color: pal.dim });
     noteY += 22;
   }
   if (sc.hasFailedNote) {
     const failedText = `${sp.share.unreachableLabel}: ${data.view.failed.slice(0, 5).map((l) => l.label).join(' / ')}${data.view.failed.length > 5 ? ` +${data.view.failed.length - 5}` : ''}`;
     ctx.font = font(12, 400);
-    drawText(ctx, truncate(ctx, failedText, branchW), branchX + 2, noteY, { font: font(12, 400), color: C.slate500 });
+    drawText(ctx, truncate(ctx, failedText, branchW), branchX + 2, noteY, { font: font(12, 400), color: pal.dim });
   }
 
   if (sc.hasTerminalSection) {
     const divY = browserStartY + browserBandH + extraMetaH + dividerH / 2;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.strokeStyle = pal.line;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(SPAD_X, divY);
@@ -268,15 +257,15 @@ export async function renderSplitLandscapeCard(data: SplitShareCardInput, locale
     drawSplitOriginNode(ctx, originX, termOriginMidY, originW, originH, `>_ ${sp.terminal}`, true);
 
     const termBad = sc.terminalIsSplit || sc.badge.aiFailCount > 0;
-    const termWireColor = termBad ? 'rgba(248, 113, 113, 0.78)' : sc.terminalSameExit || (sc.hasAIProbes && sc.badge.aiFailCount === 0) ? 'rgba(74, 222, 128, 0.60)' : 'rgba(148, 163, 184, 0.36)';
+    const termWireColor = termBad ? pal.leak : sc.terminalSameExit || (sc.hasAIProbes && sc.badge.aiFailCount === 0) ? pal.sig : pal.stage3d.wireMuted;
     drawRoundedOrthoWire(ctx, originX + originW + 5, termOriginMidY, branchX - 7, termTopY + tier.branchHeadH / 2, trunkX, termWireColor, termBad);
-    panel(ctx, branchX, termTopY, branchW, tier.branchHeadH, 'rgba(21, 31, 48, 0.76)', 9);
+    panel(ctx, branchX, termTopY, branchW, tier.branchHeadH, pal.panel, 9, termBad ? pal.leakBorder : pal.border);
     drawTerminalHeaderRow(ctx, sc, locale, { x: branchX, y: termTopY, w: branchW, h: tier.branchHeadH, padX: 16, titleSize: tier.headTitleSize, metaSize: tier.headMetaSize, routeSize: tier.headMetaSize - 0.5 });
 
     if (sc.hasAIProbes) {
       drawAIProbeMatrix(ctx, sc.orderedProbes, locale, {
         x: branchX, y: termTopY + tier.branchHeadH + 8, w: branchW, h: aiMatrixH, rowH: tier.aiRowH,
-        padX: 18, colGap: 24, radius: 9, padTop: 6, readoutSize: 12, nameSize: 12.5, dotR: 3.2, dividerColor: 'rgba(255, 255, 255, 0.05)',
+        padX: 18, colGap: 24, radius: 9, padTop: 6, readoutSize: 12, nameSize: 12.5, dotR: 3.2,
       });
     }
   }

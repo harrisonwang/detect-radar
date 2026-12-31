@@ -2,7 +2,7 @@
 guideSlug: "fix-dns-leak"
 title: "DNS 泄露怎么修：Clash Fake-IP、Surge 与浏览器排查"
 h1: "什么是 DNS 泄露？怎么在 Clash、Surge、v2rayN 与浏览器中彻底修复"
-description: "拆解为何 38% 完成观测的扫描检出本地运营商 DNS 泄露，区分公共 Anycast DNS 误报，附 Clash Fake-IP、Surge、Shadowrocket 与浏览器修法。"
+description: "拆解为何 34.6% 完成观测的扫描检出本地运营商 DNS 泄露，区分公共 Anycast DNS 误报，附 Clash Fake-IP、Surge、Shadowrocket 与浏览器修法。"
 tldr: "DNS 泄露指网页流量走了代理，但域名解析仍发给了本地宽带运营商 DNS。优先在客户端启用 TUN + Fake-IP 或远程加密 DNS；同时无需对 Cloudflare、Google、阿里、DNSPod 等公共 DNS 的跨区解析过度焦虑，DetectRadar 不会将公共 DNS 误报为泄露。"
 summary: "分清真实本地运营商 DNS 泄露与公共 Anycast DNS 误报，附主流代理客户端与浏览器的分步修法。"
 category: "leak"
@@ -12,7 +12,7 @@ locale: "zh-CN"
 order: 9
 ogImage: "/og-dns.png"
 datePublished: "2026-12-06"
-dateModified: "2026-12-28"
+dateModified: "2026-12-31"
 toolHref: "/dns-leak-test/"
 toolLabel: "打开 DNS 泄露检测"
 relatedSlugs:
@@ -21,7 +21,7 @@ relatedSlugs:
   - "multiple-exit-ips-split-routing"
 faqs:
   - question: "看到 Cloudflare（1.1.1.1）或 Google（8.8.8.8）和出口国家不一致，算 DNS 泄露吗？"
-    answer: "不算。Anycast 公共 DNS 会按就近原则路由到新加坡、日本或美国等节点，与 HTTP 出口地区不同属于正常现象。DetectRadar 仅在检测到绕过出口的跨区/本地宽带运营商 DNS，或公共 DNS 附带了暴露本地接入网的 ECS 子网时才判为泄露。"
+    answer: "不算。Anycast 公共 DNS 会按就近原则路由到新加坡、日本或美国等节点，与 HTTP 出口地区不同属于正常现象。DetectRadar 仅在检测到绕过出口的跨区/本地宽带运营商 DNS，或公共 DNS 附带了暴露本地宽带的 ECS 网段时才判为泄露。"
   - question: "为什么把 Clash 或 Mihomo 切到 Fake-IP 后，DNS 泄露通常会立刻消失？"
     answer: "Fake-IP 会在本机直接给浏览器返回一个 198.18.0.0/15 虚拟地址，浏览器不需要先向本地宽带运营商查询真实 IP，代理核心随后把真实域名直接送给远端节点解析，从而彻底切断本机 UDP 53 泄露。"
   - question: "改完 DNS 配置后，为什么多次复测结果在未泄露与泄露之间反复跳动？"
@@ -34,11 +34,11 @@ faqs:
 
 访问任意网站前，系统都会先向递归 DNS 服务器查询域名对应的 IP。[DNS 泄露检测](/dns-leak-test/) 通过自建权威域名服务器（`*.leak.detectradar.com`）配合 DNSTap 日志，直接捕获本次检测中真正向本站发来解析请求的递归 DNS 出口 IP。
 
-在我们的 [2.3 万次实测报告](/guides/exit-ip-leak-benchmark-2026/) 中，完成权威 DNS 观测的 **17,730 次扫描里仍有 38.0%（6,743 次）检出本地运营商 DNS 泄露**，是网络层占比最高的泄露项。
+在我们的 [5 万次实测报告](/guides/exit-ip-leak-benchmark-2026/) 中，完成权威 DNS 观测的 **43,755 次扫描里仍有 34.6%（15,133 次）检出本地运营商 DNS 泄露**，是网络层占比最高的泄露项。
 
 需要先分清一个常见误区：**看到 Cloudflare（`1.1.1.1`）、Google（`8.8.8.8`）、Quad9、NextDNS、阿里 DNS 或 DNSPod 落在不同国家，并不是 DNS 泄露**：
 
-- **泄露**：网页出口在海外或经机房/代理访问，但观测到的递归 DNS 解析器中出现了**本地接入网运营商**（如本机宽带电信/联通/移动或海外本地家宽运营商）。
+- **泄露**：网页出口在海外或经数据中心/代理访问，但观测到的 DNS 解析器中出现了**本地宽带或移动运营商**（如本机宽带电信/联通/移动或海外本地家宽运营商）。
 - **未泄露**：仅经代理远端 DNS、同地区网络或已识别的**公共 DNS**（Anycast 公共解析天然会就近调度到新加坡、日本或美国节点，与 HTTP 出口国家不同属正常现象）。
 
 ## 为什么 DNS 查询会绕开代理？

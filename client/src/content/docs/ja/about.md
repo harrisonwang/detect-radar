@@ -7,7 +7,7 @@ locale: "ja"
 ogImage: "/og-about-en.png"
 pageType: "article"
 datePublished: "2026-12-14"
-dateModified: "2026-12-30"
+dateModified: "2026-12-31"
 hasFaqs: true
 ---
 
@@ -63,12 +63,4 @@ DetectRadar は、ページを開くだけで現在の出口 IP（住宅固定�
 
 <h2 id="cli">CLI・ターミナル比較</h2>
 
-```bash
-curl -sSL "https://detectradar.com/?lang=ja"
-curl -sSL "https://4.detectradar.com/?lang=ja"
-curl -sSL "https://6.detectradar.com/?lang=ja"
-# IP 自動マスク済み Markdown / BBCode カード
-curl -sSL "https://detectradar.com/?lang=ja&format=md"
-```
-
-JSON が必要な場合は現在の出口を返す `/api/v1/ip?lang=ja`（`Cache-Control: no-store`、正規化 `usage_type` は `residential` | `hosting` | `cellular` | `business` | `education` | `government` | `traveler` | `unknown` 等に加え `access_type`・`side_tags`・`privacy`・`ip_origin` を返却）を利用できます。任意の公開 IPv4/IPv6 の確認は Web ページの [IP 診断](/ja/ip/) をご利用ください。[トップページ](/ja/) の **ターミナル比較** または [スプリットルーティング確認](/ja/split-routing-test/) の **端末・AI 疎通確認** から 15 分間有効のワンタイムコードを発行し、`curl -sS https://detectradar.com/c/<code>`（`+AI・地域判定` は macOS/Linux で `curl -fsSL https://detectradar.com/c/<code>.sh | sh`、Windows で `powershell -c "irm https://detectradar.com/c/<code>.ps1|iex"`）を実行するとブラウザとターミナルの出口・MTU 差分や AI 疎通を同画面で確認できます。
+Web 診断に加えて、API キー不要の読み取り専用 JSON エンドポイント（`/api/v1/ip` および IPv4/IPv6 専用ホスト）、`curl` による出口サマリー、ブラウザとターミナルのペア比較（`/c/<code>`・`+AI・地域判定`）、`curl` + `dig` の DNS 検査、AI コーディングアシスタント向け [SKILL.md](/en/SKILL.md) を提供しています。エンドポイント一覧・返却フィールド・コマンド例はすべて [オープン API・CLI（英語）](/en/developers/) にまとめています。

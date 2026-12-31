@@ -46,6 +46,11 @@
     inset 0 1px 0 var(--leak-border),
     var(--shadow-card);
 }
+html[data-theme="light"] .ip-ledger-card[data-tone] {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
 .ip-check-page .result-notice {
   display: flex;
   align-items: baseline;
@@ -66,7 +71,7 @@
   gap: 0.55rem;
   color: var(--text-strong);
   font-size: 0.9375rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.4;
 }
@@ -117,7 +122,7 @@
 }
 .ip-check-page .ledger-basis {
   min-width: 0;
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-size: 0.75rem;
   line-height: 1.45;
 }

@@ -174,7 +174,7 @@
                 aria-pressed={active}
                 onclick={() => (selected = opt.value)}
                 class="px-3 py-2.5 rounded-lg border text-xs text-left transition-colors cursor-pointer {active
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-medium'
+                  ? 'border-(--accent-border) bg-(--accent-soft) text-(--accent) font-medium'
                   : 'border-(--border-default) bg-(--bg-hover-subtle) hover:bg-(--bg-hover-subtle) text-(--text-secondary)'}"
               >
                 {opt.label}
@@ -194,7 +194,7 @@
             </button>
 
             {#if showDetails}
-              <div class="mt-2 rounded-lg bg-black/25 border border-(--border-default) overflow-hidden focus-within:border-emerald-500/45 transition-colors">
+              <div class="mt-2 rounded-lg bg-(--bg-inset) border border-(--border-default) overflow-hidden focus-within:border-(--accent-border-hover) transition-colors">
                 <textarea
                   bind:value={note}
                   maxlength="500"

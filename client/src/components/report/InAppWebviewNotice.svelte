@@ -43,7 +43,7 @@
   <button
     type="button"
     onclick={handleCopyUrl}
-    class="inline-flex items-center gap-1 min-h-8 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-(--accent) hover:bg-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+    class="inline-flex items-center gap-1 min-h-8 px-2.5 py-1 rounded-lg border border-(--accent-border) bg-(--accent-soft) text-(--accent) hover:bg-(--accent-soft-hover) transition-colors cursor-pointer whitespace-nowrap shrink-0"
   >
     <Icon name="copy" class="text-[10px]" />
     <span>{m.home.diagnosis.webviewCopyUrl}</span>

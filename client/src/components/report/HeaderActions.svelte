@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ipPrivacy } from '../../lib/ipPrivacy.svelte';
+  import { themeStore } from '../../lib/theme.svelte';
   import {
     LOCALE_CONFIGS,
     SUPPORTED_LOCALES,
@@ -63,6 +64,7 @@
   let m = $derived(getMessages(locale));
   let currentLocaleCfg = $derived(getLocaleConfig(locale));
   let ipToggleLabel = $derived(ipPrivacy.revealed ? m.nav.hideIP : m.nav.showIP);
+  let themeLabel = $derived(themeStore.isLight ? m.nav.themeToDark : m.nav.themeToLight);
 </script>
 
 <div class="report-actions">
@@ -122,6 +124,19 @@
         </div>
       {/if}
     {/if}
+
+    <button
+      type="button"
+      onclick={() => themeStore.toggle()}
+      class="hbtn theme-btn"
+      title={themeLabel}
+      aria-label={themeLabel}
+      aria-pressed={themeStore.isLight}
+      data-theme-toggle={isStaticPage ? 'static' : 'interactive'}
+    >
+      <Icon name="sun" class="text-sm theme-icon-light" />
+      <Icon name="moon" class="text-sm theme-icon-dark" />
+    </button>
 
     <div class="lang-wrap" bind:this={langWrapEl}>
       <button

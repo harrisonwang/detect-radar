@@ -131,7 +131,7 @@
 
   let dnsAccent = $derived(
     busy
-      ? liveProgress && (liveProgress.phase === 'collecting' || liveProgress.phase === 'assessing') ? '#38bdf8' : 'var(--warn)'
+      ? liveProgress && (liveProgress.phase === 'collecting' || liveProgress.phase === 'assessing') ? 'var(--info)' : 'var(--warn)'
       : effectiveVerdict === 'suspected' ? 'var(--leak)' : effectiveVerdict === 'clear' ? 'var(--sig)' : 'var(--unknown)',
   );
   let towerTone = $derived<'leak' | 'sig' | 'sky' | 'neutral'>(

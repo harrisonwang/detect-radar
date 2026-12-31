@@ -23,6 +23,8 @@ export const deCommon = {
     closeMenu: 'Navigationsmenü schließen',
     switchLabel: 'DE',
     switchTitle: 'Sprache wechseln',
+    themeToLight: 'Zum hellen Design wechseln',
+    themeToDark: 'Zum dunklen Design wechseln',
   },
   footer: {
     ariaLabel: 'Seitenlinks',

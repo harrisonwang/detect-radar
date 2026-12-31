@@ -40,6 +40,11 @@
     var(--bg-surface-tinted);
   border-color: var(--leak-border);
 }
+html[data-theme="light"] .grade-card[data-grade] {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
 .radar-grade-glyph {
   font-size: 2.875rem;
   font-weight: 700;
@@ -173,6 +178,25 @@
   position: relative;
   isolation: isolate;
 }
+.sev-badge {
+  color: var(--sev-color);
+  background: var(--sev-soft);
+  border: 1px solid var(--sev-border);
+}
+html[data-theme="light"] .sev-badge {
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+}
+html[data-theme="light"] .sev-badge .sev-badge-icon {
+  color: var(--sev-dot);
+}
+html[data-theme="light"] .finding-item a:not(.group) {
+  color: var(--link);
+}
+html[data-theme="light"] .finding-item a:not(.group):hover {
+  color: var(--link-hover);
+}
 .finding-item::before {
   content: '';
   position: absolute;
@@ -223,6 +247,67 @@
 .human-thin-fill {
   height: 100%;
   border-radius: 9999px;
+}
+
+.id-sec-addr {
+  color: var(--sec-color, var(--text-secondary));
+}
+.rep-flag-pill {
+  color: var(--leak-text);
+  background: var(--leak-soft);
+  border: 1px solid var(--leak-border);
+}
+.rep-human-val {
+  color: var(--human-color, var(--text-primary));
+}
+
+/* Light-mode "colored signal, neutral ink" unification for Identity & Readout cards */
+html[data-theme="light"] .id-usage-label {
+  color: var(--text-primary);
+}
+html[data-theme="light"] [data-sec-leaked="true"] .id-sec-tag {
+  color: var(--leak);
+  border-color: var(--leak-border);
+  background: var(--bg-surface);
+  font-weight: 600;
+}
+html[data-theme="light"] [data-sec-leaked="true"] .id-sec-addr {
+  color: var(--text-primary);
+}
+html[data-theme="light"] .rep-flag-pill {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--leak);
+}
+html[data-theme="light"] .rep-human-val {
+  color: var(--text-primary);
+}
+html[data-theme="light"] .ro-val[data-state="leak"] .ro-tail,
+html[data-theme="light"] .ro-val[data-state="contradiction"] .ro-tail {
+  color: var(--text-primary);
+  font-weight: 400;
+}
+html[data-theme="light"] .ro-val[data-state="leak"] .ro-sep,
+html[data-theme="light"] .ro-val[data-state="contradiction"] .ro-sep,
+html[data-theme="light"] .ro-val[data-state="coherent"] .ro-sep {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+html[data-theme="light"] .ro-val[data-state="coherent"] .ro-tail {
+  color: var(--text-muted);
+}
+html[data-theme="light"] .ro-val[data-state="leak"] .ro-chevron {
+  color: var(--text-dim);
+  opacity: 1;
+}
+html[data-theme="light"] .ro-val[data-state="leak"]:hover .ro-chevron {
+  color: var(--text-strong);
+}
+html[data-theme="light"] .ro-compare[data-state="contradiction"] .ro-compare-val {
+  color: var(--text-primary);
+}
+html[data-theme="light"] .ro-compare[data-state="contradiction"] .ro-compare-arrow {
+  color: var(--warn);
 }
 
 .grade-letter-settle {

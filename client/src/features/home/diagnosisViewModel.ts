@@ -1,6 +1,6 @@
 import { countryName, getLocaleConfig, getMessages, joinList, localePath, type Locale } from '../../i18n';
 import type { IconName } from '../../lib/icons';
-import { gradeHex } from '../../lib/radarProjection';
+import { GRADE_THEME_COLOR } from '../radar';
 import type { ReportModel, Severity } from '../../lib/report';
 import { pickOwn } from '../../lib/recordLookup';
 import type { ScanDiff } from '../../lib/scanHistory';
@@ -88,13 +88,13 @@ interface CleanCheckRow {
   text: string;
 }
 
-export function buildSeverityMeta(locale: Locale): Record<Severity, { color: string; soft: string; label: string; icon: IconName }> {
+export function buildSeverityMeta(locale: Locale): Record<Severity, { color: string; dot: string; soft: string; border: string; label: string; icon: IconName }> {
   const sev = getMessages(locale).home.diagnosis.sev;
   return {
-    leak: { color: 'var(--leak)', soft: 'var(--leak-soft)', label: sev.leak, icon: 'triangle-exclamation' },
-    contradiction: { color: 'var(--warn)', soft: 'var(--warn-soft)', label: sev.contradiction, icon: 'not-equal' },
-    caution: { color: 'var(--warn)', soft: 'var(--warn-soft)', label: sev.caution, icon: 'circle-exclamation' },
-    info: { color: 'var(--unknown)', soft: 'var(--unknown-soft)', label: sev.info, icon: 'circle-info' },
+    leak: { color: 'var(--leak-text)', dot: 'var(--leak)', soft: 'var(--leak-soft)', border: 'var(--leak-border)', label: sev.leak, icon: 'triangle-exclamation' },
+    contradiction: { color: 'var(--warn-text)', dot: 'var(--warn)', soft: 'var(--warn-soft)', border: 'var(--warn-border)', label: sev.contradiction, icon: 'not-equal' },
+    caution: { color: 'var(--warn-text)', dot: 'var(--warn)', soft: 'var(--warn-soft)', border: 'var(--warn-border)', label: sev.caution, icon: 'circle-exclamation' },
+    info: { color: 'var(--text-secondary)', dot: 'var(--unknown)', soft: 'var(--unknown-soft)', border: 'var(--border-subtle)', label: sev.info, icon: 'circle-info' },
   };
 }
 
@@ -161,11 +161,11 @@ export function buildDiffView(
       strike: false,
       beforeText: formatGrade(scanDiff.prevGrade),
       afterText: formatGrade(scanDiff.currentGrade),
-      afterColor: gradeHex(scanDiff.currentGrade),
+      afterColor: GRADE_THEME_COLOR[scanDiff.currentGrade],
       exitNote: '',
     };
   }
-  if (exitNote) return { kind: 'single', text: exitNote, color: 'var(--slate-300)', exitNote: '' };
+  if (exitNote) return { kind: 'single', text: exitNote, color: 'var(--text-secondary)', exitNote: '' };
   return { kind: 'same' };
 }
 

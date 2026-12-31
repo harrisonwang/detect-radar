@@ -5,11 +5,11 @@ export const meta = {
   mode: 'enforce',
   unit: 'occurrences',
   why: '直接写死 text-white、bg-slate-9xx、border-white/*、#hex/rgba 或物理色阶 --slate-* 会破坏双主题扩展与全站视觉一致性。',
-  fixHint: '改用 client/src/styles/base.css 中的语义 Token（--bg-* / --text-* / --border-* / --accent* / --sig|--warn|--leak|--info）；确需静态配色时在同行加 code-guard: allow-theme-static。',
+  fixHint: '改用 client/src/styles/theme.css 中的语义 Token（--bg-* / --text-* / --border-* / --accent* / --sig|--warn|--leak|--info）；确需静态配色时在同行加 code-guard: allow-theme-static。',
 };
 
 const TARGET_DIR_RE = /^client\/src\/(?:styles|components|features|views|pages|layouts)\//;
-const EXCLUDE_RE = /(?:^client\/src\/styles\/base\.css$|DevDemoDock\.svelte$)/;
+const EXCLUDE_RE = /(?:^client\/src\/styles\/theme\.css$|DevDemoDock\.svelte$)/;
 const ALLOW_MARKER = 'code-guard: allow-theme-static';
 
 const LEGACY_VAR_RE = /--(?:slate-\d+|space-\d+|radar-\d+)\b/g;

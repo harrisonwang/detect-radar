@@ -269,6 +269,8 @@ const analyticsSrc = import.meta.env.PUBLIC_UMAMI_SRC;
 const analyticsId = import.meta.env.PUBLIC_UMAMI_ID;
 const menuOpenLabel = m.nav.openMenu;
 const menuCloseLabel = m.nav.closeMenu;
+const themeToLightLabel = m.nav.themeToLight;
+const themeToDarkLabel = m.nav.themeToDark;
 const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
 
 const LOCALE_HINT_COPY: Record<Locale, { prompt: string; action: string; dismiss: string }> = {
@@ -299,6 +301,17 @@ for (const code of SUPPORTED_LOCALES) {
 		<meta name="description" content={description} />
 		<meta name="author" content="DetectRadar" />
 		<meta name="theme-color" content="#020617" />
+		<script is:inline>
+			(() => {
+				try {
+					const light = localStorage.getItem('detectradar:theme') === 'light';
+					document.documentElement.dataset.theme = light ? 'light' : 'dark';
+					const meta = document.querySelector('meta[name="theme-color"]');
+					if (meta) meta.setAttribute('content', light ? '#f7f7f8' : '#020617');
+				} catch {
+				}
+			})();
+		</script>
 		{noindex && <meta name="robots" content="noindex, follow" />}
 		{!noindex && <meta name="robots" content="index, follow, max-image-preview:large" />}
 		<link rel="canonical" href={canonicalURL.href} />
@@ -404,7 +417,7 @@ for (const code of SUPPORTED_LOCALES) {
 							text.textContent = info.prompt;
 							const link = document.createElement('a');
 							link.href = info.href;
-							link.className = 'font-medium text-(--accent) hover:text-emerald-300 underline decoration-emerald-400/35 underline-offset-4 transition-colors whitespace-nowrap';
+							link.className = 'font-medium text-(--accent) hover:text-(--accent-hover) underline decoration-(--accent-border) underline-offset-4 transition-colors whitespace-nowrap';
 							link.textContent = info.action;
 							link.addEventListener('click', () => {
 								try {
@@ -435,7 +448,7 @@ for (const code of SUPPORTED_LOCALES) {
 		</script>
 		<slot />
 		<MacOSBarDock locale={locale} currentPath={canonicalPathname} />
-		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel }}>
+		<script is:inline define:vars={{ menuOpenLabel, menuCloseLabel, themeToLightLabel, themeToDarkLabel }}>
 			(() => {
 				const btn = document.querySelector('[data-nav-toggle="static"]');
 				const nav = document.getElementById('site-nav');
@@ -443,10 +456,45 @@ for (const code of SUPPORTED_LOCALES) {
 				const langMenu = document.getElementById('lang-menu');
 				const leaksBtn = document.querySelector('[data-leaks-toggle="static"]');
 				const leaksMenu = document.getElementById('leaks-menu');
-				if (!btn && !langBtn && !leaksBtn) return;
-				const header = (btn || langBtn || leaksBtn).closest('header');
+				const themeBtn = document.querySelector('[data-theme-toggle="static"]');
+				if (!btn && !langBtn && !leaksBtn && !themeBtn) return;
+				const header = (btn || langBtn || leaksBtn || themeBtn).closest('header');
 				const langWrap = langBtn ? langBtn.closest('.lang-wrap') : null;
 				const leaksWrap = leaksBtn ? leaksBtn.closest('.nav-group') : null;
+				const applyStaticTheme = (light) => {
+					const next = light ? 'light' : 'dark';
+					document.documentElement.dataset.theme = next;
+					const meta = document.querySelector('meta[name="theme-color"]');
+					if (meta) meta.setAttribute('content', light ? '#f7f7f8' : '#020617');
+					if (themeBtn) {
+						const label = light ? themeToDarkLabel : themeToLightLabel;
+						themeBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
+						themeBtn.setAttribute('aria-label', label);
+						themeBtn.setAttribute('title', label);
+					}
+				};
+				if (themeBtn) {
+					const readLight = () => {
+						try {
+							return localStorage.getItem('detectradar:theme') === 'light';
+						} catch {
+							return document.documentElement.dataset.theme === 'light';
+						}
+					};
+					applyStaticTheme(readLight());
+					themeBtn.addEventListener('click', () => {
+						const nextLight = document.documentElement.dataset.theme !== 'light';
+						try {
+							localStorage.setItem('detectradar:theme', nextLight ? 'light' : 'dark');
+						} catch {
+						}
+						applyStaticTheme(nextLight);
+					});
+					window.addEventListener('storage', (e) => {
+						if (e.key === null || e.key === 'detectradar:theme') applyStaticTheme(readLight());
+					});
+					window.addEventListener('pageshow', () => applyStaticTheme(readLight()));
+				}
 				const setLeaksOpen = (open) => {
 					if (!leaksBtn || !leaksMenu) return;
 					leaksMenu.classList.toggle('is-open', open);

@@ -118,11 +118,11 @@
     onpointerenter={(e) => { if (e.pointerType === 'mouse') onFindingHover?.(f.id); }}
     onpointerleave={(e) => { if (e.pointerType === 'mouse') onFindingHover?.(null); }}
   >
-    <span class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1" style="color:{m.color}; background:{m.soft}">
-      <Icon name={m.icon} />{m.label}
+    <span class="sev-badge text-[10px] font-mono font-medium px-1.5 py-0.5 rounded-md shrink-0 inline-flex items-center gap-1" style:--sev-color={m.color} style:--sev-dot={m.dot} style:--sev-soft={m.soft} style:--sev-border={m.border}>
+      <Icon name={m.icon} class="sev-badge-icon" /><span>{m.label}</span>
     </span>
     <div class="min-w-0 flex-1">
-      <span class="text-sm text-(--text-primary) leading-snug wrap-anywhere block">{f.title}</span>
+      <span class="text-sm font-medium text-(--text-strong) leading-snug wrap-anywhere block">{f.title}</span>
       {#if f.fact}
         <span class="text-xs text-(--text-muted) block mt-0.5 leading-relaxed wrap-anywhere">{displayIPsInText(f.fact, revealed)}</span>
       {/if}
@@ -135,7 +135,7 @@
                 const guide = guideSlugFromHref(guideHref);
                 if (guide) trackEvent('guide-open', { from: 'home', guide, source: 'finding' });
               }}
-              class="py-0.5 text-(--accent) hover:text-(--accent) hover:underline underline-offset-4 transition-colors font-medium"
+              class="py-0.5 text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 transition-colors font-medium"
             >{guideLabel}</a>
           {/if}
           {#if toolHref && guideHref}<span class="text-(--text-faint)" aria-hidden="true">·</span>{/if}
@@ -146,10 +146,10 @@
                 const to = specialistToolFromHref(toolHref);
                 if (to) trackEvent('tool-open', { from: 'home', to, source: 'finding' });
               }}
-              class="group py-0.5 inline-flex items-center gap-1 text-(--text-secondary) hover:text-(--accent) transition-colors"
+              class="group py-0.5 inline-flex items-center gap-1 text-(--text-muted) hover:text-(--link-hover) transition-colors"
             >
               <span>{d.specialistAction}</span>
-              <Icon name="chevron-right" class="text-[9px] text-(--text-dim) group-hover:text-(--accent) transition-transform group-hover:translate-x-0.5" />
+              <Icon name="chevron-right" class="text-[9px] text-(--text-dim) group-hover:text-(--link-hover) transition-transform group-hover:translate-x-0.5" />
             </a>
           {/if}
         </div>
@@ -250,7 +250,7 @@
             {#if dnsUnobserved}
               <li class="flex items-start gap-2.5">
                 <Icon name="circle-info" class="text-[14px] mt-0.5 shrink-0" style="color:var(--unknown)" />
-                <span>{d.dnsUnobservedHint}<a href={localePath('/dns-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'home', to: 'dns', source: 'note' })} class="text-(--accent) hover:text-(--accent) hover:underline underline-offset-4 font-medium transition-colors">{d.dnsUnobservedLink}</a>{d.dnsUnobservedSuffix}</span>
+                <span>{d.dnsUnobservedHint}<a href={localePath('/dns-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'home', to: 'dns', source: 'note' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 font-medium transition-colors">{d.dnsUnobservedLink}</a>{d.dnsUnobservedSuffix}</span>
               </li>
             {/if}
             <li class="flex items-center gap-2.5"><Icon name="circle-check" class="text-[14px] shrink-0" style="color:var(--sig)" /><span>{d.cleanChecks.unmeasuredRest}</span></li>
@@ -273,7 +273,7 @@
             {#if dnsUnobserved}
               <p class="mt-3 flex items-start gap-2 text-xs text-(--text-muted) leading-relaxed">
                 <Icon name="circle-info" class="text-[12px] mt-0.5 shrink-0" style="color:var(--unknown)" />
-                <span>{d.dnsUnobservedHint}<a href={localePath('/dns-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'home', to: 'dns', source: 'note' })} class="text-(--accent) hover:text-(--accent) hover:underline underline-offset-4 font-medium transition-colors">{d.dnsUnobservedLink}</a>{d.dnsUnobservedSuffix}</span>
+                <span>{d.dnsUnobservedHint}<a href={localePath('/dns-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'home', to: 'dns', source: 'note' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 font-medium transition-colors">{d.dnsUnobservedLink}</a>{d.dnsUnobservedSuffix}</span>
               </p>
             {/if}
           </div>

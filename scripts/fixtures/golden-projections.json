@@ -6215,7 +6215,7 @@
         "human": {
           "ratio": 88.2,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "暂无数据",
           "basis": "AS7018 近 30 天统计"
         }
@@ -6314,7 +6314,7 @@
         "human": {
           "ratio": 88.2,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "No data",
           "basis": "AS7018 · 30-day traffic"
         }
@@ -6413,7 +6413,7 @@
         "human": {
           "ratio": 6.4,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "暂无数据",
           "basis": "AS906 近 30 天统计"
         }
@@ -6512,7 +6512,7 @@
         "human": {
           "ratio": 6.4,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "No data",
           "basis": "AS906 · 30-day traffic"
         }
@@ -6631,7 +6631,7 @@
         "human": {
           "ratio": 5.1,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "暂无数据",
           "basis": "AS197213 近 30 天统计"
         }
@@ -6750,7 +6750,7 @@
         "human": {
           "ratio": 5.1,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "No data",
           "basis": "AS197213 · 30-day traffic"
         }
@@ -6857,7 +6857,7 @@
         "human": {
           "ratio": 91.4,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "暂无数据",
           "basis": "AS9808 近 30 天统计"
         }
@@ -6964,7 +6964,7 @@
         "human": {
           "ratio": 91.4,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "No data",
           "basis": "AS9808 · 30-day traffic"
         }
@@ -7063,7 +7063,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "暂无数据",
           "basis": "该网段暂无独立流量统计"
         }
@@ -7162,7 +7162,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "No data",
           "basis": "No standalone ASN traffic data"
         }
@@ -7261,7 +7261,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "暂无数据",
           "basis": "该网段暂无独立流量统计"
         }
@@ -7360,7 +7360,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "No data",
           "basis": "No standalone ASN traffic data"
         }
@@ -7459,7 +7459,7 @@
         "human": {
           "ratio": 88.2,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "暂无数据",
           "basis": "AS7018 近 30 天统计"
         }
@@ -7558,7 +7558,7 @@
         "human": {
           "ratio": 88.2,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "No data",
           "basis": "AS7018 · 30-day traffic"
         }
@@ -7657,7 +7657,7 @@
         "human": {
           "ratio": 6.4,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "暂无数据",
           "basis": "AS906 近 30 天统计"
         }
@@ -7756,7 +7756,7 @@
         "human": {
           "ratio": 6.4,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "No data",
           "basis": "AS906 · 30-day traffic"
         }
@@ -7875,7 +7875,7 @@
         "human": {
           "ratio": 5.1,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "暂无数据",
           "basis": "AS197213 近 30 天统计"
         }
@@ -7994,7 +7994,7 @@
         "human": {
           "ratio": 5.1,
           "tone": "neutral",
-          "barColor": "rgba(148, 163, 184, 0.52)",
+          "barColor": "var(--unknown)",
           "emptyText": "No data",
           "basis": "AS197213 · 30-day traffic"
         }
@@ -8101,7 +8101,7 @@
         "human": {
           "ratio": 91.4,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "暂无数据",
           "basis": "AS9808 近 30 天统计"
         }
@@ -8208,7 +8208,7 @@
         "human": {
           "ratio": 91.4,
           "tone": "neutral",
-          "barColor": "rgba(74, 222, 128, 0.78)",
+          "barColor": "var(--sig)",
           "emptyText": "No data",
           "basis": "AS9808 · 30-day traffic"
         }
@@ -8307,7 +8307,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "暂无数据",
           "basis": "该网段暂无独立流量统计"
         }
@@ -8406,7 +8406,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "No data",
           "basis": "No standalone ASN traffic data"
         }
@@ -8505,7 +8505,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "暂无数据",
           "basis": "该网段暂无独立流量统计"
         }
@@ -8604,7 +8604,7 @@
         "human": {
           "ratio": null,
           "tone": "neutral",
-          "barColor": "var(--slate-600)",
+          "barColor": "var(--text-faint)",
           "emptyText": "No data",
           "basis": "No standalone ASN traffic data"
         }

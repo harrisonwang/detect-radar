@@ -9,6 +9,9 @@
   border-radius: var(--card-radius) var(--card-radius) 0 0;
   background: linear-gradient(110deg, var(--verdict-soft, var(--sig-soft)), transparent 66%);
 }
+html[data-theme="light"] .split-diagnosis {
+  background: var(--bg-surface);
+}
 .split-card-label {
   color: var(--text-muted);
   font-size: 0.8125rem;

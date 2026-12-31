@@ -106,7 +106,7 @@
                   <a
                     href={localePath('/guides/fix-ipv6-leak/', locale)}
                     onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'verdict' })}
-                    class="font-medium text-(--accent) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
+                    class="font-medium text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 transition-colors"
                   >{v6.m.ipv6.page.fixGuideCta}</a>
                   <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-(--text-muted)">
                     <span>{v6.m.ipv6.page.crossCheckLead}</span>
@@ -120,7 +120,7 @@
                   </span>
                 {/if}
                 {#if !v6.busy && v6.comparison && v6.comparison.improved}
-                  <a href={localePath('/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'home', source: 'improved' })} class="inline-flex items-center gap-1 font-medium text-(--accent) hover:text-emerald-300 transition-colors">
+                  <a href={localePath('/', locale)} onclick={() => trackEvent('tool-open', { from: 'ipv6', to: 'home', source: 'improved' })} class="inline-flex items-center gap-1 font-medium text-(--link) hover:text-(--link-hover) transition-colors">
                     <span>{v6.m.common.returnHomeImproved}</span><Icon name="chevron-right" class="text-[9px]" />
                   </a>
                 {/if}
@@ -184,7 +184,7 @@
         <li>{v6.m.ipv6.page.rules[0]}</li>
         <li>{v6.m.ipv6.page.rules[1]}<strong>{v6.statusMap.leaked.title}</strong></li>
         <li>
-          {v6.m.ipv6.page.rules[2]}<strong>{v6.statusMap.clear.title}</strong>{v6.m.common.seeMethodologyJoin}<a href={localePath('/about/#ipv6', locale)} class="text-(--accent) underline underline-offset-4">{v6.m.common.fullCriteriaLink}</a>{v6.m.common.fixGuideJoin}<a href={localePath('/guides/fix-ipv6-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{v6.m.ipv6.page.fixGuideLink}</a>
+          {v6.m.ipv6.page.rules[2]}<strong>{v6.statusMap.clear.title}</strong>{v6.m.common.seeMethodologyJoin}<a href={localePath('/about/#ipv6', locale)} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{v6.m.common.fullCriteriaLink}</a>{v6.m.common.fixGuideJoin}<a href={localePath('/guides/fix-ipv6-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'ipv6', guide: 'fix-ipv6-leak', source: 'methodology' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{v6.m.ipv6.page.fixGuideLink}</a>
         </li>
       {/snippet}
     </LeakSideStack>

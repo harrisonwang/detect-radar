@@ -49,10 +49,10 @@
   ];
 
   const PIN_COLOR: Record<IPCheckTone, string> = {
-    clean: '#4ade80',
-    neutral: '#38bdf8',
-    caution: '#fbbf24',
-    flagged: '#f87171',
+    clean: 'var(--sig)',
+    neutral: 'var(--info)',
+    caution: 'var(--warn)',
+    flagged: 'var(--leak)',
   };
 
   let hasCoords = $derived(
@@ -71,7 +71,7 @@
       ? Math.max(8, Math.min(140, ((78 - Number(latitude)) / 134) * 140 + 4))
       : 74,
   );
-  let pinStroke = $derived(PIN_COLOR[tone] ?? '#4ade80');
+  let pinStroke = $derived(PIN_COLOR[tone] ?? 'var(--sig)');
 </script>
 
 <div
@@ -86,19 +86,19 @@
     aria-hidden="true"
   >
     <!-- Subtle latitude/longitude graticule -->
-    <g stroke="rgba(148, 163, 184, 0.07)" stroke-width="0.6">
+    <g stroke="var(--map-grid)" stroke-width="0.6">
       <line x1="0" y1="37" x2="360" y2="37" />
-      <line x1="0" y1="74" x2="360" y2="74" stroke-dasharray="2 3" stroke="rgba(148, 163, 184, 0.11)" />
+      <line x1="0" y1="74" x2="360" y2="74" stroke-dasharray="2 3" stroke="var(--map-grid-axis)" />
       <line x1="0" y1="111" x2="360" y2="111" />
       <line x1="60" y1="0" x2="60" y2="148" />
       <line x1="120" y1="0" x2="120" y2="148" />
-      <line x1="180" y1="0" x2="180" y2="148" stroke-dasharray="2 3" stroke="rgba(148, 163, 184, 0.11)" />
+      <line x1="180" y1="0" x2="180" y2="148" stroke-dasharray="2 3" stroke="var(--map-grid-axis)" />
       <line x1="240" y1="0" x2="240" y2="148" />
       <line x1="300" y1="0" x2="300" y2="148" />
     </g>
 
     <!-- Landmass silhouettes -->
-    <g fill="rgba(148, 163, 184, 0.14)" stroke="rgba(148, 163, 184, 0.24)" stroke-width="0.65" stroke-linejoin="round">
+    <g fill="var(--map-land)" stroke="var(--map-land-stroke)" stroke-width="0.65" stroke-linejoin="round">
       {#each LANDMASSES as d}
         <path {d} />
       {/each}
@@ -106,14 +106,14 @@
 
     {#if hasCoords}
       <!-- Crosshair axes through target -->
-      <g stroke={pinStroke} stroke-opacity="0.18" stroke-width="0.65" stroke-dasharray="2 3">
+      <g stroke={pinStroke} stroke-opacity="0.24" stroke-width="0.65" stroke-dasharray="2 3">
         <line x1="0" y1={pinY} x2="360" y2={pinY} />
         <line x1={pinX} y1="0" x2={pinX} y2="148" />
       </g>
       <!-- Concentric radar marker -->
-      <circle cx={pinX} cy={pinY} r="13" fill={pinStroke} fill-opacity="0.09" stroke={pinStroke} stroke-opacity="0.28" stroke-width="0.8" />
-      <circle cx={pinX} cy={pinY} r="6.5" fill={pinStroke} fill-opacity="0.18" />
-      <circle cx={pinX} cy={pinY} r="2.8" fill={pinStroke} stroke="#060d1b" stroke-width="0.9" />
+      <circle cx={pinX} cy={pinY} r="13" fill={pinStroke} fill-opacity="0.1" stroke={pinStroke} stroke-opacity="0.32" stroke-width="0.8" />
+      <circle cx={pinX} cy={pinY} r="6.5" fill={pinStroke} fill-opacity="0.2" />
+      <circle cx={pinX} cy={pinY} r="2.8" fill={pinStroke} stroke="var(--bg-inset)" stroke-width="0.9" />
     {/if}
   </svg>
 

@@ -58,7 +58,7 @@ const related = data.relatedSlugs
 
       <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_216px] gap-8 lg:gap-10 items-start">
         <div class="min-w-0">
-          <article class="prose prose-invert max-w-none prose-headings:font-semibold prose-headings:scroll-mt-24 prose-a:text-(--accent) prose-a:break-words guide-prose">
+          <article class="prose max-w-none prose-headings:font-semibold prose-headings:scroll-mt-24 prose-a:text-(--accent) prose-a:break-words guide-prose">
             <h1 class="text-balance">{data.h1}</h1>
 
             <p class="not-prose -mt-3 mb-6 text-xs font-mono text-(--text-muted) flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -67,8 +67,8 @@ const related = data.relatedSlugs
               <span>{m.common.lastUpdated}<time datetime={data.dateModified}>{data.dateModified}</time></span>
             </p>
 
-            <div class="not-prose mb-4 rounded-xl border border-(--border-subtle) bg-(--bg-surface-muted) px-4 py-3.5 sm:px-5">
-              <p class="text-[11px] font-mono uppercase tracking-wider text-(--accent) mb-1">{g.tldrLabel}</p>
+            <div class="not-prose mb-4 rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-4 py-3.5 sm:px-5">
+              <p class="text-[11px] font-mono uppercase tracking-wider text-(--text-muted) mb-1">{g.tldrLabel}</p>
               <p class="text-sm text-(--text-primary) leading-7 m-0">{data.tldr}</p>
             </div>
 
@@ -80,7 +80,7 @@ const related = data.relatedSlugs
                 data-umami-event-guide={data.guideSlug}
                 data-umami-event-locale={data.locale}
                 data-umami-event-source="quick-verify"
-                class="inline-flex items-center gap-1 font-medium text-(--accent) hover:text-emerald-300 transition-colors whitespace-nowrap"
+                class="inline-flex items-center gap-1 font-medium text-(--link) hover:text-(--link-hover) transition-colors whitespace-nowrap"
               >
                 <span>{data.toolLabel}</span>
                 <Icon name="chevron-right" class="text-[9px]" />
@@ -126,7 +126,7 @@ const related = data.relatedSlugs
               data-umami-event-guide={data.guideSlug}
               data-umami-event-locale={data.locale}
               data-umami-event-source="card"
-              class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-emerald-500/40 bg-emerald-500/12 text-(--accent) hover:bg-emerald-500/20 transition"
+              class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium shrink-0 border border-(--accent-border) bg-(--accent-soft) text-(--accent) hover:bg-(--accent-soft-hover) transition"
             >
               <span>{data.toolLabel}</span>
               <Icon name="chevron-right" class="text-[10px]" />

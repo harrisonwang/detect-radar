@@ -14,7 +14,7 @@
     <div class="py-10 sm:py-12 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
       <div class="md:col-span-5 space-y-3">
         <a href={localePath('/', locale)} class="inline-flex items-center gap-2 group">
-          <Icon name="crosshairs" class="text-(--accent) text-base shrink-0" />
+          <Icon name="crosshairs" class="text-(--sig) text-base shrink-0" />
           <span class="text-[15px] font-bold tracking-tight text-(--text-strong) font-mono">
             Detect<span class="text-(--accent)">Radar</span>
           </span>

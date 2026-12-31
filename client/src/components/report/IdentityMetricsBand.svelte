@@ -45,7 +45,7 @@
 <div class="border-t border-(--border-subtle) grid grid-cols-1 {rtt ? 'lg:grid-cols-2' : ''}">
   <div class="px-4 sm:px-6 py-4 min-w-0 {rtt ? 'border-b lg:border-b-0 lg:border-r border-(--border-subtle)' : ''}">
     <div class="flex items-center justify-between gap-2 mb-3.5 min-h-[24px]">
-      <span class="text-xs font-medium text-(--text-muted) tracking-wide">{chCopy.labels.exit_reputation}</span>
+      <span class="text-xs font-semibold text-(--text-secondary) tracking-wide">{chCopy.labels.exit_reputation}</span>
     </div>
 
     <div class="grid grid-cols-2 {rep.colsClass} gap-x-4 gap-y-3.5 min-w-0">
@@ -65,7 +65,7 @@
         {#if identity.flags.length > 0}
           <div class="flex flex-wrap items-center gap-1.5">
             {#each identity.flags as f}
-              <span class="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md" style="color:var(--leak); background:var(--leak-soft)">{f}</span>
+              <span class="rep-flag-pill inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md">{f}</span>
             {/each}
           </div>
         {:else}
@@ -84,7 +84,7 @@
           <span class="text-[10px] text-(--text-muted) shrink-0">{idCopy.humanTrafficPeriod}</span>
         </div>
         {#if rep.humanPct !== null}
-          <div class="text-sm tnum font-medium" style="color:{rep.humanValueColor}">{pct(rep.humanPct)}%</div>
+          <div class="rep-human-val text-sm tnum font-medium" style:--human-color={rep.humanValueColor}>{pct(rep.humanPct)}%</div>
           <div class="human-thin-bar">
             <div class="human-thin-fill" style="width:{rep.humanPct}%; background:{rep.humanBarColor}"></div>
           </div>
@@ -109,7 +109,7 @@
   {#if rtt}
     <div class="px-4 sm:px-6 py-4 min-w-0">
       <div class="relative flex items-center gap-1.5 mb-3.5 min-h-[24px] min-w-0" bind:this={connHelpEl}>
-        <span class="text-xs font-medium text-(--text-muted) tracking-wide shrink-0">{idCopy.rttTitle}</span>
+        <span class="text-xs font-semibold text-(--text-secondary) tracking-wide shrink-0">{idCopy.rttTitle}</span>
         {#if conn.summary}
           <span class="text-(--text-faint) shrink-0" aria-hidden="true">·</span>
           <button
@@ -147,7 +147,7 @@
         {#if rtt.deltaMS != null}
           <div class="min-w-0" title={idCopy.rttDeltaTooltip}>
             <div class="text-xs text-(--text-muted) mb-1 truncate">{idCopy.rttDelta}</div>
-            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasProxyRelay ? '#7dd3fc' : 'var(--text-primary)'}">
+            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasProxyRelay ? 'var(--info-text)' : 'var(--text-primary)'}">
               {conn.hasProxyRelay && rtt.deltaMS > 0 ? `+${ms(rtt.deltaMS)}` : ms(rtt.deltaMS)}<span class="text-[11px] font-normal text-(--text-muted) ml-0.5">ms</span>
             </div>
           </div>
@@ -155,7 +155,7 @@
         {#if rtt.estMTU != null}
           <div class="min-w-0" title={idCopy.rttMtuTooltip(rtt.peerMSS ?? null, rtt.ipVersion ?? null, rtt.mtuClamped, rtt.serverMTU ?? null)}>
             <div class="text-xs text-(--text-muted) mb-1 truncate">{idCopy.rttMtu}</div>
-            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasTunneling ? '#7dd3fc' : 'var(--text-primary)'}">
+            <div class="font-mono text-sm font-medium tnum whitespace-nowrap" style="color:{conn.hasTunneling ? 'var(--info-text)' : 'var(--text-primary)'}">
               {rtt.estMTU}
             </div>
           </div>

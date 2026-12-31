@@ -159,7 +159,7 @@
                   {displayIP(item.ip, revealIP)}
                 </span>
                 {#if isActive}
-                  <span class="px-1.5 py-0.5 rounded bg-emerald-400/12 text-[10px] font-medium text-(--accent) shrink-0">
+                  <span class="px-1.5 py-0.5 rounded bg-(--accent-soft) text-[10px] font-medium text-(--accent) shrink-0">
                     {dt.recentCurrent}
                   </span>
                 {/if}
@@ -192,7 +192,7 @@
                     {displayIP(item.ip, revealIP)}
                   </span>
                   {#if isActive}
-                    <span class="px-1.5 py-0.5 rounded bg-emerald-400/12 text-[10px] font-medium text-(--accent) shrink-0">
+                    <span class="px-1.5 py-0.5 rounded bg-(--accent-soft) text-[10px] font-medium text-(--accent) shrink-0">
                       {dt.recentCurrent}
                     </span>
                   {/if}

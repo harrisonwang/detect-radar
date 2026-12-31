@@ -13,22 +13,22 @@ export interface RoutingRow {
 
 export const TONE_COLOR: Record<IPCheckTone, string> = {
   clean: 'var(--sig)',
-  neutral: '#cbd5e1',
+  neutral: 'var(--text-secondary)',
   caution: 'var(--warn)',
   flagged: 'var(--leak)',
 };
 
 export const TONE_SOFT: Record<IPCheckTone, string> = {
   clean: 'var(--sig-soft)',
-  neutral: 'rgba(148, 163, 184, 0.16)',
+  neutral: 'var(--unknown-soft)',
   caution: 'var(--warn-soft)',
   flagged: 'var(--leak-soft)',
 };
 
 export const LEDGER_TONE_CLASS: Record<LedgerTone, string> = {
-  neutral: 'text-(--slate-200) font-normal',
-  muted: 'text-(--slate-400) font-normal',
-  good: 'text-emerald-300 font-medium',
+  neutral: 'text-(--text-primary) font-medium',
+  muted: 'text-(--text-muted) font-normal',
+  good: 'text-(--sig) font-medium',
   warn: 'text-(--warn) font-medium',
   leak: 'text-(--leak) font-medium',
   info: 'text-(--info) font-medium',

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { trackEvent, type SpecialistTool } from '../../lib/analytics';
   import { ipPrivacy } from '../../lib/ipPrivacy.svelte';
+  import { themeStore } from '../../lib/theme.svelte';
   import {
     getMessages,
     localePath,
@@ -57,6 +58,7 @@
 
   onMount(() => {
     ipPrivacy.sync();
+    themeStore.sync();
   });
 
   let shareOpen = $state(false);
@@ -145,7 +147,7 @@
     <div class="header-row">
       <a href={localePath('/', locale)} class="brand flex items-center gap-1.5 sm:gap-3 group">
         <span class="relative size-6 sm:size-8 flex items-center justify-center">
-          <Icon name="crosshairs" class="text-(--accent) text-xl group-hover:rotate-180 transition-transform duration-700" />
+          <Icon name="crosshairs" class="text-(--sig) text-xl group-hover:rotate-180 transition-transform duration-700" />
         </span>
         <span class="text-lg sm:text-xl font-bold tracking-tight text-(--text-strong) font-mono">Detect<span class="text-(--accent)">Radar</span></span>
       </a>

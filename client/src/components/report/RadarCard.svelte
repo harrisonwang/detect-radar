@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Locale } from '../../i18n';
   import type { RadarSummary } from '../../lib/radarProjection';
-  import { QUADRANT_META, RADAR_COLORS, type RadarQuadrantId } from '../../lib/radarSolver';
+  import { QUADRANT_META, type RadarQuadrantId } from '../../lib/radarSolver';
   import type { Finding } from '../../lib/reportTypes';
   import type { SnapshotBlip } from '../../lib/scanHistory';
   import type { ScanScenario } from '../../lib/types';
@@ -16,8 +16,9 @@
     R_inner,
     R_middle,
     R_outer,
+    RADAR_THEME_COLORS,
+    radarRingTheme,
     rimArcPath,
-    ringStyle,
     sectorPath,
     sx,
     sy,
@@ -127,7 +128,7 @@
               {r.gr.radarSub.limitedExit}
             {/if}
           {:else}
-            {r.gr.radarSub.parts.anomalyPrefix}<span class="font-semibold tnum" style="color:{r.countColor}">{r.anomalyCount}</span>{r.gr.radarSub.parts.anomalyUnit(r.anomalyCount)}{#if r.outerHintCount > 0}{' · '}<span class="font-semibold tnum" style="color:{RADAR_COLORS.hint}">{r.outerHintCount}</span>{r.gr.radarSub.parts.hintUnit(r.outerHintCount)}{/if}{#if r.outerUnknownCount > 0}{r.gr.radarSub.parts.unmeasuredPart(r.outerUnknownCount)}{/if}
+            {r.gr.radarSub.parts.anomalyPrefix}<span class="font-semibold tnum" style="color:{r.countColor}">{r.anomalyCount}</span>{r.gr.radarSub.parts.anomalyUnit(r.anomalyCount)}{#if r.outerHintCount > 0}{' · '}<span class="font-semibold tnum" style="color:var(--info-text)">{r.outerHintCount}</span>{r.gr.radarSub.parts.hintUnit(r.outerHintCount)}{/if}{#if r.outerUnknownCount > 0}{r.gr.radarSub.parts.unmeasuredPart(r.outerUnknownCount)}{/if}
           {/if}
         </p>
       </div>
@@ -182,34 +183,34 @@
           {/if}
         {/each}
 
-        <circle {cx} {cy} r={R_outer} fill="#0b1220" fill-opacity="0.58" stroke="#1e2d42" stroke-width="1.2" />
+        <circle {cx} {cy} r={R_outer} fill="var(--radar-dial-bg)" stroke="var(--radar-ring)" stroke-width="1.2" />
         {#each DIAL_TICKS as t}
           {@const tickClean = Boolean(t.quadrant && r.showCleanLock(t.quadrant))}
-          <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} class="radar-rim-tick" stroke={tickClean ? 'rgba(74, 222, 128, 0.44)' : t.cardinal ? '#2b3f5a' : '#1d2c40'} stroke-width={t.cardinal ? '1.15' : '0.95'} />
+          <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} class="radar-rim-tick" class:is-clean={tickClean} stroke={tickClean ? 'var(--sig)' : t.cardinal ? 'var(--radar-tick-cardinal)' : 'var(--radar-tick)'} stroke-opacity={tickClean ? 0.5 : 1} stroke-width={t.cardinal ? '1.15' : '0.95'} />
         {/each}
         {#each QUADRANT_META as q}
           {#if r.showCleanLock(q.id)}
-            <path d={rimArcPath(q.qBase)} fill="none" stroke="rgba(74, 222, 128, 0.56)" stroke-width="1.55" stroke-linecap="round" class="radar-clean-arc" />
+            <path d={rimArcPath(q.qBase)} fill="none" stroke="var(--sig)" stroke-opacity="0.58" stroke-width="1.55" stroke-linecap="round" class="radar-clean-arc" />
           {/if}
         {/each}
-        <circle {cx} {cy} r={R_middle} fill="none" stroke="#192638" stroke-width="1" stroke-dasharray="2.2 3" />
-        <circle {cx} {cy} r={R_inner} fill="none" stroke="#1e2d42" stroke-width="1" />
-        <line x1={cx - R_outer} y1={cy} x2={cx + R_outer} y2={cy} stroke="#1a273a" stroke-width="1" />
-        <line x1={cx} y1={cy - R_outer} x2={cx} y2={cy + R_outer} stroke="#1a273a" stroke-width="1" />
+        <circle {cx} {cy} r={R_middle} fill="none" stroke="var(--radar-ring-soft)" stroke-width="1" stroke-dasharray="2.2 3" />
+        <circle {cx} {cy} r={R_inner} fill="none" stroke="var(--radar-ring)" stroke-width="1" />
+        <line x1={cx - R_outer} y1={cy} x2={cx + R_outer} y2={cy} stroke="var(--radar-axis)" stroke-width="1" />
+        <line x1={cx} y1={cy - R_outer} x2={cx} y2={cy + R_outer} stroke="var(--radar-axis)" stroke-width="1" />
 
         {#if isScanning}
-          <circle {cx} {cy} r={R_outer - 1} fill="none" stroke={RADAR_COLORS.emerald} stroke-width="1.15" class="radar-sonar-pulse" style={`transform-origin: ${cx}px ${cy}px;`} />
+          <circle {cx} {cy} r={R_outer - 1} fill="none" stroke={RADAR_THEME_COLORS.emerald} stroke-width="1.15" class="radar-sonar-pulse" style={`transform-origin: ${cx}px ${cy}px;`} />
         {/if}
         {#each QUADRANT_META as q}
           {#if r.flashEpochs[q.id] > 0}
             {#key r.flashEpochs[q.id]}
-              <path d={sectorPath(q.qBase)} fill={RADAR_COLORS.emerald} class="radar-clean-flash" />
+              <path d={sectorPath(q.qBase)} fill={RADAR_THEME_COLORS.emerald} class="radar-clean-flash" />
             {/key}
           {/if}
         {/each}
         {#if r.isAllClear && r.allClearEpoch > 0}
           {#key r.allClearEpoch}
-            <circle {cx} {cy} r={R_outer - 1} fill="none" stroke={RADAR_COLORS.emerald} stroke-width="1.4" class="radar-all-clear-ring" style={`transform-origin: ${cx}px ${cy}px;`} />
+            <circle {cx} {cy} r={R_outer - 1} fill="none" stroke={RADAR_THEME_COLORS.emerald} stroke-width="1.4" class="radar-all-clear-ring" style={`transform-origin: ${cx}px ${cy}px;`} />
           {/key}
         {/if}
 
@@ -260,7 +261,7 @@
       {#if r.tipNode}
         {#key r.tipNode.id}
           <div id={r.tipDomId} role="tooltip" class="radar-tip" class:is-above={tipAbove} class:is-pinned={r.tipPinned} style={tipStyle}>
-            <p class="radar-tip-title" style="color:{ringStyle(r.tipNode.ring).text}">{r.tipTitle}</p>
+            <p class="radar-tip-title" style="color:{radarRingTheme(r.tipNode.ring).text}">{r.tipTitle}</p>
             {#each r.tipLines as line}
               <p class="radar-tip-fact">{line}</p>
             {/each}

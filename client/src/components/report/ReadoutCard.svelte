@@ -42,10 +42,17 @@
   let detailsOpen = $state(false);
   let hasSummary = $derived(summaryRows.length > 0);
   let hasAnyRows = $derived(summaryRows.length > 0 || rows.length > 0 || secondaryRows.length > 0);
+
+  function splitReadoutValue(text: string): { head: string; tail: string } {
+    const idx = text.indexOf(' · ');
+    if (idx < 0) return { head: text, tail: '' };
+    return { head: text.slice(0, idx), tail: text.slice(idx + 3) };
+  }
 </script>
 
 {#snippet rowItem(r: ReadoutRow)}
   {@const displayValue = displayIPsInText(r.value, revealed)}
+  {@const parts = r.key === 'locale' ? { head: displayValue, tail: '' } : splitReadoutValue(displayValue)}
   <div class="flex items-center gap-2.5">
     <span class="text-sm text-(--text-muted) shrink-0">{r.label}</span>
     <div class="text-right flex-1 min-w-0 wrap-anywhere flex items-center justify-end gap-2">
@@ -56,17 +63,18 @@
         </span>
       {:else if r.compare}
         <span
-          class="text-sm"
+          class="ro-compare text-sm"
+          data-state={r.state}
           style="color:{r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' ? 'var(--text-muted)' : 'var(--text-primary)'}"
         >
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] text-(--text-muted) font-mono shrink-0">{m.home.readout.browserTag}</span>
-            <span>{r.compare.browser}</span>
+            <span class="text-[10px] text-(--text-dim) font-mono shrink-0">{m.home.readout.browserTag}</span>
+            <span class="ro-compare-val">{r.compare.browser}</span>
           </span>
-          <span class="text-(--text-faint) mx-1">↔</span>
+          <span class="ro-compare-arrow text-(--text-faint) mx-1">↔</span>
           <span class="inline-flex items-baseline gap-1">
-            <span class="text-[10px] text-(--text-muted) font-mono shrink-0">{m.home.readout.ipTag}</span>
-            <span>{r.compare.ip}</span>
+            <span class="text-[10px] text-(--text-dim) font-mono shrink-0">{m.home.readout.ipTag}</span>
+            <span class="ro-compare-val">{r.compare.ip}</span>
           </span>
         </span>
       {:else if r.href}
@@ -77,22 +85,25 @@
             const to = specialistToolFromHref(r.href);
             if (to) trackEvent('tool-open', { from: 'home', to, source: 'readout' });
           }}
-          class="group py-1.5 -my-1 inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors hover:text-(--accent) {r.state === 'leak' ? 'font-medium' : ''}"
+          class="ro-val group py-1.5 -my-1 inline-flex items-center justify-end gap-1.5 text-sm leading-snug transition-colors hover:text-(--accent) {r.state === 'leak' ? 'font-medium' : ''}"
+          data-state={r.state}
           style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'unknown' ? 'var(--text-muted)' : 'var(--text-primary)'}"
         >
-          <span>{displayValue}</span>
+          <span><span class="ro-head">{parts.head}</span>{#if parts.tail}<span class="ro-sep" aria-hidden="true"> · </span><span class="ro-tail">{parts.tail}</span>{/if}</span>
           <Icon
             name="chevron-right"
-            class="text-[10px] shrink-0 transition-transform group-hover:translate-x-0.5 {r.state === 'leak'
+            class="ro-chevron text-[10px] shrink-0 transition-transform group-hover:translate-x-0.5 {r.state === 'leak'
               ? 'opacity-80'
               : 'text-(--text-dim) group-hover:text-(--accent)'}"
           />
         </a>
       {:else}
         <span
-          class="text-sm tnum"
+          class="ro-val text-sm tnum"
+          data-state={r.state}
+          data-muted={r.key === 'hardware' ? 'true' : undefined}
           style="color:{r.state === 'leak' ? 'var(--leak)' : r.state === 'contradiction' ? 'var(--warn)' : r.state === 'unknown' || r.key === 'hardware' ? 'var(--text-muted)' : 'var(--text-primary)'}"
-        >{displayValue}</span>
+        ><span class="ro-head">{parts.head}</span>{#if parts.tail}<span class="ro-sep" aria-hidden="true"> · </span><span class="ro-tail">{parts.tail}</span>{/if}</span>
       {/if}
     </div>
   </div>

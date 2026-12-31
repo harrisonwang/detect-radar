@@ -1,6 +1,6 @@
 ---
 name: "DetectRadar Design System"
-description: "Dark-mode radar instrument UI for network environment consistency and leak diagnostics."
+description: "Dark-first dual-theme (dark default + light mode) radar instrument UI for network environment consistency and leak diagnostics."
 colors:
   canvas: "#020617"
   surface-glass: "rgba(21, 31, 48, 0.78)"
@@ -69,28 +69,34 @@ components:
 
 ## Overview
 
-DetectRadar is an **Operate-mode** technical instrument with dark radar aesthetics (`#020617` deep-space canvas with subtle 40px green scan-grid and translucent `glass-card` panels). Restraint and scannability outrank decoration: every color, icon, and indicator must carry a single unambiguous meaning so visitors can diagnose network anomalies in under 5 seconds on both desktop (1280px+) and mobile (375–390px).
+DetectRadar is an **Operate-mode** technical instrument with dark-first radar aesthetics (`#020617` deep-space default canvas + `#f7f7f8` editorial stone-neutral light theme via `html[data-theme="light"]`, crisp `1px` card borders, and uncluttered surfaces). Restraint and scannability outrank decoration: every color, icon, and indicator must carry a single unambiguous meaning so visitors can diagnose network anomalies in under 5 seconds on both desktop (1280px+) and mobile (375–390px).
 
-Normative CSS custom properties live in [client/src/styles/base.css](client/src/styles/base.css).
+Normative CSS custom properties live in [client/src/styles/theme.css](client/src/styles/theme.css) (imported before [client/src/styles/base.css](client/src/styles/base.css) by `global.css`). `theme.css` is the **sole stylesheet** allowed to declare raw palette hex/rgba literals (enforced by `scripts/code-guard/rules/no-hardcoded-theme-color.mjs`).
 
-## Colors & Semantic Theme Tokens
+## Colors, Dual Theme & Semantic Tokens
 
-- **Semantic Token Layer (Required for new & unified UI)**: Defined in [client/src/styles/base.css](client/src/styles/base.css) so a future `[data-theme="light"]` override can flip surfaces, ink, borders, and accents without inverting raw palette names (`--slate-*`):
-  - **Surfaces**: `--bg-canvas` (page backdrop), `--bg-surface` (primary `.glass-card`), `--bg-surface-strong` (hover/active control surface), `--bg-elevated` (modals & dialogs), `--bg-subtle` (ghost buttons & input wells), `--bg-inset` (segmented control tracks), `--bg-scrim` (modal backdrop).
-  - **Ink**: `--text-strong` (headings & hero numbers), `--text-primary` (body & primary values), `--text-secondary` (button labels & secondary text), `--text-muted` (field labels & hints), `--text-dim` (eyebrows & chevrons), `--text-on-accent` (text on solid accent buttons).
-  - **Borders & Elevation**: `--border-subtle` (card hairline & dividers), `--border-default` (buttons & inputs), `--border-strong` (hovered controls), `--shadow-card`, `--shadow-elevated`.
-  - **Accent**: `--accent`, `--accent-strong`, `--accent-hover`, `--accent-soft`, `--accent-border`.
+- **Dual Theme Runtime**:
+  - **Default**: Dark (`html[data-theme="dark"]` / `:root`) preserves brand identity and existing visual baselines.
+  - **Light Theme**: Activated via `html[data-theme="light"]` (`color-scheme: light`), using an editorial stone-neutral "colored dot, neutral ink" palette (`#f7f7f8` gallery canvas, pure `#ffffff` solid cards, `#e6e6e9` hairline borders, `#111113` ink/CTA accent, desaturated printing-ink signals, neutral white radar labels, zero backdrop fog/grid). Toggled by the header sun/moon button (`HeaderActions.svelte` on interactive pages; inline static script in [client/src/layouts/Layout.astro](client/src/layouts/Layout.astro) on static Astro pages) and persisted in `localStorage['detectradar:theme']`.
+  - **Anti-FOUC**: [client/src/layouts/Layout.astro](client/src/layouts/Layout.astro) runs a synchronous `<script is:inline>` in `<head>` immediately after `<meta name="theme-color">` to apply `data-theme` and update `theme-color` (`#020617` dark / `#f7f7f8` light) before first paint.
+  - **Share PNGs vs Web UI**: Exported Canvas 2D share cards (`client/src/lib/shareCards/*.ts`) intentionally stay classic dark-radar PNGs; all live web UI, Markdown `.guide-prose` articles, and web SVG instruments (Home Radar, DNS/WebRTC/IPv6 isometric flow stages, IP Geo Mini-Map, Split Routing graph) adapt dynamically to the active theme.
+- **Semantic Token Layer (Required for all UI & stylesheets)**: Defined in [client/src/styles/theme.css](client/src/styles/theme.css) for both `:root` (dark) and `:root[data-theme="light"]`:
+  - **Surfaces**: `--bg-canvas` (page backdrop), `--bg-header`, `--bg-stage`, `--bg-surface` (primary `.glass-card`), `--bg-surface-tinted`, `--bg-surface-muted`, `--bg-surface-strong`, `--bg-elevated` (modals & dialogs), `--bg-popover`, `--bg-subtle` (ghost buttons & input wells), `--bg-inset` (segmented control tracks & code wells), `--bg-hover`, `--bg-scrim` (modal backdrop), `--bg-table-head`, `--bg-table-cell`.
+  - **Ink**: `--text-strong` (headings & hero numbers), `--text-primary` (body & primary values), `--text-secondary` (button labels & secondary text), `--text-muted` (field labels & hints), `--text-dim` (eyebrows & chevrons), `--text-faint`, `--text-on-accent` (text on solid accent buttons).
+  - **Borders & Elevation**: `--border-subtle` (card hairline & dividers), `--border-muted`, `--border-default` (buttons & inputs), `--border-strong` (hovered controls), `--border-focus`, `--shadow-card`, `--shadow-popover`, `--shadow-elevated`.
+  - **Accent**: `--accent`, `--accent-strong`, `--accent-hover`, `--accent-solid-hover`, `--accent-soft`, `--accent-border`.
+  - **SVG & Backdrop Instruments**: `--grid-line`, `--backdrop-glow-a/b`, `--radar-*`, `--map-*`, `--stage-*`.
 - **Semantic Signal Palette (strictly stateful, never decorative)**:
-  - `--sig` / `--radar-400` (`#4ade80`): healthy / pass state, active navigation, brand accent, and in-site guide/action links.
-  - `--warn` (`#fbbf24`): contradiction, advisory caution, datacenter in strict mode, timezone/language mismatch.
-  - `--leak` (`#f87171`): confirmed network leak (WebRTC / DNS / IPv6), blocklist hit, hard spoof, proxy/Tor flag.
-  - `--info` (`#38bdf8`): informational connection traits (`疑似代理` / `疑似 VPN`), partner highlight.
-  - `--unknown` / `--slate-400` (`#94a3b8`): unmeasured, unavailable, or muted secondary metadata.
-- **Text Hierarchy**: white (`#ffffff`) for hero numbers & card titles → `--slate-200` for normal values → `--slate-400` for row labels and fact descriptions → `--slate-500` for field eyebrows and chevrons.
+  - `--sig`: healthy / pass state (`#4ade80` dark / `#15803d` light), active navigation, brand accent, and in-site guide/action links.
+  - `--warn` / `--warn-text`: contradiction, advisory caution, hosting in strict mode, timezone/language mismatch (`#fbbf24` dark / `#b45309` light).
+  - `--leak` / `--leak-text`: confirmed network leak (WebRTC / DNS / IPv6), blocklist hit, hard spoof, proxy/Tor flag (`#f87171` dark / `#dc2626` light).
+  - `--info` / `--info-text`: informational connection traits (`疑似代理` / `疑似 VPN`), partner highlight (`#38bdf8` dark / `#0284c7` light).
+  - `--unknown`: unmeasured, unavailable, or muted secondary metadata (`#94a3b8` dark / `#64748b` light).
+- **Text Hierarchy**: `--text-strong` for hero numbers & card titles → `--text-primary` for normal values → `--text-muted` for row labels and fact descriptions → `--text-dim` for field eyebrows and chevrons.
 
 ## Typography
 
-- **Primary UI**: `Inter` (`font-sans`), antialiased. Page H1 uses `.report-title` (`text-3xl md:text-4xl font-bold text-white`).
+- **Primary UI**: `Inter` (`font-sans`), antialiased. Page H1 uses `.report-title` (`text-2xl sm:text-3xl md:text-4xl font-bold text-(--text-strong)`).
 - **IPs, ASNs, Metrics, Codes**: `JetBrains Mono` (`.font-mono`) paired with `.tnum` (`font-variant-numeric: tabular-nums`) so numbers never jitter between scans.
 - **IP Address Formatting (Normative)**:
   - Always format displayed IPs via `displayIP(ip, revealed)` / `displayIPsInText(text, revealed)` in [client/src/lib/ipDisplay.ts](client/src/lib/ipDisplay.ts).
@@ -104,7 +110,7 @@ Normative CSS custom properties live in [client/src/styles/base.css](client/src/
   - `.content-main` (`max-w-5xl`, `px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16`) and `.page-title` (`24 / 30px`) for ecosystem, guide, and static content pages.
   - Zero horizontal overflow at both `375px` and `1440px` (enforced by `scripts/check-overflow.mjs`).
 - **Card Spacing, Radius & Shared Actions**:
-  - All tool-page card stacks and grids share `--card-gap` (`12px` `<640px` / `16px` `640px–1023px` / `20px` `>=1024px`, via `.card-stack`, `.card-grid`, or `var(--card-gap)`) and `--card-radius` (`12px` / `0.75rem`) defined in [client/src/styles/base.css](client/src/styles/base.css). Never hardcode divergent card gaps (`gap-6`, `mt-7`, etc.) across sibling tool pages.
+  - All tool-page card stacks and grids share `--card-gap` (`12px` `<640px` / `16px` `640px–1023px` / `20px` `>=1024px`, via `.card-stack`, `.card-grid`, or `var(--card-gap)`) and `--card-radius` (`12px` / `0.75rem`) defined in [client/src/styles/theme.css](client/src/styles/theme.css). Never hardcode divergent card gaps (`gap-6`, `mt-7`, etc.) across sibling tool pages.
   - **Share Bar (`.result-share-section` + `ResultShareBar`)**: Always rendered as a standalone centered action section outside the result card (never embedded in a dark card footer strip), spaced with `--card-gap`.
   - **Shared Buttons**: Use `.btn-ghost` (e.g. `重新检测`), `.btn-accent-soft` (e.g. `开始检测` / retry), and `.btn-accent-solid` (primary form submit) instead of per-page utility duplication.
 - **Home Report Band Rhythm**:

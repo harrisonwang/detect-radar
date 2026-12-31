@@ -2,9 +2,9 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
   import { hasRelatedBlip } from '../../lib/radarLinks';
-  import { RADAR_COLORS, type RadarRing, type SolvedRadarBlip } from '../../lib/radarSolver';
+  import { type RadarRing, type SolvedRadarBlip } from '../../lib/radarSolver';
   import { prefersReducedMotion } from '../../lib/safeBrowser';
-  import { connectorStart, DNS_PENDING_ID, ringStyle } from '../../features/radar';
+  import { connectorStart, DNS_PENDING_ID, RADAR_THEME_COLORS, radarRingTheme } from '../../features/radar';
 
   interface Props {
     solvedBlips: SolvedRadarBlip[];
@@ -64,7 +64,7 @@
 <!-- Previous-Scan Ghosts & Emerald Fix Dissolves (Retest Comparison) -->
 {#if ghostPassActive && solvedGhosts.length > 0}
   {#each solvedGhosts as ghost (`${pingArmedPassId}-ghost-${ghost.id}`)}
-    {@const gst = ringStyle(ghost.ring)}
+    {@const gst = radarRingTheme(ghost.ring)}
     {@const gconn = connectorStart(ghost.dx, ghost.dy, ghost.pillBox.x1, ghost.pillBox.y1, ghost.pillBox.x2, ghost.pillBox.y2)}
     {@const isResolving = resolvedGhostSet.has(ghost.id)}
     {@const showGhost =
@@ -75,19 +75,19 @@
       !(ghost.id === 'dns' && liveDnsPending && detectedSet.has(DNS_PENDING_ID))}
     {#if isResolving}
       <g class="radar-ghost-resolve" aria-hidden="true">
-        <circle cx={ghost.dx} cy={ghost.dy} r="4.5" fill="none" stroke={RADAR_COLORS.emerald} stroke-width="1.25" class="radar-resolve-ring" style={`transform-origin: ${ghost.dx}px ${ghost.dy}px;`} />
-        <circle cx={ghost.dx} cy={ghost.dy} r="3.8" fill={RADAR_COLORS.emerald} class="radar-echo-core" style={`transform-origin: ${ghost.dx}px ${ghost.dy}px;`} />
+        <circle cx={ghost.dx} cy={ghost.dy} r="4.5" fill="none" stroke={RADAR_THEME_COLORS.emerald} stroke-width="1.25" class="radar-resolve-ring" style={`transform-origin: ${ghost.dx}px ${ghost.dy}px;`} />
+        <circle cx={ghost.dx} cy={ghost.dy} r="3.8" fill={RADAR_THEME_COLORS.emerald} class="radar-echo-core" style={`transform-origin: ${ghost.dx}px ${ghost.dy}px;`} />
         <g class="radar-echo-fade">
-          <line x1={gconn.lx1} y1={gconn.ly1} x2={gconn.lx2} y2={gconn.ly2} stroke="rgba(74, 222, 128, 0.35)" stroke-width="0.9" stroke-dasharray="1.8 1.8" stroke-linecap="round" />
-          <rect x={ghost.pillBox.x1.toFixed(1)} y={ghost.pillBox.y1.toFixed(1)} width={ghost.pw} height={ghost.ph} rx="4" fill="rgba(15, 23, 42, 0.55)" stroke="rgba(74, 222, 128, 0.32)" stroke-width="0.8" stroke-dasharray="2.2 1.8" />
-          <text x={ghost.pillBox.bx.toFixed(1)} y={(ghost.pillBox.by + 3.7).toFixed(1)} text-anchor="middle" fill="#86efac" fill-opacity="0.65" font-size="10.5" font-weight="500">{ghost.label}</text>
+          <line x1={gconn.lx1} y1={gconn.ly1} x2={gconn.lx2} y2={gconn.ly2} stroke="var(--sig-border)" stroke-width="0.9" stroke-dasharray="1.8 1.8" stroke-linecap="round" />
+          <rect x={ghost.pillBox.x1.toFixed(1)} y={ghost.pillBox.y1.toFixed(1)} width={ghost.pw} height={ghost.ph} rx="4" fill="var(--radar-pill-bg)" stroke="var(--sig-border)" stroke-width="0.8" stroke-dasharray="2.2 1.8" />
+          <text x={ghost.pillBox.bx.toFixed(1)} y={(ghost.pillBox.by + 3.7).toFixed(1)} text-anchor="middle" fill="var(--sig)" fill-opacity="0.78" font-size="10.5" font-weight="500">{ghost.label}</text>
         </g>
       </g>
     {:else if showGhost}
       <g class="radar-ghost-node" aria-hidden="true">
-        <circle cx={ghost.dx} cy={ghost.dy} r="3.9" fill="rgba(11, 18, 32, 0.75)" stroke={gst.ping || gst.tick} stroke-opacity="0.52" stroke-width="1.2" stroke-dasharray="2.1 1.8" />
+        <circle cx={ghost.dx} cy={ghost.dy} r="3.9" fill="var(--radar-ghost-dot)" stroke={gst.ping || gst.tick} stroke-opacity="0.52" stroke-width="1.2" stroke-dasharray="2.1 1.8" />
         <line x1={gconn.lx1} y1={gconn.ly1} x2={gconn.lx2} y2={gconn.ly2} stroke={gst.tick} stroke-opacity="0.42" stroke-width="0.9" stroke-dasharray="1.8 1.8" stroke-linecap="round" />
-        <rect x={ghost.pillBox.x1.toFixed(1)} y={ghost.pillBox.y1.toFixed(1)} width={ghost.pw} height={ghost.ph} rx="4" fill="rgba(15, 23, 42, 0.64)" stroke={gst.border} stroke-opacity="0.55" stroke-width="0.8" stroke-dasharray="2.2 1.8" />
+        <rect x={ghost.pillBox.x1.toFixed(1)} y={ghost.pillBox.y1.toFixed(1)} width={ghost.pw} height={ghost.ph} rx="4" fill="var(--radar-pill-bg)" stroke={gst.border} stroke-opacity="0.55" stroke-width="0.8" stroke-dasharray="2.2 1.8" />
         <text x={ghost.pillBox.bx.toFixed(1)} y={(ghost.pillBox.by + 3.7).toFixed(1)} text-anchor="middle" fill={gst.text} fill-opacity="0.56" font-size="10.5" font-weight="500">{ghost.label}</text>
       </g>
     {/if}
@@ -98,19 +98,19 @@
 {#if settled || liveActive}
   {#key blipGroupKey}
     {#each solvedBlips as node (node.id)}
-      {@const st = ringStyle(node.ring)}
+      {@const st = radarRingTheme(node.ring)}
       {@const conn = connectorStart(node.dx, node.dy, node.pillBox.x1, node.pillBox.y1, node.pillBox.x2, node.pillBox.y2)}
       {@const hidden = sweepMode !== 'idle' && !detectedSet.has(node.id)}
       {@const shouldPing = pingArmedPassId > 0 && Boolean(st.ping)}
       {#if !hidden && node.id === DNS_PENDING_ID}
         <g class="radar-blip-node" out:fade|global={{ duration: prefersReducedMotion() ? 0 : 200 }}>
           <g class="radar-blip-dot" style={`transform-origin: ${node.dx}px ${node.dy}px;`}>
-            <circle cx={node.dx} cy={node.dy} r="4.1" fill="none" stroke={RADAR_COLORS.emerald} stroke-width="1.1" class="radar-pending-ring" style={`transform-origin: ${node.dx}px ${node.dy}px;`} />
-            <circle cx={node.dx} cy={node.dy} r="4.1" fill="#0f172a" stroke={RADAR_COLORS.emerald} stroke-opacity="0.7" stroke-width="1.35" class="radar-pending-core" />
+            <circle cx={node.dx} cy={node.dy} r="4.1" fill="none" stroke={RADAR_THEME_COLORS.emerald} stroke-width="1.1" class="radar-pending-ring" style={`transform-origin: ${node.dx}px ${node.dy}px;`} />
+            <circle cx={node.dx} cy={node.dy} r="4.1" fill="var(--radar-unknown-fill)" stroke={RADAR_THEME_COLORS.emerald} stroke-opacity="0.7" stroke-width="1.35" class="radar-pending-core" />
           </g>
           <g class="radar-blip-label" style={`transform-origin: ${node.dx}px ${node.dy}px;`}>
             <line x1={conn.lx1} y1={conn.ly1} x2={conn.lx2} y2={conn.ly2} stroke={st.tick} stroke-width="1" stroke-linecap="round" />
-            <rect x={node.pillBox.x1.toFixed(1)} y={node.pillBox.y1.toFixed(1)} width={node.pw} height={node.ph} rx="4" fill="rgba(16, 25, 42, 0.90)" stroke={st.border} stroke-width="0.85" />
+            <rect x={node.pillBox.x1.toFixed(1)} y={node.pillBox.y1.toFixed(1)} width={node.pw} height={node.ph} rx="4" fill="var(--radar-pill-bg)" stroke={st.border} stroke-width="0.85" />
             <text x={node.pillBox.bx.toFixed(1)} y={(node.pillBox.by + 3.8).toFixed(1)} text-anchor="middle" fill={st.text} font-size="11" font-weight="600">{node.label}</text>
           </g>
         </g>
@@ -149,21 +149,21 @@
           {/if}
           <g class="radar-blip-dot" style={`transform-origin: ${node.dx}px ${node.dy}px;`}>
             {#if node.ring === 'inner'}
-              <circle cx={node.dx} cy={node.dy} r="8.2" fill={RADAR_COLORS.coral} fill-opacity="0.22" />
-              <circle cx={node.dx} cy={node.dy} r="4.2" fill={RADAR_COLORS.coral} />
+              <circle cx={node.dx} cy={node.dy} r="8" fill={RADAR_THEME_COLORS.coral} style="fill-opacity:var(--radar-dot-halo-opacity)" />
+              <circle cx={node.dx} cy={node.dy} r="4.3" fill={RADAR_THEME_COLORS.coral} stroke="var(--radar-dot-ring)" stroke-width="1.35" />
             {:else if node.ring === 'middle'}
-              <circle cx={node.dx} cy={node.dy} r="7.4" fill={RADAR_COLORS.amber} fill-opacity="0.20" />
-              <circle cx={node.dx} cy={node.dy} r="3.9" fill={RADAR_COLORS.amber} />
+              <circle cx={node.dx} cy={node.dy} r="7.2" fill={RADAR_THEME_COLORS.amber} style="fill-opacity:var(--radar-dot-halo-opacity)" />
+              <circle cx={node.dx} cy={node.dy} r="4" fill={RADAR_THEME_COLORS.amber} stroke="var(--radar-dot-ring)" stroke-width="1.35" />
             {:else if node.ring === 'outer_hint'}
-              <circle cx={node.dx} cy={node.dy} r="3.7" fill="rgba(56, 189, 248, 0.14)" stroke={RADAR_COLORS.hint} stroke-width="1.4" />
+              <circle cx={node.dx} cy={node.dy} r="3.8" fill="var(--info-soft)" stroke={RADAR_THEME_COLORS.hint} stroke-width="1.5" />
             {:else}
-              <circle cx={node.dx} cy={node.dy} r="4.1" fill="#0f172a" stroke="#64748b" stroke-width="1.35" stroke-dasharray="2.1 1.7" />
+              <circle cx={node.dx} cy={node.dy} r="4.1" fill="var(--radar-unknown-fill)" stroke="var(--text-dim)" stroke-width="1.35" stroke-dasharray="2.1 1.7" />
             {/if}
           </g>
           <g class="radar-blip-label" style={`transform-origin: ${node.dx}px ${node.dy}px;`}>
-            <line x1={conn.lx1} y1={conn.ly1} x2={conn.lx2} y2={conn.ly2} stroke={st.tick} stroke-width="1" stroke-linecap="round" />
-            <rect x={node.pillBox.x1.toFixed(1)} y={node.pillBox.y1.toFixed(1)} width={node.pw} height={node.ph} rx="4" fill="rgba(16, 25, 42, 0.90)" stroke={st.border} stroke-width="0.85" />
-            <text x={node.pillBox.bx.toFixed(1)} y={(node.pillBox.by + 3.8).toFixed(1)} text-anchor="middle" fill={st.text} font-size="11" font-weight="600">{node.label}</text>
+            <line x1={conn.lx1} y1={conn.ly1} x2={conn.lx2} y2={conn.ly2} stroke={st.tick} stroke-width="1.05" stroke-linecap="round" />
+            <rect x={node.pillBox.x1.toFixed(1)} y={node.pillBox.y1.toFixed(1)} width={node.pw} height={node.ph} rx="5" fill={st.fill} stroke={st.border} stroke-width="0.95" />
+            <text x={node.pillBox.bx.toFixed(1)} y={(node.pillBox.by + 3.7).toFixed(1)} text-anchor="middle" fill={st.text} font-size="10.5" font-weight={node.ring === 'inner' || node.ring === 'middle' ? '600' : '500'}>{node.label}</text>
           </g>
         </g>
       {/if}

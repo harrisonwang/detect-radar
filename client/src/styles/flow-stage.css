@@ -43,6 +43,19 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+html[data-theme="light"] .dfs-wire-pill rect {
+  stroke: var(--border-default);
+  stroke-opacity: 1;
+}
+html[data-theme="light"] .dfs-wire-pill text {
+  fill: var(--text-secondary);
+}
+html[data-theme="light"] .dfs-tower-title {
+  fill: var(--stage-label);
+}
+html[data-theme="light"] .dfs-tower-sub {
+  fill: var(--text-muted);
+}
 .dfs-inspector {
   display: flex;
   align-items: center;

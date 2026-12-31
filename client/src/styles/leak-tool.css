@@ -8,6 +8,9 @@
   border-bottom: 1px solid var(--line);
   background: linear-gradient(110deg, var(--verdict-soft, var(--sig-soft)), transparent 66%);
 }
+html[data-theme="light"] .diagnostic-layout .diagnosis {
+  background: var(--bg-surface);
+}
 .diagnostic-layout .card-label,
 .diagnostic-layout .side-heading { color: var(--text-muted); font-size: 0.8125rem; font-weight: 500; }
 .diagnostic-layout .card-label { margin-bottom: 0.5rem; }
@@ -202,6 +205,12 @@
 .diagnostic-layout .badge.new { color: var(--accent); background: var(--sig-soft); border-color: transparent; }
 .diagnostic-layout .badge.danger,
 .diagnostic-layout .badge.ecs-leak { color: var(--leak); background: var(--leak-soft); border-color: transparent; }
+html[data-theme="light"] .diagnostic-layout .network-name.leak-text,
+html[data-theme="light"] .diagnostic-layout .suspect-network .network-name,
+html[data-theme="light"] .diagnostic-layout .suspect-network .ip-address { color: var(--text-primary); }
+html[data-theme="light"] .diagnostic-layout .badge.danger,
+html[data-theme="light"] .diagnostic-layout .badge.ecs-leak { background: var(--bg-surface); border-color: var(--leak-border); color: var(--leak); font-weight: 500; }
+html[data-theme="light"] .diagnostic-layout .badge.new { background: var(--bg-surface); border-color: var(--sig-border); color: var(--sig); font-weight: 500; }
 .diagnostic-layout .resolver-details { border-top: 1px solid var(--line); }
 .diagnostic-layout summary {
   display: flex;

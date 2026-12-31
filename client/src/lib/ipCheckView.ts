@@ -262,7 +262,7 @@ export function buildLedgerViewModel(profile: IPCheckProfile, locale: Locale): L
   }
 
   const ratio = profile.humanRatio;
-  const barColor = ratio === null ? 'var(--slate-600)' : ratio >= 40 ? 'rgba(74, 222, 128, 0.78)' : 'rgba(148, 163, 184, 0.52)';
+  const barColor = ratio === null ? 'var(--text-faint)' : ratio >= 40 ? 'var(--sig)' : 'var(--unknown)';
 
   return {
     network: {

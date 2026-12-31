@@ -97,7 +97,7 @@
             <button
               type="button"
               onclick={onBackToSelf}
-              class="font-medium text-(--accent) hover:text-emerald-300 underline decoration-emerald-400/35 hover:decoration-emerald-300 underline-offset-4 transition-colors cursor-pointer"
+              class="font-medium text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 transition-colors cursor-pointer"
             >
               {ic.backToSelf}
             </button>
@@ -156,7 +156,7 @@
         <span class="inline-flex items-baseline gap-1.5 min-w-0">
           <span class="text-(--text-secondary) truncate">{profile.operator}</span>
           {#if profile.asn}
-            <span class="font-mono text-xs text-(--text-muted) shrink-0">{profile.asn}</span>
+            <span class="font-mono text-xs text-(--text-dim) shrink-0">{profile.asn}</span>
           {/if}
         </span>
       </div>
@@ -175,7 +175,7 @@
               {#if note.guidePath && note.guideLabel}
                 <a
                   href={localePath(note.guidePath, locale)}
-                  class="text-(--accent) hover:text-emerald-300 hover:underline underline-offset-4 font-medium shrink-0 transition-colors"
+                  class="text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 font-medium shrink-0 transition-colors"
                 >
                   {note.guideLabel}
                 </a>

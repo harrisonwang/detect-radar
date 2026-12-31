@@ -189,9 +189,9 @@
             {@const secAddr = revealed ? compactIPv6(identity.secondaryIp) : (identity.secondaryMasked ? identity.secondaryMasked : maskIP(identity.secondaryIp))}
             {@const secAction = revealed ? m.common.ipMask : m.common.ipReveal}
             {@const secTitle = revealed && secAddr !== identity.secondaryIp ? `${identity.secondaryIp} · ${secAction}` : secAction}
-            <div class="mt-2 flex min-w-0 items-center gap-2">
-              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-(--border-default) bg-(--bg-subtle) text-(--text-muted) shrink-0">{identity.secondaryFamily}</span>
-              <button type="button" class="min-w-0 break-all text-left font-mono text-xs font-medium hover:text-(--accent) transition-colors cursor-pointer" style="color:{identity.secondaryLeaked ? 'var(--leak)' : 'var(--text-secondary)'}" onclick={onToggleReveal} title={secTitle} aria-label={`${identity.secondaryFamily}: ${secAddr}`}>{secAddr}</button>
+            <div class="mt-2 flex min-w-0 items-center gap-2" data-sec-leaked={identity.secondaryLeaked ? 'true' : undefined}>
+              <span class="id-sec-tag text-[10px] font-mono px-1.5 py-0.5 rounded border border-(--border-default) bg-(--bg-subtle) text-(--text-muted) shrink-0">{identity.secondaryFamily}</span>
+              <button type="button" class="id-sec-addr min-w-0 break-all text-left font-mono text-xs font-medium hover:text-(--accent) transition-colors cursor-pointer" style:--sec-color={identity.secondaryLeaked ? 'var(--leak)' : 'var(--text-secondary)'} onclick={onToggleReveal} title={secTitle} aria-label={`${identity.secondaryFamily}: ${secAddr}`}>{secAddr}</button>
               {#if onCopyFeedback}
                 <button type="button" class="shrink-0 inline-flex items-center justify-center min-w-8 min-h-8 -my-1 rounded-md text-(--text-muted) hover:text-(--accent) hover:bg-(--bg-hover-subtle) transition-colors cursor-pointer" onclick={copySecondaryIP} title={m.common.copyFullIP} aria-label={m.common.copyAction}><Icon name="copy" class="text-xs" /></button>
               {/if}
@@ -224,7 +224,7 @@
           <div class="text-xs text-(--text-muted) mb-1.5">{idCopy.operator}</div>
           <div class="min-h-[32px] flex items-center gap-2 min-w-0">
             <span class="text-[15px] font-medium text-(--text-primary) truncate" title={identity.org}>{identity.org}</span>
-            {#if asnDisplay !== '—'}<span class="text-xs font-mono text-(--text-muted) shrink-0" title={`${idCopy.asn}: ${asnDisplay}`}>{asnDisplay}</span>{/if}
+            {#if asnDisplay !== '—'}<span class="text-xs font-mono text-(--text-dim) shrink-0" title={`${idCopy.asn}: ${asnDisplay}`}>{asnDisplay}</span>{/if}
           </div>
         </div>
 
@@ -241,7 +241,7 @@
           <div class="min-h-[32px] flex items-center">
             <button type="button" class="inline-flex items-center gap-1.5 text-[15px] font-medium cursor-pointer transition-opacity hover:opacity-80 min-w-0" style="color:{usageTextColor}" aria-expanded={isTipOpen('usage')} aria-describedby={isTipOpen('usage') && (exitTagBadge || usageTipNote) ? 'usage-type-tip' : undefined} {...tipHandlers('usage')}>
               <Icon name={usageTypeIcon(identity.ipType)} class="text-xs shrink-0" style="color:{usageIconColor}" />
-              <span class="truncate">{identity.usageLabel}</span>
+              <span class="id-usage-label truncate">{identity.usageLabel}</span>
             </button>
           </div>
           {#if isTipOpen('usage') && (exitTagBadge || usageTipNote)}
@@ -275,7 +275,7 @@
             {/if}
             {#if diagSummary && (diagSummary.modeTag || diagSummary.aiText)}
               <span class="text-(--text-faint)" aria-hidden="true">·</span>
-              <span class="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] border {diagSummary.hasIssue ? 'border-amber-400/30 bg-amber-400/10 text-amber-200' : 'border-(--border-default) bg-(--bg-subtle) text-(--text-secondary)'}">
+              <span class="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] border {diagSummary.hasIssue ? 'border-amber-400/30 bg-amber-400/10 text-(--warn-text)' : 'border-(--border-default) bg-(--bg-subtle) text-(--text-secondary)'}">
                 {#if diagSummary.modeTag}<span>{diagSummary.modeTag}</span>{/if}
                 {#if diagSummary.modeTag && diagSummary.aiText}<span class="opacity-50">·</span>{/if}
                 {#if diagSummary.aiText}<span class="font-mono">{diagSummary.aiText}</span>{/if}

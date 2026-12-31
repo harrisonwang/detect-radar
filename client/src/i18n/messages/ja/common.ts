@@ -23,6 +23,8 @@ export const jaCommon = {
     closeMenu: 'ナビゲーションメニューを閉じる',
     switchLabel: 'JA',
     switchTitle: '言語を切り替え',
+    themeToLight: 'ライトテーマに切り替え',
+    themeToDark: 'ダークテーマに切り替え',
   },
   footer: {
     ariaLabel: 'サイトリンク',

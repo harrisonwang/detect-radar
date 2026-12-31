@@ -21,6 +21,8 @@ export const zhCommon = {
     closeMenu: '关闭导航菜单',
     switchLabel: 'EN',
     switchTitle: '切换语言',
+    themeToLight: '切换到浅色模式',
+    themeToDark: '切换到深色模式',
   },
   footer: {
     ariaLabel: '站点导航',

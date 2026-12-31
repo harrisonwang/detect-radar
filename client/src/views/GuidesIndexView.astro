@@ -76,7 +76,7 @@ const entries = (await getCollection('guides', (e) => e.data.locale === locale))
           <article class="glass-card rounded-xl p-5 sm:p-6 flex flex-col justify-between transition hover:border-(--border-strong)">
             <div>
               <div class="mb-3">
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/12 text-(--accent) border border-emerald-500/25">
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-(--accent-soft) text-(--accent) border border-(--accent-border)">
                   {entry.data.categoryLabel}
                 </span>
               </div>
@@ -119,7 +119,7 @@ const entries = (await getCollection('guides', (e) => e.data.locale === locale))
         <div class="flex flex-wrap gap-2.5 shrink-0 text-xs sm:text-sm">
           <a
             href={localePath('/developers/', locale)}
-            class="px-3.5 py-2 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-(--accent) hover:bg-emerald-500/20 transition"
+            class="px-3.5 py-2 rounded-lg border border-(--accent-border) bg-(--accent-soft) text-(--accent) hover:bg-(--accent-soft-hover) transition"
           >
             {m.footer.developers}
           </a>

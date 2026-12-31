@@ -5,6 +5,23 @@
 .guide-prose {
   font-size: 0.9375rem;
   line-height: 1.75;
+  --tw-prose-body: var(--text-secondary);
+  --tw-prose-headings: var(--text-strong);
+  --tw-prose-lead: var(--text-muted);
+  --tw-prose-links: var(--link);
+  --tw-prose-bold: var(--text-strong);
+  --tw-prose-counters: var(--text-muted);
+  --tw-prose-bullets: var(--text-dim);
+  --tw-prose-hr: var(--border-subtle);
+  --tw-prose-quotes: var(--text-primary);
+  --tw-prose-quote-borders: var(--border-default);
+  --tw-prose-captions: var(--text-muted);
+  --tw-prose-kbd: var(--text-strong);
+  --tw-prose-code: var(--text-primary);
+  --tw-prose-pre-code: var(--text-primary);
+  --tw-prose-pre-bg: var(--bg-inset);
+  --tw-prose-th-borders: var(--border-default);
+  --tw-prose-td-borders: var(--border-muted);
 }
 .guide-prose h1 {
   font-size: 1.5rem;
@@ -12,6 +29,16 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-strong);
+}
+html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)) {
+  color: var(--link);
+  text-decoration-color: var(--link-underline);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+html[data-theme="light"] .guide-prose a:not(:where(.not-prose, .not-prose *)):hover {
+  color: var(--link-hover);
+  text-decoration-color: var(--link-hover);
 }
 .guide-prose h2 {
   font-size: 1.125rem;
@@ -126,7 +153,14 @@
     border-spacing: 0;
     overflow: hidden;
   }
-  .guide-prose th,
+  html[data-theme="light"] .guide-prose table {
+    background: var(--bg-surface);
+  }
+  .guide-prose th {
+    white-space: nowrap;
+    min-width: auto;
+    padding: 0.65rem 0.85rem;
+  }
   .guide-prose td {
     white-space: normal;
     min-width: auto;

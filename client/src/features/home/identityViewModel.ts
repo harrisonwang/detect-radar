@@ -180,11 +180,11 @@ export function buildReputationMeta(identity: IdentityReadout, classState: Chann
   const highAuto = identity.humanTier === 'high_auto_cloud' && classState !== 'exempt';
   return {
     fraudWord,
-    fraudColor: identity.fraudScore > 50 ? 'var(--warn)' : 'var(--slate-400)',
+    fraudColor: identity.fraudScore > 50 ? 'var(--warn)' : 'var(--text-muted)',
     humanPct,
     botPct,
-    humanBarColor: highAuto ? 'var(--warn)' : 'rgba(148, 163, 184, 0.55)',
-    humanValueColor: highAuto ? 'var(--warn)' : 'var(--slate-200)',
+    humanBarColor: highAuto ? 'var(--warn)' : humanPct !== null && humanPct >= 40 ? 'var(--sig)' : 'var(--unknown)',
+    humanValueColor: highAuto ? 'var(--warn)' : 'var(--text-primary)',
     colsClass: identity.fraudScoreAvailable
       ? 'sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4'
       : 'sm:grid-cols-[minmax(0,0.85fr)_minmax(0,0.85fr)_minmax(0,1.3fr)]',

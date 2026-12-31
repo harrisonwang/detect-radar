@@ -107,14 +107,14 @@
                   <a
                     href={guideHref}
                     onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'verdict' })}
-                    class="font-medium text-(--accent) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
+                    class="font-medium text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 transition-colors"
                   >{dns.m.dns.page.fixGuideCta}</a>
                 {/if}
                 {#if !dns.busy && dns.comparison && dns.comparison.improved}
                   <a
                     href={localePath('/', locale)}
                     onclick={() => trackEvent('tool-open', { from: 'dns', to: 'home', source: 'improved' })}
-                    class="inline-flex items-center gap-1 font-medium text-(--accent) hover:text-emerald-300 transition-colors"
+                    class="inline-flex items-center gap-1 font-medium text-(--link) hover:text-(--link-hover) transition-colors"
                   >
                     <span>{dns.m.common.returnHomeImproved}</span>
                     <Icon name="chevron-right" class="text-[9px]" />
@@ -236,7 +236,7 @@
         <li>{dns.m.dns.page.rules[0]}</li>
         <li>{dns.m.dns.page.rules[1]}<strong>{dns.statusMap.suspected.title}</strong></li>
         <li>
-          {dns.m.dns.page.rules[2]}<strong>{dns.statusMap.clear.title}</strong>{dns.m.common.seeMethodologyJoin}<a href={localePath('/about/#dns', locale)} class="text-(--accent) underline underline-offset-4">{dns.m.common.fullCriteriaLink}</a>{dns.m.common.fixGuideJoin}<a href={localePath('/guides/fix-dns-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{dns.m.dns.page.fixGuideLink}</a>
+          {dns.m.dns.page.rules[2]}<strong>{dns.statusMap.clear.title}</strong>{dns.m.common.seeMethodologyJoin}<a href={localePath('/about/#dns', locale)} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{dns.m.common.fullCriteriaLink}</a>{dns.m.common.fixGuideJoin}<a href={localePath('/guides/fix-dns-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'dns', guide: 'fix-dns-leak', source: 'methodology' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{dns.m.dns.page.fixGuideLink}</a>
         </li>
       {/snippet}
     </LeakSideStack>

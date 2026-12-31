@@ -379,3 +379,16 @@
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+html[data-theme="light"] .sr-exit-tag.is-same,
+html[data-theme="light"] .sr-exit-tag.is-warn,
+html[data-theme="light"] .sr-exit-tag.is-leak,
+html[data-theme="light"] .sr-leaf-pill.is-drifted,
+html[data-theme="light"] .sr-leaf-pill.is-ai-fail,
+html[data-theme="light"] .sr-leaf-pill.is-ai-warn,
+html[data-theme="light"] .sr-leaf-pill.is-region-mismatch {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+html[data-theme="light"] .sr-exit-tag.is-same { color: var(--sig); }
+html[data-theme="light"] .sr-exit-tag.is-warn { color: var(--warn); }
+html[data-theme="light"] .sr-exit-tag.is-leak { color: var(--leak); }

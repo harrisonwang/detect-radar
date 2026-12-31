@@ -123,7 +123,7 @@
                   <a
                     href={guideHref}
                     onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'verdict' })}
-                    class="font-medium text-(--accent) hover:underline underline-offset-4 hover:text-emerald-300 transition-colors"
+                    class="font-medium text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 transition-colors"
                   >{rtc.m.webrtc.page.fixGuideCta}</a>
                   {#if leakedHasIPv6}
                     <span class="inline-flex flex-wrap items-center gap-1.5 text-(--text-muted)">
@@ -131,7 +131,7 @@
                       <a
                         href={localePath('/ipv6-leak-test/', locale)}
                         onclick={() => trackEvent('tool-open', { from: 'webrtc', to: 'ipv6', source: 'verdict' })}
-                        class="inline-flex items-center gap-0.5 font-medium text-(--accent) hover:text-emerald-300 transition-colors"
+                        class="inline-flex items-center gap-0.5 font-medium text-(--link) hover:text-(--link-hover) transition-colors"
                       >
                         <span>{rtc.m.webrtc.page.ipv6ToolLink}</span>
                         <Icon name="chevron-right" class="text-[10px]" />
@@ -143,7 +143,7 @@
                   <a
                     href={localePath('/', locale)}
                     onclick={() => trackEvent('tool-open', { from: 'webrtc', to: 'home', source: 'improved' })}
-                    class="inline-flex items-center gap-1 font-medium text-(--accent) hover:text-emerald-300 transition-colors"
+                    class="inline-flex items-center gap-1 font-medium text-(--link) hover:text-(--link-hover) transition-colors"
                   >
                     <span>{rtc.m.common.returnHomeImproved}</span>
                     <Icon name="chevron-right" class="text-[9px]" />
@@ -246,10 +246,10 @@
       {#snippet rules()}
         <li>{rtc.m.webrtc.page.rules[0]}</li>
         <li>
-          {rtc.m.webrtc.page.rules[1]}<strong>{rtc.statusMap.leaked.title}</strong>{rtc.m.common.seeMethodologyJoin}<a href={localePath('/about/#webrtc', locale)} class="text-(--accent) underline underline-offset-4">{rtc.m.common.fullCriteriaLink}</a>{rtc.m.common.fixGuideJoin}<a href={localePath('/guides/fix-webrtc-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{rtc.m.webrtc.page.fixGuideLink}</a>
+          {rtc.m.webrtc.page.rules[1]}<strong>{rtc.statusMap.leaked.title}</strong>{rtc.m.common.seeMethodologyJoin}<a href={localePath('/about/#webrtc', locale)} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{rtc.m.common.fullCriteriaLink}</a>{rtc.m.common.fixGuideJoin}<a href={localePath('/guides/fix-webrtc-leak/', locale)} onclick={() => trackEvent('guide-open', { from: 'webrtc', guide: 'fix-webrtc-leak', source: 'methodology' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{rtc.m.webrtc.page.fixGuideLink}</a>
         </li>
         <li>
-          {rtc.m.webrtc.page.rules[2]}<a href={localePath('/ipv6-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'webrtc', to: 'ipv6', source: 'note' })} class="text-(--accent) underline underline-offset-4">{rtc.m.webrtc.page.ipv6ToolLink}</a>
+          {rtc.m.webrtc.page.rules[2]}<a href={localePath('/ipv6-leak-test/', locale)} onclick={() => trackEvent('tool-open', { from: 'webrtc', to: 'ipv6', source: 'note' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{rtc.m.webrtc.page.ipv6ToolLink}</a>
         </li>
       {/snippet}
     </LeakSideStack>

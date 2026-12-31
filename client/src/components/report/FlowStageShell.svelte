@@ -109,25 +109,25 @@
     <svg class="dfs-svg-desktop" viewBox="0 0 760 288">
       <FlowStagePrimitives kind="defs" prefix={desktopPrefix} />
       <rect width="760" height="288" fill={`url(#${desktopPrefix}-iso)`} />
-      <path d={polyToD(DESKTOP_UPPER_PATH)} fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="2" stroke-dasharray={upper.halted ? '5 4' : undefined} />
-      <path d={polyToD(DESKTOP_LOWER_PATH)} fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="2" stroke-dasharray={lower.halted ? '5 4' : undefined} />
+      <path d={polyToD(DESKTOP_UPPER_PATH)} fill="none" stroke="var(--border-muted)" stroke-width="2" stroke-dasharray={upper.halted ? '5 4' : undefined} />
+      <path d={polyToD(DESKTOP_LOWER_PATH)} fill="none" stroke="var(--border-muted)" stroke-width="2" stroke-dasharray={lower.halted ? '5 4' : undefined} />
       <path d={polyToD(upperDesktopPts)} fill="none" stroke={upper.accent} stroke-width={upper.strokeWidth} stroke-opacity={upper.strokeOpacity} stroke-dasharray={upper.halted ? '5 4' : undefined} />
       <path d={polyToD(lowerDesktopPts)} fill="none" stroke={lower.accent} stroke-width={lower.strokeWidth} stroke-opacity={lower.strokeOpacity} stroke-dasharray={lower.halted ? '5 4' : undefined} />
-      <g transform="translate(252, 106)" opacity="0.88">
-        <rect x={-upperWireLeftW / 2} y="-9.5" width={upperWireLeftW} height="19" rx="9.5" fill="#050d1d" stroke={upper.accent} stroke-opacity="0.4" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{upper.wireLeftLabel}</text>
+      <g class="dfs-wire-pill" transform="translate(252, 106)" opacity="0.92">
+        <rect x={-upperWireLeftW / 2} y="-9.5" width={upperWireLeftW} height="19" rx="9.5" fill="var(--stage-badge-bg)" stroke={upper.accent} stroke-opacity="0.4" />
+        <text x="0" y="3.2" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{upper.wireLeftLabel}</text>
       </g>
-      <g transform="translate(508, 106)" opacity="0.88">
-        <rect x={-upperWireRightW / 2} y="-9.5" width={upperWireRightW} height="19" rx="9.5" fill="#050d1d" stroke="rgba(148,163,184,0.28)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{upper.wireRightLabel}</text>
+      <g class="dfs-wire-pill" transform="translate(508, 106)" opacity="0.92">
+        <rect x={-upperWireRightW / 2} y="-9.5" width={upperWireRightW} height="19" rx="9.5" fill="var(--stage-badge-bg)" stroke="var(--border-default)" />
+        <text x="0" y="3.2" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{upper.wireRightLabel}</text>
       </g>
-      <g transform="translate(252, 190)" opacity="0.88">
-        <rect x={-lowerWireLeftW / 2} y="-9.5" width={lowerWireLeftW} height="19" rx="9.5" fill="#050d1d" stroke="rgba(74,222,128,0.38)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#86efac" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{lower.wireLeftLabel}</text>
+      <g class="dfs-wire-pill" transform="translate(252, 190)" opacity="0.92">
+        <rect x={-lowerWireLeftW / 2} y="-9.5" width={lowerWireLeftW} height="19" rx="9.5" fill="var(--stage-badge-bg)" stroke="var(--sig-border)" />
+        <text x="0" y="3.2" text-anchor="middle" fill="var(--sig)" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{lower.wireLeftLabel}</text>
       </g>
-      <g transform="translate(508, 190)" opacity="0.88">
-        <rect x={-lowerWireRightW / 2} y="-9.5" width={lowerWireRightW} height="19" rx="9.5" fill="#050d1d" stroke="rgba(74,222,128,0.28)" />
-        <text x="0" y="3.2" text-anchor="middle" fill="#86efac" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{lower.wireRightLabel}</text>
+      <g class="dfs-wire-pill" transform="translate(508, 190)" opacity="0.92">
+        <rect x={-lowerWireRightW / 2} y="-9.5" width={lowerWireRightW} height="19" rx="9.5" fill="var(--stage-badge-bg)" stroke="var(--sig-border)" />
+        <text x="0" y="3.2" text-anchor="middle" fill="var(--sig)" font-size="9.5" font-family="'JetBrains Mono', ui-monospace, monospace">{lower.wireRightLabel}</text>
       </g>
       {#if upper.halted}<text x="324" y="88" text-anchor="middle" fill="var(--unknown)" font-size="14" font-weight="700">×</text>{/if}
       {#if lower.halted}<text x="324" y="216" text-anchor="middle" fill="var(--unknown)" font-size="14" font-weight="700">×</text>{/if}
@@ -150,17 +150,17 @@
     <svg class="dfs-svg-mobile" viewBox="0 0 340 314">
       <FlowStagePrimitives kind="defs" prefix={mobilePrefix} />
       <rect width="340" height="314" fill={`url(#${mobilePrefix}-iso)`} />
-      <path d={polyToD(MOBILE_UPPER_PATH)} fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="2" stroke-dasharray={upper.halted ? '5 4' : undefined} />
-      <path d={polyToD(MOBILE_LOWER_PATH)} fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="2" stroke-dasharray={lower.halted ? '5 4' : undefined} />
+      <path d={polyToD(MOBILE_UPPER_PATH)} fill="none" stroke="var(--border-muted)" stroke-width="2" stroke-dasharray={upper.halted ? '5 4' : undefined} />
+      <path d={polyToD(MOBILE_LOWER_PATH)} fill="none" stroke="var(--border-muted)" stroke-width="2" stroke-dasharray={lower.halted ? '5 4' : undefined} />
       <path d={polyToD(upperMobilePts)} fill="none" stroke={upper.accent} stroke-width={upper.strokeWidth} stroke-opacity={upper.strokeOpacity} stroke-dasharray={upper.halted ? '5 4' : undefined} />
       <path d={polyToD(lowerMobilePts)} fill="none" stroke={lower.accent} stroke-width={lower.strokeWidth} stroke-opacity={lower.strokeOpacity} stroke-dasharray={lower.halted ? '5 4' : undefined} />
-      <g transform="translate(114, 102)" opacity="0.88">
-        <rect x={-upper.mobileWireW / 2} y="-8.5" width={upper.mobileWireW} height="17" rx="8.5" fill="#050d1d" stroke={upper.accent} stroke-opacity="0.4" />
-        <text x="0" y="3" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">{upper.mobileWireLabel}</text>
+      <g class="dfs-wire-pill" transform="translate(114, 102)" opacity="0.92">
+        <rect x={-upper.mobileWireW / 2} y="-8.5" width={upper.mobileWireW} height="17" rx="8.5" fill="var(--stage-badge-bg)" stroke={upper.accent} stroke-opacity="0.4" />
+        <text x="0" y="3" text-anchor="middle" fill="var(--text-secondary)" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">{upper.mobileWireLabel}</text>
       </g>
-      <g transform="translate(226, 102)" opacity="0.88">
-        <rect x={-lower.mobileWireW / 2} y="-8.5" width={lower.mobileWireW} height="17" rx="8.5" fill="#050d1d" stroke="rgba(74,222,128,0.38)" />
-        <text x="0" y="3" text-anchor="middle" fill="#86efac" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">{lower.mobileWireLabel}</text>
+      <g class="dfs-wire-pill" transform="translate(226, 102)" opacity="0.92">
+        <rect x={-lower.mobileWireW / 2} y="-8.5" width={lower.mobileWireW} height="17" rx="8.5" fill="var(--stage-badge-bg)" stroke="var(--sig-border)" />
+        <text x="0" y="3" text-anchor="middle" fill="var(--sig)" font-size="9" font-family="'JetBrains Mono', ui-monospace, monospace">{lower.mobileWireLabel}</text>
       </g>
       {#if upper.halted}<text x="85" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>{/if}
       {#if lower.halted}<text x="255" y="106" text-anchor="middle" fill="var(--unknown)" font-size="13" font-weight="700">×</text>{/if}

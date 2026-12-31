@@ -3,9 +3,8 @@ import { getMessages, type Locale } from '../../i18n';
 import { trackEvent } from '../../lib/analytics';
 import { displayIPsInText } from '../../lib/ipDisplay';
 import { BLIP_FINDINGS, blipLabel, hasRelatedBlip } from '../../lib/radarLinks';
-import { GRADE_HEX, type RadarSummary } from '../../lib/radarProjection';
+import { type RadarSummary } from '../../lib/radarProjection';
 import {
-  RADAR_COLORS,
   solveAllRadarBlips,
   type RadarBlip,
   type RadarQuadrantId,
@@ -15,6 +14,7 @@ import type { Finding } from '../../lib/reportTypes';
 import type { SnapshotBlip } from '../../lib/scanHistory';
 import type { RadarGrade, ScanScenario } from '../../lib/types';
 import { createRadarSweep, DNS_PENDING_ID } from './createRadarSweep.svelte';
+import { GRADE_THEME_COLOR, RADAR_THEME_COLORS } from './radarGeometry';
 
 export { DNS_PENDING_ID };
 
@@ -51,13 +51,13 @@ export function createRadarController(opts: RadarControllerOptions) {
   });
   let activeGrade = $derived<RadarGrade>(gradeInfo ? gradeInfo.grade : '?');
   let isDoubleGlyph = $derived(activeGrade.length > 1);
-  let gradeColor = $derived(settled ? GRADE_HEX[activeGrade] : 'var(--slate-400)');
+  let gradeColor = $derived(settled ? GRADE_THEME_COLOR[activeGrade] : 'var(--text-muted)');
   let cardTone = $derived(settled ? activeGrade : 'pending');
   let titleText = $derived(opts.isScanning() ? gr.titles.scanning : gradeInfo ? gradeInfo.title : gr.titles.idle);
   let anomalyCount = $derived(gradeInfo ? gradeInfo.anomalyCount : 0);
   let outerHintCount = $derived(gradeInfo ? gradeInfo.outerHintCount : 0);
   let outerUnknownCount = $derived(gradeInfo ? gradeInfo.outerUnknownCount : 0);
-  let countColor = $derived(anomalyCount === 0 ? RADAR_COLORS.emerald : gradeColor);
+  let countColor = $derived(anomalyCount === 0 ? RADAR_THEME_COLORS.emerald : gradeColor);
   let cornerLabels = $derived(gr.quadrants);
 
   let liveDnsPending = $derived(liveActive && opts.dnsPending());
@@ -97,8 +97,8 @@ export function createRadarController(opts: RadarControllerOptions) {
 
   let isPure = $derived(settled && (activeGrade === 'SS' || activeGrade === 'S'));
   let isAllClear = $derived(isPure && anomalyCount === 0 && outerUnknownCount === 0);
-  let originStroke = $derived(isPure ? 'rgba(74, 222, 128, 0.58)' : '#334155');
-  let beamColor = $derived(settled ? gradeColor : RADAR_COLORS.emerald);
+  let originStroke = $derived(isPure ? 'var(--sig)' : 'var(--radar-origin)');
+  let beamColor = $derived(settled ? gradeColor : RADAR_THEME_COLORS.emerald);
 
   let scanKeyBase = $derived.by(() => {
     const id = opts.scanId();
@@ -131,7 +131,7 @@ export function createRadarController(opts: RadarControllerOptions) {
   );
   let liveCount = $derived(liveAnomalies.length);
   let liveCountColor = $derived(
-    liveAnomalies.some((n) => n.ring === 'inner') ? RADAR_COLORS.coral : liveCount > 0 ? RADAR_COLORS.amber : RADAR_COLORS.emerald,
+    liveAnomalies.some((n) => n.ring === 'inner') ? RADAR_THEME_COLORS.coral : liveCount > 0 ? RADAR_THEME_COLORS.amber : RADAR_THEME_COLORS.emerald,
   );
 
   let interactive = $derived(settled && sweep.sweepMode === 'idle');

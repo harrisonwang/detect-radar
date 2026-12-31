@@ -1,6 +1,62 @@
-import { QUADRANT_META, RADAR_GEO } from '../../lib/radarSolver';
+import { QUADRANT_META, RADAR_GEO, type RadarRing } from '../../lib/radarSolver';
+import type { RadarGrade } from '../../lib/types';
 
 export { connectorStart, DIAL_TICKS, ringStyle } from '../../lib/radarSolver';
+
+export const RADAR_THEME_COLORS = {
+  emerald: 'var(--sig)',
+  amber: 'var(--warn)',
+  coral: 'var(--leak)',
+  hint: 'var(--info)',
+  unknown: 'var(--unknown)',
+} as const;
+
+export const GRADE_THEME_COLOR: Record<RadarGrade, string> = {
+  SS: 'var(--sig)',
+  S: 'var(--sig)',
+  A: 'var(--sig)',
+  B: 'var(--warn)',
+  C: 'var(--leak)',
+  D: 'var(--leak)',
+  '?': 'var(--unknown)',
+};
+
+export function radarRingTheme(ring: RadarRing) {
+  if (ring === 'inner') {
+    return {
+      tick: 'var(--radar-tick-leak)',
+      fill: 'var(--radar-pill-leak)',
+      text: 'var(--radar-pill-text-leak)',
+      border: 'var(--radar-pill-border-leak)',
+      ping: 'var(--leak)',
+    };
+  }
+  if (ring === 'middle') {
+    return {
+      tick: 'var(--radar-tick-warn)',
+      fill: 'var(--radar-pill-warn)',
+      text: 'var(--radar-pill-text-warn)',
+      border: 'var(--radar-pill-border-warn)',
+      ping: 'var(--warn)',
+    };
+  }
+  if (ring === 'outer_hint') {
+    return {
+      tick: 'var(--radar-tick-info)',
+      fill: 'var(--radar-pill-info)',
+      text: 'var(--radar-pill-text-info)',
+      border: 'var(--radar-pill-border-info)',
+      ping: 'var(--info)',
+    };
+  }
+  return {
+    tick: 'var(--border-default)',
+    fill: 'var(--radar-pill-unknown)',
+    text: 'var(--text-muted)',
+    border: 'var(--border-default)',
+    ping: '',
+  };
+}
 
 export const { cx, cy, R_outer, R_middle, R_inner, W, H } = RADAR_GEO;
 const R_beam = R_outer - 1;

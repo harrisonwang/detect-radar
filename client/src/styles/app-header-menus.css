@@ -30,10 +30,25 @@
 .site-header .hbtn.is-open { color: var(--accent); background: var(--bg-surface-strong); }
 .site-header .hbtn.is-active {
   color: var(--accent);
-  background: var(--sig-soft);
-  box-shadow: inset 0 0 0 1px var(--sig-border);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+html[data-theme="light"] .site-header .hbtn {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+html[data-theme="light"] .site-header .hbtn.is-open,
+html[data-theme="light"] .site-header .hbtn.is-active {
+  background: var(--bg-surface-strong);
+  border-color: var(--border-default);
+  color: var(--text-strong);
+  box-shadow: none;
 }
 .site-header .hbtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.site-header .theme-btn .theme-icon-dark { display: none; }
+html[data-theme="light"] .site-header .theme-btn .theme-icon-light { display: none; }
+html[data-theme="light"] .site-header .theme-btn .theme-icon-dark { display: inline-block; }
 
 .site-header .lang-wrap,
 .site-header .share-wrap { position: relative; }

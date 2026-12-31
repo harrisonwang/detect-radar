@@ -83,7 +83,7 @@
                 const guide = guideSlugFromHref(persistedLeakHint.guideHref!);
                 if (guide) trackEvent('guide-open', { from: 'home', guide, source: 'persisted-hint' });
               }}
-              class="ml-1.5 font-medium text-(--accent) hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+              class="ml-1.5 font-medium text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors whitespace-nowrap"
             >{persistedLeakHint.guideLabel}</a>
           {/if}
           {#if onCopySummary}
@@ -103,8 +103,8 @@
 {#if partner}
   <div class="mt-5 pt-4 border-t border-(--border-subtle) flex items-start gap-2.5">
     <span
-      class="text-[10px] font-mono px-1.5 py-1 rounded shrink-0 flex items-center gap-1"
-      style="color:#38bdf8; background:rgba(56, 189, 248, 0.12)"
+      class="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded-md shrink-0 inline-flex items-center gap-1"
+      style="color:var(--info-text); background:var(--info-soft); border:1px solid var(--info-border)"
     >
       <span class="w-[1.25em] text-center leading-none">✦</span>{partner.badge}
     </span>

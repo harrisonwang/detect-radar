@@ -23,6 +23,8 @@ export const enCommon = {
     closeMenu: 'Close navigation menu',
     switchLabel: '中文',
     switchTitle: 'Switch language',
+    themeToLight: 'Switch to light theme',
+    themeToDark: 'Switch to dark theme',
   },
   footer: {
     ariaLabel: 'Site links',

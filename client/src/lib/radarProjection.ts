@@ -83,10 +83,6 @@ export const GRADE_RGB: Record<RadarGrade, string> = {
   '?': '148, 163, 184',
 };
 
-export function gradeHex(grade: RadarGrade): string {
-  return GRADE_HEX[grade];
-}
-
 export function classifyHumanTraffic(
   ipType: IPUsageKind,
   humanRatio?: number,

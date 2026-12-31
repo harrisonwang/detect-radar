@@ -86,7 +86,7 @@
 
   function toggleChipClass(active: boolean): string {
     return active
-      ? 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-xs font-medium text-(--accent) transition-colors cursor-pointer whitespace-nowrap'
+      ? 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-(--accent-border) bg-(--accent-soft) text-xs font-medium text-(--accent) transition-colors cursor-pointer whitespace-nowrap'
       : 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-(--border-subtle) bg-(--bg-inset) text-xs text-(--text-muted) hover:text-(--text-primary) hover:border-(--border-strong) transition-colors cursor-pointer whitespace-nowrap';
   }
 
@@ -152,7 +152,7 @@
         <button
           type="button"
           onclick={refreshPreview}
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 text-xs font-medium text-(--accent) hover:bg-emerald-500/20 transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-(--accent-border) bg-(--accent-soft) text-xs font-medium text-(--accent) hover:bg-(--accent-soft-hover) transition-colors cursor-pointer"
         >
           <Icon name="rotate-right" class="text-[11px]" />
           <span>{m.previewRetry}</span>
@@ -213,7 +213,7 @@
         <select
           bind:value={cardLocale}
           aria-label={m.langLabel}
-          class="h-8 rounded-lg border border-(--border-subtle) bg-(--bg-inset) px-2.5 pr-7 text-xs font-medium text-(--text-primary) hover:border-(--border-strong) focus:outline-none focus:border-emerald-500/50 transition-colors cursor-pointer"
+          class="h-8 rounded-lg border border-(--border-subtle) bg-(--bg-inset) px-2.5 pr-7 text-xs font-medium text-(--text-primary) hover:border-(--border-strong) focus:outline-none focus:border-(--accent-border-hover) transition-colors cursor-pointer"
         >
           {#each SUPPORTED_LOCALES as code}
             <option value={code} class="bg-(--bg-elevated) text-(--text-strong)">{LOCALE_CONFIGS[code].nativeLabel}</option>
@@ -284,7 +284,7 @@
         type="button"
         onclick={handleCopy}
         class="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 {copyState === 'copied'
-          ? 'bg-emerald-500/20 text-(--accent) border border-emerald-500/45'
+          ? 'bg-(--accent-soft-hover) text-(--accent) border border-(--accent-border-hover)'
           : copyState === 'failed'
             ? 'bg-rose-500/15 text-(--leak) border border-rose-500/40'
             : 'bg-(--accent) text-(--text-on-accent) hover:bg-(--accent-solid-hover)'}"

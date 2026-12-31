@@ -89,7 +89,7 @@
               <a
                 href={localePath('/guides/multiple-exit-ips-split-routing/', locale)}
                 onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'verdict' })}
-                class="font-medium text-(--accent) hover:underline underline-offset-4 whitespace-nowrap"
+                class="font-medium text-(--link) hover:text-(--link-hover) hover:underline underline-offset-4 whitespace-nowrap transition-colors"
               >{p.splitGuideLink}</a>
               <span class="text-(--text-faint)" aria-hidden="true">·</span>
               <a
@@ -195,7 +195,7 @@
       <li>{p.rules[0]}</li>
       <li>{p.rules[1]}</li>
       <li>
-        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--accent) underline underline-offset-4">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{p.splitGuideLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'ai-terminal-exit-mismatch', source: 'methodology' })} class="text-(--accent) underline underline-offset-4">{p.aiGuideLink}</a>{m.common.andJoin}<a href={localePath('/privacy/', locale)} class="text-(--accent) underline underline-offset-4">{p.privacyLink}</a>
+        {p.rules[2]}<a href={localePath('/about/', locale)} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/multiple-exit-ips-split-routing/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'multiple-exit-ips-split-routing', source: 'methodology' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{p.splitGuideLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/ai-terminal-exit-mismatch/', locale)} onclick={() => trackEvent('guide-open', { from: 'split', guide: 'ai-terminal-exit-mismatch', source: 'methodology' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{p.aiGuideLink}</a>{m.common.andJoin}<a href={localePath('/privacy/', locale)} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{p.privacyLink}</a>
       </li>
     </ul>
   </aside>

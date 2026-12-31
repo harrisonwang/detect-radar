@@ -86,7 +86,7 @@
 
   let stunAccent = $derived.by(() => {
     if (busy) {
-      return livePhase === 'collected' || livePhase === 'comparing' ? '#38bdf8' : 'var(--warn)';
+      return livePhase === 'collected' || livePhase === 'comparing' ? 'var(--info)' : 'var(--warn)';
     }
     if (effectiveVerdict === 'leaked') return 'var(--leak)';
     if (isHaltedBranch) return 'var(--unknown)';

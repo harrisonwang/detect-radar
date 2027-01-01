@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getMessages, type Locale } from '../i18n';
+  import { getLocaleConfig, getMessages, localePath, type Locale } from '../i18n';
+  import { trackEvent } from '../lib/analytics';
   import { createIpCheckController, IpDevDemoDock, IpEvidenceGrid, IpLedgerCard } from '../features/ip-check';
   import Icon from './Icon.svelte';
   import AppHeader from './report/AppHeader.svelte';
@@ -21,7 +22,8 @@
     },
   });
 
-  let ic = $derived(getMessages(locale).ipCheck);
+  let m = $derived(getMessages(locale));
+  let ic = $derived(m.ipCheck);
 
   function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
@@ -152,6 +154,20 @@
       />
     </div>
   {/if}
+
+  <aside class="glass-card ip-info-card mt-(--card-gap)" aria-labelledby="ip-info-title">
+    <p class="ip-info-heading" id="ip-info-title">
+      <Icon name="circle-info" />
+      <span>{m.common.howItWorks}</span>
+    </p>
+    <ul class="ip-rule-note">
+      <li>{ic.rules[0]}</li>
+      <li>{ic.rules[1]}</li>
+      <li>
+        {ic.rules[2]}<a href={localePath('/about/', locale)} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{m.common.fullCriteriaLink}</a>{getLocaleConfig(locale).listSeparator}<a href={localePath('/guides/datacenter-vs-residential-ip/', locale)} onclick={() => trackEvent('guide-open', { from: 'ip', guide: 'datacenter-vs-residential-ip', source: 'methodology' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{ic.notes.guideDc}</a>{m.common.andJoin}<a href={localePath('/guides/dnsbl-ip-blacklist-check-explained/', locale)} onclick={() => trackEvent('guide-open', { from: 'ip', guide: 'dnsbl-ip-blacklist-check-explained', source: 'methodology' })} class="text-(--link) hover:text-(--link-hover) underline decoration-(--link-underline) hover:decoration-(--link-hover) underline-offset-4 transition-colors">{ic.notes.guideBlacklist}</a>
+      </li>
+    </ul>
+  </aside>
 </main>
 
 <ShareImageModal

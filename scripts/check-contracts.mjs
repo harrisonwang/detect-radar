@@ -132,7 +132,7 @@ async function checkBuiltSite() {
   }
 
   const CORE_TOOLS = new Set([
-    '/', '/en/', '/de/', '/ja/',
+    '/', '/en/', '/de/', '/ja/', '/ip/', '/en/ip/', '/de/ip/', '/ja/ip/',
     '/dns-leak-test/', '/en/dns-leak-test/', '/de/dns-leak-test/', '/ja/dns-leak-test/',
     '/webrtc-leak-test/', '/en/webrtc-leak-test/', '/de/webrtc-leak-test/', '/ja/webrtc-leak-test/',
     '/ipv6-leak-test/', '/en/ipv6-leak-test/', '/de/ipv6-leak-test/', '/ja/ipv6-leak-test/',
@@ -220,6 +220,7 @@ async function checkBuiltSite() {
         fail(`${rel}: core tool page exceeds static <aside> ceiling (${asideCount} > ${maxAsides}); keep tool single-screen and link guides inline`);
       }
       const mainTextLen = mainChunk.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length;
+      if (mainTextLen < 120) fail(`${rel}: core tool page static <main> text too thin (${mainTextLen} < 120 chars; triggers CSR_EMPTY_BODY)`);
       const isWide = rel.startsWith('/en/') || rel.startsWith('/de/');
       const maxChars = isHome ? (isWide ? 500 : 300) : (isWide ? 950 : 550);
       if (mainTextLen > maxChars) {

@@ -20,7 +20,7 @@ const CORE_LOCALIZED_PATHS = new Set(['/', '/ip/', '/dns-leak-test/', '/webrtc-l
 const SITEMAP_META = {
   '/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-12-14' },
   '/en/': { priority: 1.0, changefreq: 'weekly', lastmod: '2026-12-28' },
-  '/ip/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
+  '/ip/': { priority: 0.9, changefreq: 'weekly', lastmod: '2027-01-01' },
   '/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
   '/en/dns-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },
   '/webrtc-leak-test/': { priority: 0.9, changefreq: 'weekly', lastmod: '2026-12-30' },

@@ -1,12 +1,14 @@
 import { zhCommon } from './common';
 import { zhHome } from './home';
 import { zhTools } from './tools';
+import { zhSplit } from './split';
 import { zhPages } from './pages';
 
 export const zh = {
   ...zhCommon,
   ...zhHome,
   ...zhTools,
+  ...zhSplit,
   ...zhPages,
 };
 

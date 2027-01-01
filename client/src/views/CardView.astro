@@ -56,9 +56,9 @@ const canonical = localePath('/card/', locale);
 
       <section id="usage" class="scroll-mt-20 mt-14 pt-10 border-t border-(--border-subtle) space-y-5">
         <h2 class="text-lg sm:text-xl font-semibold text-(--text-strong) tracking-[-0.015em]">{c.usageHeading}</h2>
-        <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+        <dl class="divide-y divide-(--border-subtle)">
           {c.usageItems.map((item) => (
-            <div class="py-4 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1.5">
+            <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1.5">
               <dt class="text-sm font-medium text-(--text-strong) leading-relaxed">{item.title}</dt>
               <dd class="text-sm text-(--text-secondary) leading-relaxed">{item.body}</dd>
             </div>
@@ -72,9 +72,9 @@ const canonical = localePath('/card/', locale);
           <p class="mt-2 text-sm text-(--text-muted) leading-relaxed">{c.paramsIntro}</p>
         </div>
 
-        <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+        <dl class="divide-y divide-(--border-subtle)">
           {c.params.map((param) => (
-            <div class="py-3 grid grid-cols-1 md:grid-cols-[10rem_15rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+            <div class="py-3 first:pt-0 last:pb-0 grid grid-cols-1 md:grid-cols-[10rem_15rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
               <dt class="text-sm font-mono text-(--text-primary)">{param.name}</dt>
               <dd class="text-xs font-mono text-(--text-muted)">{param.value}</dd>
               <dd class="text-sm text-(--text-secondary) leading-relaxed">{param.note}</dd>
@@ -86,9 +86,9 @@ const canonical = localePath('/card/', locale);
       <section id="faq" class="scroll-mt-20 mt-12 pt-10 border-t border-(--border-subtle) space-y-5">
         <h2 class="text-lg sm:text-xl font-semibold text-(--text-strong) tracking-[-0.015em]">{c.faqHeading}</h2>
 
-        <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+        <div class="divide-y divide-(--border-subtle)">
           {c.faqs.map((item) => (
-            <div class="py-4">
+            <div class="py-4 first:pt-0 last:pb-0">
               <h3 class="text-sm font-medium leading-6 text-(--text-strong)">{item.question}</h3>
               <p class="mt-1.5 text-sm leading-7 text-(--text-secondary)">{item.answer}</p>
             </div>

@@ -107,9 +107,9 @@ const homeHref = localePath('/', data.locale);
             {faqs && (
               <>
                 <h2 id="faq">{faqHeading}</h2>
-                <div class="not-prose mt-4 divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+                <div class="not-prose mt-4 divide-y divide-(--border-subtle)">
                   {faqs.map((item) => (
-                    <div class="py-4">
+                    <div class="py-4 first:pt-0 last:pb-0">
                       <h3 class="text-sm font-medium leading-6 text-(--text-strong)">{item.question}</h3>
                       <p class="mt-2 text-sm leading-7 text-(--text-secondary)">{item.answer}</p>
                     </div>

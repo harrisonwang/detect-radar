@@ -44,9 +44,9 @@ const homeHref = localePath('/', locale);
           <h1 class="page-title">{m.contact.title}</h1>
         </header>
 
-        <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+        <dl class="divide-y divide-(--border-subtle)">
           {m.contact.rows.map(({ name, purpose, email }) => (
-            <div class="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <div class="flex flex-col gap-1.5 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
               <dt class="leading-6">
                 <span class="text-sm font-medium text-(--text-strong)">{name}</span>
                 <p class="mt-0.5 text-sm text-(--text-secondary)">{purpose}</p>

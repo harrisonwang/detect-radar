@@ -284,9 +284,9 @@ const copiedFallback = m.macos.copiedFallback;
           </p>
         </div>
 
-        <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+        <dl class="divide-y divide-(--border-subtle)">
           {m.macos.specs.map((item) => (
-            <div class="py-4 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1.5">
+            <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-1 md:grid-cols-[18rem_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1.5">
               <dt class="text-sm font-medium text-(--text-strong) leading-relaxed">{item.label}</dt>
               <dd class="text-sm text-(--text-secondary) leading-relaxed">{item.detail}</dd>
             </div>
@@ -303,9 +303,9 @@ const copiedFallback = m.macos.copiedFallback;
           {m.macos.faqHeading}
         </h2>
 
-        <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+        <div class="divide-y divide-(--border-subtle)">
           {m.macos.faqs.map((item) => (
-            <div class="py-4">
+            <div class="py-4 first:pt-0 last:pb-0">
               <h3 class="text-sm font-medium leading-6 text-(--text-strong)">{item.question}</h3>
               <p class="mt-1.5 text-sm leading-7 text-(--text-secondary)">{item.answer}</p>
             </div>

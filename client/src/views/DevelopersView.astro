@@ -88,9 +88,9 @@ const sampleJson = `{
           <p class="mt-2 text-sm text-(--text-muted) leading-relaxed">{d.apiIntro}</p>
         </div>
 
-        <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+        <div class="divide-y divide-(--border-subtle)">
           {d.endpoints.map((ep) => (
-            <div class="py-3 grid grid-cols-1 lg:grid-cols-[27.5rem_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
+            <div class="py-3 first:pt-0 last:pb-0 grid grid-cols-1 lg:grid-cols-[27.5rem_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
               <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
                 <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--accent) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">
                   <span class="text-(--text-dim) mr-2 select-none">{ep.method}</span>{ep.path}
@@ -134,9 +134,9 @@ const sampleJson = `{
 
         <div>
           <h3 class="text-sm font-medium text-(--text-primary) mb-3">{d.queryParamsHeading}</h3>
-          <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+          <dl class="divide-y divide-(--border-subtle)">
             {d.queryParams.map((q) => (
-              <div class="py-3 grid grid-cols-1 md:grid-cols-[10.5rem_18rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+              <div class="py-3 first:pt-0 last:pb-0 grid grid-cols-1 md:grid-cols-[10.5rem_18rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
                 <dt class="text-sm font-mono text-(--text-primary)">{q.name}</dt>
                 <dd class="text-xs font-mono text-(--text-muted) leading-relaxed">{q.value}</dd>
                 <dd class="text-sm text-(--text-secondary) leading-relaxed">{q.note}</dd>
@@ -147,9 +147,9 @@ const sampleJson = `{
 
         <div>
           <h3 class="text-sm font-medium text-(--text-primary) mb-3">{d.keyFieldsHeading}</h3>
-          <dl class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+          <dl class="divide-y divide-(--border-subtle)">
             {d.fields.map((f) => (
-              <div class="py-3 grid grid-cols-1 md:grid-cols-[10.5rem_18rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
+              <div class="py-3 first:pt-0 last:pb-0 grid grid-cols-1 md:grid-cols-[10.5rem_18rem_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1">
                 <dt class="text-sm font-mono text-(--text-primary)">{f.name}</dt>
                 <dd class="text-xs font-mono text-(--text-muted) leading-relaxed">{f.value}</dd>
                 <dd class="text-sm text-(--text-secondary) leading-relaxed">{f.note}</dd>
@@ -166,9 +166,9 @@ const sampleJson = `{
             <p class="mt-2 text-sm text-(--text-muted) leading-relaxed">{d.cliIntro}</p>
           </div>
 
-          <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+          <div class="divide-y divide-(--border-subtle)">
             {d.cliCommands.map((item) => (
-              <div class="py-3 grid grid-cols-1 lg:grid-cols-[27.5rem_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
+              <div class="py-3 first:pt-0 last:pb-0 grid grid-cols-1 lg:grid-cols-[27.5rem_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
                 <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
                   <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">
                     <span aria-hidden="true" class="text-(--text-dim) mr-2 select-none">$</span>{item.cmd}
@@ -197,9 +197,9 @@ const sampleJson = `{
             <h3 class="text-sm font-medium text-(--text-strong)">{d.pairHeading}</h3>
             <p class="mt-1.5 text-sm text-(--text-muted) leading-relaxed">{d.pairIntro}</p>
           </div>
-          <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+          <div class="divide-y divide-(--border-subtle)">
             {d.pairCommands.map((item) => (
-              <div class="py-3.5 space-y-2">
+              <div class="py-3.5 first:pt-0 last:pb-0 space-y-2">
                 <p class="text-sm text-(--text-secondary) leading-relaxed">{item.desc}</p>
                 <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
                   <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">
@@ -235,9 +235,9 @@ const sampleJson = `{
             <h3 class="text-sm font-medium text-(--text-strong)">{d.dnsCliHeading}</h3>
             <p class="mt-1.5 text-sm text-(--text-muted) leading-relaxed">{d.dnsCliIntro}</p>
           </div>
-          <div class="divide-y divide-(--border-subtle) border-y border-(--border-subtle)">
+          <div class="divide-y divide-(--border-subtle)">
             {d.dnsCliSteps.map((item) => (
-              <div class="py-3.5 space-y-2">
+              <div class="py-3.5 first:pt-0 last:pb-0 space-y-2">
                 <p class="text-sm text-(--text-secondary) leading-relaxed">{item.desc}</p>
                 <div class="dev-cmd-strip flex items-center gap-2 rounded-lg border border-(--border-subtle) bg-(--bg-inset) pl-3 pr-1.5 py-1.5 min-w-0">
                   <code class="no-scrollbar flex-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-xs text-(--text-primary) select-all pr-3 [mask-image:linear-gradient(to_right,#000_calc(100%-16px),transparent)] sm:pr-0 sm:[mask-image:none]">

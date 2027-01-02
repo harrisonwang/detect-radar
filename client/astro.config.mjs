@@ -50,6 +50,7 @@ const SITEMAP_META = {
   '/guides/dnsbl-ip-blacklist-check-explained/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/guides/webrtc-leak-after-switching-proxy/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-28' },
   '/guides/residential-ip-latency-rtt/': { priority: 0.8, changefreq: 'weekly', lastmod: '2026-12-31' },
+  '/en/research/tcp-vs-http2-rtt/': { priority: 0.8, changefreq: 'yearly', lastmod: '2026-12-31' },
   '/card/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/developers/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-31' },
   '/panels/': { priority: 0.7, changefreq: 'weekly', lastmod: '2026-12-31' },
@@ -102,11 +103,11 @@ export default defineConfig({
         const meta = SITEMAP_META[parsed.pathname] ?? SITEMAP_META[basePath];
         const enPath = basePath === '/' ? '/en/' : `/en${basePath}`;
         const defaultUrl = new URL(enPath, parsed.origin).href;
-        const allowedLangs = CORE_LOCALIZED_PATHS.has(basePath)
-          ? new Set(['zh', 'en', 'de', 'ja'])
-          : new Set(['zh', 'en']);
+        let allowedLangs = new Set(['zh', 'en']);
+        if (basePath.startsWith('/research/')) allowedLangs = new Set(['en']);
+        else if (CORE_LOCALIZED_PATHS.has(basePath)) allowedLangs = new Set(['zh', 'en', 'de', 'ja']);
         const links = (item.links ? [...item.links] : []).filter((l) => allowedLangs.has(l.lang));
-        if (!links.some((l) => l.lang === 'x-default')) {
+        if (links.length > 0 && !links.some((l) => l.lang === 'x-default')) {
           links.push({ lang: 'x-default', url: defaultUrl });
         }
         if (!meta) return { ...item, links };

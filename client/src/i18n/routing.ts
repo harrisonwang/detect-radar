@@ -30,9 +30,10 @@ export function stripLocalePrefix(pathname: string): string {
 }
 
 export function isPathAvailableInLocale(pathname: string, locale: Locale): boolean {
+  let base = stripLocalePrefix(pathname);
+  if (base.startsWith('/research/')) return locale === 'en';
   const allowed = getLocaleConfig(locale).availablePaths;
   if (!allowed) return true;
-  let base = stripLocalePrefix(pathname);
   if (base !== '/' && !base.endsWith('/') && !/\.[a-z0-9]+$/i.test(base)) {
     base = `${base}/`;
   }

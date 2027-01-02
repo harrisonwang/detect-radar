@@ -1,0 +1,463 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import AppHeader from '../../../components/report/AppHeader.svelte';
+import ReportBackdrop from '../../../components/ReportBackdrop.svelte';
+import SiteFooter from '../../../components/SiteFooter.svelte';
+import RttPathDiagram from '../../../components/research/RttPathDiagram.astro';
+import DeltaHistogramChart from '../../../components/research/DeltaHistogramChart.astro';
+import MtuBreakdownChart from '../../../components/research/MtuBreakdownChart.astro';
+
+const canonical = '/en/research/tcp-vs-http2-rtt/';
+const pageTitle = 'Measuring TCP_INFO vs. HTTP/2 PING RTT Across 3,682 Connections in Go';
+const description =
+  'Seven days of live browser measurements comparing Linux TCP_INFO RTT, 5-frame HTTP/2 PING RTT, SYN-derived MTU, and Web Worker timing in Go, with anonymized CSV aggregates and archived probe source.';
+const datasetUrl = 'https://github.com/harrisonwang/detect-radar/tree/main/research/connprobe-2026-12';
+const probeSourceUrl = 'https://github.com/harrisonwang/detect-radar/tree/main/research/connprobe-2026-12/probe';
+
+const probeExcerpt = `// Read Linux kernel TCP_INFO on the socket after TLS handshake and after probing.
+raw, err := conn.SyscallConn()
+raw.Control(func(fd uintptr) {
+	info, sockErr = unix.GetsockoptTCPInfo(int(fd), unix.IPPROTO_TCP, unix.TCP_INFO)
+})
+// Captured: Rtt, Min_rtt, Total_retrans, Ca_state (0 == TCP_CA_Open), Pmtu, Snd_mss
+
+// Stream-parse inbound HTTP/2 PING ACK frames on the wrapped *tls.Conn
+// (type 0x6, flags&0x1, stream 0, len 8) while WritePing sends 5 PINGs.
+streamID := binary.BigEndian.Uint32(p.header[5:9]) & 0x7fffffff
+p.capturePing = p.header[3] == 0x6 && p.header[4]&0x1 != 0 &&
+	streamID == 0 && p.payloadRemaining == 8
+// On payload completion in Read():
+if p.payloadRemaining == 0 && p.capturePing {
+	p.onAck(p.payload) // records time.Now().Sub(sentAt).Microseconds()
+	p.capturePing = false
+}`;
+---
+
+<Layout
+  title={pageTitle}
+  description={description}
+  canonical={canonical}
+  locale="en"
+  pageType="article"
+  ogImage="/og-default-en.png"
+  datePublished="2026-12-31"
+  dateModified="2026-12-31"
+  alternates={[
+    { hreflang: 'en', href: 'https://detectradar.com/en/research/tcp-vs-http2-rtt/' },
+    { hreflang: 'x-default', href: 'https://detectradar.com/en/research/tcp-vs-http2-rtt/' },
+  ]}
+  breadcrumbs={[
+    { name: 'DetectRadar', href: '/en/' },
+    { name: 'TCP vs. HTTP/2 RTT', href: canonical },
+  ]}
+>
+  <div class="min-h-screen flex flex-col relative">
+    <ReportBackdrop />
+    <AppHeader page="static" locale="en" currentPath={canonical} />
+    <main class="content-main">
+      <div class="max-w-3xl mx-auto min-w-0">
+        <div class="not-prose" data-nosnippet>
+          <nav aria-label="Breadcrumb" class="mb-4 text-xs font-mono text-(--text-muted) flex flex-nowrap items-center gap-2 min-w-0">
+            <a href="/en/" class="hover:text-(--accent) transition-colors shrink-0">DetectRadar</a>
+            <span aria-hidden="true" class="shrink-0">/</span>
+            <span class="text-(--text-secondary) min-w-0 truncate">TCP vs. HTTP/2 RTT</span>
+          </nav>
+        </div>
+
+        <article class="prose max-w-none prose-headings:font-semibold prose-headings:scroll-mt-28 prose-a:text-(--accent) prose-a:break-words guide-prose">
+          <h1>{pageTitle}</h1>
+          <p class="not-prose -mt-3 mb-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-(--text-muted)">
+            <span>By <a href="https://github.com/harrisonwang" target="_blank" rel="noopener noreferrer" class="text-(--text-secondary) hover:text-(--text-strong) underline decoration-(--border-default) underline-offset-4">Harrison Wang</a></span>
+            <span aria-hidden="true">·</span>
+            <time datetime="2026-12-31">2026-12-31</time>
+            <span aria-hidden="true">·</span>
+            <span>7.06 days (Dec 24 to 31, 2026 UTC)</span>
+            <span aria-hidden="true">·</span>
+            <a
+              href={datasetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-(--link) underline decoration-(--link-underline) underline-offset-4 hover:text-(--link-hover)"
+            >
+              Dataset (CSV / JSON)
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={probeSourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-(--link) underline decoration-(--link-underline) underline-offset-4 hover:text-(--link-hover)"
+            >
+              Archived Probe Source
+            </a>
+          </p>
+
+          <p>
+            When a SOCKS5 or HTTP CONNECT relay terminates TCP at an exit node and forwards encrypted TLS end-to-end, Linux <code>TCP_INFO</code> only measures the server-to-exit hop, while an HTTP/2 <code>PING</code> frame on the same socket still has to travel all the way back to the browser. Comparing those two round-trip times is a familiar heuristic, and in a quiet lab setup it looks straightforward.
+          </p>
+          <p>
+            To see how it behaves on live browser traffic, I ran an isolated Go HTTP/2 probe in Hong Kong for seven days (Dec 24 to Dec 31, 2026 UTC) on DetectRadar, dropped sockets with server-to-peer retransmissions or non-open congestion state during probing, and kept 3,682 clean connections. Because visitors open a network-check tool while testing VPNs and proxies, 91.3% of connections showed large deltas (definitely not a sample of the general internet). Even so, the gap between regimes was sharp: only 4.0% fell between 2 ms and 30 ms, and 98.5% of repeat visitor groups stayed in the same bucket. Three findings broke my assumptions: a browser Web Worker <code>fetch()</code> beat server HTTP/2 <code>PING</code> by more than 20 ms in 286 of 3,231 high-delta connections but 0 of 215 direct ones; WireGuard-sized MTU 1420 was 93.7% high-delta (pointing to chained relays rather than pure L3 VPNs); and 64.1% of connections advertising PPPoE MTU 1492 still carried large inter-layer RTT deltas.
+          </p>
+
+          <h2 id="setup">1. Probe Design, Privacy Scope, and Clean Filter</h2>
+          <p>
+            The probe ran on a single Linux VM in Hong Kong (<code>asia-east2</code>), completely isolated from the main API server with no CDN, load balancer, or reverse proxy in front of it. A zero-cgo <code>AF_PACKET</code> socket with a hand-assembled classic BPF filter captured incoming TCP port 443 SYN headers (options, window scale, and peer MSS), estimating peer MTU as <code>MSS + 40</code> for IPv4 or <code>MSS + 60</code> for IPv6. I used raw SYN capture instead of <code>TCP_INFO.Pmtu</code> or <code>Snd_mss</code> because kernel send-side fields are capped by the probe VM's own interface MTU (1460 on GCP) and reduced by 12-byte TCP timestamps.
+          </p>
+          <p>
+            Once TLS 1.3 negotiated ALPN <code>h2</code>, the Go server read an initial <code>TCP_INFO</code> snapshot (<code>TCPBefore</code>, captured after the TLS handshake completed), wrapped the <code>*tls.Conn</code> with a small streaming HTTP/2 frame parser, and waited for the first <code>GET /probe</code> request. Starting 20 ms after that request, it sent five server-initiated HTTP/2 <code>PING</code> frames spaced 80 ms apart (a <strong>320 ms burst</strong> covering <code>t = 20 to 340 ms</code>). In parallel, the browser Web Worker ran three sequential <code>fetch('/probe', &#123; cache: 'no-store' &#125;)</code> calls on the same origin and posted their <code>performance.now()</code> durations to <code>/report</code>.
+          </p>
+
+          <RttPathDiagram />
+
+          <p>
+            Here is the core measurement logic extracted from the archived probe (<a href={probeSourceUrl} target="_blank" rel="noopener noreferrer"><code>research/connprobe-2026-12/probe/</code></a>, omitted error boilerplate for brevity):
+          </p>
+
+          <pre class="overflow-x-auto p-4 text-xs leading-6"><code>{probeExcerpt}</code></pre>
+
+          <p>
+            One framing caveat if you read <code>probe/h2probe/pingconn.go</code>: it injects outbound <code>PING</code> and <code>GOAWAY</code> frames via a separate <code>http2.Framer</code> guarded only by a per-<code>Write()</code> mutex, bypassing <code>http2.Server</code>'s internal 4 KB <code>bufio.Writer</code>. That shortcut is safe here only because <code>/probe</code> responses are tiny (~200 bytes) and flush in one write. Do not copy dual-framer injection onto a server that sends large responses, or a <code>PING</code> frame can split an HTTP/2 frame across the 4 KB boundary and trigger <code>PROTOCOL_ERROR</code>.
+          </p>
+          <p>
+            A second implementation quirk shows up in the tail percentiles below. In <code>probe/h2probe/server.go</code>, <code>PingAckTimeout</code> (2 s) only broke out of the ACK wait loop; the socket remained open for up to 3 additional seconds (<code>WorkerReportWait</code>) while waiting for <code>/report</code>. Because <code>pingConn.Read()</code> stayed active on that open connection, late <code>PING ACK</code> frames were still recorded, and <code>CleanMeasurement()</code> did not filter out <code>ping_ack_timeout</code>. That explains why Table 1 shows <code>h2_min_ms max = 2,927.83 ms</code> and <code>h2_range_ms max = 5,068.62 ms</code>.
+          </p>
+          <p>
+            Over 7.062 days, the probe logged <strong>6,767</strong> raw HTTP/2 records. Removing <strong>2,811</strong> requests without a scan ID (scanners, bots, direct hits), <strong>5</strong> headless or labeled test runs, and <strong>19</strong> records dropped by probe-identity deduplication left <strong>3,932</strong> real browser connections across <strong>2,461</strong> distinct exit IPs (<strong>2,781</strong> unique IP+UA pairs). Passive SYN-to-socket L1 matching succeeded on <strong>100.0%</strong> (3,932 / 3,932) of real connections, and <strong>99.06%</strong> (3,895 / 3,932) acknowledged all five <code>PING</code> frames.
+          </p>
+          <p>
+            To keep downlink loss recovery from inflating deltas, the clean filter required ALPN <code>h2</code>, at least 3 acknowledged <code>PING</code>s, both <code>TCPBefore</code> and <code>TCPAfter</code> snapshots present, <code>Ca_state == 0</code> (<code>TCP_CA_Open</code>) at both endpoints, and zero <strong>server-to-peer</strong> TCP retransmission delta during probing. Exactly <strong>3,682</strong> connections (<strong>93.64%</strong>) passed. Note that Linux <code>tcpi_total_retrans</code> tracks outbound server-to-peer segments only: peer-to-server uplink retransmissions and packet loss on the client-to-relay leg are invisible to the probe server, and <code>TCPBefore</code> is read after the TLS handshake completes. For the TCP baseline, <code>tcp_min_rtt_ms</code> uses the kernel's socket-lifetime <code>tcpi_min_rtt</code> from <code>TCPAfter</code>.
+          </p>
+
+          <h3 id="privacy-scope">Data handling and scope</h3>
+          <p>
+            The probe only ran when a visitor voluntarily started a network diagnostic check on DetectRadar, via a credential-free background Worker request to the isolated probe host (no cookies, no cross-site tracking). Raw packet capture was BPF-filtered strictly to TCP port 443 headers with no application payload. Temporary JSONL logs used a 7-day rolling retention purely to generate the aggregate tables here. Once the Dec 31, 2026 UTC snapshot completed, the probe VM and its rolling JSONL logs were permanently deleted. The published archive contains aggregate distributions only (zero IP addresses, zero full User-Agents, zero scan IDs, zero per-connection rows, and MTU groups under 30 merged into <code>other_aggregated</code>).
+          </p>
+
+          <h2 id="distribution">2. A Sharp Valley, and Why One PING Fails</h2>
+          <p>
+            For each clean connection I computed <code>delta = h2_min_ms - tcp_min_rtt_ms</code> and <code>ratio = h2_min_ms / tcp_min_rtt_ms</code>, taking minimums to damp single-frame jitter. I grouped the 3,682 clean connections into three observational buckets: <strong>direct shape</strong> (<code>delta &lt;= 10 ms</code>: 221, 6.00%), <strong>high delta</strong> (<code>delta &gt; 30 ms</code> and <code>ratio &gt; 1.35</code>: 3,361, 91.28%), and <strong>intermediate</strong> (83 in <code>10 to 30 ms</code> plus 17 with <code>delta &gt; 30 ms</code> and <code>ratio &lt;= 1.35</code>: 100, 2.72%).
+          </p>
+          <p>
+            These cutoffs sit inside the sparse gap rather than on calibrated ground-truth labels, and the shares barely move under reasonable shifts. Moving the direct threshold across a 6x range shifts that bucket from 5.13% (<code>&lt;= 5 ms</code>) to 6.00% (<code>&lt;= 10 ms</code>) to 8.26% (<code>&lt;= 30 ms</code>); dropping the <code>ratio &gt; 1.35</code> guard lifts the high bucket by just 0.46 percentage points (to 91.74%), and raising its floor to <code>&gt; 50 ms</code> keeps it at 88.78%.
+          </p>
+
+          <DeltaHistogramChart />
+
+          <p>
+            Treat the 91.28% high-delta share strictly as a reflection of DetectRadar's self-selected audience, not the broader web. The useful signal is the separation between regimes: 156 of the 221 direct-shape connections sit at or below 2 ms, only 148 connections (4.02%) fall between 2 ms and 30 ms, and the main peak spans 100 to 400 ms (2,416 connections, 65.62%). Because the chart uses unequal bin widths (1 ms up to 400 ms), the linear and log10 density checks in the Figure 2 caption are what confirm the valley is real rather than a binning artifact.
+          </p>
+
+          <div class="prose-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th align="right">n</th>
+                  <th align="right">Min</th>
+                  <th align="right">p50</th>
+                  <th align="right">p95</th>
+                  <th align="right">p99</th>
+                  <th align="right">Max</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>tcp_min_rtt_ms</code></td>
+                  <td align="right">3,682</td>
+                  <td align="right">0.46 ms</td>
+                  <td align="right">102.51 ms</td>
+                  <td align="right">228.90 ms</td>
+                  <td align="right">342.40 ms</td>
+                  <td align="right">691.73 ms</td>
+                </tr>
+                <tr>
+                  <td><code>h2_min_ms</code></td>
+                  <td align="right">3,682</td>
+                  <td align="right">6.69 ms</td>
+                  <td align="right">289.44 ms</td>
+                  <td align="right">559.19 ms</td>
+                  <td align="right">958.83 ms</td>
+                  <td align="right">2,927.83 ms</td>
+                </tr>
+                <tr>
+                  <td><code>h2_tcp_delta_ms</code></td>
+                  <td align="right">3,682</td>
+                  <td align="right">0.09 ms</td>
+                  <td align="right">165.73 ms</td>
+                  <td align="right">395.71 ms</td>
+                  <td align="right">794.16 ms</td>
+                  <td align="right">2,773.17 ms</td>
+                </tr>
+                <tr>
+                  <td><code>h2_tcp_ratio</code></td>
+                  <td align="right">3,682</td>
+                  <td align="right">1.00x</td>
+                  <td align="right">2.70x</td>
+                  <td align="right">48.18x</td>
+                  <td align="right">138.71x</td>
+                  <td align="right">933.04x</td>
+                </tr>
+                <tr>
+                  <td><code>h2_std_ms</code></td>
+                  <td align="right">3,682</td>
+                  <td align="right">0.05 ms</td>
+                  <td align="right">10.43 ms</td>
+                  <td align="right">115.47 ms</td>
+                  <td align="right">289.16 ms</td>
+                  <td align="right">2,124.77 ms</td>
+                </tr>
+                <tr>
+                  <td><code>h2_range_ms</code></td>
+                  <td align="right">3,682</td>
+                  <td align="right">0.13 ms</td>
+                  <td align="right">28.51 ms</td>
+                  <td align="right">322.37 ms</td>
+                  <td align="right">742.59 ms</td>
+                  <td align="right">5,068.62 ms</td>
+                </tr>
+                <tr>
+                  <td><code>worker_min_rtt_ms*</code></td>
+                  <td align="right">3,733*</td>
+                  <td align="right">9.10 ms</td>
+                  <td align="right">284.50 ms</td>
+                  <td align="right">568.74 ms</td>
+                  <td align="right">811.72 ms</td>
+                  <td align="right">1,293.00 ms</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-(--text-muted) -mt-3 leading-5">
+            Notes: Deltas and ratios are computed per connection before taking percentiles, so <code>p50(h2 - tcp) = 165.73 ms</code> differs from <code>p50(h2) - p50(tcp) = 186.93 ms</code>. <code>h2_std_ms</code> is population standard deviation (dividing by ACK count <code>k</code>). The minimum delta across all 3,682 clean sockets was <code>+0.09 ms</code> (zero negative values).<br />
+            * The standalone <code>worker_min_rtt_ms</code> row in <code>percentiles.csv</code> spans all 3,932 real connections that submitted <code>/report</code> (3,546 clean plus 187 non-clean); Section 3 restricts comparisons strictly to the 3,546 clean subset. In addition, <code>probe/client/connProbe.ts</code> terminates the Worker after 8,000 ms across ~6 to 7 serial RTTs, right-truncating slow paths near 1,293 ms.
+          </p>
+
+          <p>
+            Upper-tail <code>h2_tcp_ratio</code> values (p95 = 48.18x, max = 933.04x) come from exits sitting in the same Hong Kong metro or cloud fabric as the probe, where <code>tcp_min_rtt_ms</code> drops to 0.46 ms. Conversely, for distant exits (<code>tcp_min &gt;= 200 ms</code>), the <code>ratio &gt; 1.35</code> guard requires <code>delta &gt; 70 ms</code>, which accounts for the 17 high-delta-value connections placed into the intermediate bucket.
+          </p>
+          <p>
+            The jitter rows make a practical point about probing design. Even with zero server-to-peer retransmissions and open congestion state, five back-to-back HTTP/2 <code>PING</code>s still had a median population standard deviation of <strong>10.43 ms</strong> and a median max-minus-min spread of <strong>28.51 ms</strong> (p95 spread reached <strong>322.37 ms</strong>). Sending a single <code>PING</code> is too noisy for millisecond-scale thresholds.
+          </p>
+          <p>
+            Repeat runs stayed consistent across the week. Out of <strong>595</strong> unique IP+UA pairs that appeared more than once (<strong>1,667</strong> clean connections, or 45.3% of the clean sample), <strong>586 (98.49%)</strong> stayed in the same bucket every time and 9 (1.51%) crossed buckets. Because 91.28% of traffic falls into the high bucket, independent random draws would still match 83.8% of pairs (<code>k = 2</code>) and roughly <strong>77.5%</strong> at the observed mean group size (<code>k = 2.80</code> across 1,667 connections in 595 groups, or ~134 expected mixed groups vs. 9 observed), so consistency is well above chance. Still, IP+UA grouping is imperfect: Chromium User-Agent reduction can merge distinct visitors sharing a commercial proxy exit, and repeats are not stratified by elapsed time (so quick retests are included).
+          </p>
+
+          <h2 id="worker-asymmetry">3. The 286-to-0 Anomaly: When fetch() Beats HTTP/2 PING</h2>
+          <p>
+            On 3,546 of the 3,682 clean connections, the browser Worker also completed its <code>/report</code> POST (136 clean connections lacked a report, 130 of them in the high bucket). Placing client-side <code>worker_min_rtt_ms</code> next to server-side <code>h2_min_ms</code> turned up a lopsided split:
+          </p>
+
+          <div class="prose-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bucket</th>
+                  <th align="right">Worker reports</th>
+                  <th align="right">Within 20 ms</th>
+                  <th align="right">Worker faster &gt;20 ms</th>
+                  <th align="right">Worker slower &gt;20 ms</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>high</code></td>
+                  <td align="right">3,231</td>
+                  <td align="right">2,368 (73.29%)</td>
+                  <td align="right">286 (8.85%)</td>
+                  <td align="right">577 (17.86%)</td>
+                </tr>
+                <tr>
+                  <td><code>direct</code></td>
+                  <td align="right">215</td>
+                  <td align="right">156 (72.56%)</td>
+                  <td align="right">0 (0.00%)</td>
+                  <td align="right">59 (27.44%)</td>
+                </tr>
+                <tr>
+                  <td><code>intermediate</code></td>
+                  <td align="right">100</td>
+                  <td align="right">76 (76.00%)</td>
+                  <td align="right">4 (4.00%)</td>
+                  <td align="right">20 (20.00%)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            Roughly three quarters of connections agreed within 20 ms in every bucket, and <code>fetch()</code> running &gt;20 ms slower than a <code>PING</code> is normal everywhere because the browser has to parse HTTP headers, read the body, and wake the JS event loop (plus taking the minimum of 3 fetches vs. 5 <code>PING</code>s slightly favors the 5-sample minimum).
+          </p>
+          <p>
+            Look at both tails together, though. On direct paths, the Worker never beat server HTTP/2 <code>PING</code> by &gt;20 ms (<strong>0 of 215</strong>), while running &gt;20 ms slower <strong>27.44%</strong> of the time. On high-delta paths, the Worker beat <code>PING</code> by &gt;20 ms <strong>286 times out of 3,231 (8.85%)</strong> (one-sided Fisher exact p &lt; 10<sup>-8</sup>) while the slower tail dropped by 9.58 percentage points to <strong>17.86%</strong>. The entire <code>(worker_min - h2_min)</code> distribution shifted leftward on relayed paths.
+          </p>
+          <p>
+            Without client-side packet captures I cannot prove a single root cause, but two transport-layer effects fit both the data and the probe's actual execution timeline:
+          </p>
+          <ol>
+            <li><strong>Single-RTT burst correlation and invisible client-side loss.</strong> The probe started only after the main DetectRadar scan finished, so there were no parallel scan requests competing on the browser. However, the server fired all five <code>PING</code>s inside a 320 ms burst (<code>t = 20 to 340 ms</code> after <code>seq=0</code>), immediately behind the TLS 1.3 handshake and certificate chain. On a fast direct link, 320 ms spans many RTTs; on a high-delta path (p50 RTT 289 ms, p95 559 ms), all five <code>PING</code>s pack into half an RTT to one RTT. A brief queue spike on a cold relay congestion window, or a single loss/retransmission on the client-to-relay hop (completely invisible to server <code>TCP_INFO</code>), pushes all five <code>PING</code> ACKs upward together. On direct paths, by contrast, a server-to-client retransmission inside that 320 ms burst increments <code>TCP_INFO.Total_retrans</code> and drops the socket from the clean set, whereas on split relays first-hop loss survives the filter and lifts the whole burst before the Worker's sequential <code>seq=1</code> and <code>seq=2</code> fetches land one to two RTTs later after recovery. (Consistent with that, <code>worker_min_rtt_ms</code> p99 at 811.7 ms sits 147 ms below <code>h2_min_ms</code> p99 at 958.8 ms, though the 8 s Worker cutoff also trims the far right tail.)</li>
+            <li><strong>Small encrypted-record coalescing.</strong> A split L4 proxy cannot decrypt TLS 1.3 and therefore cannot distinguish HTTP/2 <code>PING</code> frames from <code>HEADERS</code> or <code>DATA</code>. What a relay hop or tunnel multiplexer (for example <code>smux</code>/<code>yamux</code> or a socket without <code>TCP_NODELAY</code>) can observe is packet size and timing. A single HTTP/2 <code>PING</code> frame rides inside a tiny ~39-byte encrypted TLS record, which flush timers or Nagle-like batching can delay differently from larger HTTP response writes.</li>
+          </ol>
+
+          <h2 id="mtu">4. Why SYN MTU and RTT Delta Disagree (MTU 1420 and 1492)</h2>
+          <p>
+            A common shortcut in network telemetry is to treat non-1500 MTU as VPN encapsulation and PPPoE MTU 1492 as direct home broadband. Grouping the 3,682 clean connections by SYN-derived peer MTU breaks that shortcut in two opposite directions:
+          </p>
+
+          <MtuBreakdownChart />
+
+          <p>
+            At <strong>MTU 1500</strong> (n = 2,798), 96.2% of connections fell in the high-delta bucket (median 170.1 ms) and only 2.1% looked direct. On a split L4 relay, the server only sees the outbound SYN from the exit host, and cloud VMs almost always advertise MSS 1460 (MTU 1500) even when the user's laptop runs a local TUN client with MTU 1420 or 9000.
+          </p>
+          <p>
+            <strong>MTU 1420</strong> (n = 190, classic WireGuard default) is the sharpest surprise in the chart: <strong>93.7%</strong> (178 of 190) showed high deltas with a median of 215.5 ms. A pure L3 WireGuard tunnel does <em>not</em> terminate TCP at the exit; TCP runs end-to-end inside UDP, so both <code>TCP_INFO</code> and HTTP/2 <code>PING</code> traverse the full tunnel and yield a delta near 0 ms (matching the 6 direct-shape connections in this group, 3.2%). Seeing 178 high-delta connections at MTU 1420 points to <strong>chained topologies</strong>: an upstream split-L4 proxy terminating TCP whose exit host routes outbound traffic over a WireGuard/WARP interface or a 1420-MTU LTE/tunnel hop. Likewise, low-MTU groups <code>1340</code> (n = 57, p50 268.9 ms) and VXLAN-sized <code>1450</code> (n = 51, p50 168.4 ms) were 100% high-delta in this window.
+          </p>
+          <p>
+            <strong>MTU 1492</strong> (n = 92) fails the other way. Classic PPPoE broadband did carry a much larger direct share than MTU 1500 (33.7%, 31 of 92), yet <strong>64.1%</strong> (59 of 92, 95% Wilson CI 53.9% to 73.2%, median delta 76.4 ms) still carried large inter-layer deltas. A 1492-byte SYN MSS only tells you the exit leg crossed a PPPoE link or MSS clamp, which holds equally for direct home broadband and for L4 relays terminating at a residential PPPoE exit.
+          </p>
+          <p>
+            Finally, the long tail merged into <strong>Other</strong> (&lt;30 samples per MTU, n = 187) holds <strong>71 of all 221 direct connections (32.1%)</strong>, giving it a 38.0% direct rate and the lowest median delta in the dataset (43.7 ms). Real direct broadband, mobile networks (4G/5G/464XLAT), and pure L3 tunnels spread across many uncommon MTUs, whereas relay exits cluster tightly onto standard cloud and overlay values. Note that <code>mtu_groups.csv</code> is connection-weighted rather than deduplicated per exit IP, so smaller strata can be pulled by repeat visitors.
+          </p>
+
+          <h2 id="limitations">5. Blind Spots, False Positives, and Sample Limits</h2>
+          <p>
+            Inter-layer RTT delta only tests whether TCP and TLS terminate at the same endpoint. That leaves clear failure modes on both sides:
+          </p>
+          <ul>
+            <li><strong>False negatives (looks direct, delta ~ 0 ms):</strong> Pure L3 VPNs (WireGuard, IPsec, OpenVPN TUN, Cloudflare WARP in L3 mode) run TCP end-to-end inside UDP/IP so both layers measure the same tunnel path. L7 TLS/HTTP/2-terminating proxies and corporate MITM gateways terminate both TCP and HTTP/2 at the intermediary. Remote browsers running directly on a VPS or cloud desktop do the same, and LAN or same-metro L4 relays (&lt;10 ms away) stay inside the direct threshold.</li>
+            <li><strong>False positives (looks high-delta on a direct link):</strong> Transparent carrier or satellite TCP PEPs (RFC 3135), DDoS SYN-proxies, and Anycast L4 TCP accelerators split TCP in front of the server (the main reason this probe ran on a bare VM without a CDN or ALB). On direct mobile and wireless links, OS-level app suspension/Doze, 802.11 Wi-Fi power-save (PSM/DTIM) bursts, cellular RRC wake-ups, and peer-to-server uplink retransmissions (invisible to server <code>TCP_INFO</code>) can also delay <code>PING ACK</code>s. Note that browser background tab throttling restricts JS timers and <code>fetch()</code>, not HTTP/2 <code>PING ACK</code>s, which are answered on the browser's network/socket thread.</li>
+            <li><strong>HTTP/3 (QUIC):</strong> This probe negotiated HTTP/2 over TCP to access kernel <code>TCP_INFO</code>. QUIC encrypts transport packet numbers and ACKs end-to-end inside TLS 1.3. In both L4 UDP forwarding (SOCKS5 UDP, WireGuard, MASQUE <code>CONNECT-UDP</code>, where opaque UDP datagrams carry end-to-end QUIC) and L7 QUIC termination (where a proxy terminates and re-originates QUIC), transport ACKs and HTTP/3 frames terminate at the same peer, collapsing any inter-layer delta toward ~0 ms (measuring full-path RTT in the L4 case and exit-to-server RTT in the L7 case).</li>
+            <li><strong>Sample scope and geography:</strong> Visitors came to DetectRadar while auditing proxies and VPNs and carry no ground-truth labels. Running the probe in Hong Kong (<code>asia-east2</code>) also shapes the absolute latency modes (exit-to-HK median 102.5 ms, client-to-exit delta peak 100 to 400 ms). Unweighted repeat connections account for 45.3% of the 3,682 clean samples.</li>
+          </ul>
+
+          <h2 id="takeaways">6. Practical Takeaways, Production Changes, and Dataset</h2>
+          <ol>
+            <li><strong>Filter the server TCP leg before subtracting.</strong> Dropping sockets with any server-to-peer retransmission delta or <code>Ca_state != 0</code> removed 6.4% of real connections and kept downlink loss recovery from masquerading as relay hops.</li>
+            <li><strong>Send multiple <code>PING</code>s and take the minimum.</strong> Even on clean sockets, five <code>PING</code>s spanned a median range of 28.5 ms (322.4 ms at p95). A single frame cannot support tight thresholds.</li>
+            <li><strong>Keep SYN MTU and RTT delta as independent signals.</strong> Datacenter relays hide behind MTU 1500, residential relays hide behind MTU 1492, chained relays hide behind WireGuard-sized MTU 1420, and pure L3 VPNs or L7 proxies hide behind ~0 ms RTT deltas.</li>
+          </ol>
+
+          <h3>What I changed in production</h3>
+          <p>
+            Running an isolated VM with <code>CAP_NET_RAW</code> / <code>AF_PACKET</code> capture plus custom dual-framer HTTP/2 wrapping worked well for a seven-day validation snapshot, but it added unnecessary raw-socket privilege and operational surface area for daily checks. Once the data confirmed the basic shape of kernel TCP RTT vs. same-window HTTP RTT and peer MSS, I retired the standalone probe VM and kept a simpler read-only <code>NETLINK_SOCK_DIAG</code> lookup on the main server (<a href="https://github.com/harrisonwang/detect-radar/blob/main/server/internal/netprobe/tcpdiag_linux.go" target="_blank" rel="noopener noreferrer"><code>server/internal/netprobe/tcpdiag_linux.go</code></a>).
+          </p>
+          <p>
+            All numbers and charts above come directly from the anonymized CSV/JSON archive in <a href={datasetUrl} target="_blank" rel="noopener noreferrer"><code>research/connprobe-2026-12/</code></a>, paired with the retired probe source under <a href={probeSourceUrl} target="_blank" rel="noopener noreferrer"><code>probe/</code></a>. Across the seven full UTC days (Dec 24 to 30), clean daily volume held between 418 and 661 connections, with daily median deltas between 143.3 ms and 172.1 ms.
+          </p>
+
+          <details class="not-prose mt-5 rounded-xl border border-(--border-subtle) bg-(--bg-surface) p-4">
+            <summary class="cursor-pointer text-xs font-mono font-medium text-(--text-secondary) hover:text-(--text-strong)">
+              Daily breakdown (Dec 24 to Dec 31, 2026 UTC)
+            </summary>
+            <div class="prose-table-wrap mt-3 mb-0">
+              <table class="text-left text-(--text-secondary)">
+                <thead class="text-(--text-strong)">
+                  <tr>
+                    <th>UTC Date</th>
+                    <th align="right">Real</th>
+                    <th align="right">Clean</th>
+                    <th align="right">High</th>
+                    <th align="right">Direct</th>
+                    <th align="right">Interm.</th>
+                    <th align="right">p50 delta</th>
+                    <th align="right">p95 delta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2026-12-24</td>
+                    <td align="right">709</td>
+                    <td align="right">661</td>
+                    <td align="right">615</td>
+                    <td align="right">35</td>
+                    <td align="right">11</td>
+                    <td align="right">158.3 ms</td>
+                    <td align="right">361.8 ms</td>
+                  </tr>
+                  <tr>
+                    <td>2026-12-25</td>
+                    <td align="right">698</td>
+                    <td align="right">661</td>
+                    <td align="right">602</td>
+                    <td align="right">41</td>
+                    <td align="right">18</td>
+                    <td align="right">162.7 ms</td>
+                    <td align="right">426.9 ms</td>
+                  </tr>
+                  <tr>
+                    <td>2026-12-26</td>
+                    <td align="right">537</td>
+                    <td align="right">512</td>
+                    <td align="right">468</td>
+                    <td align="right">33</td>
+                    <td align="right">11</td>
+                    <td align="right">172.1 ms</td>
+                    <td align="right">437.3 ms</td>
+                  </tr>
+                  <tr>
+                    <td>2026-12-27</td>
+                    <td align="right">502</td>
+                    <td align="right">468</td>
+                    <td align="right">420</td>
+                    <td align="right">28</td>
+                    <td align="right">20</td>
+                    <td align="right">143.3 ms</td>
+                    <td align="right">353.9 ms</td>
+                  </tr>
+                  <tr>
+                    <td>2026-12-28</td>
+                    <td align="right">552</td>
+                    <td align="right">516</td>
+                    <td align="right">469</td>
+                    <td align="right">32</td>
+                    <td align="right">15</td>
+                    <td align="right">168.3 ms</td>
+                    <td align="right">388.5 ms</td>
+                  </tr>
+                  <tr>
+                    <td>2026-12-29</td>
+                    <td align="right">458</td>
+                    <td align="right">418</td>
+                    <td align="right">377</td>
+                    <td align="right">28</td>
+                    <td align="right">13</td>
+                    <td align="right">169.9 ms</td>
+                    <td align="right">380.1 ms</td>
+                  </tr>
+                  <tr>
+                    <td>2026-12-30</td>
+                    <td align="right">461</td>
+                    <td align="right">432</td>
+                    <td align="right">398</td>
+                    <td align="right">23</td>
+                    <td align="right">11</td>
+                    <td align="right">170.5 ms</td>
+                    <td align="right">400.7 ms</td>
+                  </tr>
+                  <tr>
+                    <td>2026-12-31*</td>
+                    <td align="right">15</td>
+                    <td align="right">14</td>
+                    <td align="right">12</td>
+                    <td align="right">1</td>
+                    <td align="right">1</td>
+                    <td align="right">192.7 ms</td>
+                    <td align="right">252.6 ms</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 mb-0 text-xs text-(--text-muted)">
+              * Partial UTC day (00:00 to 01:29 UTC, n = 14; p95 is unstable at small n).
+            </p>
+          </details>
+
+          <hr />
+          <p class="text-xs text-(--text-muted)">
+            Part of open-source instrumentation work for <a href="/en/">DetectRadar</a> (MIT license, <a href="https://github.com/harrisonwang/detect-radar" target="_blank" rel="noopener noreferrer">github.com/harrisonwang/detect-radar</a>).
+          </p>
+        </article>
+      </div>
+    </main>
+    <SiteFooter locale="en" />
+  </div>
+</Layout>

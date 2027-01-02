@@ -17,7 +17,7 @@ const BILINGUAL_ROUTES = [
   '/card/', '/developers/', '/panels/', '/macos/',
 ];
 const ROUTES = [
-  ...BILINGUAL_ROUTES, '/guides/ai-terminal-exit-mismatch/', '/about/',
+  ...BILINGUAL_ROUTES, '/guides/ai-terminal-exit-mismatch/', '/about/', '/en/research/tcp-vs-http2-rtt/',
   ...BILINGUAL_ROUTES.map((r) => `/en${r}`),
   ...[...CORE_ROUTES, '/about/'].map((r) => `/de${r}`),
   ...[...CORE_ROUTES, '/about/'].map((r) => `/ja${r}`),

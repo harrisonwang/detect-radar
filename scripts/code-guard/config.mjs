@@ -16,6 +16,7 @@ export default {
     '.git/',
     '.audit/',
     'ip-intel-lab/',
+    'research/',
     'server/data/',
     'server/configs/config.yaml',
     'data/',

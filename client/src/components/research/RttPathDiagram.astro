@@ -1,0 +1,94 @@
+---
+/**
+ * Static protocol path comparison diagram (Direct vs. L4 Split Relay vs. Blind Spots).
+ * Uses semantic theme tokens only so it adapts cleanly to dark and light themes.
+ */
+---
+
+<figure class="my-7 rounded-xl border border-(--border-subtle) bg-(--bg-surface) p-4 sm:p-5 not-prose">
+  <div class="overflow-x-auto no-scrollbar">
+    <svg
+      viewBox="0 0 680 310"
+      class="w-full min-w-[540px] h-auto block font-mono"
+      role="img"
+      aria-label="Comparison of TCP RTT and HTTP/2 PING RTT across direct connections, split L4 relays, and blind spots including pure L3 VPNs, L7 TLS proxies, and VPS browsers"
+    >
+      <defs>
+        <marker id="arr-sig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--sig)" />
+        </marker>
+        <marker id="arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--warn)" />
+        </marker>
+        <marker id="arr-info" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--info)" />
+        </marker>
+      </defs>
+
+      <!-- Row 1: Direct path -->
+      <text x="8" y="20" font-size="11" font-weight="600" fill="var(--text-strong)">1. Direct connection</text>
+      <text x="672" y="20" text-anchor="end" font-size="10.5" fill="var(--sig)">H2 - TCP delta ~ 0 ms</text>
+
+      <rect x="8" y="32" width="112" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--border-default)" />
+      <text x="64" y="54" text-anchor="middle" font-size="11" fill="var(--text-primary)">Browser</text>
+
+      <rect x="560" y="32" width="112" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--border-default)" />
+      <text x="616" y="54" text-anchor="middle" font-size="11" fill="var(--text-primary)">Probe server</text>
+
+      <line x1="126" y1="43" x2="554" y2="43" stroke="var(--sig)" stroke-width="1.5" marker-start="url(#arr-sig)" marker-end="url(#arr-sig)" />
+      <text x="340" y="38" text-anchor="middle" font-size="10" fill="var(--text-secondary)">TCP_INFO RTT (same endpoints)</text>
+
+      <line x1="126" y1="59" x2="554" y2="59" stroke="var(--info)" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-info)" marker-end="url(#arr-info)" />
+      <text x="340" y="82" text-anchor="middle" font-size="10" fill="var(--text-muted)">HTTP/2 PING RTT (same endpoints)</text>
+
+      <line x1="8" y1="96" x2="672" y2="96" stroke="var(--border-subtle)" />
+
+      <!-- Row 2: L4 split relay -->
+      <text x="8" y="118" font-size="11" font-weight="600" fill="var(--text-strong)">2. Split L4 relay (SOCKS5 / HTTP CONNECT)</text>
+      <text x="672" y="118" text-anchor="end" font-size="10.5" fill="var(--warn-text)">H2 - TCP delta &gt;&gt; 0 (adds client-to-exit RTT)</text>
+
+      <rect x="8" y="130" width="112" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--border-default)" />
+      <text x="64" y="152" text-anchor="middle" font-size="11" fill="var(--text-primary)">Browser</text>
+
+      <rect x="364" y="130" width="112" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--warn-border)" />
+      <text x="420" y="152" text-anchor="middle" font-size="11" fill="var(--text-strong)">Relay exit</text>
+
+      <rect x="560" y="130" width="112" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--border-default)" />
+      <text x="616" y="152" text-anchor="middle" font-size="11" fill="var(--text-primary)">Probe server</text>
+
+      <line x1="482" y1="148" x2="554" y2="148" stroke="var(--sig)" stroke-width="1.5" marker-start="url(#arr-sig)" marker-end="url(#arr-sig)" />
+      <text x="518" y="140" text-anchor="middle" font-size="9.5" fill="var(--sig)">TCP RTT</text>
+
+      <!-- Route HTTP/2 PING path cleanly underneath the boxes -->
+      <line x1="64" y1="166" x2="64" y2="182" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="3 2" />
+      <line x1="616" y1="166" x2="616" y2="182" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="3 2" />
+      <line x1="68" y1="182" x2="612" y2="182" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-warn)" marker-end="url(#arr-warn)" />
+      <text x="340" y="198" text-anchor="middle" font-size="10" fill="var(--warn-text)">Encrypted TLS + HTTP/2 PING passes through relay end-to-end</text>
+
+      <line x1="8" y1="212" x2="672" y2="212" stroke="var(--border-subtle)" />
+
+      <!-- Row 3: Blind spots -->
+      <text x="8" y="234" font-size="11" font-weight="600" fill="var(--text-strong)">3. Blind spots: Pure L3 VPN, L7 TLS proxy, or VPS browser</text>
+      <text x="672" y="234" text-anchor="end" font-size="10.5" fill="var(--text-muted)">H2 - TCP delta ~ 0 ms</text>
+
+      <rect x="8" y="246" width="112" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--border-subtle)" stroke-dasharray="3 2" />
+      <text x="64" y="268" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">Remote user</text>
+
+      <rect x="304" y="246" width="180" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--border-default)" />
+      <text x="394" y="268" text-anchor="middle" font-size="10.5" fill="var(--text-primary)">L3 VPN / L7 proxy / VPS</text>
+
+      <rect x="560" y="246" width="112" height="36" rx="6" fill="var(--bg-inset)" stroke="var(--border-default)" />
+      <text x="616" y="268" text-anchor="middle" font-size="11" fill="var(--text-primary)">Probe server</text>
+
+      <line x1="126" y1="264" x2="298" y2="264" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="2 3" />
+      <text x="212" y="257" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">end-to-end or hidden</text>
+
+      <line x1="490" y1="257" x2="554" y2="257" stroke="var(--sig)" stroke-width="1.5" marker-start="url(#arr-sig)" marker-end="url(#arr-sig)" />
+      <line x1="490" y1="271" x2="554" y2="271" stroke="var(--info)" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-info)" marker-end="url(#arr-info)" />
+      <text x="522" y="297" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">same endpoints</text>
+    </svg>
+  </div>
+  <figcaption class="mt-3 text-xs text-(--text-muted) leading-5">
+    Figure 1. Why TCP_INFO RTT and HTTP/2 PING RTT diverge across split L4 relays. Pure L3 VPNs keep TCP end-to-end inside UDP/IP (both layers traverse the full tunnel), while L7 TLS proxies and VPS browsers terminate both layers on the exit host; all three collapse the delta toward zero.
+  </figcaption>
+</figure>

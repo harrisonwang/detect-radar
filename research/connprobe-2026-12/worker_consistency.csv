@@ -1,0 +1,4 @@
+group,connections,worker_available,within_20ms,within_20ms_pct,worker_faster_over_20,worker_slower_over_20
+high,3361,3231,2368,73.29,286,577
+direct,221,215,156,72.56,0,59
+intermediate,100,100,76,76.0,4,20

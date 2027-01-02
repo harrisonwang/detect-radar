@@ -1,0 +1,417 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-31T01:30:19.314179+00:00",
+  "source": "detectradar-gcp-connprobe-h2probe",
+  "window": {
+    "first_observation": "2026-12-24T00:00:02.730226199Z",
+    "last_observation": "2026-12-31T01:29:39.150439127Z",
+    "days": 7.062,
+    "rolling_retention_days": 7
+  },
+  "privacy": {
+    "aggregation_only": true,
+    "contains_ip_ua_scan_or_connection_rows": false,
+    "small_mtu_groups_aggregated_below": 30
+  },
+  "method": {
+    "real_traffic_filter": "scan ID present; exclude HeadlessChrome, load/remote tests and labeled tests; deduplicate by probe identity",
+    "clean_sample_filter": "ALPN h2; at least 3 acknowledged PINGs; TCP_INFO present; CA state open before/after; no retransmission delta",
+    "high_delta_rule": "H2 min RTT - TCP min RTT > 30 ms AND H2/TCP ratio > 1.35",
+    "direct_shape_rule": "H2 min RTT - TCP min RTT <= 10 ms",
+    "worker_agreement_rule": "absolute Worker RTT - H2 min RTT <= 20 ms",
+    "percentile_method": "linear interpolation",
+    "histogram_bin_convention": "(lower, upper]; first bin includes zero"
+  },
+  "summary": {
+    "raw_h2_records": 6767,
+    "excluded": {
+      "no_scan_id": 2811,
+      "headless_or_manual": 5
+    },
+    "real_connections": 3932,
+    "unique_exit_ips": 2461,
+    "unique_ip_ua": 2781,
+    "l1_matched": 3932,
+    "l1_match_pct": 100.0,
+    "clean_connections": 3682,
+    "clean_rate_pct": 93.64,
+    "five_ack_connections": 3895,
+    "five_ack_rate_pct": 99.06,
+    "worker_reports": 3733,
+    "worker_report_rate_pct": 94.94,
+    "classes": {
+      "high": 3361,
+      "high_pct": 91.28,
+      "direct": 221,
+      "direct_pct": 6.0,
+      "intermediate": 100,
+      "intermediate_pct": 2.72
+    }
+  },
+  "distributions": {
+    "tcp_min_rtt_ms": {
+      "n": 3682,
+      "min": 0.456,
+      "p50": 102.511,
+      "p95": 228.895,
+      "p99": 342.403,
+      "max": 691.732
+    },
+    "h2_min_ms": {
+      "n": 3682,
+      "min": 6.687,
+      "p50": 289.439,
+      "p95": 559.186,
+      "p99": 958.832,
+      "max": 2927.826
+    },
+    "h2_tcp_delta_ms": {
+      "n": 3682,
+      "min": 0.094,
+      "p50": 165.727,
+      "p95": 395.713,
+      "p99": 794.156,
+      "max": 2773.166
+    },
+    "h2_tcp_ratio": {
+      "n": 3682,
+      "min": 1.0,
+      "p50": 2.703,
+      "p95": 48.184,
+      "p99": 138.708,
+      "max": 933.041
+    },
+    "h2_std_ms": {
+      "n": 3682,
+      "min": 0.05,
+      "p50": 10.431,
+      "p95": 115.471,
+      "p99": 289.156,
+      "max": 2124.769
+    },
+    "h2_range_ms": {
+      "n": 3682,
+      "min": 0.129,
+      "p50": 28.514,
+      "p95": 322.365,
+      "p99": 742.591,
+      "max": 5068.624
+    },
+    "worker_min_rtt_ms": {
+      "n": 3733,
+      "min": 9.1,
+      "p50": 284.5,
+      "p95": 568.74,
+      "p99": 811.72,
+      "max": 1293.0
+    }
+  },
+  "daily": [
+    {
+      "date": "2026-12-24",
+      "partial_utc_day": false,
+      "real": 709,
+      "clean": 661,
+      "high": 615,
+      "direct": 35,
+      "intermediate": 11,
+      "delta_p50_ms": 158.332,
+      "delta_p95_ms": 361.814
+    },
+    {
+      "date": "2026-12-25",
+      "partial_utc_day": false,
+      "real": 698,
+      "clean": 661,
+      "high": 602,
+      "direct": 41,
+      "intermediate": 18,
+      "delta_p50_ms": 162.744,
+      "delta_p95_ms": 426.857
+    },
+    {
+      "date": "2026-12-26",
+      "partial_utc_day": false,
+      "real": 537,
+      "clean": 512,
+      "high": 468,
+      "direct": 33,
+      "intermediate": 11,
+      "delta_p50_ms": 172.136,
+      "delta_p95_ms": 437.336
+    },
+    {
+      "date": "2026-12-27",
+      "partial_utc_day": false,
+      "real": 502,
+      "clean": 468,
+      "high": 420,
+      "direct": 28,
+      "intermediate": 20,
+      "delta_p50_ms": 143.308,
+      "delta_p95_ms": 353.852
+    },
+    {
+      "date": "2026-12-28",
+      "partial_utc_day": false,
+      "real": 552,
+      "clean": 516,
+      "high": 469,
+      "direct": 32,
+      "intermediate": 15,
+      "delta_p50_ms": 168.345,
+      "delta_p95_ms": 388.459
+    },
+    {
+      "date": "2026-12-29",
+      "partial_utc_day": false,
+      "real": 458,
+      "clean": 418,
+      "high": 377,
+      "direct": 28,
+      "intermediate": 13,
+      "delta_p50_ms": 169.9,
+      "delta_p95_ms": 380.104
+    },
+    {
+      "date": "2026-12-30",
+      "partial_utc_day": false,
+      "real": 461,
+      "clean": 432,
+      "high": 398,
+      "direct": 23,
+      "intermediate": 11,
+      "delta_p50_ms": 170.52,
+      "delta_p95_ms": 400.704
+    },
+    {
+      "date": "2026-12-31",
+      "partial_utc_day": true,
+      "real": 15,
+      "clean": 14,
+      "high": 12,
+      "direct": 1,
+      "intermediate": 1,
+      "delta_p50_ms": 192.712,
+      "delta_p95_ms": 252.579
+    }
+  ],
+  "delta_histogram_ms": [
+    {
+      "bin": "<=1",
+      "lower_ms": 0,
+      "upper_ms": 1,
+      "count": 86,
+      "pct": 2.34
+    },
+    {
+      "bin": "1-2",
+      "lower_ms": 1,
+      "upper_ms": 2,
+      "count": 70,
+      "pct": 1.9
+    },
+    {
+      "bin": "2-5",
+      "lower_ms": 2,
+      "upper_ms": 5,
+      "count": 33,
+      "pct": 0.9
+    },
+    {
+      "bin": "5-10",
+      "lower_ms": 5,
+      "upper_ms": 10,
+      "count": 32,
+      "pct": 0.87
+    },
+    {
+      "bin": "10-20",
+      "lower_ms": 10,
+      "upper_ms": 20,
+      "count": 46,
+      "pct": 1.25
+    },
+    {
+      "bin": "20-30",
+      "lower_ms": 20,
+      "upper_ms": 30,
+      "count": 37,
+      "pct": 1.0
+    },
+    {
+      "bin": "30-50",
+      "lower_ms": 30,
+      "upper_ms": 50,
+      "count": 109,
+      "pct": 2.96
+    },
+    {
+      "bin": "50-100",
+      "lower_ms": 50,
+      "upper_ms": 100,
+      "count": 673,
+      "pct": 18.28
+    },
+    {
+      "bin": "100-200",
+      "lower_ms": 100,
+      "upper_ms": 200,
+      "count": 1295,
+      "pct": 35.17
+    },
+    {
+      "bin": "200-400",
+      "lower_ms": 200,
+      "upper_ms": 400,
+      "count": 1121,
+      "pct": 30.45
+    },
+    {
+      "bin": "400-800",
+      "lower_ms": 400,
+      "upper_ms": 800,
+      "count": 144,
+      "pct": 3.91
+    },
+    {
+      "bin": ">800",
+      "lower_ms": 800,
+      "upper_ms": null,
+      "count": 36,
+      "pct": 0.98
+    }
+  ],
+  "worker_consistency": [
+    {
+      "group": "high",
+      "connections": 3361,
+      "worker_available": 3231,
+      "within_20ms": 2368,
+      "within_20ms_pct": 73.29,
+      "worker_faster_over_20": 286,
+      "worker_slower_over_20": 577
+    },
+    {
+      "group": "direct",
+      "connections": 221,
+      "worker_available": 215,
+      "within_20ms": 156,
+      "within_20ms_pct": 72.56,
+      "worker_faster_over_20": 0,
+      "worker_slower_over_20": 59
+    },
+    {
+      "group": "intermediate",
+      "connections": 100,
+      "worker_available": 100,
+      "within_20ms": 76,
+      "within_20ms_pct": 76.0,
+      "worker_faster_over_20": 4,
+      "worker_slower_over_20": 20
+    }
+  ],
+  "repeatability": {
+    "repeat_ip_ua_groups": 595,
+    "repeat_connections": 1667,
+    "stable_groups": 586,
+    "mixed_groups": 9,
+    "stable_rate_pct": 98.49
+  },
+  "mtu_groups": [
+    {
+      "group": "1500",
+      "clean": 2798,
+      "high": 2693,
+      "direct": 60,
+      "intermediate": 45,
+      "delta_p50_ms": 170.086
+    },
+    {
+      "group": "1420",
+      "clean": 190,
+      "high": 178,
+      "direct": 6,
+      "intermediate": 6,
+      "delta_p50_ms": 215.541
+    },
+    {
+      "group": "other_aggregated",
+      "clean": 187,
+      "high": 88,
+      "direct": 71,
+      "intermediate": 28,
+      "delta_p50_ms": 43.689
+    },
+    {
+      "group": "1492",
+      "clean": 92,
+      "high": 59,
+      "direct": 31,
+      "intermediate": 2,
+      "delta_p50_ms": 76.399
+    },
+    {
+      "group": "1400",
+      "clean": 86,
+      "high": 55,
+      "direct": 18,
+      "intermediate": 13,
+      "delta_p50_ms": 100.338
+    },
+    {
+      "group": "1480",
+      "clean": 75,
+      "high": 65,
+      "direct": 8,
+      "intermediate": 2,
+      "delta_p50_ms": 96.615
+    },
+    {
+      "group": "1340",
+      "clean": 57,
+      "high": 57,
+      "direct": 0,
+      "intermediate": 0,
+      "delta_p50_ms": 268.929
+    },
+    {
+      "group": "1440",
+      "clean": 56,
+      "high": 44,
+      "direct": 11,
+      "intermediate": 1,
+      "delta_p50_ms": 79.52
+    },
+    {
+      "group": "1450",
+      "clean": 51,
+      "high": 51,
+      "direct": 0,
+      "intermediate": 0,
+      "delta_p50_ms": 168.387
+    },
+    {
+      "group": "1452",
+      "clean": 49,
+      "high": 40,
+      "direct": 8,
+      "intermediate": 1,
+      "delta_p50_ms": 189.25
+    },
+    {
+      "group": "1460",
+      "clean": 41,
+      "high": 31,
+      "direct": 8,
+      "intermediate": 2,
+      "delta_p50_ms": 111.376
+    }
+  ],
+  "limitations": [
+    "Self-selected DetectRadar users; not representative of the general internet population.",
+    "No ground-truth proxy, VPN, residential or datacenter labels; these are connection-structure observations, not accuracy measurements.",
+    "High-delta and direct-shape groups are experimental measurement buckets, not verified proxy classifications.",
+    "The final UTC day is partial and is marked in daily data."
+  ]
+}

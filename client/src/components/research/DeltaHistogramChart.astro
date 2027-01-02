@@ -1,0 +1,84 @@
+---
+/**
+ * 12-bin non-uniform histogram of (HTTP/2 min RTT - TCP min RTT) from research/connprobe-2026-12/delta_histogram.csv.
+ * Pure SVG with semantic theme tokens; zero client JS.
+ */
+const BINS = [
+  { label: '<=1', count: 86, pct: 2.34, band: 'direct' },
+  { label: '1-2', count: 70, pct: 1.9, band: 'direct' },
+  { label: '2-5', count: 33, pct: 0.9, band: 'direct' },
+  { label: '5-10', count: 32, pct: 0.87, band: 'direct' },
+  { label: '10-20', count: 46, pct: 1.25, band: 'mid' },
+  { label: '20-30', count: 37, pct: 1.0, band: 'mid' },
+  { label: '30-50', count: 109, pct: 2.96, band: 'high' },
+  { label: '50-100', count: 673, pct: 18.28, band: 'high' },
+  { label: '100-200', count: 1295, pct: 35.17, band: 'high' },
+  { label: '200-400', count: 1121, pct: 30.45, band: 'high' },
+  { label: '400-800', count: 144, pct: 3.91, band: 'high' },
+  { label: '>800', count: 36, pct: 0.98, band: 'high' },
+] as const;
+
+const MAX_COUNT = 1400;
+const PLOT_TOP = 34;
+const PLOT_BOTTOM = 212;
+const PLOT_H = PLOT_BOTTOM - PLOT_TOP;
+const PLOT_LEFT = 46;
+const BAR_STEP = 51;
+const BAR_W = 36;
+const MEDIAN_X = PLOT_LEFT + 8 * BAR_STEP + 6 + BAR_W * 0.657;
+const TICKS = [0, 350, 700, 1050, 1400];
+
+const fillFor = (band: string) =>
+  band === 'direct' ? 'var(--sig)' : band === 'mid' ? 'var(--info)' : 'var(--warn)';
+---
+
+<figure class="my-7 rounded-xl border border-(--border-subtle) bg-(--bg-surface) p-4 sm:p-5 not-prose">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs font-mono">
+    <span class="font-semibold text-(--text-strong)">HTTP/2 min RTT - TCP min RTT (n = 3,682 clean samples)</span>
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-(--text-muted)">
+      <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-(--sig)"></span>&lt;=10 ms (6.0%)</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-(--info)"></span>10-30 ms (2.3%)</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-xs bg-(--warn)"></span>&gt;30 ms (91.7%, incl. 17 low-ratio)</span>
+    </span>
+  </div>
+  <div class="overflow-x-auto no-scrollbar">
+    <svg
+      viewBox="0 0 676 254"
+      class="w-full min-w-[540px] h-auto block font-mono"
+      role="img"
+      aria-label="Non-uniform 12-bin histogram of HTTP/2 minus TCP RTT delta across 3,682 clean connections showing a direct cluster under 2 ms, a valley between 2 and 30 ms, and a main peak across 100 to 400 ms"
+    >
+      {TICKS.map((tick) => {
+        const y = PLOT_BOTTOM - (tick / MAX_COUNT) * PLOT_H;
+        return (
+          <g>
+            <line x1={PLOT_LEFT} y1={y} x2="660" y2={y} stroke="var(--border-subtle)" stroke-dasharray={tick === 0 ? undefined : '2 3'} />
+            <text x={PLOT_LEFT - 7} y={y + 3.5} text-anchor="end" font-size="9.5" fill="var(--text-muted)">{tick}</text>
+          </g>
+        );
+      })}
+
+      <!-- Median callout line linearly interpolated inside 100-200 ms bin (165.7 ms) -->
+      <line x1={MEDIAN_X} y1="16" x2={MEDIAN_X} y2={PLOT_BOTTOM} stroke="var(--border-strong)" stroke-dasharray="3 3" />
+      <text x={MEDIAN_X + 5} y="22" font-size="9.5" fill="var(--text-secondary)">median 165.7 ms</text>
+
+      {BINS.map((b, idx) => {
+        const h = Math.max(2, (b.count / MAX_COUNT) * PLOT_H);
+        const x = PLOT_LEFT + idx * BAR_STEP + 6;
+        const y = PLOT_BOTTOM - h;
+        return (
+          <g>
+            <rect x={x} y={y} width={BAR_W} height={h} rx="3" fill={fillFor(b.band)} fill-opacity="0.88" />
+            <text x={x + BAR_W / 2} y={y - 5} text-anchor="middle" font-size="9.5" fill="var(--text-primary)">{b.count}</text>
+            <text x={x + BAR_W / 2} y={PLOT_BOTTOM + 16} text-anchor="middle" font-size="9.5" fill="var(--text-muted)">{b.label}</text>
+          </g>
+        );
+      })}
+
+      <text x="353" y="246" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">Non-uniform (quasi-log) delta bins in ms (bar height = raw count, not density)</text>
+    </svg>
+  </div>
+  <figcaption class="mt-2.5 text-xs text-(--text-muted) leading-5">
+    Figure 2. Same-socket HTTP/2 minus TCP RTT deltas from <code>delta_histogram.csv</code>. Because bin widths widen from 1 ms to 400 ms, bar heights show raw counts per bin rather than probability density. Normalizing confirms the bimodal valley is real under both scales: linear density falls from 86.0/ms (&lt;=1 ms) and 70.0/ms (1-2 ms) to a trough of 3.7/ms (20-30 ms), then rebounds to 13.5/ms (50-100 ms); log10 density bottoms out at 2-5 ms (83/dec) and peaks at 100-200 ms (4,302/dec). Seventeen connections in the &gt;30 ms bins had H2/TCP ratio &lt;= 1.35 and fall in the intermediate bucket (100 total).
+  </figcaption>
+</figure>

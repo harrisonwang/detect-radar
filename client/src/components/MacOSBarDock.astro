@@ -9,7 +9,8 @@ interface Props {
 }
 
 const { locale = 'zh-CN', currentPath } = Astro.props;
-const isMacOSPage = stripLocalePrefix(currentPath) === '/macos/';
+const strippedPath = stripLocalePrefix(currentPath);
+const hideDock = strippedPath === '/macos/' || strippedPath.startsWith('/research/');
 const isDev = import.meta.env.DEV;
 const m = getMessages(locale);
 const d = m.macosDock;
@@ -17,7 +18,7 @@ const macosHref = localePath('/macos/', locale);
 const crawlerUaPattern = AUTOMATED_CRAWLER_UA_RE.source;
 ---
 
-{!isMacOSPage && (
+{!hideDock && (
   <>
     <div
       class:list={['macos-dock', isDev && 'is-visible']}
